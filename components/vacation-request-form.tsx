@@ -7,11 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/ui/date-picker";
 import { useIdentity } from "@/components/identity-context";
 import {
-  addVacation, annualLeaveUsed, countDays, loadHRRequests,
+  addVacation, annualLeaveEntitlement, annualLeaveUsed, countDays, loadHRRequests,
   maxEndDate, minStartDate, onHRRequestsChanged,
-  ADVANCE_NOTICE_DAYS, ANNUAL_LEAVE_ENTITLEMENT, LEAVE_TYPE_INFO, MAX_DAYS_PER_REQUEST,
+  ADVANCE_NOTICE_DAYS, LEAVE_TYPE_INFO, MAX_DAYS_PER_REQUEST,
   type LeaveType, type VacationRequest,
 } from "@/lib/hr-requests-store";
+import { loadEmployees } from "@/lib/employees-store";
 
 type FormState = "idle" | "submitted";
 
@@ -20,6 +21,11 @@ const MIN_DATE = minStartDate();
 export function VacationRequestForm() {
   const { employeeId, employeeName } = useIdentity();
   const year = new Date().getFullYear();
+
+  const entitlement = useMemo(() => {
+    const emp = loadEmployees().find(e => e.id === employeeId);
+    return annualLeaveEntitlement(emp?.joined ?? "");
+  }, [employeeId]);
 
   const [state, setState] = useState<FormState>("idle");
   const [records, setRecords] = useState<VacationRequest[]>([]);
@@ -41,7 +47,7 @@ export function VacationRequestForm() {
   }, [employeeId, year]);
 
   const days = useMemo(() => countDays(form.fromDate, form.toDate), [form.fromDate, form.toDate]);
-  const remaining = ANNUAL_LEAVE_ENTITLEMENT - usedDays;
+  const remaining = entitlement - usedDays;
 
   const selectedType = LEAVE_TYPE_INFO.find(t => t.key === form.leaveType);
   const balanceWarning = selectedType?.fromBalance && days > remaining;
@@ -250,16 +256,19 @@ export function VacationRequestForm() {
           <div className="px-5 py-5">
             <div className="flex items-end justify-between">
               <span className="text-3xl font-bold text-[#0B4F4B] dark:text-[#8FD4C6]">{remaining}</span>
-              <span className="mb-1 text-sm text-slate-400">/ {ANNUAL_LEAVE_ENTITLEMENT} days</span>
+              <span className="mb-1 text-sm text-slate-400">/ {entitlement} days</span>
             </div>
             <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E8F3F1] dark:bg-slate-800">
               <div
                 className={`h-2 rounded-full transition-all ${remaining <= 5 ? "bg-rose-500" : "bg-[#0B4F4B]"}`}
-                style={{ width: `${Math.max(0, Math.min(100, (remaining / ANNUAL_LEAVE_ENTITLEMENT) * 100))}%` }}
+                style={{ width: `${Math.max(0, Math.min(100, (remaining / entitlement) * 100))}%` }}
               />
             </div>
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               {usedDays} day{usedDays !== 1 ? "s" : ""} used (approved + pending) · Resets Jan 1
+            </p>
+            <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
+              {entitlement === 15 ? "First year — 15 days" : entitlement === 30 ? "10+ years service — 30 days" : "21 days / year"}
             </p>
           </div>
         </div>

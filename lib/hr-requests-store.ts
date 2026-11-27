@@ -23,7 +23,7 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
     key: "Annual",
     labelEn: "Annual Leave",
     labelAr: "إجازة سنوية",
-    description: "21 working days/year (30 days after 10 years of service). Must be requested at least 2 days in advance.",
+    description: "15 days in the first year · 21 days/year (< 10 yrs service) · 30 days/year (≥ 10 yrs). Must be requested at least 2 days in advance.",
     requiresDoc: false,
     fromBalance: true,
   },
@@ -59,7 +59,20 @@ export const ADVANCE_NOTICE_DAYS = 2;
 /** Maximum calendar days per single leave request. */
 export const MAX_DAYS_PER_REQUEST = 4;
 
-/** Annual leave entitlement (working days) for employees with < 10 years service. */
+/** Annual leave entitlement in days based on completed years of service (Egyptian Labor Law No. 12/2003). */
+export function annualLeaveEntitlement(joinedDateStr: string): number {
+  if (!joinedDateStr) return 21;
+  const joined = new Date(`${joinedDateStr}T00:00`);
+  const now = new Date();
+  const yearsCompleted = Math.floor(
+    (now.getTime() - joined.getTime()) / (365.25 * 24 * 60 * 60 * 1000)
+  );
+  if (yearsCompleted < 1) return 15;   // first year
+  if (yearsCompleted < 10) return 21;  // 1–9 years
+  return 30;                           // 10+ years
+}
+
+/** Fallback entitlement when join date is unknown. */
 export const ANNUAL_LEAVE_ENTITLEMENT = 21;
 
 /** Earliest date an employee may select as a leave start date (today + ADVANCE_NOTICE_DAYS). */
