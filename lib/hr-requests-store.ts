@@ -21,8 +21,8 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
     labelEn: "Annual Leave",
     labelAr: "إجازة سنوية",
     description:
-      "Up to 15 days per request · First year: 15 days entitlement · 1–9 yrs: 21 days · 10+ yrs or age ≥ 50: 30 days. Must be submitted at least 2 days in advance.",
-    maxDays: 15,
+      "Up to 4 days per request · First year: 15 days entitlement · 1–9 yrs: 21 days · 10+ yrs or age ≥ 50: 30 days. Must be submitted at least 2 days in advance.",
+    maxDays: 4,
     fromBalance: true,
   },
   {
@@ -30,8 +30,8 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
     labelEn: "Casual / Emergency",
     labelAr: "إجازة عارضة",
     description:
-      "Up to 6 consecutive days per request · Max 15 days per year · Deducted from annual balance. For urgent personal matters. Must be submitted at least 2 days in advance.",
-    maxDays: 6,
+      "Up to 4 days per request · Max 15 days per year · Deducted from annual balance. For urgent personal matters. Must be submitted at least 2 days in advance.",
+    maxDays: 4,
     fromBalance: true,
   },
 ];
