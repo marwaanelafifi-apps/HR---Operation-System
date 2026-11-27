@@ -2,11 +2,96 @@
 
 export type Status = "pending" | "approved" | "rejected";
 
+// ── Egyptian leave types (Labor Law No. 12/2003) ──────────────────────────────
+export type LeaveType =
+  | "Annual"      // إجازة سنوية — 21 days/year (< 10 yrs service), 30 days (≥ 10 yrs)
+  | "Casual"      // إجازة عارضة — counted from annual balance, max 6 consecutive days, max 15 days/yr
+  | "Sick"        // إجازة مرضية — requires medical certificate
+  | "Unpaid";     // إجازة بدون مرتب — manager discretion, no balance consumed
+
+export interface LeaveTypeInfo {
+  key: LeaveType;
+  labelEn: string;
+  labelAr: string;
+  description: string;
+  requiresDoc: boolean;
+  fromBalance: boolean;
+}
+
+export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
+  {
+    key: "Annual",
+    labelEn: "Annual Leave",
+    labelAr: "إجازة سنوية",
+    description: "21 working days/year (30 days after 10 years of service). Must be requested at least 2 days in advance.",
+    requiresDoc: false,
+    fromBalance: true,
+  },
+  {
+    key: "Casual",
+    labelEn: "Casual / Emergency",
+    labelAr: "إجازة عارضة",
+    description: "Up to 6 consecutive days, max 15 days/year. Deducted from annual balance. For urgent personal matters.",
+    requiresDoc: false,
+    fromBalance: true,
+  },
+  {
+    key: "Sick",
+    labelEn: "Sick Leave",
+    labelAr: "إجازة مرضية",
+    description: "Up to 6 months full pay, then 6 months half pay. A medical certificate is required.",
+    requiresDoc: true,
+    fromBalance: false,
+  },
+  {
+    key: "Unpaid",
+    labelEn: "Unpaid Leave",
+    labelAr: "إجازة بدون مرتب",
+    description: "No salary for the duration. Subject to manager and HR approval.",
+    requiresDoc: false,
+    fromBalance: false,
+  },
+];
+
+/** Minimum calendar days advance notice required when submitting a leave request. */
+export const ADVANCE_NOTICE_DAYS = 2;
+
+/** Maximum calendar days per single leave request. */
+export const MAX_DAYS_PER_REQUEST = 4;
+
+/** Annual leave entitlement (working days) for employees with < 10 years service. */
+export const ANNUAL_LEAVE_ENTITLEMENT = 21;
+
+/** Earliest date an employee may select as a leave start date (today + ADVANCE_NOTICE_DAYS). */
+export function minStartDate(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + ADVANCE_NOTICE_DAYS);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Latest date allowed as the end date for a request starting on `fromDate` (inclusive, capped at MAX_DAYS_PER_REQUEST). */
+export function maxEndDate(fromDate: string): string {
+  const d = new Date(`${fromDate}T00:00`);
+  d.setDate(d.getDate() + MAX_DAYS_PER_REQUEST - 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Total calendar days (inclusive) between two ISO date strings. Returns 0 when toDate < fromDate. */
+export function countDays(fromDate: string, toDate: string): number {
+  const a = new Date(`${fromDate}T00:00`);
+  const b = new Date(`${toDate}T00:00`);
+  if (b < a) return 0;
+  return Math.round((b.getTime() - a.getTime()) / 86_400_000) + 1;
+}
+
 export type VacationRequest = {
   id: string;
+  employeeId: string;
   employeeName: string;
+  leaveType: LeaveType;
   fromDate: string;
   toDate: string;
+  days: number;
   reason: string;
   status: Status;
   submittedAt: string;
@@ -51,6 +136,18 @@ export function loadHRRequests(): Store { return load(); }
 export function addVacation(v: Omit<VacationRequest, "id" | "status" | "submittedAt">) {
   const store = load();
   save({ ...store, vacations: [{ ...v, id: `vac-${Date.now()}`, status: "pending", submittedAt: new Date().toISOString() }, ...store.vacations] });
+}
+
+/** Days of balance-consuming leave already approved or pending for an employee in a given year. */
+export function annualLeaveUsed(employeeId: string, year: number): number {
+  return load().vacations
+    .filter(r =>
+      r.employeeId === employeeId &&
+      r.fromDate.startsWith(String(year)) &&
+      r.status !== "rejected" &&
+      LEAVE_TYPE_INFO.find(t => t.key === r.leaveType)?.fromBalance
+    )
+    .reduce((sum, r) => sum + (r.days ?? countDays(r.fromDate, r.toDate)), 0);
 }
 
 export function addLetter(l: Omit<LetterRequest, "id" | "status" | "submittedAt">) {

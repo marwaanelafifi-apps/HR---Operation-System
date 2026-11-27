@@ -7,6 +7,7 @@ import { VacationRequestForm } from "@/components/vacation-request-form";
 import { HRLetterRequestForm } from "@/components/hr-letter-request-form";
 import { HRRequestsHistory } from "@/components/hr-requests-history";
 import { AttendanceWorkspace } from "@/components/attendance-workspace";
+import { useIdentity } from "@/components/identity-context";
 
 type Tab = "attendance" | "excuse" | "vacation" | "letter" | "history";
 
@@ -18,9 +19,8 @@ const TABS: { key: Tab; label: string; icon: React.ElementType; description: str
   { key: "history", label: "My History", icon: History, description: "All your past requests and their decisions" },
 ];
 
-const ME = "Ahmed Khalil";
-
 export default function HRRequestsPage() {
+  const { employeeName } = useIdentity();
   const [tab, setTab] = useState<Tab>("excuse");
 
   // Deep-link support: ?tab=attendance|excuse|vacation|letter|history
@@ -73,7 +73,7 @@ export default function HRRequestsPage() {
       {tab === "excuse" && <ExcuseRequestForm />}
       {tab === "vacation" && <VacationRequestForm />}
       {tab === "letter" && <HRLetterRequestForm />}
-      {tab === "history" && <HRRequestsHistory employeeFilter={ME} showEmployeeColumn={false} />}
+      {tab === "history" && <HRRequestsHistory employeeFilter={employeeName} showEmployeeColumn={false} />}
     </div>
   );
 }
