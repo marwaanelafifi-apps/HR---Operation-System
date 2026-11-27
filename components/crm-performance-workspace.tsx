@@ -2,8 +2,8 @@
 
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  AlertTriangle, Check, ChevronLeft, ChevronRight,
-  Minus, Plus, Scale, Trash2, Users, X,
+  AlertTriangle, Check, ChevronLeft, ChevronRight, ExternalLink,
+  Minus, Plus, Radio, Scale, Star, Trash2, Trophy, Users, X,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -11,7 +11,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { UnitTableView } from "@/components/ui/unit-table-editor";
 import {
   addAdjustment, addExtraTask, adjustmentsForEmployeeInMonth, adjustmentsForEmployeeOnDate,
-  adjustmentTotals, deleteAdjustment, deleteExtraTask, getDayPerformance,
+  adjustmentTotals, deductionsForEmployee, deleteAdjustment, deleteExtraTask, getDayPerformance,
   getCustomTaskCompletion, loadExtraTasks, onCRMChanged,
   requestsForEmployeeOnDate, taskForEmployeeOnDate, tasksForEmployeeOnDate,
   type AdjustmentKind, type AdsTaskData, type CRMAdjustment, type CRMRequest,
@@ -21,6 +21,15 @@ import { customTaskAppliesToDate, loadCRMTaskConfig } from "@/lib/crm-task-confi
 import { loadRequests, type VisitRequest } from "@/lib/requests-store";
 import { DetailsDialog } from "@/components/meetings-workspace";
 import { employees } from "@/lib/mock-data";
+import { loadLeads } from "@/lib/leads-store";
+import { loadDeals, salesProgressForPeriod, MONTHLY_SALES_TARGET_EGP, QUARTERLY_SALES_TARGET_EGP, YEARLY_SALES_TARGET_EGP } from "@/lib/deals-store";
+import { useIdentity } from "@/components/identity-context";
+import {
+  COMPETITION_LABELS, DURATION_OPTIONS, competitionEnabledMap, daysRemaining,
+  isForever, loadCompetitionConfig, onCompetitionConfigChanged,
+  setCompetitionMetric,
+  type CompetitionDuration, type CompetitionMetric,
+} from "@/lib/competition-config";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -28,6 +37,25 @@ const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "Ju
 function todayISO() {
   const d = new Date();
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function isMapsUrl(url: string): boolean {
+  try {
+    const h = new URL(url).hostname.replace(/^www\./, "");
+    return h === "google.com" || h === "maps.google.com" || h === "maps.app.goo.gl" || h === "goo.gl" || h.endsWith(".google.com");
+  } catch { return false; }
+}
+
+function formatTimestamp(iso: string) {
+  return new Date(iso).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: true });
+}
+
+function liveDuration(startedAt: string, closedAt?: string): string {
+  const start = new Date(startedAt).getTime();
+  const end = closedAt ? new Date(closedAt).getTime() : Date.now();
+  const mins = Math.floor((end - start) / 60000);
+  if (mins < 60) return `${mins}m`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m`;
 }
 
 function meetingsForEmployee(employeeName: string, date: string): VisitRequest[] {
@@ -69,7 +97,7 @@ const inputCls = "w-full rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 // ── Sales employees list ──────────────────────────────────────────────────────
-const SALES_EMPLOYEES = employees.filter(e => e.department === "Sales");
+const SALES_EMPLOYEES = employees.filter(e => e.department === "Sales" && e.status !== "Inactive");
 
 // ── Deduction / bonus helpers ─────────────────────────────────────────────────
 const DAY_AMOUNTS = [0.25, 0.5, 1, 2] as const;
@@ -342,37 +370,130 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
       </button>
       {open && count > 0 && (
         <div className="border-t border-[#DCE9E6] dark:border-slate-700">
-          {meetings.map((m, i) => (
-            <div key={m.id} className={`px-3 py-2.5 text-xs ${i < meetings.length - 1 ? "border-b border-[#DCE9E6] dark:border-slate-700" : ""}`}>
-              <div className="mb-1 flex items-center gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E8F3F1] text-[10px] font-bold text-[#0B4F4B] dark:bg-[#063C39] dark:text-[#8FD4C6]">{i + 1}</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-100">{m.clientName}</span>
-                {m.status && (
-                  <Badge tone={m.status === "approved" ? "success" : m.status === "rejected" ? "danger" : "default"} className="ml-auto">
-                    {m.status}
-                  </Badge>
-                )}
-                <button
-                  onClick={e => { e.stopPropagation(); setSelected(m); }}
-                  className="ml-1 rounded-md px-2 py-0.5 text-[10px] font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:text-[#8FD4C6] dark:hover:bg-slate-700"
-                >
-                  View
-                </button>
+          {meetings.map((m, i) => {
+            const checkinLabel = m.attendanceOverride?.checkIn
+              ? <span className="text-emerald-700 dark:text-emerald-400">Zone (forced)</span>
+              : m.checkInPreference === "field"
+                ? <span className="text-blue-600 dark:text-blue-400">Field</span>
+                : <span>Office</span>;
+            const checkoutLabel = m.checkOutSource
+              ? (m.checkOutSource === "field" ? <span className="text-blue-600 dark:text-blue-400">Field</span> : <span>Office</span>)
+              : <span className="italic text-slate-400">Pending</span>;
+            const outcome = m.outcomeNotes || m.notes;
+
+            return (
+              <div key={m.id} className={`p-4 text-xs ${i < meetings.length - 1 ? "border-b border-[#DCE9E6] dark:border-slate-700" : ""}`}>
+                {/* Row header */}
+                <div className="flex items-center gap-2">
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E8F3F1] text-[10px] font-bold text-[#0B4F4B] dark:bg-[#063C39] dark:text-[#8FD4C6]">{i + 1}</span>
+                  <span className="font-semibold text-slate-800 dark:text-slate-100">{m.clientName}</span>
+                  {m.startedAt && !m.closed && (
+                    <a href={`/tracking/${m.id}`} target="_blank" rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700">
+                      <Radio className="h-2.5 w-2.5 animate-pulse" />Track live
+                    </a>
+                  )}
+                  <div className="ml-auto flex items-center gap-2">
+                    {m.status && (
+                      <Badge tone={m.status === "approved" ? "success" : m.status === "rejected" ? "danger" : "default"}>
+                        {m.status}
+                      </Badge>
+                    )}
+                    <button onClick={e => { e.stopPropagation(); setSelected(m); }}
+                      className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:text-[#8FD4C6] dark:hover:bg-slate-700">
+                      View
+                    </button>
+                  </div>
+                </div>
+
+                {/* Key/value grid */}
+                <dl className="ml-7 mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
+                  {m.projectName && (
+                    <div className="flex gap-1.5">
+                      <dt className="shrink-0 text-slate-400">Project</dt>
+                      <dd className="font-medium text-slate-700 dark:text-slate-200">{m.projectName}</dd>
+                    </div>
+                  )}
+                  {m.zone && (
+                    <div className="flex gap-1.5">
+                      <dt className="shrink-0 text-slate-400">Zone</dt>
+                      <dd className="font-medium text-slate-700 dark:text-slate-200">{m.zone}</dd>
+                    </div>
+                  )}
+                  {m.time && (
+                    <div className="flex gap-1.5">
+                      <dt className="shrink-0 text-slate-400">Time</dt>
+                      <dd className="font-medium text-slate-700 dark:text-slate-200">{m.time}</dd>
+                    </div>
+                  )}
+                  {m.meetingLocation && (
+                    <div className="flex gap-1.5">
+                      <dt className="shrink-0 text-slate-400">Location</dt>
+                      <dd>
+                        {isMapsUrl(m.meetingLocation) ? (
+                          <a href={m.meetingLocation} target="_blank" rel="noopener noreferrer"
+                            className="inline-flex items-center gap-0.5 font-medium text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+                            <ExternalLink className="h-3 w-3" />Maps link
+                          </a>
+                        ) : <span className="font-medium text-slate-700 dark:text-slate-200">{m.meetingLocation}</span>}
+                      </dd>
+                    </div>
+                  )}
+                  {m.startedAt && (
+                    <>
+                      <div className="flex gap-1.5">
+                        <dt className="shrink-0 text-slate-400">Started</dt>
+                        <dd className="font-medium text-slate-700 dark:text-slate-200">{formatTimestamp(m.startedAt)}</dd>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <dt className="shrink-0 text-slate-400">Duration</dt>
+                        <dd className="font-medium text-slate-700 dark:text-slate-200">
+                          {liveDuration(m.startedAt, m.closedAt)}
+                          {!m.closed && <span className="ml-1 text-emerald-600 dark:text-emerald-400">(live)</span>}
+                        </dd>
+                      </div>
+                    </>
+                  )}
+                  <div className="flex gap-1.5">
+                    <dt className="shrink-0 text-slate-400">Check-in</dt>
+                    <dd className="font-medium">{checkinLabel}</dd>
+                  </div>
+                  <div className="flex gap-1.5">
+                    <dt className="shrink-0 text-slate-400">Check-out</dt>
+                    <dd className="font-medium">{checkoutLabel}</dd>
+                  </div>
+                </dl>
+
+                {/* GPS points + outcome — full width */}
+                <div className="ml-7 mt-1.5 space-y-1">
+                  {m.startLocation && (
+                    <div className="flex gap-1.5">
+                      <span className="shrink-0 text-slate-400">Start GPS</span>
+                      <a href={`https://www.google.com/maps?q=${m.startLocation.lat},${m.startLocation.lng}`} target="_blank" rel="noopener noreferrer"
+                        className="font-medium text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+                        {m.startLocation.lat.toFixed(5)}, {m.startLocation.lng.toFixed(5)}
+                      </a>
+                    </div>
+                  )}
+                  {m.closeLocation && (
+                    <div className="flex gap-1.5">
+                      <span className="shrink-0 text-slate-400">Close GPS</span>
+                      <a href={`https://www.google.com/maps?q=${m.closeLocation.lat},${m.closeLocation.lng}`} target="_blank" rel="noopener noreferrer"
+                        className="font-medium text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+                        {m.closeLocation.lat.toFixed(5)}, {m.closeLocation.lng.toFixed(5)}
+                      </a>
+                    </div>
+                  )}
+                  <div className="flex gap-1.5">
+                    <span className="shrink-0 text-slate-400">{m.outcomeNotes ? "Outcome" : "Notes"}</span>
+                    {outcome
+                      ? <span className="font-medium text-slate-700 dark:text-slate-200">{outcome}</span>
+                      : <span className="italic text-slate-400">No notes</span>}
+                  </div>
+                </div>
               </div>
-              <div className="ml-7 flex flex-wrap gap-x-4 gap-y-1 text-slate-500">
-                {m.projectName && <span><span className="font-medium text-slate-600 dark:text-slate-300">Project:</span> {m.projectName}</span>}
-                {m.zone && <span><span className="font-medium text-slate-600 dark:text-slate-300">Zone:</span> {m.zone}</span>}
-                {m.time && <span><span className="font-medium text-slate-600 dark:text-slate-300">Time:</span> {m.time}</span>}
-                {m.meetingLocation && <span><span className="font-medium text-slate-600 dark:text-slate-300">Location:</span> {m.meetingLocation}</span>}
-                <span className="w-full">
-                  <span className="font-medium text-slate-600 dark:text-slate-300">
-                    {m.outcomeNotes ? "Outcome:" : "Notes:"}
-                  </span>{" "}
-                  {m.outcomeNotes || m.notes || <span className="italic text-slate-400">No notes</span>}
-                </span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       {selected && <DetailsDialog visit={selected} onClose={() => setSelected(null)} />}
@@ -437,18 +558,15 @@ function DayPerfCard({ emp, date, onAssignTask, onAddAdjustment }: { emp: typeof
   return (
     <div className="space-y-4">
     <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-      <div className="mb-4 flex items-center justify-between gap-3">
-        <div>
-          <p className="font-semibold text-slate-900 dark:text-white">{friendlyDate(date)}</p>
-          <p className="text-xs text-slate-400">{emp.name} · {emp.role}</p>
-        </div>
-        <Button size="sm" variant="outline" onClick={onAssignTask}>
-          <Plus className="h-3 w-3" /> Assign task
-        </Button>
+      <div className="mb-4">
+        <p className="font-semibold text-slate-900 dark:text-white">{friendlyDate(date)}</p>
+        <p className="text-xs text-slate-400">{emp.name} · {emp.role}</p>
       </div>
 
       <RequestsDetail requests={requestsList} target={perf.requestsTarget} />
       <MeetingsDetail meetings={meetingsList} done={perf.meetingsDone} />
+
+      <DayPerfSalesTarget empId={emp.id} date={date} />
 
       <div className="border-t border-[#DCE9E6] pt-3 dark:border-slate-700">
         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Tasks</p>
@@ -559,7 +677,6 @@ function DayPerfCard({ emp, date, onAssignTask, onAddAdjustment }: { emp: typeof
           {extraTasks.map(et => (
             <div key={et.id} className="mb-2 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs dark:border-amber-900 dark:bg-amber-950">
               <p className="font-semibold text-amber-700 dark:text-amber-300">{et.note}</p>
-              {et.deductionDays > 0 && <p className="text-amber-600">Deduction: {et.deductionDays} day(s)</p>}
             </div>
           ))}
         </div>
@@ -577,8 +694,24 @@ function DayPerfCard({ emp, date, onAssignTask, onAddAdjustment }: { emp: typeof
   );
 }
 
+type SummaryPeriod = "month" | "Q1" | "Q2" | "Q3" | "Q4" | "year";
+
+function periodMonthsFor(period: SummaryPeriod, currentMonth: number): number[] {
+  if (period === "month") return [currentMonth];
+  if (period === "year") return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const q = parseInt(period.slice(1), 10);
+  const start = (q - 1) * 3;
+  return [start, start + 1, start + 2];
+}
+
+function periodLabelText(period: SummaryPeriod, year: number, month: number): string {
+  if (period === "month") return new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
+  if (period === "year") return `Year ${year}`;
+  return `${period} ${year}`;
+}
+
 // ── Month calendar grid ───────────────────────────────────────────────────────
-function MonthView({ emp, year, month, onDayClick, onAddAdjustment }: { emp: typeof SALES_EMPLOYEES[0]; year: number; month: number; onDayClick: (date: string) => void; onAddAdjustment: () => void }) {
+function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddAdjustment }: { emp: typeof SALES_EMPLOYEES[0]; year: number; month: number; period: SummaryPeriod; onDayClick: (date: string) => void; onAddAdjustment: () => void }) {
   const today = todayISO();
   const dim = daysInMonth(year, month);
   const firstDow = new Date(year, month, 1).getDay();
@@ -606,27 +739,55 @@ function MonthView({ emp, year, month, onDayClick, onAddAdjustment }: { emp: typ
     return map;
   }, [emp, year, month]);
 
-  // Monthly summary
+  // Summary across the selected period (month / Q / year)
   const summary = useMemo(() => {
-    const days = Object.values(perfByDay);
-    const workdays = days.length;
-    const reqTotal = days.reduce((s, d) => s + d.requestsCount, 0);
+    const months = periodMonthsFor(summaryPeriod, month);
+    let workdays = 0, reqTotal = 0, meetingsDone = 0, tasksDone = 0, knowledgeTotal = 0, callsTotal = 0;
+    const adjAcc = { deduction: 0, bonus: 0, net: 0 };
+
+    for (const m of months) {
+      const d_im = daysInMonth(year, m);
+      for (let d = 1; d <= d_im; d++) {
+        const date = isoDate(year, m, d);
+        if (date > today) continue;
+        if (isWeekend(year, m, d)) continue;
+        workdays++;
+        // Reuse perfByDay for the current month; compute on the fly for others
+        const perf = (m === month)
+          ? perfByDay[d]
+          : getDayPerformance(emp.id, date, (dt) => countMeetingsForEmployee(emp.name, dt), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
+        if (!perf) continue;
+        reqTotal += perf.requestsCount;
+        if (perf.meetingsDone) meetingsDone++;
+        knowledgeTotal += perf.knowledgeCount;
+        callsTotal += perf.callsCount;
+        if (perf.adsTaskDone) tasksDone++;
+        if (perf.knowledgeTaskDone) tasksDone++;
+        if (perf.callsTaskDone) tasksDone++;
+        if (perf.rotationTaskDone) tasksDone++;
+      }
+      const t = adjustmentTotals(adjustmentsForEmployeeInMonth(emp.id, `${year}-${String(m + 1).padStart(2, "0")}`));
+      adjAcc.deduction += t.deduction;
+      adjAcc.bonus += t.bonus;
+      adjAcc.net += t.net;
+    }
     const reqTarget = workdays * cfg.requestsTarget;
-    const meetingsDone = days.filter(d => d.meetingsDone).length;
-    const tasksDone = days.reduce((s, d) => {
-      let n = 0;
-      if (d.adsTaskDone) n++;
-      if (d.knowledgeTaskDone) n++;
-      if (d.callsTaskDone) n++;
-      if (d.rotationTaskDone) n++;
-      return s + n;
-    }, 0);
-    const tasksTotal = workdays * 4;
-    const knowledgeTotal = days.reduce((s, d) => s + d.knowledgeCount, 0);
     const knowledgeTarget = workdays * cfg.knowledgeTarget;
-    const adj = adjustmentTotals(adjustmentsForEmployeeInMonth(emp.id, `${year}-${String(month + 1).padStart(2, "0")}`));
-    return { workdays, reqTotal, reqTarget, meetingsDone, tasksDone, tasksTotal, knowledgeTotal, knowledgeTarget, adj };
-  }, [perfByDay, emp, year, month]);
+    const tasksTotal = workdays * 4;
+
+    // Deal count across the period
+    const dealsCount = loadDeals().reduce((n, dl) => {
+      if (dl.dealStatus === "Cancelled") return n;
+      if (!dl.parties.some(p => p.role === "Sales" && p.employeeId === emp.id)) return n;
+      const iso = dl.contractDate || dl.reservationDate;
+      if (!iso) return n;
+      const dt = new Date(`${iso}T00:00`);
+      if (dt.getFullYear() !== year) return n;
+      if (!months.includes(dt.getMonth())) return n;
+      return n + 1;
+    }, 0);
+    return { workdays, reqTotal, reqTarget, meetingsDone, tasksDone, tasksTotal, knowledgeTotal, knowledgeTarget, adj: adjAcc, dealsCount, callsTotal };
+  }, [perfByDay, emp, year, month, summaryPeriod, cfg, today]);
 
   function cellColor(d: number): string {
     if (isWeekend(year, month, d)) return "bg-slate-50 dark:bg-slate-800/40";
@@ -644,17 +805,41 @@ function MonthView({ emp, year, month, onDayClick, onAddAdjustment }: { emp: typ
 
   return (
     <div className="space-y-6">
-      {/* Monthly summary */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      {/* Summary cards */}
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-9">
         {[
-          { label: "Requests", value: `${summary.reqTotal}/${summary.reqTarget}`, sub: `${summary.workdays} workdays` },
+          {
+            label: "Deals",
+            value: `${summary.dealsCount}`,
+            sub: summary.dealsCount === 0 ? "none" : summary.dealsCount === 1 ? "closed" : "closed",
+            tone: summary.dealsCount > 0 ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : undefined,
+          },
           { label: "Meetings done", value: `${summary.meetingsDone}/${summary.workdays}`, sub: "days with ≥1 meeting" },
+          { label: "Requests", value: `${summary.reqTotal}/${summary.reqTarget}`, sub: `${summary.workdays} workdays` },
           { label: "Projects in Market", value: `${summary.knowledgeTotal}/${summary.knowledgeTarget}`, sub: `${Math.round((summary.knowledgeTotal / Math.max(1, summary.knowledgeTarget)) * 100)}% of target` },
+          {
+            label: "Calls",
+            value: `${summary.callsTotal}`,
+            sub: "calls logged",
+            tone: summary.callsTotal > 0 ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : undefined,
+          },
           { label: "Tasks completed", value: `${summary.tasksDone}/${summary.tasksTotal}`, sub: `${Math.round((summary.tasksDone / Math.max(1, summary.tasksTotal)) * 100)}% completion` },
+          {
+            label: "Total deductions",
+            value: summary.adj.deduction > 0 ? `−${fmtD(summary.adj.deduction)}` : "—",
+            sub: summaryPeriod === "month" ? "this month" : summaryPeriod === "year" ? "this year" : `this ${summaryPeriod}`,
+            tone: summary.adj.deduction > 0 ? "text-rose-600 dark:text-rose-400" : undefined,
+          },
+          {
+            label: "Total bonuses",
+            value: summary.adj.bonus > 0 ? `+${fmtD(summary.adj.bonus)}` : "—",
+            sub: summaryPeriod === "month" ? "this month" : summaryPeriod === "year" ? "this year" : `this ${summaryPeriod}`,
+            tone: summary.adj.bonus > 0 ? "text-emerald-700 dark:text-emerald-400" : undefined,
+          },
           {
             label: "Net balance",
             value: netLabel(summary.adj.net),
-            sub: `${fmtD(summary.adj.bonus)} bonus · ${fmtD(summary.adj.deduction)} deduction`,
+            sub: "bonuses − deductions",
             tone: netTone(summary.adj.net),
           },
         ].map(({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: string }) => (
@@ -807,23 +992,54 @@ function ExtraTasksList({ emp, monthPrefix }: { emp: typeof SALES_EMPLOYEES[0]; 
 // ── Assign extra task modal ───────────────────────────────────────────────────
 function AssignTaskModal({ emp, defaultDate, onClose }: { emp: typeof SALES_EMPLOYEES[0]; defaultDate: string; onClose: () => void }) {
   const [date, setDate] = useState(defaultDate);
-  const [note, setNote] = useState("");
-  const [deduction, setDeduction] = useState<0 | 0.25 | 0.5 | 1 | 2 | 3>(0);
-  const [bonus, setBonus] = useState<0 | 0.25 | 0.5 | 1 | 2 | 3>(0);
-  const [submitting, setSubmitting] = useState(false);
+  const [task, setTask] = useState("");
+  const [reason, setReason] = useState("");
+  const [deduction, setDeduction] = useState<number>(0);
+  const [bonus, setBonus] = useState<number>(0);
+
+  const hasTask = task.trim().length > 0;
+  const hasReason = reason.trim().length > 0;
+  const hasAdjustment = deduction > 0 || bonus > 0;
+
+  // Validation per the 4 scenarios:
+  //  1) Adjustment only (no task): reason required
+  //  2) Task + adjustment, no reason: OK (task doubles as reason)
+  //  3) Task + adjustment + reason: OK
+  //  4) Task only (no adjustment, no reason): OK
+  //  Must have at least ONE action (task or adjustment).
+  const canSubmit =
+    (hasTask || hasAdjustment) &&
+    !(hasAdjustment && !hasTask && !hasReason);
 
   function handleSubmit() {
-    if (!note.trim()) return;
-    setSubmitting(true);
-    addExtraTask({
-      targetEmployeeId: emp.id,
-      targetEmployeeName: emp.name,
-      assignedDate: date,
-      note: note.trim(),
-      createdBy: "Manager",
-      deductionDays: deduction,
-    });
-    // If a bonus was also set, save it as a separate adjustment
+    if (!canSubmit) return;
+    const t = task.trim();
+    const r = reason.trim();
+
+    // 1. The task (if any) carries ONLY its own text
+    if (hasTask) {
+      addExtraTask({
+        targetEmployeeId: emp.id,
+        targetEmployeeName: emp.name,
+        assignedDate: date,
+        note: t,
+        createdBy: "Manager",
+        deductionDays: 0, // deduction is tracked as its own adjustment below
+      });
+    }
+    // 2. Deduction carries ONLY its own reason (not the task text)
+    if (deduction > 0) {
+      addAdjustment({
+        employeeId: emp.id,
+        employeeName: emp.name,
+        date,
+        kind: "deduction",
+        days: deduction,
+        note: r,
+        createdBy: "Manager",
+      });
+    }
+    // 3. Bonus carries ONLY its own reason (not the task text)
     if (bonus > 0) {
       addAdjustment({
         employeeId: emp.id,
@@ -831,27 +1047,27 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: typeof SALES_EMPL
         date,
         kind: "bonus",
         days: bonus,
-        note: note.trim(),
+        note: r,
         createdBy: "Manager",
       });
     }
     onClose();
   }
 
-  const AMOUNTS = [
-    { v: 0 as const, label: "None" },
-    { v: 0.25 as const, label: "¼ day" },
-    { v: 0.5 as const, label: "0.5 day" },
-    { v: 1 as const, label: "1 day" },
-    { v: 2 as const, label: "2 days" },
-    { v: 3 as const, label: "3 days" },
+  const AMOUNTS: { v: number; label: string }[] = [
+    { v: 0, label: "None" },
+    { v: 0.25, label: "¼ day" },
+    { v: 0.5, label: "0.5 day" },
+    { v: 1, label: "1 day" },
+    { v: 2, label: "2 days" },
+    { v: 3, label: "3 days" },
   ];
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
       <div className="w-full max-w-lg rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Assign Extra Task — {emp.name}</h2>
+          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Extra Task · Deduction · Bonus — {emp.name}</h2>
           <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100"><X className="h-4 w-4" /></button>
         </div>
         <div className="space-y-4 p-6">
@@ -860,9 +1076,19 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: typeof SALES_EMPL
             <DatePicker value={date} onChange={setDate} max={todayISO()} />
           </div>
           <div>
-            <label className={labelCls}>Task / Note for {emp.name} *</label>
-            <textarea rows={3} value={note} onChange={e => setNote(e.target.value)}
-              placeholder="Describe the task or explain why performance was below expectation…"
+            <label className={labelCls}>
+              Task description <span className="text-slate-400">(optional — fill to assign an extra task)</span>
+            </label>
+            <textarea rows={2} value={task} onChange={e => setTask(e.target.value)}
+              placeholder="e.g. Follow up with the client about the proposal…"
+              className={`${inputCls} resize-none`} />
+          </div>
+          <div>
+            <label className={labelCls}>
+              Reason for deduction / bonus {hasAdjustment && !hasTask && !hasReason ? <span className="text-rose-500">* required</span> : <span className="text-slate-400">(optional{hasAdjustment && hasTask ? " — defaults to the task text" : ""})</span>}
+            </label>
+            <textarea rows={2} value={reason} onChange={e => setReason(e.target.value)}
+              placeholder="e.g. Missed check-in · exceeded monthly target · etc."
               className={`${inputCls} resize-none`} />
           </div>
 
@@ -900,8 +1126,8 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: typeof SALES_EMPL
 
           <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!note.trim() || submitting}>
-              <Check className="h-4 w-4" /> Assign Task
+            <Button onClick={handleSubmit} disabled={!canSubmit}>
+              <Check className="h-4 w-4" /> Save
             </Button>
           </div>
         </div>
@@ -911,35 +1137,72 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: typeof SALES_EMPL
 }
 
 // ── All-employees month summary table ─────────────────────────────────────────
-function AllMonthView({ year, month, onEmpClick }: { year: number; month: number; onEmpClick: (empId: string) => void }) {
+function AllMonthView({ year, month, tick, period, onEmpClick }: { year: number; month: number; tick: number; period: SummaryPeriod; onEmpClick: (empId: string) => void }) {
   const today = todayISO();
   const cfg = loadCRMTaskConfig();
-  const dim = daysInMonth(year, month);
-  const monthPrefix = `${year}-${String(month + 1).padStart(2, "0")}`;
+
+  const wonLeadsByEmp = useMemo(() => {
+    const leads = loadLeads().filter(l => l.status === "Won");
+    const map: Record<string, number> = {};
+    for (const l of leads) {
+      if (l.assignedToId) map[l.assignedToId] = (map[l.assignedToId] ?? 0) + 1;
+    }
+    return map;
+  // tick ensures this recomputes when leads change in the same session
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tick]);
+
+  const periodTargetFn = period === "year" ? "year" : period === "month" ? "month" : period;
+  const salesProgress = useMemo(
+    () => salesProgressForPeriod(loadDeals(), periodTargetFn, year, month),
+    [year, month, periodTargetFn],
+  );
+  const dealsList = useMemo(() => loadDeals(), [tick]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const rows = useMemo(() => SALES_EMPLOYEES.map(emp => {
-    let reqTotal = 0, meetingsDone = 0, knowledgeTotal = 0, tasksDone = 0, tasksTotal = 0;
+    const months = periodMonthsFor(period, month);
+    let reqTotal = 0, meetingsDone = 0, knowledgeTotal = 0, tasksDone = 0, tasksTotal = 0, callsTotal = 0;
     let workdays = 0;
-    for (let d = 1; d <= dim; d++) {
-      const date = isoDate(year, month, d);
-      if (date > today || isWeekend(year, month, d)) continue;
-      workdays++;
-      const perf = getDayPerformance(emp.id, date, (dt) => countMeetingsForEmployee(emp.name, dt), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
-      reqTotal += perf.requestsCount;
-      if (perf.meetingsDone) meetingsDone++;
-      knowledgeTotal += perf.knowledgeCount;
-      if (perf.adsTaskDone) tasksDone++;
-      if (perf.knowledgeTaskDone) tasksDone++;
-      if (perf.callsTaskDone) tasksDone++;
-      if (perf.rotationTaskDone) tasksDone++;
-      tasksTotal += 4;
+    const adjAcc = { deduction: 0, bonus: 0, net: 0 };
+    for (const m of months) {
+      const d_im = daysInMonth(year, m);
+      for (let d = 1; d <= d_im; d++) {
+        const date = isoDate(year, m, d);
+        if (date > today || isWeekend(year, m, d)) continue;
+        workdays++;
+        const perf = getDayPerformance(emp.id, date, (dt) => countMeetingsForEmployee(emp.name, dt), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
+        reqTotal += perf.requestsCount;
+        if (perf.meetingsDone) meetingsDone++;
+        knowledgeTotal += perf.knowledgeCount;
+        callsTotal += perf.callsCount;
+        if (perf.adsTaskDone) tasksDone++;
+        if (perf.knowledgeTaskDone) tasksDone++;
+        if (perf.callsTaskDone) tasksDone++;
+        if (perf.rotationTaskDone) tasksDone++;
+        tasksTotal += 4;
+      }
+      const t = adjustmentTotals(adjustmentsForEmployeeInMonth(emp.id, `${year}-${String(m + 1).padStart(2, "0")}`));
+      adjAcc.deduction += t.deduction;
+      adjAcc.bonus += t.bonus;
+      adjAcc.net += t.net;
     }
-    const adj = adjustmentTotals(adjustmentsForEmployeeInMonth(emp.id, monthPrefix));
     const reqTarget = workdays * cfg.requestsTarget;
     const knowledgeTarget = workdays * cfg.knowledgeTarget;
-    return { emp, workdays, reqTotal, reqTarget, meetingsDone, knowledgeTotal, knowledgeTarget, tasksDone, tasksTotal, adj };
+    const wonLeads = wonLeadsByEmp[emp.id] ?? 0;
+    const target = salesProgress.find(s => s.employeeId === emp.id);
+    const dealsCount = dealsList.reduce((n, dl) => {
+      if (dl.dealStatus === "Cancelled") return n;
+      if (!dl.parties.some(p => p.role === "Sales" && p.employeeId === emp.id)) return n;
+      const iso = dl.contractDate || dl.reservationDate;
+      if (!iso) return n;
+      const dt = new Date(`${iso}T00:00`);
+      if (dt.getFullYear() !== year) return n;
+      if (!months.includes(dt.getMonth())) return n;
+      return n + 1;
+    }, 0);
+    return { emp, workdays, reqTotal, reqTarget, meetingsDone, knowledgeTotal, knowledgeTarget, tasksDone, tasksTotal, adj: adjAcc, wonLeads, target, dealsCount, callsTotal };
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }), [year, month, dim, today]);
+  }), [year, month, today, wonLeadsByEmp, salesProgress, period, dealsList]);
 
   function pct(a: number, b: number) { return b === 0 ? 0 : Math.round((a / b) * 100); }
   function tone(a: number, b: number) {
@@ -950,41 +1213,63 @@ function AllMonthView({ year, month, onEmpClick }: { year: number; month: number
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
+    <div className="space-y-3">
+      <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[700px] text-sm">
+        <table className="w-full min-w-[900px] text-sm">
           <thead>
             <tr className="border-b border-[#DCE9E6] bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-800">
-              {["Employee", "Requests", "Meetings", "Projects in Market", "Tasks", "Deduction", "Bonus", "Net"].map(h => (
+              {["Employee", "Tasks", "Projects in Market", "Calls", "Requests", "Meetings", "Deals", "Target", "Deduction", "Bonus", "Net"].map(h => (
                 <th key={h} className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
-            {rows.map(({ emp, reqTotal, reqTarget, meetingsDone, workdays, knowledgeTotal, knowledgeTarget, tasksDone, tasksTotal, adj }) => (
+            {rows.map(({ emp, reqTotal, reqTarget, meetingsDone, workdays, knowledgeTotal, knowledgeTarget, tasksDone, tasksTotal, adj, target, dealsCount, callsTotal }) => (
               <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
                 <td className="px-5 py-3">
                   <p className="font-semibold text-slate-900 dark:text-white">{emp.name}</p>
                   <p className="text-xs text-slate-400">{emp.role}</p>
                 </td>
                 <td className="px-5 py-3">
+                  <span className={`font-semibold ${tone(tasksDone, tasksTotal)}`}>{tasksDone}</span>
+                  <span className="text-slate-400">/{tasksTotal}</span>
+                  <p className="text-[11px] text-slate-400">{pct(tasksDone, tasksTotal)}%</p>
+                </td>
+                <td className="px-5 py-3">
+                  <span className={`font-semibold ${tone(knowledgeTotal, knowledgeTarget)}`}>{knowledgeTotal}</span>
+                  <span className="text-slate-400">/{knowledgeTarget}</span>
+                </td>
+                <td className="px-5 py-3">
+                  <span className={callsTotal > 0 ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-400"}>
+                    {callsTotal > 0 ? callsTotal : "—"}
+                  </span>
+                </td>
+                <td className="px-5 py-3">
                   <span className={`font-semibold ${tone(reqTotal, reqTarget)}`}>{reqTotal}</span>
                   <span className="text-slate-400">/{reqTarget}</span>
-                  <p className="text-[11px] text-slate-400">{pct(reqTotal, reqTarget)}%</p>
                 </td>
                 <td className="px-5 py-3">
                   <span className={`font-semibold ${tone(meetingsDone, workdays)}`}>{meetingsDone}</span>
                   <span className="text-slate-400">/{workdays} days</span>
                 </td>
                 <td className="px-5 py-3">
-                  <span className={`font-semibold ${tone(knowledgeTotal, knowledgeTarget)}`}>{knowledgeTotal}</span>
-                  <span className="text-slate-400">/{knowledgeTarget}</span>
-                  <p className="text-[11px] text-slate-400">{pct(knowledgeTotal, knowledgeTarget)}%</p>
+                  <span className={dealsCount > 0 ? "font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400"}>
+                    {dealsCount > 0 ? dealsCount : "—"}
+                  </span>
                 </td>
                 <td className="px-5 py-3">
-                  <span className={`font-semibold ${tone(tasksDone, tasksTotal)}`}>{tasksDone}</span>
-                  <span className="text-slate-400">/{tasksTotal}</span>
-                  <p className="text-[11px] text-slate-400">{pct(tasksDone, tasksTotal)}%</p>
+                  {target ? (
+                    <>
+                      <span className={`font-semibold ${target.pct >= 100 ? "text-emerald-700 dark:text-emerald-400" : target.pct >= 50 ? "text-amber-600 dark:text-amber-400" : target.value > 0 ? "text-slate-700 dark:text-slate-200" : "text-slate-400"}`}>
+                        {fmtEGPCompact(target.value)}
+                      </span>
+                      <span className="text-slate-400">/{fmtEGPCompact(target.target)}</span>
+                      <p className="text-[11px] text-slate-400">{target.pct}%</p>
+                    </>
+                  ) : (
+                    <span className="text-slate-400">—</span>
+                  )}
                 </td>
                 <td className="px-5 py-3">
                   <span className={adj.deduction > 0 ? "font-semibold text-rose-600 dark:text-rose-400" : "text-slate-400"}>
@@ -1006,66 +1291,128 @@ function AllMonthView({ year, month, onEmpClick }: { year: number; month: number
       </div>
       <p className="border-t border-[#DCE9E6] px-5 py-2 text-xs text-slate-400 dark:border-slate-700">Click a row to view that employee&apos;s month in detail.</p>
     </div>
+    </div>
   );
 }
 
 // ── All-employees day summary ──────────────────────────────────────────────────
 function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (empId: string) => void }) {
   const cfg = loadCRMTaskConfig();
+  // Month-to-date sales target progress for the month that contains `date`
+  const d = new Date(`${date}T00:00`);
+  const salesProgress = useMemo(
+    () => salesProgressForPeriod(loadDeals(), "month", d.getFullYear(), d.getMonth()),
+    [date], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const dealsList = useMemo(() => loadDeals(), []);
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[700px] text-sm">
+        <table className="w-full min-w-[1000px] text-sm">
           <thead>
             <tr className="border-b border-[#DCE9E6] bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-800">
-              {["Employee", "Requests", "Meetings", "Projects in Market", "Ads", "Calls", "Rotation", "Deduction / Bonus"].map(h => (
-                <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{h}</th>
+              {["Employee", "Tasks", "Projects", "Calls", "Requests", "Meetings", "Deals", "Ads", "Target (MTD)", "Deduction", "Bonus", "Net"].map(h => (
+                <th key={h} className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{h}</th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
             {SALES_EMPLOYEES.map(emp => {
-              const perf = getDayPerformance(emp.id, date, (d) => countMeetingsForEmployee(emp.name, d), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
+              const perf = getDayPerformance(emp.id, date, (dt) => countMeetingsForEmployee(emp.name, dt), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
               const adj = adjustmentTotals(adjustmentsForEmployeeOnDate(emp.id, date));
+              const target = salesProgress.find(s => s.employeeId === emp.id);
+              const tasksDone = (perf.adsTaskDone ? 1 : 0) + (perf.knowledgeTaskDone ? 1 : 0) + (perf.callsTaskDone ? 1 : 0) + (perf.rotationTaskDone ? 1 : 0);
+              const dealsCount = dealsList.reduce((n, dl) => {
+                if (dl.dealStatus === "Cancelled") return n;
+                if (!dl.parties.some(p => p.role === "Sales" && p.employeeId === emp.id)) return n;
+                const iso = dl.contractDate || dl.reservationDate;
+                return iso === date ? n + 1 : n;
+              }, 0);
               function Cell({ done, label }: { done: boolean; label?: string }) {
                 return (
-                  <td className="px-4 py-3">
-                    <span className={done ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-slate-400"}>
-                      {label ?? (done ? "✓" : "—")}
-                    </span>
+                  <td className="px-3 py-2.5">
+                    {done ? (
+                      <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-emerald-100 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400">
+                        {label ?? "✓"}
+                      </span>
+                    ) : (
+                      <span className="text-slate-300 dark:text-slate-700">—</span>
+                    )}
                   </td>
                 );
               }
               return (
                 <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
-                  <td className="px-4 py-3">
-                    <p className="font-semibold text-slate-900 dark:text-white">{emp.name}</p>
-                    <p className="text-xs text-slate-400">{emp.role}</p>
+                  <td className="px-3 py-2.5">
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{emp.name}</p>
+                    <p className="text-[11px] text-slate-400">{emp.role}</p>
                   </td>
-                  <td className="px-4 py-3">
-                    <span className={perf.requestsCount >= perf.requestsTarget ? "font-semibold text-emerald-700 dark:text-emerald-400" : perf.requestsCount > 0 ? "font-semibold text-amber-600 dark:text-amber-400" : "text-slate-400"}>
-                      {perf.requestsCount}/{perf.requestsTarget}
+                  <td className="px-3 py-2.5">
+                    <span className={`inline-flex items-center gap-0.5 rounded-full px-2 py-0.5 text-xs font-bold ${tasksDone === 4 ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400" : tasksDone > 0 ? "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400" : "text-slate-400"}`}>
+                      {tasksDone}/4
                     </span>
                   </td>
-                  <Cell done={perf.meetingsDone} label={`${perf.meetingsCount}/${perf.requestsTarget > 0 ? cfg.meetingsTarget : 1}`} />
-                  <td className="px-4 py-3">
-                    <span className={perf.knowledgeTaskDone ? "font-semibold text-emerald-700 dark:text-emerald-400" : perf.knowledgeCount > 0 ? "font-semibold text-amber-600 dark:text-amber-400" : "text-slate-400"}>
-                      {perf.knowledgeCount}/{perf.knowledgeTarget}
+                  <td className="px-3 py-2.5">
+                    <span className={perf.knowledgeCount > 0 ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-300 dark:text-slate-700"}>
+                      {perf.knowledgeCount > 0 ? perf.knowledgeCount : "—"}
                     </span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className={perf.callsCount > 0 ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-300 dark:text-slate-700"}>
+                      {perf.callsCount > 0 ? perf.callsCount : "—"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className={perf.requestsCount > 0 ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-300 dark:text-slate-700"}>
+                      {perf.requestsCount > 0 ? perf.requestsCount : "—"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className={perf.meetingsCount > 0 ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-300 dark:text-slate-700"}>
+                      {perf.meetingsCount > 0 ? perf.meetingsCount : "—"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {dealsCount > 0 ? (
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E8F3F1] px-2 py-0.5 text-xs font-bold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+                        {dealsCount}
+                      </span>
+                    ) : <span className="text-slate-300 dark:text-slate-700">—</span>}
                   </td>
                   <Cell done={perf.adsTaskDone} />
-                  <Cell done={perf.callsTaskDone} />
-                  <Cell done={perf.rotationTaskDone} />
-                  <td className="px-4 py-3">
-                    {adj.deduction === 0 && adj.bonus === 0 ? (
-                      <span className="text-slate-400">—</span>
+                  <td className="px-3 py-2.5">
+                    {target ? (
+                      <div>
+                        <div className="flex items-baseline gap-0.5 text-xs">
+                          <span className={`font-bold ${target.pct >= 100 ? "text-emerald-700 dark:text-emerald-400" : target.pct >= 50 ? "text-amber-600 dark:text-amber-400" : target.value > 0 ? "text-slate-700 dark:text-slate-200" : "text-slate-400"}`}>
+                            {fmtEGPCompact(target.value)}
+                          </span>
+                          <span className="text-slate-400">/{fmtEGPCompact(target.target)}</span>
+                        </div>
+                        <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                          <div className={`h-full rounded-full ${target.pct >= 100 ? "bg-emerald-500" : target.pct >= 50 ? "bg-amber-400" : "bg-slate-300"}`}
+                            style={{ width: `${Math.min(100, target.pct)}%` }} />
+                        </div>
+                      </div>
                     ) : (
-                      <span className="flex items-center gap-2 text-xs font-semibold">
-                        {adj.deduction > 0 && <span className="text-rose-600 dark:text-rose-400">−{fmtD(adj.deduction)}</span>}
-                        {adj.bonus > 0 && <span className="text-emerald-700 dark:text-emerald-400">+{fmtD(adj.bonus)}</span>}
-                      </span>
+                      <span className="text-slate-300 dark:text-slate-700">—</span>
                     )}
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className={adj.deduction > 0 ? "font-semibold text-rose-600 dark:text-rose-400" : "text-slate-300 dark:text-slate-700"}>
+                      {adj.deduction > 0 ? fmtD(adj.deduction) : "—"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    <span className={adj.bonus > 0 ? "font-semibold text-emerald-700 dark:text-emerald-400" : "text-slate-300 dark:text-slate-700"}>
+                      {adj.bonus > 0 ? fmtD(adj.bonus) : "—"}
+                    </span>
+                  </td>
+                  <td className="px-3 py-2.5">
+                    {adj.deduction === 0 && adj.bonus === 0
+                      ? <span className="text-slate-300 dark:text-slate-700">—</span>
+                      : <span className={`font-semibold ${netTone(adj.net)}`}>{netLabel(adj.net)}</span>}
                   </td>
                 </tr>
               );
@@ -1078,10 +1425,231 @@ function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (empId: st
   );
 }
 
+// ── Competition leaderboards ─────────────────────────────────────────────────
+function initialsOf(name: string): string {
+  return name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
+}
+function avatarColorForName(name: string): string {
+  const palette = ["bg-sky-500", "bg-emerald-500", "bg-rose-500", "bg-amber-500", "bg-violet-500", "bg-cyan-500", "bg-indigo-500", "bg-fuchsia-500"];
+  let h = 0;
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return palette[h % palette.length];
+}
+
+function BestBoard({ title, entries, metric, enabled, daysLeft, forever, onEnable, onDisable, canToggle }: { title: string; entries: { id: string; name: string; score: number }[]; metric?: CompetitionMetric; enabled?: boolean; daysLeft?: number | null; forever?: boolean; onEnable?: (duration: CompetitionDuration) => void; onDisable?: () => void; canToggle?: boolean }) {
+  const sorted = [...entries].sort((a, b) => b.score - a.score);
+  const [draftDuration, setDraftDuration] = useState<CompetitionDuration>(7);
+  return (
+    <div className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+          <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</h3>
+          {canToggle && enabled && forever && (
+            <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              Always on
+            </span>
+          )}
+          {canToggle && enabled && !forever && typeof daysLeft === "number" && daysLeft > 0 && (
+            <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              {daysLeft}d left
+            </span>
+          )}
+        </div>
+        {canToggle && metric && onEnable && onDisable && (
+          <div className="flex items-center gap-1.5">
+            {enabled ? (
+              <button
+                type="button"
+                onClick={onDisable}
+                className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-semibold text-rose-700 transition hover:border-rose-300 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-300"
+              >
+                Turn off
+              </button>
+            ) : (
+              <>
+                <select
+                  value={String(draftDuration)}
+                  onChange={e => setDraftDuration(e.target.value === "forever" ? "forever" : (parseInt(e.target.value, 10) as 7 | 14 | 30))}
+                  className="rounded-lg border border-[#DCE9E6] bg-white px-1.5 py-1 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                >
+                  {DURATION_OPTIONS.map(o => (
+                    <option key={String(o.value)} value={String(o.value)}>{o.label}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={() => onEnable(draftDuration)}
+                  className="rounded-lg bg-[#0B4F4B] px-2 py-1 text-[10px] font-semibold text-white hover:bg-[#063C39]"
+                >
+                  Enable
+                </button>
+              </>
+            )}
+          </div>
+        )}
+      </div>
+      {sorted.length === 0 || sorted.every(e => e.score === 0) ? (
+        <p className="py-4 text-center text-xs text-slate-400">No activity yet</p>
+      ) : (
+        <div className="flex flex-col gap-1">
+          {sorted.map((e, i) => {
+            const maxScore = sorted[0]?.score ?? 1;
+            const isFirst = i === 0 && e.score > 0;
+            const rankColor = i === 0 ? "text-amber-500" : i === 1 ? "text-slate-400" : i === 2 ? "text-orange-400" : "text-slate-300 dark:text-slate-600";
+            return (
+              <div key={e.id}
+                className={`flex items-center gap-2 rounded-lg px-2 py-1.5 ${isFirst ? "bg-amber-50 dark:bg-amber-900/20" : "hover:bg-slate-50 dark:hover:bg-slate-800/40"}`}
+              >
+                <span className={`w-4 shrink-0 text-center text-[11px] font-bold ${rankColor}`}>{i + 1}</span>
+                <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white ${avatarColorForName(e.name)}`}>
+                  {initialsOf(e.name)}
+                </div>
+                <span className={`flex-1 truncate text-xs font-medium ${isFirst ? "text-slate-800 dark:text-slate-100" : "text-slate-600 dark:text-slate-300"}`}>{e.name}</span>
+                {/* Mini bar showing relative score */}
+                {maxScore > 0 && (
+                  <div className="hidden w-10 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 sm:block" style={{ height: "4px" }}>
+                    <div className={`h-full rounded-full ${isFirst ? "bg-amber-400" : "bg-slate-300 dark:bg-slate-600"}`}
+                      style={{ width: `${Math.round((e.score / maxScore) * 100)}%` }} />
+                  </div>
+                )}
+                <span className={`min-w-[1.75rem] text-right text-xs font-bold tabular-nums ${isFirst ? "text-amber-600 dark:text-amber-400" : "text-slate-500 dark:text-slate-400"}`}>
+                  {e.score}
+                </span>
+                {isFirst && <Star className="h-3 w-3 fill-amber-400 text-amber-400" />}
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CompetitionSection({ year, month, period }: { year: number; month: number; period: SummaryPeriod }) {
+  const cfg = loadCRMTaskConfig();
+  const today = todayISO();
+  const { employeeRole } = useIdentity();
+  const canToggle = employeeRole === "CEO / Owner" || employeeRole === "Operations Admin" || employeeRole === "Sales Manager";
+  const [cfgRaw, setCfgRaw] = useState(() => loadCompetitionConfig());
+  useEffect(() => {
+    const unsub = onCompetitionConfigChanged(() => setCfgRaw(loadCompetitionConfig()));
+    return unsub;
+  }, []);
+  const enabledCfg = competitionEnabledMap(cfgRaw);
+  function enable(metric: CompetitionMetric, duration: CompetitionDuration) {
+    setCompetitionMetric(metric, duration);
+  }
+  function disable(metric: CompetitionMetric) {
+    setCompetitionMetric(metric, null);
+  }
+
+  const metrics = useMemo(() => {
+    const months = periodMonthsFor(period, month);
+    const leads = loadLeads();
+    const deals = loadDeals();
+
+    return SALES_EMPLOYEES.map(emp => {
+      let requests = 0, meetings = 0, projects = 0, calls = 0, cleanDays = 0, tasks = 0;
+      // Attendance (clean) = workday with no deduction records on that date
+      const allDeductions = deductionsForEmployee(emp.id);
+      const deductionDates = new Set(allDeductions.map(d => d.date));
+
+      for (const m of months) {
+        const d_im = daysInMonth(year, m);
+        for (let d = 1; d <= d_im; d++) {
+          const date = isoDate(year, m, d);
+          if (date > today || isWeekend(year, m, d)) continue;
+          const perf = getDayPerformance(emp.id, date, (dt) => countMeetingsForEmployee(emp.name, dt), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
+          requests += perf.requestsCount;
+          if (perf.meetingsDone) meetings++;
+          projects += perf.knowledgeCount;
+          calls += perf.callsCount;
+          if (!deductionDates.has(date)) cleanDays++;
+          if (perf.adsTaskDone) tasks++;
+          if (perf.knowledgeTaskDone) tasks++;
+          if (perf.callsTaskDone) tasks++;
+          if (perf.rotationTaskDone) tasks++;
+        }
+      }
+      // Leads won in the period, assigned to this rep
+      const leadsWon = leads.reduce((n, l) => {
+        if (l.status !== "Won") return n;
+        if (l.assignedToId !== emp.id) return n;
+        const iso = (l.createdAt ?? "").slice(0, 10);
+        if (!iso) return n;
+        const dt = new Date(`${iso}T00:00`);
+        if (dt.getFullYear() !== year) return n;
+        if (!months.includes(dt.getMonth())) return n;
+        return n + 1;
+      }, 0);
+      // Deals closed in the period, where rep is Sales party
+      const dealsCount = deals.reduce((n, dl) => {
+        if (dl.dealStatus === "Cancelled") return n;
+        if (!dl.parties.some(p => p.role === "Sales" && p.employeeId === emp.id)) return n;
+        const iso = dl.contractDate || dl.reservationDate;
+        if (!iso) return n;
+        const dt = new Date(`${iso}T00:00`);
+        if (dt.getFullYear() !== year) return n;
+        if (!months.includes(dt.getMonth())) return n;
+        return n + 1;
+      }, 0);
+
+      return { emp, requests, meetings, projects, calls, cleanDays, leadsWon, tasks, dealsCount };
+    });
+  }, [year, month, period, cfg, today]);
+
+  const toEntries = (field: (m: typeof metrics[0]) => number) =>
+    metrics.map(m => ({ id: m.emp.id, name: m.emp.name, score: field(m) }));
+
+  const cards: { metric: CompetitionMetric; title: string; get: (m: typeof metrics[0]) => number }[] = [
+    { metric: "attendance", title: COMPETITION_LABELS.attendance, get: m => m.cleanDays },
+    { metric: "tasks",      title: COMPETITION_LABELS.tasks,      get: m => m.tasks },
+    { metric: "projects",   title: COMPETITION_LABELS.projects,   get: m => m.projects },
+    { metric: "leads",      title: COMPETITION_LABELS.leads,      get: m => m.leadsWon },
+    { metric: "calls",      title: COMPETITION_LABELS.calls,      get: m => m.calls },
+    { metric: "requests",   title: COMPETITION_LABELS.requests,   get: m => m.requests },
+    { metric: "meetings",   title: COMPETITION_LABELS.meetings,   get: m => m.meetings },
+    { metric: "deals",      title: COMPETITION_LABELS.deals,      get: m => m.dealsCount },
+  ];
+
+  return (
+    <section className="mb-6">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Trophy className="h-4 w-4 text-amber-500" />
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">The Best</h2>
+          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-600 dark:bg-amber-950/40 dark:text-amber-400">Leaderboard</span>
+        </div>
+        {canToggle && (
+          <p className="text-xs text-slate-400">Pick a duration and enable to show on sales Home.</p>
+        )}
+      </div>
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+        {cards.map(c => (
+          <BestBoard
+            key={c.metric}
+            title={c.title}
+            entries={toEntries(c.get)}
+            metric={c.metric}
+            enabled={enabledCfg[c.metric]}
+            daysLeft={daysRemaining(cfgRaw, c.metric)}
+            forever={isForever(cfgRaw, c.metric)}
+            onEnable={d => enable(c.metric, d)}
+            onDisable={() => disable(c.metric)}
+            canToggle={canToggle}
+          />
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // ── Main workspace ────────────────────────────────────────────────────────────
 type ViewMode = "day" | "month";
 
 export function CRMPerformanceWorkspace() {
+  const { employeeId: ME_ID } = useIdentity();
   const today = todayISO();
   const todayDate = new Date();
 
@@ -1091,8 +1659,8 @@ export function CRMPerformanceWorkspace() {
   const [selectedDate, setSelectedDate] = useState(today);
   const [viewYear, setViewYear] = useState(todayDate.getFullYear());
   const [viewMonth, setViewMonth] = useState(todayDate.getMonth());
+  const [summaryPeriod, setSummaryPeriod] = useState<SummaryPeriod>("month");
   const [showAssignModal, setShowAssignModal] = useState(false);
-  const [showAdjustModal, setShowAdjustModal] = useState(false);
   const [tick, setTick] = useState(0);
 
   useEffect(() => {
@@ -1127,6 +1695,14 @@ export function CRMPerformanceWorkspace() {
 
       {/* Controls */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
+        {/* My Performance shortcut */}
+        <button
+          onClick={() => setSelectedEmpId(ME_ID)}
+          className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${selectedEmpId === ME_ID ? "border-[#0B4F4B] bg-[#0B4F4B] text-white" : "border-[#DCE9E6] bg-white text-[#0B4F4B] hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6]"}`}
+        >
+          My Performance
+        </button>
+
         {/* Employee selector */}
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-slate-400" />
@@ -1158,47 +1734,72 @@ export function CRMPerformanceWorkspace() {
             <DatePicker value={selectedDate} max={today} onChange={setSelectedDate} className="w-48" />
           </div>
         ) : (
-          <div className="flex items-center gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-            <button onClick={prevMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800"><ChevronLeft className="h-4 w-4" /></button>
-            <span className="min-w-36 text-center text-sm font-semibold text-slate-900 dark:text-white">{MONTH_NAMES[viewMonth]} {viewYear}</span>
-            <button onClick={nextMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800"><ChevronRight className="h-4 w-4" /></button>
-          </div>
+          <>
+            <div className="flex items-center gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+              <button onClick={prevMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800"><ChevronLeft className="h-4 w-4" /></button>
+              <span className="min-w-36 text-center text-sm font-semibold text-slate-900 dark:text-white">{MONTH_NAMES[viewMonth]} {viewYear}</span>
+              <button onClick={nextMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800"><ChevronRight className="h-4 w-4" /></button>
+            </div>
+            {/* Summary period tabs */}
+            <div className="flex flex-wrap gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+              {(["month", "Q1", "Q2", "Q3", "Q4", "year"] as SummaryPeriod[]).map(p => (
+                <button key={p} onClick={() => setSummaryPeriod(p)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${summaryPeriod === p ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
+                  {p === "month" ? "Monthly" : p === "year" ? "Yearly" : p}
+                </button>
+              ))}
+            </div>
+          </>
         )}
 
         {/* Manager actions — only for a specific employee */}
         {selectedEmpId !== "all" && (
           <div className="ml-auto flex items-center gap-2">
-            <Button variant="outline" onClick={() => setShowAssignModal(true)}>
-              <Plus className="h-4 w-4" /> Assign Extra Task
-            </Button>
-            <Button onClick={() => setShowAdjustModal(true)}>
-              <Scale className="h-4 w-4" /> Deduction / Bonus
+            <Button onClick={() => setShowAssignModal(true)}>
+              <Scale className="h-4 w-4" /> Extra Task · Deduction · Bonus
             </Button>
           </div>
         )}
       </div>
+
+      {/* Sales targets — hidden for single-employee day view (shown inside DayPerfCard instead) */}
+      {!(selectedEmpId !== "all" && viewMode === "day") && (
+        <PerfSalesTargets
+          selectedEmpId={selectedEmpId}
+          onSelectEmp={setSelectedEmpId}
+          period={viewMode === "month" ? summaryPeriod : "month"}
+          year={viewYear}
+          month={viewMonth}
+        />
+      )}
+
+      {/* Competition leaderboards — when "All Employees" is selected (any view) */}
+      {selectedEmpId === "all" && (
+        <CompetitionSection year={viewYear} month={viewMonth} period={viewMode === "month" ? summaryPeriod : "month"} />
+      )}
 
       {/* Content */}
       {selectedEmpId === "all" ? (
         viewMode === "day" ? (
           <AllDayView date={selectedDate} onEmpClick={(id) => { setSelectedEmpId(id); }} />
         ) : (
-          <AllMonthView year={viewYear} month={viewMonth} onEmpClick={(id) => { setSelectedEmpId(id); }} />
+          <AllMonthView year={viewYear} month={viewMonth} tick={tick} period={summaryPeriod} onEmpClick={(id) => { setSelectedEmpId(id); }} />
         )
       ) : viewMode === "day" ? (
         <DayPerfCard
           emp={selectedEmp}
           date={selectedDate}
           onAssignTask={() => setShowAssignModal(true)}
-          onAddAdjustment={() => setShowAdjustModal(true)}
+          onAddAdjustment={() => setShowAssignModal(true)}
         />
       ) : (
         <MonthView
           emp={selectedEmp}
           year={viewYear}
           month={viewMonth}
+          period={summaryPeriod}
           onDayClick={(date) => { setSelectedDate(date); setViewMode("day"); }}
-          onAddAdjustment={() => setShowAdjustModal(true)}
+          onAddAdjustment={() => setShowAssignModal(true)}
         />
       )}
 
@@ -1210,13 +1811,262 @@ export function CRMPerformanceWorkspace() {
         />
       )}
 
-      {showAdjustModal && selectedEmpId !== "all" && selectedEmp && (
-        <AdjustmentModal
-          emp={selectedEmp}
-          defaultDate={viewMode === "day" ? selectedDate : today}
-          onClose={() => setShowAdjustModal(false)}
+    </div>
+  );
+}
+
+function fmtEGPCompact(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(n >= 10_000_000 ? 0 : 1)}M EGP`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(0)}k EGP`;
+  return `${n.toLocaleString("en-EG")} EGP`;
+}
+
+const MONTH_LABELS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function DayPerfSalesTarget({ empId, date }: { empId: string; date: string }) {
+  const [deals, setDeals] = useState<ReturnType<typeof loadDeals>>([]);
+  useEffect(() => { setDeals(loadDeals()); }, []);
+  const d = new Date(`${date}T00:00`);
+  const year = d.getFullYear();
+  const monthIdx = d.getMonth();
+  const qLabel = (`Q${Math.floor(monthIdx / 3) + 1}`) as "Q1" | "Q2" | "Q3" | "Q4";
+  const [historyYear, setHistoryYear] = useState(year);
+  const [showHistory, setShowHistory] = useState(false);
+
+  const month = useMemo(() => salesProgressForPeriod(deals, "month", year, monthIdx).find(x => x.employeeId === empId), [deals, year, monthIdx, empId]);
+  const quarter = useMemo(() => salesProgressForPeriod(deals, qLabel, year).find(x => x.employeeId === empId), [deals, qLabel, year, empId]);
+
+  if (!month || !quarter) return null;
+
+  return (
+    <div className="mb-4 rounded-xl border border-[#DCE9E6] p-3 dark:border-slate-700">
+      <div className="mb-2 flex items-center justify-between gap-2">
+        <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Sales Target</p>
+        <span className="text-[10px] text-slate-400">{MONTH_LABELS_SHORT[monthIdx]} · {qLabel} {year}</span>
+      </div>
+      <div className="space-y-2.5">
+        <PerfTargetBar label={`${MONTH_LABELS_SHORT[monthIdx]} ${year}`} value={month.value} target={month.target} pct={month.pct} />
+        <PerfTargetBar label={`${qLabel} ${year}`} value={quarter.value} target={quarter.target} pct={quarter.pct} />
+      </div>
+      <div className="mt-3 flex justify-end">
+        <button onClick={() => setShowHistory(s => !s)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE9E6] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B4F4B] hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6]">
+          {showHistory ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
+          {showHistory ? "Hide history" : "Show history & past years"}
+        </button>
+      </div>
+      {showHistory && (
+        <PerfTargetHistory
+          deals={deals}
+          employeeId={empId}
+          year={historyYear}
+          onYearChange={setHistoryYear}
+          currentYear={year}
         />
       )}
+    </div>
+  );
+}
+
+function PerfSalesTargets({ selectedEmpId, onSelectEmp, period, year, month }: { selectedEmpId: string; onSelectEmp: (id: string) => void; period: SummaryPeriod; year: number; month: number }) {
+  const [deals, setDeals] = useState<ReturnType<typeof loadDeals>>([]);
+  useEffect(() => { setDeals(loadDeals()); }, []);
+
+  const now = new Date();
+  const currentYear = now.getFullYear();
+  const [historyYear, setHistoryYear] = useState(currentYear);
+  const [showHistory, setShowHistory] = useState(false);
+
+  // Choose what to display based on the selected period
+  // - "month"  → show current month + current quarter bars
+  // - "Q1-Q4"  → show the selected quarter bar only
+  // - "year"   → show the full-year bar only
+  const progress = useMemo(() => {
+    if (period === "month") {
+      return {
+        kind: "month" as const,
+        month: salesProgressForPeriod(deals, "month", year, month),
+        quarter: salesProgressForPeriod(deals, (`Q${Math.floor(month / 3) + 1}`) as "Q1" | "Q2" | "Q3" | "Q4", year),
+      };
+    }
+    return {
+      kind: period,
+      data: salesProgressForPeriod(deals, period, year),
+    };
+  }, [deals, period, year, month]);
+
+  const idsFromData = progress.kind === "month" ? progress.month.map(m => m.employeeId) : progress.data.map(m => m.employeeId);
+  const reps = selectedEmpId === "all" ? idsFromData : [selectedEmpId];
+
+  const visible = reps.map(id => {
+    if (progress.kind === "month") {
+      const m = progress.month.find(x => x.employeeId === id);
+      const q = progress.quarter.find(x => x.employeeId === id);
+      if (!m || !q) return null;
+      return { id, name: m.employeeName, kind: "month" as const, month: m, quarter: q };
+    }
+    const d = progress.data.find(x => x.employeeId === id);
+    if (!d) return null;
+    return { id, name: d.employeeName, kind: progress.kind, single: d };
+  }).filter((x): x is NonNullable<typeof x> => x !== null);
+
+  if (visible.length === 0) return null;
+
+  const singleEmp = selectedEmpId !== "all";
+  const periodHeader = period === "month"
+    ? `${MONTH_LABELS_SHORT[month]} · Q${Math.floor(month / 3) + 1} ${year}`
+    : period === "year" ? `Year ${year}` : `${period} ${year}`;
+
+  return (
+    <section className="mb-6 rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+      {/* Header */}
+      <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
+        <div>
+          <h2 className="text-base font-bold text-slate-900 dark:text-white">Sales Targets</h2>
+          <p className="mt-0.5 text-xs text-slate-500">
+            Monthly: <b className="text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGPCompact(MONTHLY_SALES_TARGET_EGP)}</b>
+            {" · "}Quarterly: <b className="text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGPCompact(QUARTERLY_SALES_TARGET_EGP)}</b>
+            {" · "}Yearly: <b className="text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGPCompact(YEARLY_SALES_TARGET_EGP)}</b>
+          </p>
+        </div>
+        <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{periodHeader}</span>
+      </div>
+
+      {/* Per-rep progress */}
+      <div className={`grid gap-3 ${visible.length === 1 ? "sm:grid-cols-1" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
+        {visible.map(v => (
+          <button
+            key={v.id}
+            onClick={() => onSelectEmp(v.id)}
+            className={`rounded-xl border p-3 text-left transition hover:border-[#0B4F4B] ${v.id === selectedEmpId ? "border-[#0B4F4B] bg-[#F0F8F6] dark:border-[#8FD4C6]/60 dark:bg-[#133E3C]" : "border-[#DCE9E6] bg-[#F8FBFA] dark:border-slate-700 dark:bg-slate-800/50"}`}
+          >
+            <p className="text-sm font-semibold text-slate-900 dark:text-white">{v.name}</p>
+            <div className="mt-3 space-y-2.5">
+              {v.kind === "month" ? (
+                <>
+                  <PerfTargetBar label={`${MONTH_LABELS_SHORT[month]} ${year}`} value={v.month.value} target={v.month.target} pct={v.month.pct} />
+                  <PerfTargetBar label={`Q${Math.floor(month / 3) + 1} ${year}`} value={v.quarter.value} target={v.quarter.target} pct={v.quarter.pct} />
+                </>
+              ) : (
+                <PerfTargetBar label={periodHeader} value={v.single.value} target={v.single.target} pct={v.single.pct} />
+              )}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Expand / History */}
+      {singleEmp && (
+        <>
+          <div className="mt-4 flex justify-end">
+            <button
+              onClick={() => setShowHistory(s => !s)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE9E6] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B4F4B] transition hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6]"
+            >
+              {showHistory ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
+              {showHistory ? "Hide history" : "Show history & past years"}
+            </button>
+          </div>
+
+          {showHistory && (
+            <PerfTargetHistory
+              deals={deals}
+              employeeId={selectedEmpId}
+              year={historyYear}
+              onYearChange={setHistoryYear}
+              currentYear={currentYear}
+            />
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
+function PerfTargetHistory({
+  deals, employeeId, year, onYearChange, currentYear,
+}: {
+  deals: ReturnType<typeof loadDeals>;
+  employeeId: string;
+  year: number;
+  onYearChange: (y: number) => void;
+  currentYear: number;
+}) {
+  const yearProg = salesProgressForPeriod(deals, "year", year).find(x => x.employeeId === employeeId);
+  const quarters = (["Q1", "Q2", "Q3", "Q4"] as const).map(q => ({
+    label: q,
+    data: salesProgressForPeriod(deals, q, year).find(x => x.employeeId === employeeId),
+  }));
+  const months = MONTH_LABELS_SHORT.map((label, i) => ({
+    label,
+    data: salesProgressForPeriod(deals, "month", year, i).find(x => x.employeeId === employeeId),
+  }));
+
+  if (!yearProg) return null;
+
+  return (
+    <div className="mt-5 border-t border-[#DCE9E6] pt-5 dark:border-slate-800">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">History · {year}</h3>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1 rounded-xl border border-[#DCE9E6] bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
+            <button onClick={() => onYearChange(year - 1)} className="rounded-lg p-1 text-slate-500 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+              <ChevronLeft className="h-3.5 w-3.5" />
+            </button>
+            <span className="min-w-14 text-center text-xs font-semibold tabular-nums text-slate-900 dark:text-white">{year}</span>
+            <button onClick={() => onYearChange(year + 1)} className="rounded-lg p-1 text-slate-500 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+              <ChevronRight className="h-3.5 w-3.5" />
+            </button>
+          </div>
+          {year !== currentYear && (
+            <button onClick={() => onYearChange(currentYear)}
+              className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+              Current
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Yearly */}
+      <div className="mb-3 rounded-xl border border-[#DCE9E6] bg-[#F8FBFA] p-3 dark:border-slate-700 dark:bg-slate-800/50">
+        <PerfTargetBar label="Yearly" value={yearProg.value} target={yearProg.target} pct={yearProg.pct} />
+      </div>
+
+      {/* Quarters */}
+      <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {quarters.map(q => q.data && (
+          <div key={q.label} className="rounded-xl border border-[#DCE9E6] bg-[#F8FBFA] p-3 dark:border-slate-700 dark:bg-slate-800/50">
+            <PerfTargetBar label={q.label} value={q.data.value} target={q.data.target} pct={q.data.pct} />
+          </div>
+        ))}
+      </div>
+
+      {/* Months */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
+        {months.map(m => m.data && (
+          <div key={m.label} className="rounded-xl border border-[#DCE9E6] bg-[#F8FBFA] p-3 dark:border-slate-700 dark:bg-slate-800/50">
+            <PerfTargetBar label={m.label} value={m.data.value} target={m.data.target} pct={m.data.pct} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PerfTargetBar({ label, value, target, pct }: { label: string; value: number; target: number; pct: number }) {
+  const barColor = pct >= 100 ? "bg-emerald-500" : pct >= 60 ? "bg-[#0B4F4B]" : pct >= 30 ? "bg-amber-500" : "bg-rose-400";
+  return (
+    <div>
+      <div className="flex items-baseline justify-between gap-2 text-[11px]">
+        <span className="font-semibold uppercase tracking-wide text-slate-500">{label}</span>
+        <span className="tabular-nums text-slate-600 dark:text-slate-300">
+          {fmtEGPCompact(value)} <span className="text-slate-400">/ {fmtEGPCompact(target)}</span>
+          <span className={`ml-1.5 font-semibold ${pct >= 100 ? "text-emerald-600" : "text-slate-500"}`}>{pct}%</span>
+        </span>
+      </div>
+      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+        <div className={`h-full transition-all ${barColor}`} style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }

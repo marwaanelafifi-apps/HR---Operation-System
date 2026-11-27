@@ -58,7 +58,7 @@ function fmtDate(d: string) { return new Intl.DateTimeFormat("en", { dateStyle: 
 const salesEmployees = employees.filter(e =>
   e.department === "Sales"
 );
-const managerRoles = ["CEO", "Sales Manager", "Operations Admin", "Finance Analyst"];
+const managerRoles = ["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"];
 
 function isMgr(role: string) { return managerRoles.some(r => role.includes(r) || role === r); }
 

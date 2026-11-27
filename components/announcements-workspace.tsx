@@ -11,9 +11,8 @@ import {
 } from "@/lib/announcements-store";
 import { loadDepartments, onDepartmentsChanged, type Department } from "@/lib/departments-store";
 import { employees } from "@/lib/mock-data";
+import { useIdentity } from "@/components/identity-context";
 
-const ME_ID   = "ahmed-khalil";
-const ME_NAME = "Ahmed Khalil";
 const CAN_POST = true; // prototype: everyone can post
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -25,13 +24,13 @@ function fmtTs(iso: string) {
   });
 }
 
-function isForMe(a: Announcement, depts: Department[]): boolean {
+function isForMe(a: Announcement, depts: Department[], meId: string): boolean {
   if (a.audience === "all") return true;
   if (a.audience === "department") {
     const dept = depts.find(d => d.id === a.departmentId);
-    return !!dept?.memberIds.includes(ME_ID);
+    return !!dept?.memberIds.includes(meId);
   }
-  return a.targetIds.includes(ME_ID);
+  return a.targetIds.includes(meId);
 }
 
 function audienceLabel(a: Announcement, depts: Department[]): string {
@@ -106,7 +105,7 @@ function AnnouncementCard({ ann, depts, canManage, onDelete, onPin }: {
 
 // ── Post form ─────────────────────────────────────────────────────────────────
 
-function PostForm({ depts, onClose }: { depts: Department[]; onClose: () => void }) {
+function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: () => void; meName: string }) {
   const [title, setTitle]       = useState("");
   const [body, setBody]         = useState("");
   const [priority, setPriority] = useState<Priority>("normal");
@@ -130,7 +129,7 @@ function PostForm({ depts, onClose }: { depts: Department[]; onClose: () => void
       body: body.trim(),
       priority,
       pinned,
-      postedBy: ME_NAME,
+      postedBy: meName,
       audience,
       departmentId: audience === "department" ? deptId : undefined,
       targetIds: audience === "specific" ? selectedIds : [],
@@ -284,6 +283,7 @@ function PostForm({ depts, onClose }: { depts: Department[]; onClose: () => void
 // ── Main workspace ────────────────────────────────────────────────────────────
 
 export function AnnouncementsWorkspace() {
+  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
   const [all, setAll]       = useState<Announcement[]>([]);
   const [depts, setDepts]   = useState<Department[]>([]);
   const [showForm, setShowForm] = useState(false);
@@ -299,7 +299,7 @@ export function AnnouncementsWorkspace() {
     return () => { u1(); u2(); };
   }, []);
 
-  const mine   = all.filter(a => isForMe(a, depts));
+  const mine   = all.filter(a => isForMe(a, depts, ME_ID));
   const shown  = view === "mine" ? mine : all;
   const sorted = [...shown].sort((a, b) => {
     if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
@@ -323,7 +323,7 @@ export function AnnouncementsWorkspace() {
         )}
       </header>
 
-      {showForm && <PostForm depts={depts} onClose={() => setShowForm(false)} />}
+      {showForm && <PostForm depts={depts} onClose={() => setShowForm(false)} meName={ME_NAME} />}
 
       {/* View toggle */}
       <div className="flex w-fit gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">

@@ -240,13 +240,14 @@ function Stat({ label, value, accent }: { label: string; value: string; accent?:
   );
 }
 
-function StatusBadge({ status }: { status: "pending" | "approved" | "rejected" }) {
-  const map = {
-    pending: { tone: "warning" as const, label: "Pending" },
-    approved: { tone: "success" as const, label: "Approved" },
-    rejected: { tone: "danger" as const, label: "Rejected" },
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, { tone: "warning" | "success" | "danger"; label: string }> = {
+    pending: { tone: "warning", label: "Pending" },
+    approved: { tone: "success", label: "Approved" },
+    rejected: { tone: "danger", label: "Rejected" },
   };
-  return <Badge tone={map[status].tone}>{map[status].label}</Badge>;
+  const entry = map[status] ?? { tone: "warning" as const, label: status };
+  return <Badge tone={entry.tone}>{entry.label}</Badge>;
 }
 
 function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {

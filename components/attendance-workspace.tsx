@@ -7,11 +7,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { distanceMetres, formatDistance, getPosition, loadOffice, loadUnlocks, type GeoFailure, type OfficeLocation } from "@/lib/office-location";
 import { autoDeductDelay, confirmFieldCheckIn, getTodayFieldVisits, onRequestsChanged, openVisitsForUser, type VisitRequest } from "@/lib/requests-store";
+import { ATTENDANCE_CHANGED } from "@/lib/attendance-store";
 import { calcDelayMinutes, deductionForDelay, deductionLabel, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
-import { deductionsForEmployeeInMonth, type CRMDeduction } from "@/lib/crm-store";
-
-const EMPLOYEE_ID = "ahmed-khalil"; // demo user until real sign-in exists
-const EMPLOYEE_NAME = "Ahmed Khalil";
+import { deductionsForEmployeeInMonth, loadDailyTasks, type CRMDeduction, type DailyTaskType } from "@/lib/crm-store";
+import { useIdentity } from "@/components/identity-context";
 
 type Stamp = {
   at: string;
@@ -22,6 +21,8 @@ type Stamp = {
   meetingId?: string;
   meetingZone?: string;
   projectName?: string;
+  lat?: number;
+  lng?: number;
 };
 type DayRecord = { checkIn?: Stamp; checkOut?: Stamp };
 type Blocked =
@@ -53,6 +54,7 @@ function getMonthRecords(year: number, month: number): Record<number, DayRecord>
 type Tab = "today" | "month";
 
 export function AttendanceWorkspace() {
+  const { employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME, department: EMPLOYEE_DEPT } = useIdentity();
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("today");
   const [office, setOffice] = useState<OfficeLocation>({ name: "", radius: "150" });
@@ -66,6 +68,19 @@ export function AttendanceWorkspace() {
   const [stampMode, setStampMode] = useState<"in" | "out" | null>(null);
   const [monthRecords, setMonthRecords] = useState<Record<number, DayRecord>>({});
   const [workSchedule, setWorkSchedule] = useState<WorkSchedule | null>(null);
+  const [pendingTasks, setPendingTasks] = useState<DailyTaskType[]>([]);
+
+  const requiresCRMTasks = EMPLOYEE_DEPT === "Sales";
+
+  function refreshPendingTasks() {
+    if (!requiresCRMTasks) { setPendingTasks([]); return; }
+    const today = new Date();
+    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+    const myTasks = loadDailyTasks().filter(t => t.employeeId === EMPLOYEE_ID && t.date === todayStr);
+    const doneTypes = new Set(myTasks.map(t => t.taskType));
+    const required: DailyTaskType[] = ["ads", "knowledge", "calls", "rotation"];
+    setPendingTasks(required.filter(t => !doneTypes.has(t)));
+  }
 
   useEffect(() => {
     setOffice(loadOffice());
@@ -79,12 +94,26 @@ export function AttendanceWorkspace() {
       setOpenVisits(openVisitsForUser(EMPLOYEE_NAME));
       setFieldVisits(getTodayFieldVisits(EMPLOYEE_NAME));
       setMonthRecords(getMonthRecords(today.getFullYear(), today.getMonth()));
+      refreshPendingTasks();
     };
     refresh();
     const unsubscribe = onRequestsChanged(refresh);
+    // Re-read today's stamp if a meeting checkout wrote it from outside this component
+    const onAttendanceChanged = () => { setRecord(readRecord()); setMonthRecords(getMonthRecords(today.getFullYear(), today.getMonth())); };
+    window.addEventListener(ATTENDANCE_CHANGED, onAttendanceChanged);
+    // Re-check pending tasks whenever the attendance page gets focus back
+    const onVisible = () => { if (!document.hidden) refreshPendingTasks(); };
+    document.addEventListener("visibilitychange", onVisible);
+    window.addEventListener("focus", refreshPendingTasks);
     setReady(true);
-    return unsubscribe;
-  }, []);
+    return () => {
+      unsubscribe();
+      window.removeEventListener(ATTENDANCE_CHANGED, onAttendanceChanged);
+      document.removeEventListener("visibilitychange", onVisible);
+      window.removeEventListener("focus", refreshPendingTasks);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [EMPLOYEE_ID, EMPLOYEE_NAME, EMPLOYEE_DEPT]);
 
   const hasOffice = office.lat !== undefined && office.lng !== undefined;
   const radius = Number(office.radius) || 150;
@@ -256,25 +285,55 @@ export function AttendanceWorkspace() {
               <>
                 {fieldVisits.checkOut && stampMode === "out" ? (
                   <div className="flex w-full flex-col gap-2">
-                    <Button size="lg" className="w-full" onClick={() => stamp("out", false)} disabled={busy !== null || openVisits.length > 0}>
+                    <Button size="lg" className="w-full" onClick={() => stamp("out", false)} disabled={busy !== null || openVisits.length > 0 || pendingTasks.length > 0}>
                       {busy === "out" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
                       {busy === "out" ? "Checking…" : "Check out at office"}
                     </Button>
-                    <Button size="lg" className="w-full bg-[#8FD4C6] text-[#0B4F4B] hover:bg-[#7CCAB8]" onClick={() => stamp("out", true)} disabled={busy !== null || openVisits.length > 0}>
+                    <Button size="lg" className="w-full bg-[#8FD4C6] text-[#0B4F4B] hover:bg-[#7CCAB8]" onClick={() => stamp("out", true)} disabled={busy !== null || openVisits.length > 0 || pendingTasks.length > 0}>
                       {busy === "out" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
                       {busy === "out" ? "Checking…" : `Check out at ${fieldVisits.checkOut.zone}`}
                     </Button>
                     <Button variant="outline" size="lg" onClick={() => setStampMode(null)}>Cancel</Button>
                   </div>
                 ) : (
-                  <Button size="lg" variant="outline" className="min-w-40" onClick={() => fieldVisits.checkOut ? setStampMode("out") : stamp("out")} disabled={busy !== null || openVisits.length > 0}>
-                    {openVisits.length > 0 ? <Lock className="h-4 w-4" /> : busy === "out" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
-                    {openVisits.length > 0 ? "Close meetings first" : busy === "out" ? "Checking location…" : "Check out"}
+                  <Button size="lg" variant="outline" className="min-w-40" onClick={() => fieldVisits.checkOut ? setStampMode("out") : stamp("out")} disabled={busy !== null || openVisits.length > 0 || pendingTasks.length > 0}>
+                    {pendingTasks.length > 0 || openVisits.length > 0 ? <Lock className="h-4 w-4" /> : busy === "out" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
+                    {pendingTasks.length > 0 ? "Finish daily tasks first" : openVisits.length > 0 ? "Close meetings first" : busy === "out" ? "Checking location…" : "Check out"}
                   </Button>
                 )}
               </>
             )}
           </div>
+
+          {inside && pendingTasks.length > 0 && (
+            <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
+              <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-amber-900 dark:text-amber-100">
+                  {pendingTasks.length} daily CRM task{pendingTasks.length === 1 ? "" : "s"} still pending
+                </p>
+                <ul className="mt-2 space-y-1 text-xs text-amber-800 dark:text-amber-200">
+                  {pendingTasks.map(t => {
+                    const labels: Record<DailyTaskType, string> = {
+                      ads: "Ads & WhatsApp Campaign",
+                      knowledge: "Projects in Market",
+                      calls: "Calls",
+                      rotation: "Rotation Fresh Leads",
+                    };
+                    return (
+                      <li key={t} className="flex items-center gap-2">
+                        <span className="h-1 w-1 rounded-full bg-amber-600" />
+                        <strong className="font-semibold">{labels[t]}</strong>
+                      </li>
+                    );
+                  })}
+                </ul>
+                <Link href="/crm/tasks" className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-amber-900 underline-offset-4 hover:underline dark:text-amber-200">
+                  Finish them in Daily Tasks →
+                </Link>
+              </div>
+            </div>
+          )}
 
           {inside && openVisits.length > 0 && (
             <div className="mt-6 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 p-4 dark:border-amber-900/60 dark:bg-amber-950/30">
@@ -343,11 +402,11 @@ export function AttendanceWorkspace() {
                             </div>
                           )}
                           {todayCRMDeductions.map(d => (
-                            <div key={d.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                              <div className="flex min-w-0 items-center gap-2">
-                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-300" />
-                                <div className="min-w-0">
-                                  <span className="truncate text-xs text-slate-600 dark:text-slate-300" dir={/[؀-ۿ]/.test(d.reason) ? "rtl" : "ltr"}>{d.reason}</span>
+                            <div key={d.id} className="flex items-start justify-between gap-3 px-3 py-2">
+                              <div className="flex min-w-0 flex-1 items-start gap-2">
+                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-300" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs text-slate-600 dark:text-slate-300" title={d.reason} dir={/[؀-ۿ]/.test(d.reason) ? "rtl" : "ltr"}>{d.reason}</p>
                                   {d.createdAt && <p className="text-[10px] text-slate-400">{new Date(d.createdAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit", hour12: true })}</p>}
                                 </div>
                               </div>
@@ -365,11 +424,11 @@ export function AttendanceWorkspace() {
                         </div>
                         <div className="divide-y divide-emerald-50 dark:divide-emerald-900/40">
                           {todayCRMBonuses.map(b => (
-                            <div key={b.id} className="flex items-center justify-between gap-3 px-3 py-2">
-                              <div className="flex min-w-0 items-center gap-2">
-                                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                                <div className="min-w-0">
-                                  <span className="truncate text-xs text-slate-600 dark:text-slate-300" dir={/[؀-ۿ]/.test(b.reason) ? "rtl" : "ltr"}>{b.reason}</span>
+                            <div key={b.id} className="flex items-start justify-between gap-3 px-3 py-2">
+                              <div className="flex min-w-0 flex-1 items-start gap-2">
+                                <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-xs text-slate-600 dark:text-slate-300" title={b.reason} dir={/[؀-ۿ]/.test(b.reason) ? "rtl" : "ltr"}>{b.reason}</p>
                                   {b.createdAt && <p className="text-[10px] text-slate-400">{new Date(b.createdAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit", hour12: true })}</p>}
                                 </div>
                               </div>

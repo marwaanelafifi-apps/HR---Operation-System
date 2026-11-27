@@ -3,33 +3,33 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
-  ArrowRight, Bell, CalendarDays, CheckCircle2, ChevronRight,
-  CircleDashed, Clock3, FileText, ListChecks, MapPin, MapPinned,
+  ArrowRight, Bell, CalendarDays, CheckCircle2, ChevronDown, ChevronRight,
+  CircleDashed, Clock3, MapPin,
   Megaphone, Pin, TrendingUp, Umbrella, Users, Phone, RotateCcw,
   Newspaper, Building2, Target, Flame,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
-import { excuseRequests, meetings, outsideMeetingRequests, employees } from "@/lib/mock-data";
+import { excuseRequests, outsideMeetingRequests, employees } from "@/lib/mock-data";
+import { closeVisit, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
+import { loadLeads, type Lead } from "@/lib/leads-store";
 import { loadAnnouncements, onAnnouncementsChanged, type Announcement } from "@/lib/announcements-store";
 import { loadDepartments, onDepartmentsChanged, type Department } from "@/lib/departments-store";
-import { type DailyTask, type DailyTaskType, onCRMChanged, requestsForEmployeeOnDate } from "@/lib/crm-store";
+import { type DailyTask, type DailyTaskType, type CallsTaskData, type CRMRequest, onCRMChanged, requestsForEmployeeOnDate, loadCRMRequests, deductionsForEmployee, getDayPerformance } from "@/lib/crm-store";
+import { loadDeals, salesProgressForPeriod } from "@/lib/deals-store";
+import { loadCompetitionConfig, competitionEnabledMap, onCompetitionConfigChanged, COMPETITION_LABELS, type CompetitionMetric } from "@/lib/competition-config";
 import { DEFAULT_SCHEDULE, formatDayHours, isDayOff } from "@/lib/work-schedule";
 import { loadCRMTaskConfig } from "@/lib/crm-task-config";
+import { useIdentity } from "@/components/identity-context";
+import { HomeCompetitionSection } from "@/components/home-competition-section";
 
-const ME_ID = "ahmed-khalil";
-const ME    = "Ahmed Khalil";
 const TODAY = (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; })();
-
-const ME_PROFILE  = employees.find(e => e.id === ME_ID);
-const IS_SALES    = ME_PROFILE?.department === "Sales";
-const CAN_APPROVE = ["CEO", "Sales Manager", "Operations Admin"].includes(ME_PROFILE?.role ?? "");
 
 // ── Helpers ────────────────────────────────────────────────────────────────────
 
-function isForMe(a: Announcement, depts: Department[]): boolean {
+function isForMe(a: Announcement, depts: Department[], meId: string): boolean {
   if (a.audience === "all") return true;
-  if (a.audience === "department") return !!depts.find(d => d.id === a.departmentId)?.memberIds.includes(ME_ID);
-  return a.targetIds.includes(ME_ID);
+  if (a.audience === "department") return !!depts.find(d => d.id === a.departmentId)?.memberIds.includes(meId);
+  return a.targetIds.includes(meId);
 }
 
 function greeting() {
@@ -52,11 +52,11 @@ function loadTodayRecord(): AttendanceRecord {
   } catch { return {}; }
 }
 
-function loadTodayTasks(): DailyTask[] {
+function loadTodayTasks(meId: string): DailyTask[] {
   try {
     const raw = window.localStorage.getItem("opshub-crm-daily-tasks-v1");
     const all = raw ? (JSON.parse(raw) as DailyTask[]) : [];
-    return all.filter(t => t.employeeId === ME_ID && t.date === TODAY);
+    return all.filter(t => t.employeeId === meId && t.date === TODAY);
   } catch { return []; }
 }
 
@@ -71,6 +71,15 @@ function motivationMessage(pct: number): { text: string; tone: "neutral" | "warn
   return { text: "Fresh start — your first task today awaits.", tone: "neutral" };
 }
 
+
+function WhatsAppIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="currentColor" aria-hidden="true">
+      <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
+    </svg>
+  );
+}
+
 const CRM_TASK_META: { type: DailyTaskType; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { type: "ads",       label: "Ads & WhatsApp",   icon: Megaphone },
   { type: "knowledge", label: "Projects in Market", icon: Building2 },
@@ -78,9 +87,356 @@ const CRM_TASK_META: { type: DailyTaskType; label: string; icon: React.Component
   { type: "rotation",  label: "Rotation",          icon: RotateCcw },
 ];
 
+// ── Initials avatar helpers ───────────────────────────────────────────────────
+
+const AVATAR_COLORS = [
+  "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300",
+  "bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300",
+  "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+  "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
+  "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
+];
+
+function nameInitials(name: string): string {
+  return name.split(" ").map(w => w[0] ?? "").join("").slice(0, 2).toUpperCase();
+}
+
+function nameAvatarColor(name: string): string {
+  return AVATAR_COLORS[(name.charCodeAt(0) || 0) % 5];
+}
+
+// ── Meeting expandable row ───────────────────────────────────────────────────────
+function fmtMeetingTime(time: string) {
+  if (!time) return "";
+  const [h, m] = time.split(":").map(Number);
+  const p = h >= 12 ? "PM" : "AM";
+  return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${p}`;
+}
+function fmtMeetingDate(iso: string) {
+  const d = new Date(`${iso}T00:00`);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((d.getTime() - today.getTime()) / 86400000);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Tomorrow";
+  if (diff === -1) return "Yesterday";
+  return d.toLocaleDateString("en", { month: "short", day: "numeric" });
+}
+
+function MeetingRow({ m, onClose }: { m: VisitRequest; onClose: () => void }) {
+  const [open, setOpen] = useState(false);
+  const needsClosure = m.status === "approved" && m.date <= TODAY && !m.closed;
+  const dayLabel  = fmtMeetingDate(m.date);
+  const timeStr   = fmtMeetingTime(m.time);
+  const statusLabel = needsClosure ? "Needs closure" : "Upcoming";
+  const phone = m.clientNumber;
+  return (
+    <li className="border-b border-[#DCE9E6] last:border-0 dark:border-slate-800">
+      <div className="group relative flex items-center transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/60">
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="flex flex-1 min-w-0 items-center gap-3 px-5 py-3.5 text-left"
+        >
+          <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ${nameAvatarColor(m.clientName || "?")}`}>
+            {nameInitials(m.clientName || "?")}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{m.projectName}</p>
+            <p className="mt-0.5 truncate text-xs text-slate-500">
+              {statusLabel}{timeStr ? ` · ${timeStr}` : ""}{dayLabel ? ` · ${dayLabel}` : ""}{m.zone ? ` · ${m.zone}` : ""}
+            </p>
+          </div>
+        </button>
+        {phone && (
+          <div className="flex shrink-0 items-center gap-1 flex pr-2">
+            <a
+              href={`tel:${phone}`}
+              onClick={e => e.stopPropagation()}
+              className="grid h-8 w-8 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6] dark:hover:bg-[#1a4f4c]"
+            >
+              <Phone className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={`https://wa.me/${phone.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={e => e.stopPropagation()}
+              className="grid h-8 w-8 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+            >
+              <WhatsAppIcon />
+            </a>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="shrink-0 px-4 py-3.5"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <ChevronRight className={`h-4 w-4 transition-transform text-slate-300 ${open ? "rotate-90" : ""}`} />
+        </button>
+      </div>
+      {open && (
+        <div className="border-t border-[#DCE9E6] bg-[#F5F8F7] px-5 pb-4 pt-3 dark:border-slate-700 dark:bg-slate-800/40">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Client</p>
+              <p className="mt-0.5 text-slate-700 dark:text-slate-200">{m.clientName}</p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Phone</p>
+              <p className="mt-0.5 flex items-center gap-1 text-slate-700 dark:text-slate-200">
+                <Phone className="h-3 w-3" />{m.clientNumber || "—"}
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Zone</p>
+              <p className="mt-0.5 text-slate-700 dark:text-slate-200">{m.zone || "—"}</p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Date / Time</p>
+              <p className="mt-0.5 text-slate-700 dark:text-slate-200">{dayLabel}{timeStr ? ` · ${timeStr}` : ""}</p>
+            </div>
+          </div>
+          {m.notes && (
+            <div className="mt-3 rounded-lg border border-[#DCE9E6] bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Notes</p>
+              <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">{m.notes}</p>
+            </div>
+          )}
+          <div className="mt-4 flex items-center gap-2">
+            {needsClosure ? (
+              <button type="button" onClick={onClose}
+                className="rounded-lg bg-amber-500 px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-amber-600">
+                Close meeting
+              </button>
+            ) : (
+              <Link href="/meetings"
+                className="rounded-lg bg-[#0B4F4B] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#063C39]">
+                Start
+              </Link>
+            )}
+            <Link href="/meetings"
+              className="rounded-lg border border-[#DCE9E6] bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              View
+            </Link>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+// ── Lead expandable row ───────────────────────────────────────────────────────────
+const STATUS_DOT: Record<string, string> = {
+  Fresh: "bg-sky-400", New: "bg-blue-400", Contacted: "bg-amber-400",
+  Qualified: "bg-emerald-400", Disqualified: "bg-rose-400", Won: "bg-purple-400",
+};
+
+function LeadRow({ lead }: { lead: Lead }) {
+  const [open, setOpen] = useState(false);
+  const dueToday = lead.nextActionDate?.startsWith(TODAY);
+  const phone = lead.clientNumber;
+  return (
+    <li className="border-b border-[#DCE9E6] last:border-0 dark:border-slate-800">
+      <div className="group relative flex items-center transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/60">
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="flex flex-1 min-w-0 items-center gap-3 px-5 py-3.5 text-left"
+        >
+          <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ${nameAvatarColor(lead.clientName || "?")}`}>
+            {nameInitials(lead.clientName || "?")}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{lead.clientName}</p>
+            <p className="mt-0.5 truncate text-xs text-slate-500">
+              {lead.status}{lead.budget ? ` · ${lead.budget}` : ""}{lead.interestType !== "Not Specified" ? ` · ${lead.interestType}` : ""}
+            </p>
+          </div>
+          {dueToday && (
+            <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950 dark:text-amber-300">Due</span>
+          )}
+        </button>
+        {phone && (
+          <div className="flex shrink-0 items-center gap-1 flex pr-2">
+            <a
+              href={`tel:${phone}`}
+              onClick={e => e.stopPropagation()}
+              className="grid h-8 w-8 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6] dark:hover:bg-[#1a4f4c]"
+            >
+              <Phone className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={`https://wa.me/${phone.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={e => e.stopPropagation()}
+              className="grid h-8 w-8 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+            >
+              <WhatsAppIcon />
+            </a>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="shrink-0 px-4 py-3.5"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          <ChevronRight className={`h-4 w-4 transition-transform text-slate-300 ${open ? "rotate-90" : ""}`} />
+        </button>
+      </div>
+      {open && (
+        <div className="border-t border-[#DCE9E6] bg-[#F5F8F7] px-5 pb-4 pt-3 dark:border-slate-700 dark:bg-slate-800/40">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Phone</p>
+              <p className="mt-0.5 flex items-center gap-1 text-slate-700 dark:text-slate-200">
+                <Phone className="h-3 w-3" />{lead.clientNumber || "—"}
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Status</p>
+              <p className="mt-0.5 flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
+                <span className={`h-2 w-2 rounded-full ${STATUS_DOT[lead.status] ?? "bg-slate-300"}`} />
+                {lead.status}
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Source</p>
+              <p className="mt-0.5 text-slate-700 dark:text-slate-200">{lead.source || "—"}</p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Budget</p>
+              <p className="mt-0.5 font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{lead.budget || "—"}</p>
+            </div>
+          </div>
+          {lead.notes && (
+            <div className="mt-3 rounded-lg border border-[#DCE9E6] bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Notes</p>
+              <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">{lead.notes}</p>
+            </div>
+          )}
+          <div className="mt-4">
+            <Link href="/leads"
+              className="rounded-lg border border-[#DCE9E6] bg-white px-4 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+              View lead
+            </Link>
+          </div>
+        </div>
+      )}
+    </li>
+  );
+}
+
+// ── CRM Request expandable row ──────────────────────────────────────────────────
+function CRMRequestRow({ r, isToday }: { r: CRMRequest; isToday: boolean }) {
+  const [open, setOpen] = useState(false);
+  const phone = r.clientNumber;
+  return (
+    <li className="border-b border-[#DCE9E6] last:border-0 dark:border-slate-800">
+      <div className="group relative flex items-center transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/60">
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="flex flex-1 min-w-0 items-center gap-3 px-5 py-3.5 text-left"
+        >
+          <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-full text-xs font-bold ${nameAvatarColor(r.clientName || "?")}`}>
+            {nameInitials(r.clientName || "?")}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{r.clientName}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
+              <span className="truncate">{r.leadSource}</span>
+              <span className="text-slate-300">·</span>
+              <span>{r.budget}</span>
+              <span className="text-slate-300">·</span>
+              <span>{new Date(r.date).toLocaleDateString("en", { month: "short", day: "numeric" })}</span>
+            </p>
+          </div>
+          {isToday && (
+            <span className="shrink-0 rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">Today</span>
+          )}
+        </button>
+        {phone && (
+          <div className="flex shrink-0 items-center gap-1 flex pr-2">
+            <a
+              href={`tel:${phone}`}
+              onClick={e => e.stopPropagation()}
+              className="grid h-8 w-8 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6] dark:hover:bg-[#1a4f4c]"
+            >
+              <Phone className="h-3.5 w-3.5" />
+            </a>
+            <a
+              href={`https://wa.me/${phone.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              onClick={e => e.stopPropagation()}
+              className="grid h-8 w-8 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400 dark:hover:bg-emerald-950/50"
+            >
+              <WhatsAppIcon />
+            </a>
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={() => setOpen(o => !o)}
+          className="shrink-0 px-4 py-3.5"
+          tabIndex={-1}
+          aria-hidden="true"
+        >
+          {open
+            ? <ChevronDown className="h-4 w-4 text-slate-400" />
+            : <ChevronRight className="h-4 w-4 text-slate-300" />}
+        </button>
+      </div>
+      {open && (
+        <div className="border-t border-[#DCE9E6] bg-[#F5F8F7] px-5 pb-4 pt-3 dark:border-slate-700 dark:bg-slate-800/40">
+          <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Phone</p>
+              <p className="mt-0.5 flex items-center gap-1 text-slate-700 dark:text-slate-200">
+                <Phone className="h-3 w-3" />{r.clientNumber || "—"}
+              </p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Budget</p>
+              <p className="mt-0.5 font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{r.budget || "—"}</p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Lead Source</p>
+              <p className="mt-0.5 text-slate-700 dark:text-slate-200">{r.leadSource || "—"}</p>
+            </div>
+            <div>
+              <p className="font-semibold uppercase tracking-wide text-slate-400">Submitted</p>
+              <p className="mt-0.5 text-slate-700 dark:text-slate-200">
+                {new Date(r.submittedAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}
+              </p>
+            </div>
+          </div>
+          {r.feedback && (
+            <div className="mt-3 rounded-lg border border-[#DCE9E6] bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Feedback / Notes</p>
+              <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">{r.feedback}</p>
+            </div>
+          )}
+        </div>
+      )}
+    </li>
+  );
+}
+
 // ── Component ──────────────────────────────────────────────────────────────────
 
 export function HomeDashboard() {
+  const { employeeId: ME_ID, employeeName: ME, employeeRole, department } = useIdentity();
+  const ME_PROFILE  = employees.find(e => e.id === ME_ID);
+  const IS_SALES    = (ME_PROFILE?.department ?? department) === "Sales";
+  const CAN_APPROVE = ["CEO / Owner", "Sales Manager", "Operations Admin"].includes(employeeRole);
+
   const myVisits   = outsideMeetingRequests.filter(r => r.employeeName === ME);
   const myExcuses  = excuseRequests.filter(r => r.employeeName === ME);
   const usedHours  = myExcuses.filter(r => r.status === "approved").reduce((s, r) => s + r.hoursUsed, 0);
@@ -92,6 +448,13 @@ export function HomeDashboard() {
   const [tasks,   setTasks]   = useState<DailyTask[]>([]);
   const [crmReqCount, setCrmReqCount] = useState(0);
   const [config,  setConfig]  = useState(loadCRMTaskConfig());
+  const [myMeetings, setMyMeetings] = useState<VisitRequest[]>([]);
+  const [competitionWins, setCompetitionWins] = useState<{ label: string; rank: 1 | 2 }[]>([]);
+  const [viewingAnn, setViewingAnn] = useState<Announcement | null>(null);
+  const [closingMeeting, setClosingMeeting] = useState<VisitRequest | null>(null);
+  const [closeMode, setCloseMode] = useState<"choose" | "office" | "field">("choose");
+  const [closeNotes, setCloseNotes] = useState("");
+  const [annExpanded, setAnnExpanded] = useState(true);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -99,28 +462,95 @@ export function HomeDashboard() {
     const refreshD  = () => setDepts(loadDepartments());
     const refreshAt = () => setAttend(loadTodayRecord());
     const refreshC  = () => {
-      setTasks(loadTodayTasks());
+      setTasks(loadTodayTasks(ME_ID));
       setCrmReqCount(requestsForEmployeeOnDate(ME_ID, TODAY).length);
       setConfig(loadCRMTaskConfig());
     };
-    refreshA(); refreshD(); refreshAt(); refreshC();
+    const refreshM = () => {
+      const { visits } = loadRequests();
+      const my = visits
+        .filter((v: VisitRequest) => v.employeeName === ME && v.status === "approved" && !v.closed)
+        .sort((a: VisitRequest, b: VisitRequest) => a.date.localeCompare(b.date) || (a.time ?? "").localeCompare(b.time ?? ""));
+      setMyMeetings(my);
+    };
+    const computeWins = () => {
+      if (!IS_SALES) return;
+      const cfg = loadCompetitionConfig();
+      const enabled = competitionEnabledMap(cfg);
+      if (!Object.values(enabled).some(Boolean)) { setCompetitionWins([]); return; }
+      const now = new Date();
+      const yr = now.getFullYear(), mo = now.getMonth();
+      const dim = new Date(yr, mo + 1, 0).getDate();
+      const isoD = (d: number) => `${yr}-${String(mo+1).padStart(2,"0")}-${String(d).padStart(2,"0")}`;
+      const isWknd = (d: number) => { const dow = new Date(yr, mo, d).getDay(); return dow === 5 || dow === 6; };
+      const taskCfg = loadCRMTaskConfig();
+      const { visits } = loadRequests();
+      const salesEmps = employees.filter(e => e.department === "Sales");
+      const scores = salesEmps.map(emp => {
+        let requests = 0, meetings = 0, projects = 0, calls = 0, cleanDays = 0, tasks = 0;
+        const dedDates = new Set(deductionsForEmployee(emp.id).map(d => d.date));
+        for (let d = 1; d <= dim; d++) {
+          const date = isoD(d);
+          if (date > TODAY || isWknd(d)) continue;
+          const mtgCount = visits.filter(v => v.employeeName === emp.name && v.date === date).length;
+          const perf = getDayPerformance(emp.id, date, () => mtgCount, taskCfg.requestsTarget, taskCfg.meetingsTarget, taskCfg.knowledgeTarget);
+          requests += perf.requestsCount; if (perf.meetingsDone) meetings++;
+          projects += perf.knowledgeCount; calls += perf.callsCount;
+          if (!dedDates.has(date)) cleanDays++;
+          if (perf.adsTaskDone) tasks++; if (perf.knowledgeTaskDone) tasks++;
+          if (perf.callsTaskDone) tasks++; if (perf.rotationTaskDone) tasks++;
+        }
+        const allLeads = loadLeads();
+        const allDeals = loadDeals();
+        const leadsWon = allLeads.reduce((n, l) => {
+          if (l.status !== "Won" || l.assignedToId !== emp.id) return n;
+          const dt = new Date(`${(l.createdAt ?? "").slice(0,10)}T00:00`);
+          return dt.getFullYear() === yr && dt.getMonth() === mo ? n + 1 : n;
+        }, 0);
+        const dealsCount = allDeals.reduce((n, dl) => {
+          if (dl.dealStatus === "Cancelled" || !dl.parties.some(p => p.role === "Sales" && p.employeeId === emp.id)) return n;
+          const iso = dl.contractDate || dl.reservationDate; if (!iso) return n;
+          const dt = new Date(`${iso}T00:00`);
+          return dt.getFullYear() === yr && dt.getMonth() === mo ? n + 1 : n;
+        }, 0);
+        return { id: emp.id, attendance: cleanDays, tasks, projects, leads: leadsWon, calls, requests, meetings, deals: dealsCount };
+      });
+      const me = scores.find(s => s.id === ME_ID);
+      if (!me) { setCompetitionWins([]); return; }
+      const wins: { label: string; rank: 1 | 2 }[] = [];
+      const metricKeys: CompetitionMetric[] = ["attendance","tasks","projects","leads","calls","requests","meetings","deals"];
+      for (const metric of metricKeys) {
+        if (!enabled[metric]) continue;
+        const myScore = me[metric as keyof typeof me] as number;
+        if (myScore === 0) continue;
+        const sorted = [...scores].sort((a, b) => (b[metric as keyof typeof b] as number) - (a[metric as keyof typeof a] as number));
+        const rank = sorted.findIndex(s => s.id === ME_ID) + 1;
+        if (rank === 1) wins.push({ label: COMPETITION_LABELS[metric], rank: 1 });
+        else if (rank === 2) wins.push({ label: COMPETITION_LABELS[metric], rank: 2 });
+      }
+      setCompetitionWins(wins);
+    };
+
+    refreshA(); refreshD(); refreshAt(); refreshC(); refreshM(); computeWins();
     const u1 = onAnnouncementsChanged(refreshA);
     const u2 = onDepartmentsChanged(refreshD);
     const u3 = onCRMChanged(refreshC);
+    const u4 = onRequestsChanged(refreshM);
+    const u5 = onCompetitionConfigChanged(computeWins);
     const iv = setInterval(refreshAt, 30_000);
-    return () => { u1(); u2(); u3(); clearInterval(iv); };
-  }, []);
+    return () => { u1(); u2(); u3(); u4(); u5(); clearInterval(iv); };
+  }, [ME_ID, ME]);
 
   // ── Announcements sorted ──
   const myAnn = announcements
-    .filter(a => isForMe(a, depts))
+    .filter(a => isForMe(a, depts, ME_ID))
     .sort((a, b) => {
       if (a.pinned !== b.pinned) return a.pinned ? -1 : 1;
       if (a.priority !== b.priority) return a.priority === "urgent" ? -1 : 1;
       return b.postedAt.localeCompare(a.postedAt);
     })
     .slice(0, 3);
-  const totalForMe = announcements.filter(a => isForMe(a, depts)).length;
+  const totalForMe = announcements.filter(a => isForMe(a, depts, ME_ID)).length;
 
   // ── Shift ──
   const schedule    = DEFAULT_SCHEDULE;
@@ -131,6 +561,42 @@ export function HomeDashboard() {
   // ── CRM progress ──
   const projectsToday = tasks.filter(t => t.taskType === "knowledge").length;
   const knowledgeDone = projectsToday >= config.knowledgeTarget;
+
+  // Calls today — sum freshCalls + oldCalls + delayCalls across any calls task entries
+  const callsToday = tasks
+    .filter(t => t.taskType === "calls")
+    .reduce((n, t) => {
+      const d = t.data as CallsTaskData | undefined;
+      return n + ((d?.freshCalls ?? 0) + (d?.oldCalls ?? 0) + (d?.delayCalls ?? 0));
+    }, 0);
+
+  // Deals closed today where this user is the Sales party
+  const dealsToday = (() => {
+    try {
+      return loadDeals().reduce((n, dl) => {
+        if (dl.dealStatus === "Cancelled") return n;
+        if (!dl.parties.some(p => p.role === "Sales" && p.employeeId === ME_ID)) return n;
+        const iso = dl.contractDate || dl.reservationDate;
+        return iso === TODAY ? n + 1 : n;
+      }, 0);
+    } catch { return 0; }
+  })();
+
+  // Current quarter sales target for this user (Sales only)
+  const myMonthTarget = (() => {
+    if (!IS_SALES) return null;
+    try {
+      const now = new Date();
+      const q = `Q${Math.floor(now.getMonth() / 3) + 1}` as "Q1" | "Q2" | "Q3" | "Q4";
+      const rows = salesProgressForPeriod(loadDeals(), q, now.getFullYear());
+      return rows.find(r => r.employeeId === ME_ID) ?? null;
+    } catch { return null; }
+  })();
+  function fmtEGPShort(n: number) {
+    if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+    if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
+    return String(n);
+  }
 
   function isTypeDone(type: DailyTaskType): boolean {
     if (type === "knowledge") return knowledgeDone;
@@ -174,314 +640,518 @@ export function HomeDashboard() {
   }[motivTone];
   const MotivIcon = motivIcon;
 
-  // ── Today's meetings ──
-  const upcomingMeetings = meetings.slice(0, 3);
+  // ── Today's meetings (current user's approved, not-yet-closed visits) ──
+  const upcomingMeetings = myMeetings.slice(0, 3);
 
   return (
-    <div className="space-y-6 pb-10">
+    <div className="space-y-4 pb-6">
 
       {/* ── Hero ── */}
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">
-            {new Date().toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
-          </p>
-          <h1 className="mt-1 text-[2rem] font-semibold leading-tight tracking-[-0.03em] text-slate-950 dark:text-white">
-            {greeting()}, Ahmed
-          </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            {ME_PROFILE?.role} · {ME_PROFILE?.location}
-          </p>
-        </div>
+      <header className="relative overflow-hidden rounded-3xl border border-[#0B4F4B]/20 bg-gradient-to-br from-[#0d5f58] via-[#0B4F4B] to-[#052e2b] px-5 py-4 text-white shadow-2xl shadow-[#0B4F4B]/20 sm:px-6 sm:py-5">
+        {/* Decorative blobs */}
+        <span className="pointer-events-none absolute -right-20 -top-20 h-72 w-72 rounded-full bg-[#8FD4C6]/10 blur-3xl" />
+        <span className="pointer-events-none absolute -bottom-24 -left-16 h-56 w-56 rounded-full bg-[#8FD4C6]/8 blur-3xl" />
+        <span className="pointer-events-none absolute right-1/3 top-0 h-32 w-32 rounded-full bg-white/[0.03] blur-2xl" />
+        {/* Subtle grid overlay */}
+        <span className="pointer-events-none absolute inset-0 opacity-[0.03]" style={{ backgroundImage: "radial-gradient(circle, white 1px, transparent 1px)", backgroundSize: "28px 28px" }} />
 
-        {/* Attendance pill */}
-        <Link href="/attendance" className={`flex items-center gap-2.5 rounded-2xl border px-4 py-2.5 transition hover:opacity-90 ${statusConfig.bg} ${statusConfig.border}`}>
-          <span className={`h-2 w-2 rounded-full ${statusConfig.dot}`} />
-          <span className={`text-sm font-semibold ${statusConfig.text}`}>{statusConfig.label}</span>
-          {attendStatus === "out" && <ArrowRight className={`h-3.5 w-3.5 ${statusConfig.text}`} />}
-        </Link>
+        {/* ── 2-col layout: left = controls, right = announcements ── */}
+        <div className="relative grid gap-5 lg:grid-cols-[1fr_320px]">
+
+          {/* Left column */}
+          <div className="min-w-0">
+            {/* Greeting row: left = name/role, right = stat chips + attendance pill */}
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-white/60">
+                  {new Date().toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
+                </p>
+                <h1 className="mt-1 text-2xl font-semibold leading-tight tracking-[-0.03em]">
+                  {greeting()}, {ME.split(" ")[0]} 👋
+                </h1>
+                <p className="mt-0.5 flex items-center gap-2 text-sm text-white/65">
+                  <span>{ME_PROFILE?.role}</span>
+                  <span className="text-white/35">·</span>
+                  <MapPin className="h-3.5 w-3.5 text-white/40" />
+                  <span>{ME_PROFILE?.location}</span>
+                </p>
+              </div>
+
+            </div>
+
+            {/* Competition win motivation — left column */}
+            {IS_SALES && competitionWins.length > 0 && (() => {
+              const first  = competitionWins.filter(w => w.rank === 1);
+              const second = competitionWins.filter(w => w.rank === 2);
+              const topRank = first.length > 0 ? 1 : 2;
+              const headline = topRank === 1
+                ? first.length === 1
+                  ? `You're #1 in ${first[0].label} this month!`
+                  : `You're leading ${first.length} categories this month!`
+                : second.length === 1
+                  ? `You're #2 in ${second[0].label} — one more push!`
+                  : `You're top-2 in ${second.length} categories — keep pushing!`;
+              const sub = topRank === 1
+                ? "Keep the momentum — the team is right behind you."
+                : "One step from the top — you can take the lead today.";
+              return (
+                <div className={`mt-3 flex items-center gap-3 rounded-2xl border px-4 py-3 ${
+                  topRank === 1
+                    ? "border-amber-400/25 bg-gradient-to-r from-amber-400/[0.12] to-amber-500/[0.06]"
+                    : "border-sky-400/20 bg-gradient-to-r from-sky-400/[0.09] to-sky-500/[0.04]"
+                }`}>
+                  <span className="text-xl leading-none">{topRank === 1 ? "🏆" : "🥈"}</span>
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-sm font-bold ${topRank === 1 ? "text-amber-100" : "text-sky-100"}`}>{headline}</p>
+                    <p className={`mt-0.5 text-[11px] ${topRank === 1 ? "text-amber-200/50" : "text-sky-200/50"}`}>{sub}</p>
+                    <div className="mt-1.5 flex flex-wrap gap-1.5">
+                      {first.map(w => (
+                        <span key={w.label} className="rounded-full border border-amber-400/25 bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold text-amber-200">#1 {w.label}</span>
+                      ))}
+                      {second.map(w => (
+                        <span key={w.label} className="rounded-full border border-sky-400/20 bg-sky-400/10 px-2 py-0.5 text-[10px] font-semibold text-sky-200">#2 {w.label}</span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
+
+            {/* Today's targets strip — Sales only */}
+            {IS_SALES && (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.05] px-4 py-2.5">
+                <Target className="h-3.5 w-3.5 shrink-0 text-white/35" />
+                <span className="text-[10px] font-semibold uppercase tracking-widest text-white/35">Today</span>
+                {CRM_TASK_META.map(({ type, label, icon: Icon }) => {
+                  const done    = isTypeDone(type);
+                  const partial = type === "knowledge" && projectsToday > 0 && !done;
+                  return (
+                    <Link key={type} href="/crm/tasks"
+                      className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-medium transition ${
+                        done    ? "bg-emerald-400/15 text-emerald-200 hover:bg-emerald-400/20"
+                        : partial ? "bg-amber-400/15 text-amber-200 hover:bg-amber-400/20"
+                        : "bg-white/[0.06] text-white/50 hover:bg-white/10 hover:text-white/80"
+                      }`}>
+                      {done ? <CheckCircle2 className="h-3 w-3 text-emerald-300" /> : <Icon className={`h-3 w-3 ${partial ? "text-amber-300" : "text-white/35"}`} />}
+                      <span>{label}</span>
+                      {partial && <span className="font-bold text-amber-100">{projectsToday}/{config.knowledgeTarget}</span>}
+                    </Link>
+                  );
+                })}
+                <div className="flex shrink-0 items-center gap-2">
+                  <div className="h-1.5 w-20 overflow-hidden rounded-full bg-white/10">
+                    <div className="h-full rounded-full bg-[#8FD4C6] transition-all duration-500" style={{ width: `${crmPct}%` }} />
+                  </div>
+                  <span className="w-7 text-right text-xs font-bold text-white/40 tabular-nums">{crmPct}%</span>
+                </div>
+                <Link href="/crm/tasks" className="shrink-0 text-xs font-semibold text-white/35 transition hover:text-white">Go →</Link>
+                <div className="flex-1" />
+                {myMonthTarget && (() => {
+                  const qLabel = `Q${Math.floor(new Date().getMonth() / 3) + 1}`;
+                  return (
+                    <Link href="/client-lifecycle"
+                      className="flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] px-2.5 py-1 transition hover:bg-white/10">
+                      <TrendingUp className="h-3 w-3 shrink-0 text-[#8FD4C6]" />
+                      <div className="flex flex-col gap-0.5">
+                        <div className="flex items-center gap-1">
+                          <span className="text-[9px] font-semibold uppercase tracking-widest text-white/50">{qLabel} Target</span>
+                          <span className={`text-[10px] font-bold ${myMonthTarget.pct >= 100 ? "text-emerald-200" : myMonthTarget.pct >= 50 ? "text-[#8FD4C6]" : "text-white/50"}`}>{myMonthTarget.pct}%</span>
+                        </div>
+                        <div className="flex items-center gap-1">
+                          <div className="h-1 w-14 overflow-hidden rounded-full bg-white/10">
+                            <div className="h-full rounded-full bg-[#8FD4C6] transition-all duration-500" style={{ width: `${Math.min(myMonthTarget.pct, 100)}%` }} />
+                          </div>
+                          <span className="whitespace-nowrap text-[9px] tabular-nums text-white/35">{fmtEGPShort(myMonthTarget.value)}/{fmtEGPShort(myMonthTarget.target)} EGP</span>
+                        </div>
+                      </div>
+                    </Link>
+                  );
+                })()}
+              </div>
+            )}
+          </div>
+
+          {/* Right column: Announcements */}
+          {myAnn.length > 0 && (
+            <div className="hidden lg:flex lg:flex-col gap-3">
+          {myAnn.length > 0 && (
+            <div className="flex flex-1 flex-col overflow-hidden rounded-2xl border border-white/10 bg-white/[0.05]">
+              <div className="flex items-center justify-between px-4 py-3">
+                <div className="flex items-center gap-2">
+                  <Newspaper className="h-3.5 w-3.5 text-white/50" />
+                  <span className="text-xs font-semibold uppercase tracking-widest text-white/50">Announcements</span>
+                  {totalForMe > 1 && <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/60">{totalForMe}</span>}
+                </div>
+                <Link href="/announcements" className="flex items-center gap-1 text-xs font-semibold text-white/50 transition hover:text-white">
+                  See all <ChevronRight className="h-3 w-3" />
+                </Link>
+              </div>
+              <ul className="flex-1 divide-y divide-white/[0.07] overflow-y-auto">
+                {myAnn.map(ann => {
+                  const isUrgent = ann.priority === "urgent";
+                  return (
+                    <li key={ann.id} onClick={() => setViewingAnn(ann)} className="flex cursor-pointer items-start gap-3 border-t border-white/[0.07] px-4 py-3 transition hover:bg-white/[0.06]">
+                      <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg ${isUrgent ? "bg-rose-500/20 text-rose-300" : ann.pinned ? "bg-amber-400/20 text-amber-300" : "bg-white/10 text-white/50"}`}>
+                        {isUrgent ? <Bell className="h-3.5 w-3.5" /> : ann.pinned ? <Pin className="h-3.5 w-3.5" /> : <Megaphone className="h-3.5 w-3.5" />}
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="text-sm font-semibold text-white">{ann.title}</p>
+                          {isUrgent && <span className="rounded-full bg-rose-500/25 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-200">Urgent</span>}
+                          {ann.pinned && !isUrgent && <span className="rounded-full bg-amber-400/20 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-200">Pinned</span>}
+                        </div>
+                        <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-white/50">{ann.body}</p>
+                      </div>
+                      <span className="shrink-0 text-[11px] text-white/35">{new Date(ann.postedAt).toLocaleDateString("en", { month: "short", day: "numeric" })}</span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+          </div>
+          )}
+        </div>
       </header>
 
-      {/* ── Stats strip ── */}
-      <div className={`grid grid-cols-2 gap-3 ${IS_SALES ? "lg:grid-cols-4" : "lg:grid-cols-3"}`}>
+      {/* ── HR Quick Actions ── */}
+      <div className="grid gap-3 sm:grid-cols-2">
 
-        <div className="flex items-center gap-3 rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
-            <Clock3 className="h-5 w-5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Today&apos;s shift</p>
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{shiftLabel}</p>
+        {/* Card 1: Attendance & Excuse */}
+        <div className="overflow-hidden rounded-xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+          {/* Header */}
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#DCE9E6] dark:border-slate-800">
+            <div className="flex items-center gap-1.5">
+              <MapPin className="h-3.5 w-3.5 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+              <span className="text-xs font-semibold text-slate-700 dark:text-white">Attendance</span>
+            </div>
+            <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+              attendStatus === "in"   ? "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300"
+              : attendStatus === "done" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
+              : "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300"
+            }`}>{statusConfig.label}</span>
+          </div>
+          {/* Rows */}
+          <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            <Link href="/requests/excuse?tab=attendance"
+              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#E8F3F1] dark:bg-[#133E3C]">
+                <CalendarDays className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">
+                  {attendStatus === "out" ? "Check In" : attendStatus === "in" ? "Check Out" : "Shift Complete"}
+                </p>
+                <p className="text-[11px] text-slate-400 truncate">
+                  {attendStatus === "out" ? `Shift: ${shiftLabel}` : attendStatus === "in" ? `In at ${fmtTime(attend.checkIn!.at)}` : `${fmtTime(attend.checkIn!.at)} → ${fmtTime(attend.checkOut!.at)}`}
+                </p>
+              </div>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
+            </Link>
+            <Link href="/requests/excuse?tab=excuse"
+              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-amber-50 dark:bg-amber-950/20">
+                <Clock3 className="h-4 w-4 text-amber-600 dark:text-amber-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-slate-900 dark:text-white">Excuse Hours</p>
+                  <span className="text-[11px] tabular-nums text-slate-500">
+                    <span className="font-bold text-amber-600 dark:text-amber-400">{usedHours}</span>
+                    <span className="text-slate-400"> / 4 hrs used</span>
+                  </span>
+                </div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
+                  <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${Math.min((usedHours / 4) * 100, 100)}%` }} />
+                </div>
+                <p className="mt-0.5 text-[10px] text-slate-400">{4 - usedHours} hrs remaining this month</p>
+              </div>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
+            </Link>
           </div>
         </div>
 
-        <Link href="/requests/excuse" className="flex items-center gap-3 rounded-2xl border border-[#DCE9E6] bg-white p-4 transition hover:border-[#0B4F4B] dark:border-slate-800 dark:bg-slate-900">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-600 dark:bg-amber-950/30 dark:text-amber-400">
-            <Umbrella className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Excuse hours left</p>
-            <div className="flex items-baseline gap-1">
-              <span className="text-lg font-bold text-slate-900 dark:text-white">{4 - usedHours}</span>
-              <span className="text-xs text-slate-400">of 4 hrs</span>
+        {/* Card 2: HR Leaves & Letters */}
+        <div className="overflow-hidden rounded-xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div className="flex items-center justify-between px-4 py-2.5 border-b border-[#DCE9E6] dark:border-slate-800">
+            <div className="flex items-center gap-1.5">
+              <Users className="h-3.5 w-3.5 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+              <span className="text-xs font-semibold text-slate-700 dark:text-white">HR Leaves & Letters</span>
             </div>
+            {pendingCount > 0 && (
+              <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">{pendingCount} pending</span>
+            )}
           </div>
-        </Link>
-
-        <Link
-          href={CAN_APPROVE ? "/approvals" : "/requests/excuse"}
-          className="flex items-center gap-3 rounded-2xl border border-[#DCE9E6] bg-white p-4 transition hover:border-[#0B4F4B] dark:border-slate-800 dark:bg-slate-900"
-        >
-          <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${pendingCount > 0 ? "bg-rose-50 text-rose-600 dark:bg-rose-950/30 dark:text-rose-400" : "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]"}`}>
-            <FileText className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              {CAN_APPROVE ? "Pending approvals" : "My requests"}
-            </p>
-            <div className="flex items-baseline gap-1">
-              <span className="text-lg font-bold text-slate-900 dark:text-white">{pendingCount}</span>
-              <span className="text-xs text-slate-400">{pendingCount === 1 ? "pending" : "pending"}</span>
-            </div>
-          </div>
-        </Link>
-
-        {IS_SALES && (
-          <Link href="/crm/tasks" className="flex items-center gap-3 rounded-2xl border border-[#DCE9E6] bg-white p-4 transition hover:border-[#0B4F4B] dark:border-slate-800 dark:bg-slate-900">
-            <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl ${crmPct === 100 ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/30 dark:text-emerald-400" : "bg-blue-50 text-blue-600 dark:bg-blue-950/30 dark:text-blue-400"}`}>
-              <TrendingUp className="h-5 w-5" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs text-slate-500 dark:text-slate-400">CRM tasks today</p>
-              <div className="flex items-baseline gap-1">
-                <span className="text-lg font-bold text-slate-900 dark:text-white">{crmDone}</span>
-                <span className="text-xs text-slate-400">/ {crmTotal} done</span>
+          <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            <Link href="/requests/excuse?tab=vacation"
+              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-sky-50 dark:bg-sky-950/20">
+                <Umbrella className="h-4 w-4 text-sky-600 dark:text-sky-400" />
               </div>
-            </div>
-          </Link>
-        )}
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">Vacation Request</p>
+                <p className="text-[11px] text-slate-400">Annual leave or time-off</p>
+              </div>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
+            </Link>
+            <Link href="/requests/excuse?tab=letter"
+              className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-purple-50 dark:bg-purple-950/20">
+                <Newspaper className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold text-slate-900 dark:text-white">HR Letter</p>
+                <p className="text-[11px] text-slate-400">Employment certificates & documents</p>
+              </div>
+              <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
+            </Link>
+          </div>
+        </div>
+
       </div>
 
-      {/* ── Quick actions ── */}
-      <section>
-        <p className="mb-3 text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">Quick actions</p>
-        <div className={`grid gap-3 ${IS_SALES ? "sm:grid-cols-2 lg:grid-cols-4" : "sm:grid-cols-3"}`}>
+      {/* ── Cards: Leads, Client Requests, Client Meetings — 3-col row ── */}
+      <div className="grid items-stretch gap-4 lg:grid-cols-3">
 
-          {/* Check in / out — always first, always prominent */}
-          <Link href="/attendance"
-            className="group relative overflow-hidden rounded-2xl border border-[#0B4F4B] bg-[#0B4F4B] p-5 text-white transition hover:bg-[#063C39]">
-            <span className="absolute -right-5 -top-5 h-24 w-24 rounded-full bg-white/5" />
-            <MapPin className="relative h-6 w-6" />
-            <p className="relative mt-3 text-base font-semibold">
-              {isCheckedIn && !isCheckedOut ? "Check out" : "Check in"}
-            </p>
-            <p className="relative mt-0.5 text-xs text-white/65">
-              {isCheckedIn && !isCheckedOut ? `Working since ${fmtTime(attend.checkIn!.at)}` : todayIsOff ? "Today is a day off" : "Verify your location at office"}
-            </p>
-            <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 opacity-50 transition group-hover:translate-x-0.5" />
-          </Link>
-
-          {/* Meetings */}
-          <Link href="/meetings"
-            className="group relative overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white p-5 transition hover:border-[#0B4F4B] dark:border-slate-800 dark:bg-slate-900">
-            <span className="absolute -right-5 -top-5 h-24 w-24 rounded-full bg-[#E8F3F1] dark:bg-[#133E3C]" />
-            <MapPinned className="relative h-6 w-6 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-            <p className="relative mt-3 text-base font-semibold text-slate-900 dark:text-white">Client Meeting</p>
-            <p className="relative mt-0.5 text-xs text-slate-500">Request a client meeting</p>
-            <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 text-slate-400 opacity-50 transition group-hover:translate-x-0.5" />
-          </Link>
-
-          {/* HR Requests */}
-          <Link href="/requests/excuse"
-            className="group relative overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white p-5 transition hover:border-[#0B4F4B] dark:border-slate-800 dark:bg-slate-900">
-            <span className="absolute -right-5 -top-5 h-24 w-24 rounded-full bg-[#E8F3F1] dark:bg-[#133E3C]" />
-            <Clock3 className="relative h-6 w-6 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-            <p className="relative mt-3 text-base font-semibold text-slate-900 dark:text-white">HR Request</p>
-            <p className="relative mt-0.5 text-xs text-slate-500">Excuse, vacation, or letter</p>
-            <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 text-slate-400 opacity-50 transition group-hover:translate-x-0.5" />
-          </Link>
-
-          {/* CRM (Sales only) */}
-          {IS_SALES && (
-            <Link href="/crm/tasks"
-              className="group relative overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white p-5 transition hover:border-[#0B4F4B] dark:border-slate-800 dark:bg-slate-900">
-              <span className="absolute -right-5 -top-5 h-24 w-24 rounded-full bg-[#E8F3F1] dark:bg-[#133E3C]" />
-              <ListChecks className="relative h-6 w-6 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-              <p className="relative mt-3 text-base font-semibold text-slate-900 dark:text-white">CRM Tasks</p>
-              <p className="relative mt-0.5 text-xs text-slate-500">
-                {crmPct === 100 ? "All done today" : `${crmPct}% complete`}
-              </p>
-              <ArrowRight className="absolute bottom-5 right-5 h-4 w-4 text-slate-400 opacity-50 transition group-hover:translate-x-0.5" />
-            </Link>
-          )}
-        </div>
-      </section>
-
-      {/* ── Announcements ── */}
-      {myAnn.length > 0 && (
-        <section className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-3.5 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <Newspaper className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-white">Announcements</h2>
-              {totalForMe > 3 && (
-                <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-xs font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">{totalForMe}</span>
-              )}
-            </div>
-            <Link href="/announcements" className="flex items-center gap-1 text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
-              See all <ChevronRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
-          <ul className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
-            {myAnn.map(ann => (
-              <li key={ann.id} className={`flex items-start gap-3 px-5 py-3.5 ${ann.priority === "urgent" ? "bg-rose-50 dark:bg-rose-950/20" : ""}`}>
-                <span className={`mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg ${ann.priority === "urgent" ? "bg-rose-100 dark:bg-rose-900/50" : "bg-[#E8F3F1] dark:bg-[#133E3C]"}`}>
-                  {ann.priority === "urgent"
-                    ? <Bell className="h-3.5 w-3.5 text-rose-600 dark:text-rose-400" />
-                    : ann.pinned
-                    ? <Pin className="h-3.5 w-3.5 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-                    : <Megaphone className="h-3.5 w-3.5 text-[#0B4F4B] dark:text-[#8FD4C6]" />}
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white">{ann.title}</p>
-                    {ann.priority === "urgent" && <Badge tone="danger">Urgent</Badge>}
-                    {ann.pinned && <Badge tone="default">Pinned</Badge>}
+          {/* Leads */}
+          {(() => {
+            const myLeads = loadLeads()
+              .filter(l => l.assignedToId === ME_ID && l.status !== "Won" && l.status !== "Disqualified")
+              .sort((a, b) => {
+                const aDue = a.nextActionDate?.startsWith(TODAY) ? 0 : 1;
+                const bDue = b.nextActionDate?.startsWith(TODAY) ? 0 : 1;
+                if (aDue !== bDue) return aDue - bDue;
+                return (a.nextActionDate ?? "").localeCompare(b.nextActionDate ?? "") || b.leadDate.localeCompare(a.leadDate);
+              })
+              .slice(0, 5);
+            const dueCount = myLeads.filter(l => l.nextActionDate?.startsWith(TODAY)).length;
+            return (
+              <section className="h-full rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                    <h2 className="text-base font-semibold">Leads</h2>
+                    {dueCount > 0 && (
+                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">{dueCount} due</span>
+                    )}
                   </div>
-                  <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-slate-500 dark:text-slate-400">{ann.body}</p>
-                  <p className="mt-1 text-xs text-slate-400">
-                    {ann.postedBy} · {new Date(ann.postedAt).toLocaleDateString("en", { month: "short", day: "numeric" })}
-                  </p>
+                  <Link href="/leads" className="text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">See all</Link>
                 </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+                {myLeads.length === 0 ? (
+                  <div className="flex flex-col items-center gap-2 py-10 text-center">
+                    <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F8F7] dark:bg-slate-800">
+                      <Users className="h-5 w-5 text-slate-300 dark:text-slate-600" />
+                    </div>
+                    <p className="text-sm font-medium text-slate-400">No active leads assigned</p>
+                  </div>
+                ) : (
+                  <ul className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+                    {myLeads.map(l => <LeadRow key={l.id} lead={l} />)}
+                  </ul>
+                )}
+              </section>
+            );
+          })()}
 
-      {/* ── Bottom: meetings + CRM targets (sales) or just meetings ── */}
-      <div className={`grid gap-6 ${IS_SALES ? "lg:grid-cols-[1fr_320px]" : ""}`}>
-
-        {/* Upcoming meetings */}
-        <section className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
-          <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
-            <div className="flex items-center gap-2">
-              <CalendarDays className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-              <h2 className="text-base font-semibold">Upcoming meetings</h2>
-            </div>
-            <Link href="/meetings" className="text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">See all</Link>
-          </div>
-          {upcomingMeetings.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-10 text-center">
-              <CalendarDays className="h-8 w-8 text-slate-200 dark:text-slate-700" />
-              <p className="text-sm text-slate-400">No meetings scheduled</p>
-            </div>
-          ) : (
-            <ul className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
-              {upcomingMeetings.map(m => (
-                <li key={m.id}>
-                  <Link href={`/meetings/${m.id}`} className="flex items-center gap-4 px-5 py-4 transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/60">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
-                      <CalendarDays className="h-4 w-4" />
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <b className="block truncate text-sm">{m.title}</b>
-                      <span className="text-xs text-slate-500">{m.time} · {m.location}</span>
-                    </span>
-                    <Badge tone={m.status === "Confirmed" ? "success" : "info"}>{m.status}</Badge>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-
-        {/* CRM daily targets — Sales only */}
-        {IS_SALES && (
-          <section className="flex flex-col rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+          {/* Client Meetings */}
+          <section className="h-full rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
               <div className="flex items-center gap-2">
-                <Target className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-                <h2 className="text-base font-semibold">Today&apos;s targets</h2>
+                <CalendarDays className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                <h2 className="text-base font-semibold">Client Meetings</h2>
+                {upcomingMeetings.length > 0 && (
+                  <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[11px] font-bold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">{upcomingMeetings.length}</span>
+                )}
               </div>
-              <Link href="/crm/tasks" className="text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">Go →</Link>
+              <Link href="/meetings" className="text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">See all</Link>
             </div>
-
-            {/* Motivation banner */}
-            <div className={`mx-5 mt-4 flex items-start gap-2.5 rounded-xl border p-3 ${motivColors}`}>
-              <MotivIcon className="mt-0.5 h-4 w-4 shrink-0" />
-              <p className="text-xs font-medium leading-5">{motivText}</p>
-            </div>
-
-            {/* Overall progress */}
-            <div className="px-5 pt-4">
-              <div className="mb-1.5 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span>Daily tasks</span>
-                <span className="font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{crmPct}%</span>
+            {upcomingMeetings.length === 0 ? (
+              <div className="flex flex-col items-center gap-3 py-10 text-center">
+                <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F8F7] dark:bg-slate-800">
+                  <CalendarDays className="h-5 w-5 text-[#0B4F4B]/40 dark:text-[#8FD4C6]/40" />
+                </div>
+                <p className="text-sm font-medium text-slate-500">No meetings scheduled</p>
+                <Link href="/meetings/request"
+                  className="rounded-lg bg-[#0B4F4B] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#093E3B]">
+                  Schedule a Meeting
+                </Link>
               </div>
-              <div className="h-1.5 overflow-hidden rounded-full bg-[#E8F3F1] dark:bg-slate-800">
-                <div
-                  className="h-full rounded-full bg-[#0B4F4B] transition-all duration-700"
-                  style={{ width: `${crmPct}%` }}
-                />
-              </div>
-            </div>
-
-            {/* Task checklist */}
-            <ul className="flex-1 divide-y divide-[#DCE9E6] px-5 pb-1 dark:divide-slate-800">
-              {CRM_TASK_META.map(({ type, label, icon: Icon }) => {
-                const done    = isTypeDone(type);
-                const partial = type === "knowledge" && projectsToday > 0 && !done;
-                return (
-                  <li key={type} className="flex items-center gap-3 py-2.5">
-                    {done
-                      ? <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
-                      : partial
-                      ? <div className="relative h-5 w-5 shrink-0">
-                          <CircleDashed className="h-5 w-5 text-amber-400" />
-                          <span className="absolute inset-0 flex items-center justify-center text-[8px] font-bold text-amber-600">{projectsToday}</span>
-                        </div>
-                      : <CircleDashed className="h-5 w-5 shrink-0 text-slate-300 dark:text-slate-600" />}
-                    <Icon className={`h-4 w-4 shrink-0 ${done ? "text-slate-300 dark:text-slate-600" : partial ? "text-amber-500" : "text-[#0B4F4B] dark:text-[#8FD4C6]"}`} />
-                    <span className={`flex-1 text-sm ${done ? "text-slate-400 line-through dark:text-slate-500" : "font-medium text-slate-700 dark:text-slate-300"}`}>
-                      {label}
-                    </span>
-                    {/* Badge + action */}
-                    {partial && (
-                      <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
-                        {projectsToday}/{config.knowledgeTarget}
-                      </span>
-                    )}
-                    {!done && (
-                      <Link href="/crm/tasks" className="text-xs font-bold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
-                        {partial ? "Add more" : "Start"}
-                      </Link>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-
-            {/* Daily numeric targets */}
-            <div className="grid grid-cols-3 divide-x divide-[#DCE9E6] border-t border-[#DCE9E6] dark:divide-slate-800 dark:border-slate-800">
-              {[
-                { label: "Requests", done: crmReqCount, target: config.requestsTarget, href: "/crm/tasks", icon: Users },
-                { label: "Projects", done: projectsToday, target: config.knowledgeTarget, href: "/crm/tasks", icon: Building2 },
-                { label: "Meetings", done: myVisits.filter(r => r.status === "approved").length, target: config.meetingsTarget, href: "/meetings", icon: CalendarDays },
-              ].map(({ label, done, target, href, icon: Icon }) => {
-                const hit = done >= target;
-                return (
-                  <Link key={label} href={href} className="group flex flex-col items-center gap-1 py-3.5 transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/60">
-                    <Icon className={`h-4 w-4 ${hit ? "text-emerald-500" : "text-slate-400 dark:text-slate-500"}`} />
-                    <span className={`text-lg font-bold leading-none ${hit ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-white"}`}>{done}</span>
-                    <span className="text-[10px] text-slate-400">of {target} {label}</span>
-                  </Link>
-                );
-              })}
-            </div>
+            ) : (
+              <ul className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+                {upcomingMeetings.map(m => <MeetingRow key={m.id} m={m} onClose={() => { setClosingMeeting(m); setCloseNotes(""); }} />)}
+              </ul>
+            )}
           </section>
-        )}
-      </div>
+
+          {/* Client Requests — from CRM store, same data as CRM Client Requests page */}
+          {(() => {
+            const allReqs = loadCRMRequests().filter(r => r.employeeId === ME_ID);
+            const recent  = [...allReqs].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).slice(0, 5);
+            const todayCount = allReqs.filter(r => r.date === TODAY).length;
+            return (
+              <section className="h-full rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+                <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
+                  <div className="flex items-center gap-2">
+                    <Users className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                    <h2 className="text-base font-semibold">Client Requests</h2>
+                    {todayCount > 0 && (
+                      <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[11px] font-bold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">{todayCount} today</span>
+                    )}
+                  </div>
+                  <Link href="/crm/requests" className="text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">See all</Link>
+                </div>
+                {recent.length === 0 ? (
+                  <div className="flex flex-col items-center gap-2 py-10 text-center">
+                    <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F8F7] dark:bg-slate-800">
+                      <Users className="h-5 w-5 text-slate-300 dark:text-slate-600" />
+                    </div>
+                    <p className="text-sm font-medium text-slate-400">No client requests yet</p>
+                  </div>
+                ) : (
+                  <ul>
+                    {recent.map(r => (
+                      <CRMRequestRow key={r.id} r={r} isToday={r.date === TODAY} />
+                    ))}
+                  </ul>
+                )}
+              </section>
+            );
+          })()}
+        </div>{/* end 3-col cards grid */}
+
+
+      {/* ── Competition (sales users only, admin-controlled) ── */}
+      {IS_SALES && <HomeCompetitionSection />}
+
+      {/* ── Announcement detail modal ── */}
+      {viewingAnn && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm" onClick={() => setViewingAnn(null)}>
+          <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+            {/* Header */}
+            <div className={`flex items-start gap-3 px-6 py-5 ${viewingAnn.priority === "urgent" ? "bg-rose-50 dark:bg-rose-950/30" : viewingAnn.pinned ? "bg-amber-50 dark:bg-amber-950/20" : "bg-[#F5F8F7] dark:bg-slate-800"}`}>
+              <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${viewingAnn.priority === "urgent" ? "bg-rose-100 text-rose-500 dark:bg-rose-900/40 dark:text-rose-400" : viewingAnn.pinned ? "bg-amber-100 text-amber-500 dark:bg-amber-900/40 dark:text-amber-400" : "bg-white text-slate-400 dark:bg-slate-700 dark:text-slate-500"}`}>
+                {viewingAnn.priority === "urgent" ? <Bell className="h-4 w-4" /> : viewingAnn.pinned ? <Pin className="h-4 w-4" /> : <Megaphone className="h-4 w-4" />}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 className="text-base font-bold text-slate-900 dark:text-white">{viewingAnn.title}</h2>
+                  {viewingAnn.priority === "urgent" && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:bg-rose-900/40 dark:text-rose-400">Urgent</span>}
+                  {viewingAnn.pinned && viewingAnn.priority !== "urgent" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">Pinned</span>}
+                </div>
+                <p className="mt-1 text-xs text-slate-400">{new Date(viewingAnn.postedAt).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+              </div>
+              <button type="button" onClick={() => setViewingAnn(null)} className="ml-2 rounded-full p-1.5 text-slate-400 transition hover:bg-black/5 hover:text-slate-600 dark:hover:bg-white/10">
+                <ChevronDown className="h-5 w-5 rotate-[-90deg]" />
+              </button>
+            </div>
+            {/* Body */}
+            <div className="px-6 py-5">
+              <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-wrap">{viewingAnn.body}</p>
+            </div>
+            {/* Footer */}
+            <div className="flex justify-end border-t border-[#DCE9E6] px-6 py-3 dark:border-slate-800">
+              <Link href="/announcements" onClick={() => setViewingAnn(null)} className="text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+                See all announcements →
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Close meeting modal ── */}
+      {closingMeeting && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl dark:bg-slate-900">
+            {/* Header */}
+            <div className="flex items-start justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-600">Close meeting</p>
+                <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">{closingMeeting.projectName}</p>
+                <p className="text-xs text-slate-500">{closingMeeting.clientName} · {closingMeeting.zone}</p>
+              </div>
+              <button type="button" onClick={() => { setClosingMeeting(null); setCloseMode("choose"); setCloseNotes(""); }}
+                className="ml-4 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
+                <ChevronDown className="h-5 w-5 rotate-[-90deg]" />
+              </button>
+            </div>
+
+            {/* Body */}
+            <div className="px-6 py-5 space-y-4">
+              {/* Step 1 — choose checkout method */}
+              {closeMode === "choose" && (
+                <div className="space-y-3">
+                  <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">How are you checking out?</p>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <button type="button" onClick={() => setCloseMode("field")}
+                      className="flex flex-col gap-1 rounded-xl border-2 border-emerald-300 bg-white p-3 text-left transition hover:border-emerald-500 dark:bg-slate-800">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
+                        <MapPin className="h-4 w-4" />Close &amp; Check Out Now
+                      </span>
+                      <span className="text-xs text-slate-500">Your GPS location is captured as today&apos;s checkout. Meeting notes required.</span>
+                    </button>
+                    <button type="button" onClick={() => setCloseMode("office")}
+                      className="flex flex-col gap-1 rounded-xl border-2 border-slate-200 bg-white p-3 text-left transition hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800">
+                      <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
+                        <Building2 className="h-4 w-4" />Close meeting only
+                      </span>
+                      <span className="text-xs text-slate-500">You will check out from the office later. Meeting notes required.</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* Step 2 — outcome notes */}
+              {(closeMode === "office" || closeMode === "field") && (
+                <div className="space-y-3">
+                  {closeMode === "field" && (
+                    <div className="flex items-start gap-2 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-200">
+                      <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+                      Your current GPS location will be captured as the checkout stamp.
+                    </div>
+                  )}
+                  <label className="block">
+                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Outcome notes <span className="text-rose-500">*</span></span>
+                    <textarea
+                      value={closeNotes}
+                      onChange={e => setCloseNotes(e.target.value)}
+                      rows={4}
+                      placeholder="Describe what happened in this meeting…"
+                      className="mt-2 w-full resize-none rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-3 text-sm text-slate-800 placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                    />
+                  </label>
+                  <button type="button" onClick={() => setCloseMode("choose")}
+                    className="text-xs text-slate-400 underline hover:text-slate-600">← Change checkout method</button>
+                </div>
+              )}
+            </div>
+
+            {/* Footer */}
+            {(closeMode === "office" || closeMode === "field") && (
+              <div className="flex justify-end gap-2 border-t border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
+                <button type="button" onClick={() => { setClosingMeeting(null); setCloseMode("choose"); setCloseNotes(""); }}
+                  className="rounded-lg border border-[#DCE9E6] px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={!closeNotes.trim()}
+                  onClick={() => {
+                    closeVisit(closingMeeting.id, closeNotes, closeMode);
+                    setClosingMeeting(null);
+                    setCloseMode("choose");
+                    setCloseNotes("");
+                    const { visits } = loadRequests();
+                    setMyMeetings(visits.filter((v: VisitRequest) => v.employeeName === ME && v.status === "approved" && !v.closed).sort((a: VisitRequest, b: VisitRequest) => a.date.localeCompare(b.date)));
+                  }}
+                  className="rounded-lg bg-amber-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-600 disabled:opacity-40 disabled:cursor-not-allowed">
+                  Confirm close
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
     </div>
   );
 }

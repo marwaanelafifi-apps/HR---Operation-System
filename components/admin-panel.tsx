@@ -9,43 +9,24 @@ import { Check, ChevronDown, ChevronUp, Clock, Lock, MapPin, Plus, RefreshCw, Sh
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/ui/date-picker";
-import { zones as defaultZones, attendanceUnlocks as defaultUnlocks, employees } from "@/lib/mock-data";
+import { zones as defaultZones, attendanceUnlocks as defaultUnlocks } from "@/lib/mock-data";
+import { loadEmployees, saveEmployees, addEmployee, updateEmployee, deleteEmployee, ROLES_LIST, DEPARTMENTS_LIST, STATUS_LIST, type Employee } from "@/lib/employees-store";
 import { HRRequestsHistory } from "@/components/hr-requests-history";
 import { addDepartment, deleteDepartment, loadDepartments, onDepartmentsChanged, saveDepartment, type Department } from "@/lib/departments-store";
 import { AnnouncementsWorkspace } from "@/components/announcements-workspace";
+import { PERMISSION_DEFS, DEFAULT_PERMISSIONS, loadPermissions, savePermissions, loadRoles, saveRoles } from "@/lib/permissions-store";
 
-type Tab = "office-schedule" | "zones" | "attendance" | "permissions" | "assessment-locks" | "meetings" | "hr-requests" | "departments" | "announcements";
-
-// Role × Permission matrix
-const ROLES = ["CEO / Owner", "Finance", "Sales Manager", "Broker", "Operations Admin", "Marketeer"];
-const PERMISSIONS = [
-  { key: "submit_outside_meeting", label: "Submit outside meeting request" },
-  { key: "submit_excuse", label: "Submit excuse request" },
-  { key: "submit_leave", label: "Submit leave request" },
-  { key: "approve_outside_meeting", label: "Approve outside meeting requests" },
-  { key: "approve_excuse", label: "Approve excuse requests" },
-  { key: "view_team_attendance", label: "View team attendance" },
-  { key: "manage_zones", label: "Manage zones" },
-  { key: "unlock_attendance", label: "Unlock employee attendance" },
-];
-
-const DEFAULT_PERMISSIONS: Record<string, Record<string, boolean>> = {
-  "CEO / Owner":        { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: true,  approve_excuse: true,  view_team_attendance: true,  manage_zones: true,  unlock_attendance: true  },
-  "Finance":            { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false },
-  "Sales Manager":      { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: true,  view_team_attendance: true,  manage_zones: false, unlock_attendance: false },
-  "Broker":             { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false },
-  "Operations Admin":   { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false },
-  "Marketeer":          { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false },
-};
+type Tab = "office-schedule" | "zones" | "locks" | "permissions" | "users" | "departments" | "announcements" | "projects";
 
 export function AdminPanel() {
   const [tab, setTab] = useState<Tab>("office-schedule");
+
 
   return (
     <div>
       {/* Tab bar */}
       <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
-        {([["office-schedule", "Office & Schedule"], ["zones", "Zones"], ["attendance", "Attendance locks"], ["permissions", "Role permissions"], ["assessment-locks", "Assessment locks"], ["meetings", "Meetings"], ["hr-requests", "HR Requests"], ["departments", "Departments"], ["announcements", "Announcements"]] as [Tab, string][]).map(([key, label]) => (
+        {([["office-schedule", "Office & Schedule"], ["zones", "Zones"], ["locks", "Locks"], ["permissions", "Roles"], ["users", "Users"], ["departments", "Departments"], ["announcements", "Announcements"], ["projects", "Projects in Market"]] as [Tab, string][]).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
@@ -58,25 +39,16 @@ export function AdminPanel() {
 
       {tab === "office-schedule" && <OfficeScheduleTab />}
       {tab === "zones" && <ZonesTab />}
-      {tab === "attendance" && <AttendanceTab />}
+      {tab === "locks" && <LocksTab />}
       {tab === "permissions" && <PermissionsTab />}
-      {tab === "assessment-locks" && <AssessmentLocksTab />}
-      {tab === "meetings" && <MeetingsTab />}
-      {tab === "hr-requests" && (
-        <div className="p-6 space-y-4">
-          <div>
-            <h2 className="text-base font-semibold text-slate-950 dark:text-white">HR Requests — All Employees</h2>
-            <p className="mt-1 text-sm text-slate-500">Full history of excuse, vacation, and HR letter requests across all employees with timestamps.</p>
-          </div>
-          <HRRequestsHistory showEmployeeColumn={true} />
-        </div>
-      )}
+      {tab === "users" && <UsersTab />}
       {tab === "departments" && <DepartmentsTab />}
       {tab === "announcements" && (
         <div className="p-6">
           <AnnouncementsWorkspace />
         </div>
       )}
+      {tab === "projects" && <KnowledgeSubmissionsTab />}
     </div>
   );
 }
@@ -92,8 +64,31 @@ function OfficeScheduleTab() {
   );
 }
 
+/* ── Locks (combined Attendance + Assessment) ── */
+function LocksTab() {
+  const [lockType, setLockType] = useState<"attendance" | "assessment">("attendance");
+  return (
+    <div className="p-6 space-y-6">
+      <div>
+        <h2 className="text-base font-semibold text-slate-950 dark:text-white">Locks</h2>
+        <p className="mt-1 text-sm text-slate-500">Manage attendance location overrides and assessment locks.</p>
+      </div>
+      <div className="flex gap-1 w-fit rounded-xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+        {([["attendance", "Attendance Locks"], ["assessment", "Assessment Locks"]] as const).map(([key, label]) => (
+          <button key={key} onClick={() => setLockType(key)}
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${lockType === key ? "bg-[#0B4F4B] text-white shadow-sm" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+      {lockType === "attendance" && <AttendanceTab embedded />}
+      {lockType === "assessment" && <AssessmentLocksTab embedded />}
+    </div>
+  );
+}
+
 /* ── Assessment Locks ── */
-function AssessmentLocksTab() {
+function AssessmentLocksTab({ embedded }: { embedded?: boolean }) {
   const [locks, setLocks] = useState<AssessmentLock[]>([]);
 
   function refresh() { setLocks(loadAssessmentLocks()); }
@@ -621,66 +616,106 @@ function ZonesTab() {
 }
 
 /* ── Attendance locks ── */
-function AttendanceTab() {
-  const [unlocks, setUnlocks] = useState(defaultUnlocks);
+// Static demo check-in/out for non-demo employees (admin view only)
+const DEMO_TODAY_ATTENDANCE: Record<string, { checkIn?: string; checkOut?: string }> = {
+  "nour-adel":    { checkIn: "9:14 AM" },
+  "ahmed-khalil": { checkIn: "8:52 AM", checkOut: "5:30 PM" },
+  "omar-nasser":  {},
+};
 
-  // Saved choices (shared with the Attendance screen in this browser) override the demo defaults.
+function AttendanceTab({ embedded }: { embedded?: boolean }) {
+  const [unlocks, setUnlocks] = useState(defaultUnlocks);
+  const [todayRecord, setTodayRecord] = useState<{ checkIn?: { at: string }; checkOut?: { at: string } }>({});
+
   useEffect(() => {
     const saved = loadUnlocks();
     setUnlocks(list => list.map(u => u.employeeId in saved ? { ...u, unlocked: saved[u.employeeId] } : u));
+    // Read real attendance for demo user
+    try {
+      const d = new Date();
+      const key = `opshub-demo-attendance-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+      const rec = JSON.parse(localStorage.getItem(key) ?? "{}") as { checkIn?: { at: string }; checkOut?: { at: string } };
+      setTodayRecord(rec);
+    } catch { /* storage unavailable */ }
   }, []);
 
   const toggle = (id: string) => {
+    const now = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", hour12: true, month: "short", day: "numeric" }).format(new Date());
     const next = unlocks.map(u =>
       u.employeeId === id
-        ? { ...u, unlocked: !u.unlocked, updatedAt: !u.unlocked ? "Now" : "", reason: !u.unlocked ? u.reason : "" }
+        ? { ...u, unlocked: !u.unlocked, updatedAt: now }
         : u
     );
     setUnlocks(next);
     saveUnlocks(Object.fromEntries(next.map(u => [u.employeeId, u.unlocked])));
   };
 
+  function getCheckInOut(empId: string): { checkIn?: string; checkOut?: string } {
+    if (empId === "ahmed-khalil") {
+      const fmt = (iso: string) => new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
+      return {
+        checkIn:  todayRecord.checkIn?.at  ? fmt(todayRecord.checkIn.at)  : undefined,
+        checkOut: todayRecord.checkOut?.at ? fmt(todayRecord.checkOut.at) : undefined,
+      };
+    }
+    return DEMO_TODAY_ATTENDANCE[empId] ?? {};
+  }
+
   return (
     <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
         <h2 className="text-base font-semibold text-slate-950 dark:text-white">Attendance location locks</h2>
         <p className="mt-0.5 text-sm text-slate-500">
-          By default, employees must be within the allowed radius to check in. Toggle the lock off to allow an employee to check in from any location.
+          GPS enforcement is active by default. Toggle <strong>ON</strong> to allow an employee to check in from any location, bypassing the radius requirement.
         </p>
       </div>
 
       <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
-        {unlocks.map(u => (
-          <div key={u.employeeId} className="flex items-center gap-4 px-6 py-4">
-            <div className={`grid h-9 w-9 place-items-center rounded-xl ${u.unlocked ? "bg-amber-50 dark:bg-amber-950/40" : "bg-[#E8F3F1] dark:bg-[#133E3C]"}`}>
-              {u.unlocked
-                ? <Unlock className="h-4 w-4 text-amber-600" />
-                : <Lock className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-              }
+        {unlocks.map(u => {
+          const { checkIn, checkOut } = getCheckInOut(u.employeeId);
+          return (
+            <div key={u.employeeId} className="flex items-center gap-4 px-6 py-4">
+              <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${u.unlocked ? "bg-amber-50 dark:bg-amber-950/40" : "bg-[#E8F3F1] dark:bg-[#133E3C]"}`}>
+                {u.unlocked
+                  ? <Unlock className="h-4 w-4 text-amber-600" />
+                  : <Lock className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                }
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">{u.employeeName}</p>
+                {u.unlocked && (
+                  <div className="mt-0.5 flex flex-wrap gap-x-4 gap-y-0.5">
+                    {checkIn && (
+                      <span className="text-xs text-slate-500">Check in · <span className="font-medium text-slate-700 dark:text-slate-300">{checkIn}</span></span>
+                    )}
+                    {checkOut && (
+                      <span className="text-xs text-slate-500">Check out · <span className="font-medium text-slate-700 dark:text-slate-300">{checkOut}</span></span>
+                    )}
+                    {u.updatedAt && (
+                      <span className="text-xs text-amber-500 dark:text-amber-400">Bypassed · {u.updatedAt}</span>
+                    )}
+                    {u.reason && (
+                      <span className="text-xs text-amber-600 dark:text-amber-400">{u.reason}</span>
+                    )}
+                  </div>
+                )}
+              </div>
+              {u.unlocked && <Badge tone="warning">Bypass ON</Badge>}
+              <button
+                onClick={() => toggle(u.employeeId)}
+                aria-label={u.unlocked ? "Lock — enforce GPS radius" : "Unlock — allow any location"}
+                className={`relative h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors duration-200 ${u.unlocked ? "bg-[#0B4F4B]" : "bg-slate-200 dark:bg-slate-700"}`}
+              >
+                <span className={`block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${u.unlocked ? "translate-x-5" : ""}`} />
+              </button>
             </div>
-            <div className="flex-1">
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{u.employeeName}</p>
-              {u.unlocked && u.reason && (
-                <p className="text-xs text-amber-600 dark:text-amber-400">{u.reason}</p>
-              )}
-              {u.unlocked && u.updatedAt && !u.reason && (
-                <p className="text-xs text-slate-400">Unlocked {u.updatedAt}</p>
-              )}
-            </div>
-            <Badge tone={u.unlocked ? "warning" : "success"}>{u.unlocked ? "Unlocked" : "Locked"}</Badge>
-            <button
-              onClick={() => toggle(u.employeeId)}
-              className={`relative h-6 w-11 rounded-full p-0.5 transition ${u.unlocked ? "bg-amber-400" : "bg-[#0B4F4B]"}`}
-            >
-              <span className={`block h-5 w-5 rounded-full bg-white shadow transition-transform ${u.unlocked ? "translate-x-5" : ""}`} />
-            </button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <div className="border-t border-[#DCE9E6] bg-[#F5F8F7] px-6 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800">
         <Shield className="mb-1 h-4 w-4 text-[#6C807C]" />
-        Each unlock is logged with a timestamp. Unlocked employees can check in from any location; this is flagged in their attendance record. Changes here do not affect outside meeting GPS verification.
+        Each change is logged with a timestamp. Employees with bypass ON can check in from any location — this is flagged in their attendance record.
       </div>
     </div>
   );
@@ -919,47 +954,104 @@ function ScheduleTab() {
 
 /* ── Role permissions ── */
 function PermissionsTab() {
-  const [perms, setPerms] = useState(DEFAULT_PERMISSIONS);
+  const [roles, setRoles] = useState<string[]>([]);
+  const [perms, setPerms] = useState<Record<string, Record<string, boolean>>>(DEFAULT_PERMISSIONS);
   const [saved, setSaved] = useState(false);
+  const [newRole, setNewRole] = useState("");
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [renameVal, setRenameVal] = useState("");
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+
+  function refresh() { setRoles(loadRoles()); setPerms(loadPermissions()); }
+  useEffect(() => { refresh(); }, []);
 
   const toggle = (role: string, perm: string) => {
-    setPerms(p => ({ ...p, [role]: { ...p[role], [perm]: !p[role][perm] } }));
+    setPerms(p => ({ ...p, [role]: { ...p[role], [perm]: !p[role]?.[perm] } }));
     setSaved(false);
   };
 
+  function addRole() {
+    const name = newRole.trim();
+    if (!name || roles.includes(name)) return;
+    const nextRoles = [...roles, name];
+    const nextPerms = { ...perms, [name]: Object.fromEntries(PERMISSION_DEFS.map(p => [p.key, false])) };
+    saveRoles(nextRoles); savePermissions(nextPerms);
+    setRoles(nextRoles); setPerms(nextPerms); setNewRole(""); setSaved(false);
+  }
+
+  function renameRole(old: string) {
+    const name = renameVal.trim();
+    if (!name || name === old) { setRenaming(null); return; }
+    const nextRoles = roles.map(r => r === old ? name : r);
+    const nextPerms: Record<string, Record<string, boolean>> = {};
+    for (const r of nextRoles) nextPerms[r] = r === name ? (perms[old] ?? {}) : (perms[r] ?? {});
+    saveRoles(nextRoles); savePermissions(nextPerms);
+    setRoles(nextRoles); setPerms(nextPerms); setRenaming(null); setSaved(false);
+  }
+
+  function deleteRole(role: string) {
+    const nextRoles = roles.filter(r => r !== role);
+    const nextPerms = { ...perms };
+    delete nextPerms[role];
+    saveRoles(nextRoles); savePermissions(nextPerms);
+    setRoles(nextRoles); setPerms(nextPerms); setConfirmDel(null); setSaved(false);
+  }
+
   return (
-    <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
-        <h2 className="text-base font-semibold text-slate-950 dark:text-white">Role permissions</h2>
-        <p className="mt-0.5 text-sm text-slate-500">Configure which roles can access each feature. Changes apply to all users with that role.</p>
+    <div className="space-y-6 p-6">
+      {/* Add new role */}
+      <div className="flex items-center gap-3">
+        <input value={newRole} onChange={e => setNewRole(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && addRole()}
+          placeholder="New role name…"
+          className="w-56 rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+        <Button onClick={addRole} disabled={!newRole.trim()} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+          <Plus className="h-4 w-4 mr-1" /> Add role
+        </Button>
       </div>
 
-      <div className="overflow-x-auto">
+      <div className="overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
         <table className="w-full min-w-[700px] text-sm">
           <thead>
-            <tr className="border-b border-[#DCE9E6] dark:border-slate-800">
-              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-widest text-slate-500">Permission</th>
-              {ROLES.map(role => (
+            <tr className="border-b border-[#DCE9E6] dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-widest text-slate-500 w-64">Permission</th>
+              {roles.map(role => (
                 <th key={role} className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-widest text-slate-500 whitespace-nowrap">
-                  {role}
+                  <div className="flex flex-col items-center gap-1.5">
+                    <span>{role}</span>
+                    <div className="flex items-center gap-0.5">
+                      <button onClick={() => { setRenaming(role); setRenameVal(role); }}
+                        className="rounded p-0.5 text-slate-300 hover:text-[#0B4F4B]" title="Rename">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                      </button>
+                      {confirmDel === role ? (
+                        <>
+                          <button onClick={() => deleteRole(role)} className="rounded px-1 py-0.5 text-[10px] bg-rose-500 text-white hover:bg-rose-600">Del</button>
+                          <button onClick={() => setConfirmDel(null)} className="rounded px-1 py-0.5 text-[10px] text-slate-400 hover:text-slate-600">×</button>
+                        </>
+                      ) : (
+                        <button onClick={() => setConfirmDel(role)} className="rounded p-0.5 text-slate-300 hover:text-rose-500" title="Delete">
+                          <Trash2 className="h-2.5 w-2.5" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </th>
               ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
-            {PERMISSIONS.map(perm => (
+            {PERMISSION_DEFS.map(perm => (
               <tr key={perm.key} className="transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
                 <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-white">{perm.label}</td>
-                {ROLES.map(role => (
+                {roles.map(role => (
                   <td key={role} className="px-3 py-3.5 text-center">
-                    <button
-                      onClick={() => toggle(role, perm.key)}
+                    <button onClick={() => toggle(role, perm.key)}
                       className={`mx-auto grid h-6 w-6 place-items-center rounded-lg transition ${
                         perms[role]?.[perm.key]
                           ? "bg-[#0B4F4B] text-white hover:bg-[#063C39]"
                           : "border border-[#DCE9E6] text-transparent hover:border-[#0B4F4B] dark:border-slate-700"
-                      }`}
-                    >
+                      }`}>
                       <Check className="h-3.5 w-3.5" />
                     </button>
                   </td>
@@ -970,15 +1062,28 @@ function PermissionsTab() {
         </table>
       </div>
 
-      <div className="border-t border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
-        <Button
-          onClick={() => setSaved(true)}
-          className="bg-[#0B4F4B] text-white hover:bg-[#063C39]"
-        >
+      <div className="flex items-center gap-3">
+        <Button onClick={() => { savePermissions(perms); setSaved(true); }} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
           {saved ? <><Check className="h-4 w-4" /> Saved</> : "Save permissions"}
         </Button>
-        <span className="ml-3 text-xs text-slate-400">Demo only — changes persist in this session.</span>
+        <span className="text-xs text-slate-400">Changes are saved to this browser and take effect immediately.</span>
       </div>
+
+      {/* Rename modal */}
+      {renaming !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setRenaming(null)}>
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+            <h3 className="mb-4 text-base font-bold text-slate-900 dark:text-white">Rename role</h3>
+            <input autoFocus value={renameVal} onChange={e => setRenameVal(e.target.value)}
+              onKeyDown={e => { if (e.key === "Enter") renameRole(renaming); if (e.key === "Escape") setRenaming(null); }}
+              className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+            <div className="mt-4 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setRenaming(null)}>Cancel</Button>
+              <Button onClick={() => renameRole(renaming)} disabled={!renameVal.trim()} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">Save</Button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -987,6 +1092,7 @@ function PermissionsTab() {
 
 function DepartmentsTab() {
   const [depts, setDepts] = useState<Department[]>([]);
+  const [empList, setEmpList] = useState<Employee[]>([]);
   const [newName, setNewName] = useState("");
   const [expanded, setExpanded] = useState<string | null>(null);
   const [editingName, setEditingName] = useState<Record<string, string>>({});
@@ -995,6 +1101,7 @@ function DepartmentsTab() {
   useEffect(() => {
     const refresh = () => setDepts(loadDepartments());
     refresh();
+    setEmpList(loadEmployees());
     return onDepartmentsChanged(refresh);
   }, []);
 
@@ -1094,7 +1201,7 @@ function DepartmentsTab() {
               <div className="border-t border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Select members</p>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {employees.map(emp => (
+                  {empList.map(emp => (
                     <label key={emp.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${dept.memberIds.includes(emp.id) ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/50 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
                       <input type="checkbox" checked={dept.memberIds.includes(emp.id)} onChange={() => toggleMember(dept, emp.id)} className="h-4 w-4 accent-[#0B4F4B]" />
                       <div className="min-w-0">
@@ -1109,6 +1216,318 @@ function DepartmentsTab() {
           </div>
         ))}
       </div>
+    </div>
+  );
+}
+
+// ── Users Tab ─────────────────────────────────────────────────────────────────
+
+const EMPTY_EMP: Omit<Employee, "id" | "createdAt" | "lastSeen"> = {
+  name: "", role: "Broker", department: "Sales", status: "Active", email: "", location: "", joined: "",
+};
+
+function formatLastSeen(iso?: string): string {
+  if (!iso) return "Never";
+  const diff = Date.now() - new Date(iso).getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  const days = Math.floor(hrs / 24);
+  return `${days}d ago`;
+}
+
+function formatCreatedAt(iso?: string): string {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+function UsersTab() {
+  const [emps, setEmps] = useState<Employee[]>([]);
+  const [depts, setDepts] = useState<Department[]>([]);
+  const [modal, setModal] = useState<null | "add" | Employee>(null);
+  const [groupsEmp, setGroupsEmp] = useState<Employee | null>(null);
+  const [form, setForm] = useState<Omit<Employee, "id" | "createdAt" | "lastSeen">>(EMPTY_EMP);
+  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [search, setSearch] = useState("");
+
+  function refresh() { setEmps(loadEmployees()); setDepts(loadDepartments()); }
+  useEffect(() => {
+    refresh();
+    return onDepartmentsChanged(() => setDepts(loadDepartments()));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function openAdd() { setForm(EMPTY_EMP); setModal("add"); }
+  function openEdit(emp: Employee) {
+    setForm({ name: emp.name, role: emp.role, department: emp.department, status: emp.status, email: emp.email, location: emp.location, joined: emp.joined });
+    setModal(emp);
+  }
+
+  function handleSave() {
+    if (!form.name.trim()) return;
+    if (modal === "add") { addEmployee(form); }
+    else { updateEmployee((modal as Employee).id, form); }
+    refresh(); setModal(null);
+  }
+
+  function handleDelete(id: string) { deleteEmployee(id); refresh(); setConfirmDel(null); }
+
+  const visible = emps.filter(e => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return [e.name, e.role, e.department, e.status, e.email, e.location].join(" ").toLowerCase().includes(q);
+  });
+
+  const inp = (label: string, key: keyof typeof EMPTY_EMP) => (
+    <div>
+      <label className="mb-1 block text-xs font-semibold text-slate-500">{label}</label>
+      <input value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+        className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+    </div>
+  );
+
+  const sel = (label: string, key: keyof typeof EMPTY_EMP, opts: readonly string[]) => (
+    <div>
+      <label className="mb-1 block text-xs font-semibold text-slate-500">{label}</label>
+      <select value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+        className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+        {opts.map(o => <option key={o} value={o}>{o}</option>)}
+      </select>
+    </div>
+  );
+
+  const rolePill: Record<string, string> = {
+    "CEO / Owner":      "bg-amber-100 text-amber-700",
+    "Sales Manager":    "bg-violet-100 text-violet-700",
+    "Finance":          "bg-blue-100 text-blue-700",
+    "Broker":           "bg-sky-100 text-sky-700",
+    "Operations Admin": "bg-teal-50 text-teal-700",
+    "Marketeer":        "bg-pink-100 text-pink-700",
+  };
+
+  type StatusCfg = { dot: string; labelClass: string; sessionLabel: string | null; sessionClass: string };
+  const statusConfig: Record<string, StatusCfg> = {
+    "Active":   { dot: "bg-emerald-500", labelClass: "text-emerald-600", sessionLabel: "Active session", sessionClass: "text-emerald-600" },
+    "Inactive": { dot: "bg-slate-300",   labelClass: "text-slate-400",   sessionLabel: null,             sessionClass: "" },
+  };
+  const INACTIVE_CFG: StatusCfg = { dot: "bg-slate-300", labelClass: "text-slate-400", sessionLabel: null, sessionClass: "" };
+
+  return (
+    <div className="p-6 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-base font-semibold text-slate-950 dark:text-white">Users</h2>
+          <p className="mt-1 text-sm text-slate-500">{emps.length} user{emps.length !== 1 ? "s" : ""} in this workspace.</p>
+        </div>
+        <Button onClick={openAdd} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+          <Plus className="h-4 w-4 mr-1.5" /> Add user
+        </Button>
+      </div>
+
+      <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search users…"
+        className="w-full max-w-sm rounded-xl border border-[#DCE9E6] px-3.5 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+
+      <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-[#DCE9E6] dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+              {["User", "Role", "Department", "Status", "Session", "Created", ""].map(h => (
+                <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap">{h}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {visible.map((emp, i) => {
+              const sCfg = statusConfig[emp.status] ?? INACTIVE_CFG;
+              return (
+                <tr key={emp.id} className={`group border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40 ${i === visible.length - 1 ? "border-0" : ""}`}>
+                  {/* User */}
+                  <td className="px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <div className="relative shrink-0">
+                        <div className="grid h-9 w-9 place-items-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">
+                          {emp.name.split(" ").slice(0, 2).map(w => w[0]).join("")}
+                        </div>
+                        <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-slate-900 ${sCfg.dot}`} />
+                      </div>
+                      <div>
+                        <p className="font-semibold text-slate-800 dark:text-slate-100">{emp.name}</p>
+                        <p className="text-xs text-slate-400">{emp.email || "—"}</p>
+                      </div>
+                    </div>
+                  </td>
+                  {/* Role */}
+                  <td className="px-4 py-3">
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolePill[emp.role] ?? "bg-slate-100 text-slate-600"}`}>{emp.role}</span>
+                  </td>
+                  {/* Department */}
+                  <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">{emp.department || "—"}</td>
+                  {/* Status */}
+                  <td className="px-4 py-3">
+                    <span className={`flex items-center gap-1.5 text-sm font-medium ${sCfg.labelClass}`}>
+                      <span className={`h-2 w-2 rounded-full ${sCfg.dot}`} />
+                      {emp.status}
+                    </span>
+                  </td>
+                  {/* Session */}
+                  <td className="px-4 py-3">
+                    {sCfg.sessionLabel ? (
+                      <span className={`flex items-center gap-1.5 text-sm font-medium ${sCfg.sessionClass}`}>
+                        <span className={`h-2 w-2 rounded-full ${sCfg.dot}`} /> {sCfg.sessionLabel}
+                      </span>
+                    ) : (
+                      <span className="text-sm text-slate-400">Last seen {formatLastSeen(emp.lastSeen)}</span>
+                    )}
+                  </td>
+                  {/* Created */}
+                  <td className="px-4 py-3 text-sm text-slate-400 whitespace-nowrap">{formatCreatedAt(emp.createdAt)}</td>
+                  {/* Actions */}
+                  <td className="px-4 py-3">
+                    {confirmDel === emp.id ? (
+                      <div className="flex items-center gap-1">
+                        <button onClick={() => handleDelete(emp.id)} className="rounded px-2 py-0.5 text-xs bg-rose-500 text-white hover:bg-rose-600">Delete</button>
+                        <button onClick={() => setConfirmDel(null)} className="rounded px-2 py-0.5 text-xs text-slate-400 hover:text-slate-600">Cancel</button>
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <button onClick={() => openEdit(emp)} className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-slate-100 dark:hover:bg-slate-800" title="Edit">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
+                        </button>
+                        <button onClick={() => setGroupsEmp(emp)} className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-slate-100 dark:hover:bg-slate-800" title="Manage Groups">
+                          <Users className="h-3.5 w-3.5" />
+                        </button>
+                        <button onClick={() => { updateEmployee(emp.id, { status: emp.status === "Inactive" ? "Active" : "Inactive" }); refresh(); }}
+                          className="rounded p-1.5 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40" title={emp.status === "Inactive" ? "Activate" : "Deactivate"}>
+                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        </button>
+                        <button onClick={() => setConfirmDel(emp.id)} className="rounded p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="Delete">
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+            {visible.length === 0 && (
+              <tr>
+                <td colSpan={7} className="px-4 py-12 text-center">
+                  <Users className="mx-auto mb-2 h-8 w-8 text-slate-200 dark:text-slate-700" />
+                  <p className="text-sm text-slate-400">{search ? "No users match your search." : "No users yet."}</p>
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Add / Edit modal */}
+      {modal !== null && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModal(null)}>
+          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+            <div className="mb-5 flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">{modal === "add" ? "Add user" : "Edit user"}</h3>
+              <button onClick={() => setModal(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div className="col-span-2">{inp("Full Name *", "name")}</div>
+              {inp("Email", "email")}
+              {sel("Role", "role", ROLES_LIST)}
+              {sel("Department", "department", depts.length > 0 ? depts.map(d => d.name) : DEPARTMENTS_LIST)}
+              {sel("Status", "status", STATUS_LIST)}
+              {inp("Joined (e.g. Jan 2024)", "joined")}
+            </div>
+            {modal !== "add" && depts.length > 0 && (
+              <div className="mt-5">
+                <p className="mb-2 text-xs font-semibold text-slate-500 uppercase tracking-wide">Groups</p>
+                <div className="grid grid-cols-2 gap-2">
+                  {depts.map(dept => {
+                    const emp = modal as Employee;
+                    const isAuto = dept.name.toLowerCase() === emp.department.toLowerCase();
+                    const isMember = dept.memberIds.includes(emp.id);
+                    return (
+                      <label key={dept.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${isMember ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/50 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
+                        <input type="checkbox" checked={isMember} disabled={isAuto}
+                          onChange={() => { const updated = isMember ? { ...dept, memberIds: dept.memberIds.filter(id => id !== emp.id) } : { ...dept, memberIds: [...dept.memberIds, emp.id] }; saveDepartment(updated); refresh(); }}
+                          className="h-3.5 w-3.5 accent-[#0B4F4B]" />
+                        <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{dept.name}</span>
+                        {isAuto && <span className="ml-auto text-[10px] text-[#0B4F4B] dark:text-[#8FD4C6]">auto</span>}
+                      </label>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            {modal !== "add" && (
+              <div className="mt-5 rounded-xl border border-dashed border-[#DCE9E6] dark:border-slate-700 bg-[#F5F8F7] dark:bg-slate-800/50 p-4">
+                <div className="flex items-start gap-3">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Reset Password</p>
+                    <p className="text-xs text-slate-400 mt-0.5">Sends a reset link to the user&apos;s email. Prototype — no email is sent.</p>
+                  </div>
+                  <Button variant="outline" size="sm" className="shrink-0" onClick={() => alert("Password reset link sent. (Prototype mode)")}>Reset</Button>
+                </div>
+              </div>
+            )}
+            <div className="mt-6 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setModal(null)}>Cancel</Button>
+              <Button onClick={handleSave} disabled={!form.name.trim()} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+                {modal === "add" ? "Add user" : "Save changes"}
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Manage Groups modal */}
+      {groupsEmp !== null && (() => {
+        const emp = groupsEmp;
+        const autoGroup = depts.find(d => d.name.toLowerCase() === emp.department.toLowerCase());
+        const autoId = autoGroup?.id ?? null;
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setGroupsEmp(null)}>
+            <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+              <div className="mb-5 flex items-center justify-between">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">Manage Groups</h3>
+                  <p className="text-xs text-slate-400 mt-0.5">{emp.name}</p>
+                </div>
+                <button onClick={() => setGroupsEmp(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
+              </div>
+              <div className="space-y-2">
+                {depts.length === 0 && <p className="text-sm text-slate-400">No groups yet. Create them in the Departments tab first.</p>}
+                {depts.map(dept => {
+                  const isAuto = dept.id === autoId;
+                  const isMember = dept.memberIds.includes(emp.id);
+                  return (
+                    <label key={dept.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${isMember ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/50 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
+                      <input type="checkbox" checked={isMember} disabled={isAuto}
+                        onChange={() => {
+                          const updated = isMember
+                            ? { ...dept, memberIds: dept.memberIds.filter(id => id !== emp.id) }
+                            : { ...dept, memberIds: [...dept.memberIds, emp.id] };
+                          saveDepartment(updated);
+                          refresh();
+                        }}
+                        className="h-4 w-4 accent-[#0B4F4B]" />
+                      <div className="flex-1">
+                        <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{dept.name}</p>
+                        {isAuto && <p className="text-xs text-[#0B4F4B] dark:text-[#8FD4C6]">Auto-assigned (department match)</p>}
+                      </div>
+                    </label>
+                  );
+                })}
+              </div>
+              <div className="mt-5 flex justify-end">
+                <Button onClick={() => setGroupsEmp(null)} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">Done</Button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

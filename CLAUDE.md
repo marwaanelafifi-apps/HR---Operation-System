@@ -18,6 +18,14 @@ The present user-facing scope is:
 - Admin-assigned extra tasks appear as numbered task cards in employee CRM daily tasks
 - Manager deduction & bonus system (`CRMAdjustment`) with per-employee notes
 - Bonuses and deductions reflected in attendance calendar, finance dashboard, and CRM daily tasks
+- **Leads CRM**: unified pipeline — capture, assignment, action tracking, duplicate detection, CSV import/export, role-based visibility
+- **Deals**: post-Won deal records with flexible multi-party commission splits and company net calculation
+- **Sales Targets**: per-salesperson monthly/quarterly/yearly progress against EGP targets
+- **Identity switcher**: prototype user-switcher that changes the active employee across all workspaces
+- **Role-based permissions**: per-role permission matrix stored in `localStorage`, admin-editable
+- **Competition leaderboard**: admin-controlled metric cards on Home page, per-metric expiry (7d/14d/30d/always)
+- **Notifications**: dynamic in-app notifications derived from live localStorage state
+- **Live location relay**: server-side GPS relay for outside meetings (`app/api/meetings/[id]/location`)
 
 ## Workspace and access model
 
@@ -165,6 +173,105 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - Team Performance (`crm-performance-workspace.tsx`) meeting cards show a **View** button that opens `DetailsDialog` with the full summary (client, location, schedule timestamps, outcome notes, expenses, receipts).
 - Meeting cards in performance always show a Notes/Outcome row: `outcomeNotes` takes priority over `notes`; falls back to *No notes* italic placeholder.
 
+## Identity switcher & GlobalIdentity
+
+- `lib/identity-store.ts` — `GlobalIdentity` type (`employeeId`, `employeeName`, `employeeRole`, `department`). `loadIdentity()` reads `opshub_current_user_id` from `localStorage` and resolves it against `loadEmployees()`. `saveIdentity(id)` persists and fires `IDENTITY_EVENT` custom event.
+- `components/identity-context.tsx` — `IdentityProvider` wraps the app; `useIdentity()` hook gives every component the current user. On mount it calls `seedDemoData()` then hydrates from `loadIdentity()`. Listens to `IDENTITY_EVENT` to react to switcher changes.
+- Fallback identity is Ahmed Khalil (Broker, Sales) — used during SSR and when storage is empty.
+- `lib/demo-seed.ts` — seeds rich scenario data for every role on first load (flag `opshub_demo_seed_v7`). Designated "rich day" users per role: Broker → `ahmed-khalil`, Sales Manager → `omar-nasser`, Ops Admin → `youssef-tarek`, Marketeer → `adam-wael`, Finance → `layla-hassan`, CEO → `karim-mansour`. Second user per role stays "fresh" for empty-state demos.
+
+## Employees store (`lib/employees-store.ts`)
+
+- `Employee` type: `id`, `name`, `role`, `department`, `status`, `email`, `location`, `joined`, `createdAt?`, `lastSeen?`.
+- `ROLES_LIST`, `DEPARTMENTS_LIST`, `STATUS_LIST` are canonical enumerations used by admin forms and permission checks.
+- `loadEmployees()` seeds from `mock-data` on first load, migrates legacy role names (`ROLE_ALIASES`) and purges removed employee IDs (`REMOVED_EMPLOYEE_IDS`) automatically.
+- `addEmployee()` auto-generates a slug id from the name. `updateEmployee()` / `deleteEmployee()` update the persisted array.
+
+## Role-based permissions (`lib/permissions-store.ts`)
+
+- `PERMISSION_DEFS` lists all permission keys: `submit_outside_meeting`, `submit_excuse`, `submit_leave`, `approve_outside_meeting`, `approve_excuse`, `view_team_attendance`, `manage_zones`, `unlock_attendance`, `manage_all_leads`, `view_lead_timeline`, `view_lead_rating`.
+- `DEFAULT_PERMISSIONS` maps every default role to its baseline flags. Saved overrides in `localStorage` are merged on load so admin edits survive reloads.
+- `loadRoles()` returns the live roles list (default roles + any user-added roles stored under `opshub_roles`).
+- `hasPermission(role, key)` is the single truth-check used by components.
+
+## Leads CRM (`lib/leads-store.ts`, `components/leads-workspace.tsx`)
+
+### Data model
+- `Lead`: `id`, `clientName`, `clientNumber`, `interestType` (`LeadInterestType`), `interestDetails`, `budget`, `unitType?`, `project?`, `source` (`LeadSource`), `channel` (`LeadTeam`: `"Marketing Organic" | "Marketing Campaigns"`), `submittedById/Name`, `assignedToId/Name/ById/ByName/At`, `status` (`LeadStatus`), `starRating` (0–5), `leadDate`, `notes`, `lastActionType/Date`, `nextActionDate`, `createdAt`.
+- `LeadAction`: `id`, `leadId`, `actionType` (`LeadActionType`), `stageDate` (ISO datetime for next action), `answered`, `comment`, `replies` (`ActionReply[]`), `createdById/Name`, `createdAt`.
+- `LeadNote`: freeform note per lead, independent of actions.
+- `StageChange`: audits every status transition (`fromStatus` → `toStatus`, `changedById/Name`, `changedAt`).
+
+### Statuses & action types
+- Statuses: `Fresh → New → Contacted → Qualified → Disqualified / Won`
+- Action types: `No Answer`, `No Answer At All`, `Follow up`, `Follow up to meeting`, `Rotation Fresh Leads`, `Meeting`
+- `addAction()` auto-advances status: answered action on Fresh lead → New; answered on New → Contacted.
+- `assignLead()` auto-advances Fresh → New on first assignment; never regresses a Contacted/Qualified/Won lead.
+
+### Visibility rules (`getVisibleLeads`)
+- **Full access** (CEO / Owner, Sales Manager, Operations Admin, Finance): all leads.
+- **Manager** (CEO / Owner, Sales Manager): leads they assigned, submitted, or are assigned to.
+- **Marketeer**: only their own submitted leads (sales feedback visible on detail).
+- **Broker**: only leads assigned to them.
+
+### Utilities
+- `checkDuplicatePhone(phone, excludeId?)` — normalises phone numbers before comparing; prevents double entry.
+- `importLeads(rows)` — bulk import with duplicate-phone detection; unrecognised source values fall back to `"Other"`.
+- `leadStats(leads)` — returns `{ total, fresh, contacted, qualified, won, unassigned, organic, campaigns, overdue }`.
+- 20 seed leads + 10 seed actions loaded once per browser (`opshub_leads_seeded_v1`). Legacy removed-broker IDs are remapped via migration flag `opshub_leads_migrated_removed_brokers_v1`.
+
+## Deals (`lib/deals-store.ts`, `components/deals-workspace.tsx`)
+
+- `Deal`: snapshot of client, property (`projectName`, `developerName`, `unitType`, `unitNumber`, `area`), pricing (`unitPrice` EGP), developer commission (`developerCommissionPct`, `developerCommissionAmount`), `parties` (`CommissionParty[]`), `companyNet`, `dealStatus` (`Reservation | Contract | Paid | Cancelled`), `reservationDate`, `contractDate`, `notes`.
+- `CommissionParty`: `role` (`Sales | TeamLeader | Supervisor | MarketingAgent`), `employeeId/Name`, `pct`, `amount`.
+- **Commission math**: `developerCommissionAmount = unitPrice × developerCommissionPct / 100`; each party `amount = devCommission × party.pct / 100`; `companyNet = devCommission − Σ(party amounts)`.
+- `Sales` party is always required; `TeamLeader`, `Supervisor`, `MarketingAgent` are optional.
+- Organic-source leads (`isOrganicLead()`) typically include a `MarketingAgent` party.
+- `onDealsChanged(cb)` fires a `CustomEvent` when deals are written — components subscribe to stay in sync.
+- Deal date for target attribution: `contractDate` when set, else `reservationDate`.
+- `getDealByLeadId(leadId)` — look up whether a lead already has a deal (prevents double-entry).
+
+## Sales Targets (`components/sales-target-workspace.tsx`)
+
+- Targets are defined in `lib/deals-store.ts`: `QUARTERLY_SALES_TARGET_EGP = 50M`, `MONTHLY_SALES_TARGET_EGP = ~16.67M`, `YEARLY_SALES_TARGET_EGP = 200M`.
+- `salesProgressForPeriod(deals, period, year, month?)` — returns per-sales-employee `{ value, target, pct }` for month / Q1-Q4 / year.
+- `salesTargetProgress(deals, reference)` — legacy helper returning month + quarter progress side by side.
+- UI shows period picker (Month / Q1 / Q2 / Q3 / Q4 / Year), year navigator, and progress bars per salesperson. Cancelled deals are excluded.
+
+## Competition leaderboard (`lib/competition-config.ts`, `components/home-competition-section.tsx`)
+
+- Admin enables per-metric cards on the Home page. Each metric has an expiry: `7 | 14 | 30 | "forever"` days. `null` = disabled.
+- Metrics: `attendance`, `tasks`, `projects`, `leads`, `calls`, `requests`, `meetings`, `deals`.
+- `loadCompetitionConfig()` / `saveCompetitionConfig()` — `localStorage` key `opshub_competition_config`. `setCompetitionMetric(metric, duration)` is the atomic toggle.
+- `isMetricEffective(cfg, metric)` checks whether a card should render (not null, not expired). `daysRemaining(cfg, metric)` returns days left or `null` for "forever".
+- `onCompetitionConfigChanged(cb)` fires on save — Home page re-renders live when admin changes settings.
+
+## Notifications (`lib/notifications.ts`)
+
+- `getNotifications(identity)` returns up to 20 `AppNotification` items derived entirely from live `localStorage` — no server call.
+- `AppNotification`: `id`, `title`, `desc`, `time` (relative string), `unread`, `href?`, `tone?` (`default | success | warning | danger`).
+- Sources (by role):
+  - **All employees**: decisions on their submitted visit/excuse requests; extra tasks assigned to them; bonuses/deductions applied to them.
+  - **Sales (Broker)**: newly assigned leads; overdue follow-ups (collapsed into one item).
+  - **Management** (CEO / Owner, Sales Manager): pending visit + excuse approvals; fresh unassigned leads.
+  - **Sales (submitter)**: lead actions added by others on their submitted leads.
+
+## Live location relay (`app/api/meetings/[id]/location/route.ts`, `lib/live-location.ts`)
+
+- Next.js Route Handler at `POST /api/meetings/[id]/location` — agent device pushes GPS position (`lat`, `lng`, `accuracy?`).
+- `GET /api/meetings/[id]/location` — admin browser reads latest position + trail (`TrailPoint[]`, max 80 points).
+- Server-side storage: in-process `globalThis.__opshubLive` Map (`LiveLoc`). Survives requests within one server process; resets on restart. Comment in source shows how to swap for Redis (already in Compose) with the same key/response shape.
+- Stale threshold: 90 s — `ageMs > 90000` → `stale: true` in GET response.
+- Client helpers in `lib/live-location.ts`: `postLiveLocation(meetingId, lat, lng, accuracy?)` and `fetchLiveLocation(meetingId)`. Both are silent on failure (mobile app will use the same endpoints).
+
+## Attendance store (`lib/attendance-store.ts`)
+
+- Extracted shared helpers used by both `AttendanceWorkspace` and `MeetingsWorkspace`.
+- `AttendanceStamp`: `at` (ISO), `distance`, `accuracy?`, `waived`, `kind?` (`"office" | "field"`), optional `meetingId`, `meetingZone`, `projectName`, `lat`, `lng`.
+- `DayRecord`: `{ checkIn?: AttendanceStamp; checkOut?: AttendanceStamp }` — keyed `opshub-demo-attendance-YYYY-MM-DD`.
+- `writeAttendanceRecord()` dispatches `ATTENDANCE_CHANGED` custom event so components can react without polling.
+- `recordMeetingCheckOut(meetingId, zone, project, lat?, lng?)` — called when an outside meeting is closed; creates a field checkout stamp if none exists for the day.
+
 ## Current status
 
 - All builds pass (typecheck + lint + production build).
@@ -176,7 +283,11 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 2. **Admin submissions view** — admin can't yet see Projects in Market submissions.
 3. **CRM Performance** — verify assessment count reflects new multi-submission model.
 4. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
-5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage.
+5. **Leads admin view** — managers can assign leads from the Leads workspace; a dedicated admin overview of all leads by team is not yet built.
+6. **Deals visibility** — `deals-workspace.tsx` currently shows all deals regardless of role; role-based filtering (matching leads visibility rules) is pending.
+7. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
+8. **Notifications bell** — `getNotifications()` is implemented; rendering a bell icon + dropdown in the app shell is pending.
+9. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 
 ## Installed project skills
 

@@ -3,9 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
-  AlertTriangle, Building2, Check, ChevronRight, ClipboardList, ExternalLink, Flame, Lock,
-  Megaphone, Mic, MicOff, Paperclip, Phone, Plus, RotateCcw, Target,
-  CheckCircle2, TrendingUp, X,
+  AlertTriangle, Building2, Calendar, Check, ChevronRight, ClipboardList, Clock, ExternalLink, Flame, Lock,
+  MapPin, Megaphone, Mic, MicOff, Paperclip, Phone, Plus, RotateCcw, Tag, Target,
+  CheckCircle2, TrendingUp, User, Wallet, X,
 } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { UnitTableEditor, emptyUnitRow } from "@/components/ui/unit-table-editor";
@@ -20,7 +20,7 @@ import {
   extraTasksForEmployee, acknowledgeExtraTask,
   LEAD_SOURCE_GROUPS,
   type AdsTaskData, type CallsTaskData, type CRMAdjustment, type CRMRequest, type DailyTask,
-  type ExtraTask, type KnowledgeTaskData, type ProjectAssessment, type RotationTaskData,
+  type ExtraTask, type KnowledgeTaskData, type ProjectAssessment, type ProjectType, type RotationTaskData,
   type UnitRow,
 } from "@/lib/crm-store";
 import {
@@ -28,11 +28,10 @@ import {
   type CRMTasksConfig, type CustomTask,
 } from "@/lib/crm-task-config";
 import { loadWorkSchedule } from "@/lib/work-schedule";
-import { employees } from "@/lib/mock-data";
-
-// ── Demo identity ─────────────────────────────────────────────────────────────
-const ME_ID = "ahmed-khalil";
-const ME_NAME = "Ahmed Khalil";
+import { loadLeads, loadActions } from "@/lib/leads-store";
+import { loadEmployees } from "@/lib/employees-store";
+import { useIdentity } from "@/components/identity-context";
+import { cn } from "@/lib/utils";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
@@ -45,9 +44,9 @@ function completedAt(iso: string) {
   return new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit", hour12: true });
 }
 
-function countMeetingsToday(date: string): number {
+function countMeetingsToday(date: string, meName: string): number {
   const visits = loadRequests().visits;
-  return visits.filter(v => v.employeeName === ME_NAME && v.date === date).length;
+  return visits.filter(v => v.employeeName === meName && v.date === date).length;
 }
 
 // ── Shared input style ────────────────────────────────────────────────────────
@@ -57,8 +56,8 @@ const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide tex
 // ── Modal shell ───────────────────────────────────────────────────────────────
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 pt-12">
-      <div className="w-full max-w-2xl rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
+      <div className="my-auto w-full max-w-4xl rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
         <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
           <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
@@ -71,6 +70,7 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
 
 // ── Task 1: Ads ───────────────────────────────────────────────────────────────
 function AdsTaskForm({ date, onDone, linkCount = 3 }: { date: string; onDone: () => void; linkCount?: number }) {
+  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
   const [urls, setUrls] = useState(() => Array(linkCount).fill(""));
   const startedAt = useRef(Date.now());
 
@@ -166,7 +166,7 @@ declare global {
 }
 
 const EMPTY_ASSESSMENT: ProjectAssessment = {
-  salesName: ME_NAME, date: todayISO(),
+  salesName: "", date: todayISO(),
   projectName: "", companyName: "", previousWork: "", location: "",
   projectArea: "", projectDetails: "",
   unitTable: [emptyUnitRow()],
@@ -176,9 +176,40 @@ const EMPTY_ASSESSMENT: ProjectAssessment = {
   owner: "",
 };
 
+// ── Project type selector ──────────────────────────────────────────────────────
+const PROJECT_TYPES: { type: ProjectType; icon: string; desc: string }[] = [
+  { type: "Residential",             icon: "🏠", desc: "Apartments, villas, compounds" },
+  { type: "Service Hotel Apartment", icon: "🏨", desc: "Serviced residences, hotel apartments" },
+  { type: "Commercial",              icon: "🏢", desc: "Retail, offices, mixed-use" },
+  { type: "Administrative - Clinic",         icon: "🏥", desc: "Administrative buildings, medical" },
+];
+
+function ProjectTypeSelector({ onSelect }: { onSelect: (t: ProjectType) => void }) {
+  return (
+    <div className="p-1">
+      <p className="mb-4 text-sm text-slate-500">Select the project type to continue</p>
+      <div className="grid grid-cols-2 gap-3">
+        {PROJECT_TYPES.map(({ type, icon, desc }) => (
+          <button
+            key={type}
+            onClick={() => onSelect(type)}
+            className="flex flex-col items-start gap-2 rounded-2xl border border-[#DCE9E6] bg-white p-4 text-left transition hover:border-[#0B4F4B] hover:bg-[#F5F8F7] active:scale-[0.98] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-[#8FD4C6] dark:hover:bg-slate-800"
+          >
+            <span className="text-2xl leading-none">{icon}</span>
+            <div>
+              <p className="text-sm font-semibold text-slate-900 dark:text-white">{type}</p>
+              <p className="mt-0.5 text-xs text-slate-400">{desc}</p>
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 // Defined outside KnowledgeTaskForm to prevent remount on every keystroke
 function KnowledgeField({ label, k, placeholder, fieldType, options, required: isRequired, stretch,
-  value, unitRows, voiceSupported, isRecording,
+  value, unitRows, voiceSupported, isRecording, projectType,
   onChangeText, onChangeDate, onVoiceToggle,
   onUnitRow, onUnitAdd, onUnitRemove,
 }: {
@@ -186,6 +217,7 @@ function KnowledgeField({ label, k, placeholder, fieldType, options, required: i
   placeholder?: string; fieldType?: "text" | "date" | "dropdown" | "textarea" | "unitTable";
   options?: string[]; required?: boolean; stretch?: boolean;
   value: string; unitRows: UnitRow[]; voiceSupported: boolean; isRecording: boolean;
+  projectType?: ProjectType;
   onChangeText: (k: keyof ProjectAssessment, v: string) => void;
   onChangeDate: (k: keyof ProjectAssessment, v: string) => void;
   onVoiceToggle: (k: keyof ProjectAssessment) => void;
@@ -218,7 +250,7 @@ function KnowledgeField({ label, k, placeholder, fieldType, options, required: i
         )}
       </div>
       {fieldType === "unitTable" ? (
-        <UnitTableEditor rows={unitRows} onRow={onUnitRow} onAdd={onUnitAdd} onRemove={onUnitRemove} />
+        <UnitTableEditor rows={unitRows} onRow={onUnitRow} onAdd={onUnitAdd} onRemove={onUnitRemove} projectType={projectType} />
       ) : fieldType === "dropdown" && options ? (
         <select value={value} onChange={e => onChangeText(k, e.target.value)}
           className={`${inputCls} bg-white dark:bg-slate-900`}>
@@ -237,9 +269,10 @@ function KnowledgeField({ label, k, placeholder, fieldType, options, required: i
   );
 }
 
-function KnowledgeTaskForm({ date, onDone, fieldCfg }: { date: string; onDone: () => void; fieldCfg?: import("@/lib/crm-task-config").KnowledgeFieldConfig[] }) {
+function KnowledgeTaskForm({ date, onDone, fieldCfg, projectType }: { date: string; onDone: () => void; fieldCfg?: import("@/lib/crm-task-config").KnowledgeFieldConfig[]; projectType: ProjectType }) {
+  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
   const startedAt = useRef(Date.now());
-  const [form, setForm] = useState<ProjectAssessment>({ ...EMPTY_ASSESSMENT, salesName: ME_NAME, date });
+  const [form, setForm] = useState<ProjectAssessment>({ ...EMPTY_ASSESSMENT, salesName: ME_NAME, date, projectType });
   const [voiceLang, setVoiceLang] = useState<"ar" | "en">("ar");
   const [recordingField, setRecordingField] = useState<keyof ProjectAssessment | null>(null);
   const [voiceSupported, setVoiceSupported] = useState(false);
@@ -320,6 +353,7 @@ function KnowledgeTaskForm({ date, onDone, fieldCfg }: { date: string; onDone: (
       unitRows: form.unitTable ?? [],
       voiceSupported,
       isRecording: recordingField === f.key,
+      projectType,
       onChangeText: setField,
       onChangeDate: setField,
       onVoiceToggle: (k: keyof ProjectAssessment) => recordingField === k ? stopVoice() : startVoice(k),
@@ -329,8 +363,10 @@ function KnowledgeTaskForm({ date, onDone, fieldCfg }: { date: string; onDone: (
     };
   }
 
+  const residentialHidden: (keyof ProjectAssessment)[] = ["managementAndOperations", "termsOfContract"];
+
   function renderGrid() {
-    const fields = (fieldCfg ?? []).filter(f => f.enabled);
+    const fields = (fieldCfg ?? []).filter(f => f.enabled && !(projectType === "Residential" && residentialHidden.includes(f.key as keyof ProjectAssessment)));
     const cells: React.ReactNode[] = [];
     let i = 0;
     while (i < fields.length) {
@@ -393,7 +429,10 @@ function KnowledgeTaskForm({ date, onDone, fieldCfg }: { date: string; onDone: (
       )}
 
       <div className="space-y-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#0B4F4B] dark:text-[#8FD4C6]">Project Assessment</p>
+        <div className="flex items-center justify-between">
+          <p className="text-xs font-semibold uppercase tracking-wide text-[#0B4F4B] dark:text-[#8FD4C6]">Project Assessment</p>
+          <span className="rounded-full bg-[#E8F3F1] px-3 py-0.5 text-xs font-semibold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">{projectType}</span>
+        </div>
         <div className="grid items-start gap-3 sm:grid-cols-2">
           {renderGrid()}
         </div>
@@ -411,10 +450,69 @@ function KnowledgeTaskForm({ date, onDone, fieldCfg }: { date: string; onDone: (
 
 // ── Task 3: Calls ─────────────────────────────────────────────────────────────
 function CallsTaskForm({ date, onDone }: { date: string; onDone: () => void }) {
+  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
   const [fresh, setFresh] = useState("");
   const [old, setOld] = useState("");
   const startedAt = useRef(Date.now());
   const [delay, setDelay] = useState("");
+  const [detectedCalls, setDetectedCalls] = useState<{
+    leadId: string; clientName: string; actionType: string; category: "fresh" | "old" | "delay"; time: string;
+  }[]>([]);
+
+  // Auto-detect: scan today's lead actions by me, classify them as fresh/old/delay
+  useEffect(() => {
+    const todayPrefix = date;
+    const allActions = loadActions();
+    const leads = loadLeads();
+    const myCallActions = allActions.filter(a =>
+      a.createdById === ME_ID &&
+      a.createdAt.startsWith(todayPrefix) &&
+      (a.actionType === "No Answer" || a.actionType === "No Answer At All" ||
+       a.actionType === "Follow up" || a.actionType === "Follow up to meeting"),
+    );
+    if (myCallActions.length === 0) return;
+
+    let freshCount = 0, oldCount = 0, delayCount = 0;
+    const detailList: typeof detectedCalls = [];
+
+    myCallActions.forEach(a => {
+      const lead = leads.find(l => l.id === a.leadId);
+      if (!lead) return;
+
+      // Previous actions on this lead BEFORE this one
+      const priorActions = allActions
+        .filter(x => x.leadId === a.leadId && new Date(x.createdAt) < new Date(a.createdAt))
+        .sort((x, y) => new Date(y.createdAt).getTime() - new Date(x.createdAt).getTime());
+
+      // Delay: the most recent prior action's nextActionDate was already past when this call was logged
+      let category: "fresh" | "old" | "delay";
+      if (priorActions.length === 0) {
+        category = "fresh";
+        freshCount++;
+      } else {
+        const lastPrior = priorActions[0];
+        if (lastPrior.stageDate && new Date(lastPrior.stageDate) < new Date(a.createdAt)) {
+          category = "delay";
+          delayCount++;
+        } else {
+          category = "old";
+          oldCount++;
+        }
+      }
+      detailList.push({
+        leadId: lead.id,
+        clientName: lead.clientName,
+        actionType: a.actionType,
+        category,
+        time: new Date(a.createdAt).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: false }),
+      });
+    });
+
+    setDetectedCalls(detailList.sort((a, b) => b.time.localeCompare(a.time)));
+    setFresh(String(freshCount));
+    setOld(String(oldCount));
+    setDelay(String(delayCount));
+  }, [date, ME_ID]);
 
   const freshN = parseInt(fresh) || 0;
   const oldN = parseInt(old) || 0;
@@ -429,14 +527,43 @@ function CallsTaskForm({ date, onDone }: { date: string; onDone: () => void }) {
     onDone();
   }
 
+  const catStyles: Record<"fresh" | "old" | "delay", string> = {
+    fresh: "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
+    old:   "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300",
+    delay: "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
+  };
+
   return (
     <div className="space-y-6">
-      <p className="text-sm text-slate-500 dark:text-slate-400">Log your call activity for today by category.</p>
+      <p className="text-sm text-slate-500 dark:text-slate-400">
+        {detectedCalls.length > 0
+          ? `Auto-filled from ${detectedCalls.length} CRM action${detectedCalls.length > 1 ? "s" : ""} today. Review and confirm.`
+          : "Log your call activity for today by category."}
+      </p>
+
+      {/* Auto-detected details — proof of work */}
+      {detectedCalls.length > 0 && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Detected from CRM actions</p>
+          <ul className="max-h-40 space-y-1 overflow-y-auto text-xs">
+            {detectedCalls.map((c, i) => (
+              <li key={i} className="flex items-center gap-2 rounded-md bg-white/60 px-2 py-1 dark:bg-slate-900/40">
+                <span className="font-mono text-[10px] text-slate-400">{c.time}</span>
+                <span className="font-medium text-slate-800 dark:text-slate-100">{c.clientName}</span>
+                <span className="text-slate-400">·</span>
+                <span className="text-slate-600 dark:text-slate-300">{c.actionType}</span>
+                <span className={cn("ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-semibold capitalize", catStyles[c.category])}>{c.category}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-3">
         {[
           { label: "Fresh Calls", val: fresh, setter: setFresh, desc: "New leads called today" },
           { label: "Old Calls", val: old, setter: setOld, desc: "Previous leads followed up" },
-          { label: "Delay Calls", val: delay, setter: setDelay, desc: "Clients with pending follow-up" },
+          { label: "Delay Calls", val: delay, setter: setDelay, desc: "Overdue follow-ups" },
         ].map(({ label, val, setter, desc }) => (
           <div key={label} className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] p-4 dark:border-slate-700 dark:bg-slate-800">
             <label className={labelCls}>{label} *</label>
@@ -461,50 +588,154 @@ function CallsTaskForm({ date, onDone }: { date: string; onDone: () => void }) {
 }
 
 // ── Task 4: Rotation ──────────────────────────────────────────────────────────
-const SALES_TEAM = employees.filter(e => e.department === "Sales" && e.id !== ME_ID);
-
 function RotationTaskForm({ date, onDone }: { date: string; onDone: () => void }) {
+  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
+  const salesTeam = loadEmployees().filter(e => e.department === "Sales" && e.id !== ME_ID);
   const [selected, setSelected] = useState<string[]>([]);
   const [notes, setNotes] = useState("");
+  const [autoDetected, setAutoDetected] = useState<{ peerId: string; peerName: string; leadName: string }[]>([]);
+  const [noRotations, setNoRotations] = useState(false);
+  const [noRotationsReason, setNoRotationsReason] = useState("");
   const startedAt = useRef(Date.now());
+
+  const freshLeadsCount = loadLeads().filter(l => l.status === "Fresh" && l.assignedToId == null).length;
+
+  // Auto-detect peers I rotated leads to today (runs only when the form opens)
+  useEffect(() => {
+    const todayPrefix = date; // "YYYY-MM-DD"
+    const actions = loadActions().filter(a =>
+      a.createdById === ME_ID &&
+      a.actionType === "Rotation Fresh Leads" &&
+      a.createdAt.startsWith(todayPrefix),
+    );
+    if (actions.length === 0) return;
+
+    const leads = loadLeads();
+    const detected: { peerId: string; peerName: string; leadName: string }[] = [];
+    const peerIds = new Set<string>();
+    actions.forEach(a => {
+      const lead = leads.find(l => l.id === a.leadId);
+      if (lead?.assignedToId && lead.assignedToId !== ME_ID && lead.assignedToName) {
+        detected.push({ peerId: lead.assignedToId, peerName: lead.assignedToName, leadName: lead.clientName });
+        peerIds.add(lead.assignedToId);
+      }
+    });
+    if (peerIds.size === 0) return;
+
+    setAutoDetected(detected);
+    setSelected(Array.from(peerIds));
+    const peerNames = Array.from(peerIds).map(id => detected.find(d => d.peerId === id)?.peerName).filter(Boolean);
+    setNotes(`Auto-detected from today's CRM actions: rotated ${detected.length} lead${detected.length > 1 ? "s" : ""} to ${peerNames.join(", ")}.`);
+  }, [date, ME_ID]);
 
   function toggle(id: string) {
     setSelected(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
   }
 
-  const canSubmit = selected.length > 0;
+  const canSubmit = noRotations ? noRotationsReason.trim().length > 0 : selected.length > 0;
 
   function handleSubmit() {
     if (!canSubmit) return;
-    const names = SALES_TEAM.filter(e => selected.includes(e.id)).map(e => e.name);
-    const data: RotationTaskData = { rotatedWithIds: selected, rotatedWithNames: names, notes };
+    const data: RotationTaskData = noRotations
+      ? { rotatedWithIds: [], rotatedWithNames: [], notes: `No rotations today — ${noRotationsReason.trim()}` }
+      : {
+          rotatedWithIds: selected,
+          rotatedWithNames: salesTeam.filter(e => selected.includes(e.id)).map(e => e.name),
+          notes,
+        };
     addDailyTask({ employeeId: ME_ID, employeeName: ME_NAME, date, taskType: "rotation", data, durationSeconds: Math.round((Date.now() - startedAt.current) / 1000) });
     onDone();
   }
 
+  const NO_ROTATION_REASONS = [
+    "No fresh leads in pipeline today",
+    "On leave / vacation",
+    "Slow day — focused on existing clients",
+    "Other (specify below)",
+  ];
+
   return (
     <div className="space-y-6">
-      <p className="text-sm text-slate-500 dark:text-slate-400">Select team members who rotated with you today, and add any relevant notes.</p>
-      <div>
-        <p className={labelCls}>Rotated with</p>
-        <div className="mt-2 grid gap-2 sm:grid-cols-2">
-          {SALES_TEAM.map(emp => (
-            <label key={emp.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${selected.includes(emp.id) ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#2E7D76] dark:bg-[#0B2927]" : "border-[#DCE9E6] bg-white hover:border-[#B7D9D3] dark:border-slate-700 dark:bg-slate-900"}`}>
-              <input type="checkbox" checked={selected.includes(emp.id)} onChange={() => toggle(emp.id)} className="h-4 w-4 rounded accent-[#0B4F4B]" />
-              <div>
-                <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{emp.name}</p>
-                <p className="text-xs text-slate-400">{emp.role}</p>
-              </div>
-            </label>
-          ))}
+      <div className="flex items-center justify-between">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
+          {autoDetected.length > 0
+            ? "Auto-filled from today's lead rotation actions. Review and confirm."
+            : "Select team members who rotated with you today, or mark as no rotations."}
+        </p>
+        {freshLeadsCount > 0 && (
+          <span className="shrink-0 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-700 dark:bg-amber-950 dark:text-amber-300">
+            {freshLeadsCount} fresh lead{freshLeadsCount !== 1 ? "s" : ""} available
+          </span>
+        )}
+      </div>
+
+      {/* Auto-detected summary banner */}
+      {autoDetected.length > 0 && !noRotations && (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/40 dark:bg-emerald-950/30">
+          <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">Detected from CRM actions</p>
+          <ul className="space-y-0.5 text-xs text-emerald-800 dark:text-emerald-200">
+            {autoDetected.map((d, i) => (
+              <li key={i}>• <b>{d.leadName}</b> rotated to <b>{d.peerName}</b></li>
+            ))}
+          </ul>
         </div>
+      )}
+
+      {/* "No rotations today" toggle */}
+      <div className="rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" checked={noRotations}
+            onChange={e => { setNoRotations(e.target.checked); if (e.target.checked) setSelected([]); }}
+            className="mt-0.5 h-4 w-4 rounded accent-[#0B4F4B]" />
+          <div>
+            <p className="text-sm font-medium text-slate-900 dark:text-slate-100">No rotations today</p>
+            <p className="text-xs text-slate-500 dark:text-slate-400">Mark the task done with a reason — no deduction.</p>
+          </div>
+        </label>
+        {noRotations && (
+          <div className="mt-3 flex flex-col gap-2 pl-7">
+            {NO_ROTATION_REASONS.map(r => (
+              <label key={r} className="flex items-center gap-2 text-xs text-slate-700 dark:text-slate-300">
+                <input type="radio" name="no-rot-reason" value={r}
+                  checked={noRotationsReason === r || (r === "Other (specify below)" && noRotationsReason.length > 0 && !NO_ROTATION_REASONS.slice(0, -1).includes(noRotationsReason))}
+                  onChange={() => setNoRotationsReason(r === "Other (specify below)" ? "" : r)}
+                  className="accent-[#0B4F4B]" />
+                {r}
+              </label>
+            ))}
+            <textarea rows={2} value={NO_ROTATION_REASONS.slice(0, -1).includes(noRotationsReason) ? "" : noRotationsReason}
+              onChange={e => setNoRotationsReason(e.target.value)}
+              placeholder="Add details (required if Other)…"
+              className={`${inputCls} resize-none text-xs mt-1`} />
+          </div>
+        )}
       </div>
-      <div>
-        <label className={labelCls}>Notes</label>
-        <textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)}
-          placeholder="Any notes about today's rotation…"
-          className={`${inputCls} resize-none`} />
-      </div>
+
+      {!noRotations && (
+        <>
+          <div>
+            <p className={labelCls}>Rotated with</p>
+            <div className="mt-2 grid gap-2 sm:grid-cols-2">
+              {salesTeam.map(emp => (
+                <label key={emp.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${selected.includes(emp.id) ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#2E7D76] dark:bg-[#0B2927]" : "border-[#DCE9E6] bg-white hover:border-[#B7D9D3] dark:border-slate-700 dark:bg-slate-900"}`}>
+                  <input type="checkbox" checked={selected.includes(emp.id)} onChange={() => toggle(emp.id)} className="h-4 w-4 rounded accent-[#0B4F4B]" />
+                  <div>
+                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{emp.name}</p>
+                    <p className="text-xs text-slate-400">{emp.role}</p>
+                  </div>
+                </label>
+              ))}
+            </div>
+          </div>
+          <div>
+            <label className={labelCls}>Notes</label>
+            <textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)}
+              placeholder="Any notes about today's rotation…"
+              className={`${inputCls} resize-none`} />
+          </div>
+        </>
+      )}
+
       <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onDone}>Cancel</Button>
         <Button onClick={handleSubmit} disabled={!canSubmit}>
@@ -520,6 +751,7 @@ function RotationTaskForm({ date, onDone }: { date: string; onDone: () => void }
 
 // ── Request form (inline on this page) ───────────────────────────────────────
 function RequestForm({ date, onDone, onCancel }: { date: string; onDone: () => void; onCancel: () => void }) {
+  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
   const [form, setForm] = useState({ clientName: "", clientNumber: "", leadSource: "", budget: "", feedback: "" });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -595,13 +827,19 @@ function RequestForm({ date, onDone, onCancel }: { date: string; onDone: () => v
 
 // ── Quick meeting form ────────────────────────────────────────────────────────
 function MeetingForm({ date, onDone, onCancel }: { date: string; onDone: () => void; onCancel: () => void }) {
+  const { employeeName: ME_NAME } = useIdentity();
   const [form, setForm] = useState({ clientName: "", clientNumber: "", projectName: "", meetingLocation: "", notes: "" });
   const [submitted, setSubmitted] = useState(false);
   const now = new Date();
   const timeStr = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
 
-  // After-hours check — temporarily disabled for testing
-  const isAfterHours = false;
+  // After-hours guard
+  const schedule = loadWorkSchedule();
+  const daySchedule = schedule.days[now.getDay()];
+  const isAfterHours = daySchedule && !daySchedule.isOff
+    ? now.getHours() > daySchedule.endHour ||
+      (now.getHours() === daySchedule.endHour && now.getMinutes() >= daySchedule.endMinute)
+    : false;
 
   function set(k: keyof typeof form, v: string) { setForm(prev => ({ ...prev, [k]: v })); }
   const canSubmit = form.clientName.trim() && form.projectName.trim();
@@ -898,6 +1136,7 @@ function TaskResources({ task, onItemOpened }: { task: CustomTask; onItemOpened?
 
 // ── Custom task: normal acknowledgement modal ─────────────────────────────────
 function CustomTaskAckModal({ task, date, onDone }: { task: CustomTask; date: string; onDone: () => void }) {
+  const { employeeId: ME_ID } = useIdentity();
   const [mode, setMode] = useState<CustomTaskMode | null>(task.allowVoice ? null : "text");
   const [note, setNote] = useState("");
   const [openedCount, setOpenedCount] = useState(0);
@@ -980,6 +1219,7 @@ function CustomTaskAckModal({ task, date, onDone }: { task: CustomTask; date: st
 
 // ── Custom task: integrity-locked assessment modal ────────────────────────────
 function PriorityAssessmentModal({ task, date, onDone }: { task: CustomTask; date: string; onDone: () => void }) {
+  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
   const [mode, setMode] = useState<CustomTaskMode | null>(task.allowVoice ? null : "text");
   const [note, setNote] = useState("");
   // Initialise blocked from persisted localStorage lock so reopening still shows locked
@@ -1185,8 +1425,10 @@ const EMPTY_LIVE: LiveData = {
 };
 
 export function CRMTasksWorkspace() {
+  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
   const [today] = useState(todayISO);
   const [modal, setModal] = useState<ModalType>(null);
+  const [selectedProjectType, setSelectedProjectType] = useState<ProjectType | null>(null);
   const [customTaskModal, setCustomTaskModal] = useState<string | null>(null); // custom task ID
   const [ready, setReady] = useState(false);
   const [live, setLive] = useState<LiveData>(EMPTY_LIVE);
@@ -1200,7 +1442,7 @@ export function CRMTasksWorkspace() {
         knowledgeCount: tasksCountForEmployeeOnDate(ME_ID, today, "knowledge"),
         callsTask: taskForEmployeeOnDate(ME_ID, today, "calls"),
         rotationTask: taskForEmployeeOnDate(ME_ID, today, "rotation"),
-        meetingsToday: countMeetingsToday(today),
+        meetingsToday: countMeetingsToday(today, ME_NAME),
         todayVisits: loadRequests().visits.filter(v => v.employeeName === ME_NAME && v.date === today),
         extraTasks: extraTasksForEmployee(ME_ID).filter(t => t.assignedDate === today),
         adjustments: adjustmentsForEmployeeOnDate(ME_ID, today),
@@ -1213,7 +1455,7 @@ export function CRMTasksWorkspace() {
     const unsubCfg = onCRMTaskConfigChanged(() => setCfg(loadCRMTaskConfig()));
     const unsubReq = onRequestsChanged(refresh);
     return () => { unsubCRM(); unsubCfg(); unsubReq(); };
-  }, [today]);
+  }, [today, ME_ID, ME_NAME]);
 
   if (!ready || !cfg) return null;
 
@@ -1292,7 +1534,7 @@ export function CRMTasksWorkspace() {
     // Extra tasks assigned by admin — appear as full task cards
     ...extraTasks.map((et, i) => {
       const assignedTime = completedAt(et.createdAt);
-      const deductionNote = et.deductionDays > 0 ? ` · −${et.deductionDays}d deduction` : "";
+      const deductionNote = "";
       return {
         key: `extra-${et.id}` as ModalType,
         num: todayCustomTasks.length + (cfg.ads.enabled ? 1 : 0) + (cfg.knowledge.enabled ? 1 : 0) + (cfg.calls.enabled ? 1 : 0) + (cfg.rotation.enabled ? 1 : 0) + i + 1,
@@ -1445,8 +1687,23 @@ export function CRMTasksWorkspace() {
                     {knowledgeDone ? knowledgeCount : `${knowledgeCount}/${cfg.knowledgeTarget}`}
                   </span>
                 )}
+                {task.key === "calls" && callsTask && (() => {
+                  const cd = callsTask.data as CallsTaskData;
+                  const total = cd.freshCalls + cd.oldCalls + cd.delayCalls;
+                  if (total === 0) return null;
+                  return (
+                    <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300">
+                      {total} call{total !== 1 ? "s" : ""}
+                    </span>
+                  );
+                })()}
+                {task.key === "ads" && adsTask && (
+                  <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-sky-100 text-sky-700 dark:bg-sky-950 dark:text-sky-300">
+                    Submitted · pending verification
+                  </span>
+                )}
                 {task.key === "knowledge" ? (
-                  <Button size="sm" onClick={() => setModal("knowledge")}>
+                  <Button size="sm" onClick={() => { setSelectedProjectType(null); setModal("knowledge"); }}>
                     {knowledgeCount > 0 ? "Add more" : "Start"} <ChevronRight className="h-3 w-3" />
                   </Button>
                 ) : isExtra ? (
@@ -1532,23 +1789,54 @@ export function CRMTasksWorkspace() {
             <Button size="sm" className="mt-3" onClick={() => setModal("request")}><Plus className="h-3.5 w-3.5" /> Submit First Request</Button>
           </div>
         ) : (
-          <div className="space-y-2 px-4 pb-4">
-            {requests.map((req, idx) => (
-              <div key={req.id} className="rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] p-3 dark:border-slate-700 dark:bg-slate-800">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs text-slate-400">Request #{idx + 1}</p>
-                    <p className="font-semibold text-slate-900 dark:text-white">{req.clientName}</p>
-                    <p className="text-xs text-slate-500">{req.clientNumber} · {req.leadSource}</p>
-                  </div>
-                  <div className="text-right">
-                    <p className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{req.budget}</p>
-                    <p className="text-xs text-slate-400">{completedAt(req.submittedAt)}</p>
+          <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+            {requests.map((req, idx) => {
+              const initials = req.clientName.split(" ").map(s => s[0]).slice(0, 2).join("").toUpperCase();
+              return (
+                <div key={req.id} className="group relative overflow-hidden rounded-xl border border-[#DCE9E6] bg-white p-4 shadow-sm transition hover:border-[#0B4F4B] hover:shadow-md dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-[#8FD4C6]">
+                  {/* Accent stripe */}
+                  <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-[#0B4F4B] to-[#8FD4C6]" />
+                  <div className="flex items-start gap-3 pl-1">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0B4F4B] to-[#093E3B] text-xs font-bold text-white shadow-sm">
+                      {initials}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded-full bg-[#E8F3F1] px-1.5 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">#{idx + 1}</span>
+                            <p className="truncate font-semibold text-slate-900 dark:text-white">{req.clientName}</p>
+                          </div>
+                          <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                            <Phone className="h-3 w-3" />
+                            <span className="truncate">{req.clientNumber}</span>
+                          </div>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <div className="flex items-center justify-end gap-1 text-xs font-bold text-[#0B4F4B] dark:text-[#8FD4C6]">
+                            <Wallet className="h-3 w-3" />
+                            {req.budget}
+                          </div>
+                          <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-slate-400">
+                            <Clock className="h-2.5 w-2.5" />
+                            {completedAt(req.submittedAt)}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2 py-0.5 text-[10px] font-medium text-sky-700 dark:bg-sky-900/40 dark:text-sky-300">
+                        <Tag className="h-2.5 w-2.5" />
+                        {req.leadSource}
+                      </div>
+                      {req.feedback && (
+                        <p className="mt-2 line-clamp-2 border-t border-[#DCE9E6]/60 pt-2 text-xs italic text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                          &ldquo;{req.feedback}&rdquo;
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
-                {req.feedback && <p className="mt-2 border-t border-[#DCE9E6] pt-2 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">{req.feedback}</p>}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
 
@@ -1574,22 +1862,61 @@ export function CRMTasksWorkspace() {
             <Button size="sm" className="mt-3" onClick={() => setModal("meeting")}><Plus className="h-3.5 w-3.5" /> Log First Meeting</Button>
           </div>
         ) : (
-          <div className="space-y-2 px-4 pb-4">
-            {todayVisits.map((v, idx) => (
-              <div key={v.id} className="rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] p-3 dark:border-slate-700 dark:bg-slate-800">
-                <div className="flex items-start justify-between gap-3">
-                  <div>
-                    <p className="text-xs text-slate-400">Meeting #{idx + 1} · {v.time}</p>
-                    <p className="font-semibold text-slate-900 dark:text-white">{v.clientName}</p>
-                    <p className="text-xs text-slate-500">{v.projectName}{v.meetingLocation ? ` · ${v.meetingLocation}` : ""}</p>
+          <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
+            {todayVisits.map((v, idx) => {
+              const initials = v.clientName.split(" ").map(s => s[0]).slice(0, 2).join("").toUpperCase();
+              const statusCfg = v.status === "approved"
+                ? { bg: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", stripe: "from-emerald-500 to-emerald-300", icon: CheckCircle2, label: "Approved" }
+                : v.status === "rejected"
+                ? { bg: "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300", stripe: "from-rose-500 to-rose-300", icon: X, label: "Rejected" }
+                : { bg: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300", stripe: "from-amber-500 to-amber-300", icon: Clock, label: "Pending" };
+              const StatusIcon = statusCfg.icon;
+              return (
+                <div key={v.id} className="group relative overflow-hidden rounded-xl border border-[#DCE9E6] bg-white p-4 shadow-sm transition hover:border-[#0B4F4B] hover:shadow-md dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-[#8FD4C6]">
+                  <span className={cn("absolute left-0 top-0 h-full w-1 bg-gradient-to-b", statusCfg.stripe)} />
+                  <div className="flex items-start gap-3 pl-1">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0B4F4B] to-[#093E3B] text-xs font-bold text-white shadow-sm">
+                      {initials}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1.5">
+                            <span className="rounded-full bg-[#E8F3F1] px-1.5 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">#{idx + 1}</span>
+                            <p className="truncate font-semibold text-slate-900 dark:text-white">{v.clientName}</p>
+                          </div>
+                          <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
+                            <Calendar className="h-3 w-3" />
+                            <span className="truncate">{v.time}</span>
+                          </div>
+                        </div>
+                        <span className={cn("inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-semibold", statusCfg.bg)}>
+                          <StatusIcon className="h-2.5 w-2.5" />
+                          {statusCfg.label}
+                        </span>
+                      </div>
+                      {v.projectName && (
+                        <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                          <Building2 className="h-2.5 w-2.5" />
+                          {v.projectName}
+                        </div>
+                      )}
+                      {v.meetingLocation && (
+                        <div className="mt-1 flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
+                          <MapPin className="h-2.5 w-2.5" />
+                          <span className="truncate">{v.meetingLocation}</span>
+                        </div>
+                      )}
+                      {v.notes && (
+                        <p className="mt-2 line-clamp-2 border-t border-[#DCE9E6]/60 pt-2 text-xs italic text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                          &ldquo;{v.notes}&rdquo;
+                        </p>
+                      )}
+                    </div>
                   </div>
-                  <span className={`mt-0.5 shrink-0 rounded-full px-2.5 py-0.5 text-xs font-semibold ${v.status === "approved" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : v.status === "rejected" ? "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"}`}>
-                    {v.status === "approved" ? "Approved" : v.status === "rejected" ? "Rejected" : "Pending"}
-                  </span>
                 </div>
-                {v.notes && <p className="mt-2 border-t border-[#DCE9E6] pt-2 text-xs text-slate-500 dark:border-slate-700 dark:text-slate-400">{v.notes}</p>}
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
@@ -1601,8 +1928,20 @@ export function CRMTasksWorkspace() {
         </Modal>
       )}
       {modal === "knowledge" && (
-        <Modal title="Projects in Market" onClose={() => setModal(null)}>
-          <KnowledgeTaskForm date={today} onDone={() => setModal(null)} fieldCfg={cfg.knowledge.fields} />
+        <Modal
+          title={selectedProjectType ? "Projects in Market" : "Select Project Type"}
+          onClose={() => { setModal(null); setSelectedProjectType(null); }}
+        >
+          {selectedProjectType ? (
+            <KnowledgeTaskForm
+              date={today}
+              onDone={() => { setModal(null); setSelectedProjectType(null); }}
+              fieldCfg={cfg.knowledge.fields}
+              projectType={selectedProjectType}
+            />
+          ) : (
+            <ProjectTypeSelector onSelect={t => setSelectedProjectType(t)} />
+          )}
         </Modal>
       )}
       {modal === "calls" && (

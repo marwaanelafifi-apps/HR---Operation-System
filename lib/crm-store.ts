@@ -14,6 +14,7 @@ export interface CRMRequest {
   budget: string;
   feedback: string;
   submittedAt: string; // ISO
+  leadId?: string; // optional link to a Lead record
 }
 
 export interface AdsTaskData {
@@ -30,16 +31,21 @@ export interface UnitRow {
   floor: UnitFloor;
   areaFrom: string;      // required
   areaTo: string;        // optional — open-ended when blank
-  gardenArea: string;    // required on Ground
+  gardenArea: string;    // required on Ground floors; also shown for villas
   terraceArea: string;   // required on Roof
+  landArea?: string;     // villas only
+  outdoorArea?: string;  // commercial only
   startingPrice: string;
   /** Legacy single-value area, kept so older submissions still render. */
   area?: string;
 }
 
+export type ProjectType = "Residential" | "Commercial" | "Administrative - Clinic" | "Service Hotel Apartment";
+
 export interface ProjectAssessment {
   salesName: string;
   date: string;
+  projectType?: ProjectType;
   projectName: string;
   companyName: string;
   previousWork: string;
@@ -231,7 +237,25 @@ export function tasksForDate(date: string): DailyTask[] {
 
 // ── Extra Tasks ───────────────────────────────────────────────────────────────
 
-export function loadExtraTasks(): ExtraTask[] { return readJson<ExtraTask>(EXTRA_TASKS_KEY); }
+export function loadExtraTasks(): ExtraTask[] {
+  const list = readJson<ExtraTask>(EXTRA_TASKS_KEY);
+  // One-time cleanup: strip legacy "task — reason" prefix on migrated records
+  let changed = false;
+  const cleaned = list.map(t => {
+    if (t.note && t.note.includes(" — ")) {
+      const taskOnly = t.note.split(" — ")[0].trim();
+      if (taskOnly && taskOnly !== t.note) {
+        changed = true;
+        return { ...t, note: taskOnly };
+      }
+    }
+    return t;
+  });
+  if (changed && typeof window !== "undefined") {
+    writeJson<ExtraTask>(EXTRA_TASKS_KEY, cleaned);
+  }
+  return cleaned;
+}
 
 export function addExtraTask(data: Omit<ExtraTask, "id" | "createdAt" | "acknowledged">): ExtraTask {
   const rec: ExtraTask = { ...data, id: uid(), createdAt: new Date().toISOString(), acknowledged: false };
@@ -316,7 +340,27 @@ export function getCustomTaskCompletion(employeeId: string, taskId: string, date
 
 // ── CRM Deductions ────────────────────────────────────────────────────────────
 
-export function loadCRMDeductions(): CRMDeduction[] { return readJson<CRMDeduction>(DEDUCTIONS_KEY); }
+export function loadCRMDeductions(): CRMDeduction[] {
+  const list = readJson<CRMDeduction>(DEDUCTIONS_KEY);
+  // One-time cleanup: strip legacy "task — reason" prefix on migrated records
+  let changed = false;
+  const cleaned = list.map(d => {
+    if (d.reason && d.reason.includes(" — ")) {
+      const parts = d.reason.split(" — ");
+      // Keep only the reason portion (after the first " — ")
+      const stripped = parts.slice(1).join(" — ").trim();
+      if (stripped && stripped !== d.reason) {
+        changed = true;
+        return { ...d, reason: stripped };
+      }
+    }
+    return d;
+  });
+  if (changed && typeof window !== "undefined") {
+    writeJson<CRMDeduction>(DEDUCTIONS_KEY, cleaned);
+  }
+  return cleaned;
+}
 
 export function deductionsForEmployee(employeeId: string): CRMDeduction[] {
   return loadCRMDeductions().filter(d => d.employeeId === employeeId);
@@ -329,7 +373,42 @@ export function deductionsForEmployeeInMonth(employeeId: string, year: number, m
 
 // ── Deductions & Bonuses (manager adjustments) ────────────────────────────────
 
-export function loadAdjustments(): CRMAdjustment[] { return readJson<CRMAdjustment>(ADJUSTMENTS_KEY); }
+export function loadAdjustments(): CRMAdjustment[] {
+  const adjs = readJson<CRMAdjustment>(ADJUSTMENTS_KEY);
+  // One-time backfill: old CRMDeductions mirrored from ExtraTask don't have
+  // corresponding CRMAdjustments. Create them so Performance Evaluation shows the deduction.
+  if (typeof window === "undefined") return adjs;
+  const existingIds = new Set(adjs.map(a => a.id));
+  const deductions = readJson<CRMDeduction>(DEDUCTIONS_KEY);
+  const extraTasks = readJson<ExtraTask>(EXTRA_TASKS_KEY);
+  const extraTaskById = new Map(extraTasks.map(t => [t.id, t]));
+  const added: CRMAdjustment[] = [];
+  for (const d of deductions) {
+    if (existingIds.has(d.id)) continue;
+    // Only backfill if this looks like an old extra-task mirror (has extraTaskId and no kind, or kind=deduction)
+    if (!d.extraTaskId) continue;
+    const et = extraTaskById.get(d.extraTaskId);
+    added.push({
+      id: d.id,
+      employeeId: d.employeeId,
+      employeeName: d.employeeName,
+      date: d.date,
+      kind: d.kind ?? "deduction",
+      days: d.deductionDays,
+      // Prefer the deduction's own reason (already cleaned by loadCRMDeductions);
+      // fall back to the task text if reason is empty.
+      note: d.reason || et?.note || "",
+      createdBy: "Manager",
+      createdAt: d.createdAt ?? new Date().toISOString(),
+    });
+  }
+  if (added.length > 0) {
+    const merged = [...adjs, ...added];
+    writeJson<CRMAdjustment>(ADJUSTMENTS_KEY, merged);
+    return merged;
+  }
+  return adjs;
+}
 
 export function addAdjustment(data: Omit<CRMAdjustment, "id" | "createdAt">): CRMAdjustment {
   const rec: CRMAdjustment = { ...data, id: uid(), createdAt: new Date().toISOString() };
@@ -415,6 +494,7 @@ export interface DayPerformance {
   knowledgeTarget: number;
   knowledgeTaskDone: boolean;
   callsTaskDone: boolean;
+  callsCount: number;
   rotationTaskDone: boolean;
   extraTasks: ExtraTask[];
   deductions: CRMDeduction[];
@@ -447,6 +527,9 @@ export function getDayPerformance(
     knowledgeTarget,
     knowledgeTaskDone: knowledgeCount >= knowledgeTarget,
     callsTaskDone: !!calls,
+    callsCount: calls && calls.data && calls.taskType === "calls"
+      ? ((calls.data as CallsTaskData).freshCalls ?? 0) + ((calls.data as CallsTaskData).oldCalls ?? 0) + ((calls.data as CallsTaskData).delayCalls ?? 0)
+      : 0,
     rotationTaskDone: !!rotation,
     extraTasks,
     deductions,

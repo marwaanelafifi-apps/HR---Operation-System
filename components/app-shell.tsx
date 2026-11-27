@@ -4,42 +4,68 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BarChart3, Bell, CalendarDays, CheckSquare, ClipboardCheck, Clock3, FileText, History, LayoutDashboard, ListChecks, Menu, Moon, Receipt, Settings2, Shield, Sun, UserRound, Users, X } from "lucide-react";
+import { BarChart3, Bell, CalendarDays, Check, CheckSquare, ClipboardCheck, Clock3, ChevronDown, FileText, GitMerge, History, LayoutDashboard, ListChecks, Megaphone, Menu, Moon, Receipt, Settings2, Shield, Sun, UserRound, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
+import { onRequestsChanged, pendingCount } from "@/lib/requests-store";
+import { loadLeads } from "@/lib/leads-store";
+import { IdentityProvider, useIdentity, saveIdentity } from "@/components/identity-context";
+import { loadEmployees, type Employee } from "@/lib/employees-store";
+import { getNotifications, type AppNotification } from "@/lib/notifications";
+import { onCRMChanged } from "@/lib/crm-store";
 
-const groups = [
+// Role visibility — "*" = everyone with any role
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; roles: readonly string[] | "*" };
+const ALL_SALES: readonly string[] = ["CEO / Owner", "Sales Manager", "Broker", "Marketeer"];
+const MANAGEMENT: readonly string[] = ["CEO / Owner", "Sales Manager"];
+const ADMIN_ONLY: readonly string[] = ["CEO / Owner", "Operations Admin"];
+const FINANCE_ONLY: readonly string[] = ["CEO / Owner", "Finance"];
+
+const groups: { label: string; items: NavItem[] }[] = [
   {
     label: "My work",
     items: [
-      { href: "/", label: "Home", icon: LayoutDashboard },
-      { href: "/attendance", label: "Attendance", icon: ClipboardCheck },
-      { href: "/requests/excuse", label: "HR Requests", icon: Clock3 },
+      { href: "/", label: "Home", icon: LayoutDashboard, roles: "*" },
+    ],
+  },
+  {
+    label: "HR",
+    items: [
+      { href: "/requests/excuse", label: "HR & Attendance", icon: Clock3, roles: "*" },
     ],
   },
   {
     label: "CRM",
     items: [
-      { href: "/crm/tasks", label: "Daily Tasks", icon: ListChecks },
-      { href: "/crm/requests", label: "Client Requests", icon: Users },
-      { href: "/meetings", label: "Client Meetings", icon: CalendarDays },
-      { href: "/crm/history", label: "My Tasks History", icon: History },
+      { href: "/crm/tasks", label: "Daily Tasks", icon: ListChecks, roles: ALL_SALES },
+      { href: "/crm/requests", label: "Client Requests", icon: Users, roles: ALL_SALES },
+      { href: "/meetings", label: "Client Meetings", icon: CalendarDays, roles: ALL_SALES },
+      { href: "/crm/history", label: "My Tasks History", icon: History, roles: ALL_SALES },
+    ],
+  },
+  {
+    label: "Marketing",
+    items: [
+      { href: "/leads", label: "Leads", icon: Megaphone, roles: ALL_SALES },
     ],
   },
   {
     label: "Management",
     items: [
-      { href: "/crm/performance", label: "Team Performance", icon: BarChart3 },
-      { href: "/management/requests", label: "All Requests", icon: Users },
-      { href: "/management/meetings", label: "All Meetings", icon: CalendarDays },
-      { href: "/approvals", label: "Approvals", icon: CheckSquare },
-      { href: "/employees", label: "People", icon: UserRound },
-      { href: "/finance", label: "Finance", icon: Receipt },
-      { href: "/crm/settings", label: "CRM Tasks", icon: Settings2 },
-      { href: "/admin", label: "Admin panel", icon: Shield },
+      { href: "/crm/performance", label: "Team Performance", icon: BarChart3, roles: MANAGEMENT },
+      { href: "/client-lifecycle", label: "Client Lifecycle", icon: GitMerge, roles: MANAGEMENT },
+      { href: "/approvals", label: "Approvals", icon: CheckSquare, roles: MANAGEMENT },
+      { href: "/finance", label: "Finance", icon: Receipt, roles: FINANCE_ONLY },
+      { href: "/crm/settings", label: "CRM Tasks", icon: Settings2, roles: ADMIN_ONLY },
+      { href: "/admin", label: "Admin panel", icon: Shield, roles: ADMIN_ONLY },
     ],
   },
 ];
+
+function canAccess(item: NavItem, role: string): boolean {
+  if (item.roles === "*") return true;
+  return item.roles.includes(role);
+}
 
 const allItems = groups.flatMap((g) => g.items);
 
@@ -48,14 +74,6 @@ function activeHref(pathname: string) {
   return matches.sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
-// ── Static demo notifications ─────────────────────────────────────────────────
-const DEMO_NOTIFICATIONS = [
-  { id: "1", title: "Meeting starts in 30 minutes", desc: "Growth planning with Acme Studios", time: "now", unread: true },
-  { id: "2", title: "Arrival verified", desc: "Marcus Johnson checked in at Zamalek", time: "8 min ago", unread: true },
-  { id: "3", title: "Form completed", desc: "Acme Studios submitted Enterprise discovery", time: "1 hr ago", unread: true },
-  { id: "4", title: "Excuse approved", desc: "Your morning excuse for Nov 15 was approved", time: "2 hr ago", unread: false },
-  { id: "5", title: "New announcement", desc: "Welcome to OpsHub — check the Home page", time: "3 days ago", unread: false },
-];
 
 // ── Sound: Web Audio API beep (no file needed) ────────────────────────────────
 function playNotificationSound() {
@@ -87,20 +105,15 @@ async function sendBrowserNotification(title: string, body: string) {
 }
 
 // ── Notification dropdown ─────────────────────────────────────────────────────
-function NotificationDropdown({ onClose, unreadCount, onMarkAllRead }: { onClose: () => void; unreadCount: number; onMarkAllRead: () => void }) {
-  const [markedRead, setMarkedRead] = useState(false);
-  const notifications = markedRead
-    ? DEMO_NOTIFICATIONS.map(n => ({ ...n, unread: false }))
-    : DEMO_NOTIFICATIONS;
-
-  function handleMarkAllRead() {
-    setMarkedRead(true);
-    onMarkAllRead();
-  }
-
+const TONE_DOT: Record<string, string> = {
+  success: "bg-emerald-500",
+  warning: "bg-amber-500",
+  danger:  "bg-rose-500",
+  default: "bg-[#0B4F4B]",
+};
+function NotificationDropdown({ onClose, notifications, unreadCount, readIds, onMarkAllRead }: { onClose: () => void; notifications: AppNotification[]; unreadCount: number; readIds: Set<string>; onMarkAllRead: () => void }) {
   return (
     <div className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
-      {/* Header */}
       <div className="flex items-center justify-between border-b border-[#DCE9E6] px-4 py-3 dark:border-slate-700">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</span>
@@ -109,27 +122,45 @@ function NotificationDropdown({ onClose, unreadCount, onMarkAllRead }: { onClose
           )}
         </div>
         {unreadCount > 0 && (
-          <button onClick={handleMarkAllRead} className="text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+          <button onClick={onMarkAllRead} className="text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
             Mark all read
           </button>
         )}
       </div>
 
-      {/* List */}
-      <ul className="max-h-80 overflow-y-auto divide-y divide-[#DCE9E6] dark:divide-slate-800">
-        {notifications.map(n => (
-          <li key={n.id} className={`flex items-start gap-3 px-4 py-3 ${n.unread ? "bg-[#F5F8F7] dark:bg-[#0F1E1C]" : ""}`}>
-            <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${n.unread ? "bg-[#0B4F4B]" : "bg-slate-200 dark:bg-slate-700"}`} />
-            <div className="min-w-0 flex-1">
-              <p className={`text-sm ${n.unread ? "font-semibold text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-400"}`}>{n.title}</p>
-              <p className="mt-0.5 truncate text-xs text-slate-400">{n.desc}</p>
-            </div>
-            <span className="shrink-0 text-[11px] text-slate-400">{n.time}</span>
-          </li>
-        ))}
-      </ul>
+      {notifications.length === 0 ? (
+        <div className="px-4 py-8 text-center">
+          <p className="text-sm text-slate-400">No notifications yet.</p>
+          <p className="mt-1 text-xs text-slate-400">Updates about your meetings, excuses, leads, and tasks will show here.</p>
+        </div>
+      ) : (
+        <ul className="max-h-80 overflow-y-auto divide-y divide-[#DCE9E6] dark:divide-slate-800">
+          {notifications.map(n => {
+            const unread = n.unread && !readIds.has(n.id);
+            const dot = TONE_DOT[n.tone ?? "default"] ?? TONE_DOT.default;
+            const inner = (
+              <>
+                <span className={`mt-1.5 h-2 w-2 shrink-0 rounded-full ${unread ? dot : "bg-slate-200 dark:bg-slate-700"}`} />
+                <div className="min-w-0 flex-1">
+                  <p className={`text-sm ${unread ? "font-semibold text-slate-900 dark:text-white" : "text-slate-600 dark:text-slate-400"}`}>{n.title}</p>
+                  <p className="mt-0.5 line-clamp-2 text-xs text-slate-400">{n.desc}</p>
+                </div>
+                <span className="shrink-0 text-[11px] text-slate-400">{n.time}</span>
+              </>
+            );
+            return (
+              <li key={n.id} className={`${unread ? "bg-[#F5F8F7] dark:bg-[#0F1E1C]" : ""}`}>
+                {n.href ? (
+                  <Link href={n.href} onClick={onClose} className="flex items-start gap-3 px-4 py-3 hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]">{inner}</Link>
+                ) : (
+                  <div className="flex items-start gap-3 px-4 py-3">{inner}</div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-      {/* Footer */}
       <div className="border-t border-[#DCE9E6] dark:border-slate-700">
         <Link
           href="/notifications"
@@ -143,31 +174,129 @@ function NotificationDropdown({ onClose, unreadCount, onMarkAllRead }: { onClose
   );
 }
 
-// ── App shell ─────────────────────────────────────────────────────────────────
-export function AppShell({ children }: { children: ReactNode }) {
+// ── User switcher ─────────────────────────────────────────────────────────────
+function UserSwitcher() {
+  const identity = useIdentity();
+  const [open, setOpen] = useState(false);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setEmployees(loadEmployees().filter(e => e.status !== "Inactive"));
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    function handler(e: MouseEvent) {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    }
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, [open]);
+
+  function switchTo(emp: Employee) {
+    saveIdentity(emp.id);
+    setOpen(false);
+  }
+
+  return (
+    <div ref={ref} className="relative ml-2 border-l border-[#DCE9E6] pl-4 dark:border-slate-800">
+      <button
+        onClick={() => setOpen(o => !o)}
+        className="flex items-center gap-2.5 rounded-lg px-1 py-1 transition hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]"
+      >
+        <Avatar name={identity.employeeName} className="h-8 w-8 bg-[#0B4F4B]" />
+        <div className="hidden leading-tight sm:block text-left">
+          <p className="text-sm font-semibold text-slate-900 dark:text-white">{identity.employeeName}</p>
+          <p className="text-xs text-slate-500">{identity.employeeRole}</p>
+        </div>
+        <ChevronDown className="hidden h-3.5 w-3.5 text-slate-400 sm:block" />
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+          <div className="border-b border-[#DCE9E6] px-4 py-2.5 dark:border-slate-700">
+            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Switch user (simulation)</p>
+          </div>
+          <ul className="max-h-72 overflow-y-auto py-1">
+            {employees.map(emp => (
+              <li key={emp.id}>
+                <button
+                  onClick={() => switchTo(emp)}
+                  className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]"
+                >
+                  <Avatar name={emp.name} className="h-7 w-7 shrink-0 bg-[#0B4F4B] text-xs" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{emp.name}</p>
+                    <p className="truncate text-xs text-slate-500">{emp.role}</p>
+                  </div>
+                  {emp.id === identity.employeeId && <Check className="h-4 w-4 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── App shell inner (needs identity context) ──────────────────────────────────
+function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
+  const identity = useIdentity();
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [ringing, setRinging] = useState(false);
-  const [unreadCount, setUnreadCount] = useState(DEMO_NOTIFICATIONS.filter(n => n.unread).length);
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const notifRef = useRef<HTMLDivElement>(null);
-  const prevUnread = useRef(unreadCount);
+
+  // Refresh notifications when identity changes or any store emits a change
+  useEffect(() => {
+    const refresh = () => {
+      const list = getNotifications(identity);
+      setNotifications(list);
+    };
+    refresh();
+    // Load persisted read set for this user
+    try {
+      const raw = localStorage.getItem(`opshub_notif_read_${identity.employeeId}`);
+      if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
+    } catch { /* ignore */ }
+    const offReq = onRequestsChanged(refresh);
+    const offCRM = onCRMChanged(refresh);
+    return () => { offReq(); offCRM(); };
+  }, [identity]);
+
+  const unreadCount = notifications.filter(n => n.unread && !readIds.has(n.id)).length;
+
+  function markAllRead() {
+    const allIds = new Set([...readIds, ...notifications.map(n => n.id)]);
+    setReadIds(allIds);
+    try { localStorage.setItem(`opshub_notif_read_${identity.employeeId}`, JSON.stringify([...allIds])); } catch { /* ignore */ }
+  }
 
   const active = activeHref(pathname);
   const current = allItems.find((i) => i.href === active);
+  const [pendingRequests, setPendingRequests] = useState(0);
+  const [freshLeads, setFreshLeads] = useState(0);
+
+  useEffect(() => {
+    setPendingRequests(pendingCount());
+    return onRequestsChanged(() => setPendingRequests(pendingCount()));
+  }, []);
+
+  useEffect(() => {
+    function refresh() {
+      setFreshLeads(loadLeads().filter(l => l.status === "Fresh" && l.assignedToId == null).length);
+    }
+    refresh();
+  }, []);
 
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
 
-  // Ring animation + sound + browser notification when unread count increases
-  const triggerAlert = useCallback((title: string, body: string) => {
-    setRinging(true);
-    setTimeout(() => setRinging(false), 2000);
-    playNotificationSound();
-    sendBrowserNotification(title, body);
-  }, []);
-
-  // Close dropdown on outside click
   useEffect(() => {
     if (!notifOpen) return;
     function handler(e: MouseEvent) {
@@ -179,7 +308,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => document.removeEventListener("mousedown", handler);
   }, [notifOpen]);
 
-  // Close dropdown on route change
   useEffect(() => { setNotifOpen(false); }, [pathname]);
 
   const sidebar = (
@@ -191,7 +319,10 @@ export function AppShell({ children }: { children: ReactNode }) {
         <button className="text-slate-400 lg:hidden" onClick={() => setOpen(false)} aria-label="Close menu"><X className="h-5 w-5" /></button>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
-        {groups.map((group) => (
+        {groups
+          .map(g => ({ ...g, items: g.items.filter(it => canAccess(it, identity.employeeRole)) }))
+          .filter(g => g.items.length > 0)
+          .map((group) => (
           <div key={group.label} className="mt-5 first:mt-2">
             <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#82928F]">{group.label}</p>
             <div className="space-y-0.5">
@@ -203,7 +334,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                   aria-current={active === href ? "page" : undefined}
                   className={cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition", active === href ? "bg-[#0B4F4B] text-white" : "text-slate-600 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:text-slate-300 dark:hover:bg-[#133E3C]")}
                 >
-                  <Icon className="h-4 w-4" />{label}
+                  <Icon className="h-4 w-4" />
+                  <span className="flex-1">{label}</span>
+                  {href === "/crm/requests" && pendingRequests > 0 && (
+                    <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none", active === href ? "bg-white/20 text-white" : "bg-rose-500 text-white")}>
+                      {pendingRequests}
+                    </span>
+                  )}
+                  {href === "/leads" && freshLeads > 0 && (
+                    <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none", active === href ? "bg-white/20 text-white" : "bg-amber-500 text-white")}>
+                      {freshLeads}
+                    </span>
+                  )}
                 </Link>
               ))}
             </div>
@@ -239,17 +381,38 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </span>
                 )}
               </button>
-              {notifOpen && <NotificationDropdown onClose={() => setNotifOpen(false)} unreadCount={unreadCount} onMarkAllRead={() => setUnreadCount(0)} />}
+              {notifOpen && <NotificationDropdown onClose={() => setNotifOpen(false)} notifications={notifications} unreadCount={unreadCount} readIds={readIds} onMarkAllRead={markAllRead} />}
             </div>
 
-            <div className="ml-2 flex items-center gap-2.5 border-l border-[#DCE9E6] pl-4 dark:border-slate-800">
-              <Avatar name="Ahmed Khalil" className="h-8 w-8 bg-[#0B4F4B]" />
-              <div className="hidden leading-tight sm:block"><p className="text-sm font-semibold">Ahmed Khalil</p><p className="text-xs text-slate-500">Broker</p></div>
-            </div>
+            <UserSwitcher />
           </div>
         </header>
-        <div className="mx-auto max-w-[1200px] p-4 sm:p-8">{children}</div>
+        <div className="p-4 sm:p-6">
+          {current && !canAccess(current, identity.employeeRole) ? (
+            <div className="mx-auto mt-16 max-w-md rounded-2xl border border-[#DCE9E6] bg-white p-10 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
+              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-900/20">
+                <Shield className="h-6 w-6 text-rose-500" />
+              </div>
+              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Access restricted</h2>
+              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
+                Your role ({identity.employeeRole}) does not have permission to view this page.
+              </p>
+              <Link href="/" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#0B4F4B] px-4 py-2 text-sm font-medium text-white hover:bg-[#093E3B]">
+                Back to Home
+              </Link>
+            </div>
+          ) : children}
+        </div>
       </main>
     </div>
+  );
+}
+
+// ── App shell ─────────────────────────────────────────────────────────────────
+export function AppShell({ children }: { children: ReactNode }) {
+  return (
+    <IdentityProvider>
+      <AppShellInner>{children}</AppShellInner>
+    </IdentityProvider>
   );
 }

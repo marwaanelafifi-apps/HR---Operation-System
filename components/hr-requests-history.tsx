@@ -33,13 +33,16 @@ function employeeName(r: AnyRequest): string {
   return r.data.employeeName;
 }
 
-function StatusBadge({ status }: { status: "pending" | "approved" | "rejected" }) {
-  const map = {
-    pending: { tone: "warning" as const, label: "Waiting" },
-    approved: { tone: "success" as const, label: "Approved" },
-    rejected: { tone: "danger" as const, label: "Declined" },
+function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, { tone: "warning" | "success" | "danger"; label: string }> = {
+    pending: { tone: "warning", label: "Waiting" },
+    approved: { tone: "success", label: "Approved" },
+    rejected: { tone: "danger", label: "Declined" },
+    cancellation_pending: { tone: "warning", label: "Cancel pending" },
+    cancelled: { tone: "danger", label: "Cancelled" },
   };
-  return <Badge tone={map[status].tone}>{map[status].label}</Badge>;
+  const entry = map[status] ?? { tone: "warning" as const, label: status };
+  return <Badge tone={entry.tone}>{entry.label}</Badge>;
 }
 
 // ── Detail row ────────────────────────────────────────────────────────────────

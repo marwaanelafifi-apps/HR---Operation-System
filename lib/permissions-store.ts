@@ -1,0 +1,77 @@
+// Role-based permissions — persisted to localStorage
+
+const PERMISSIONS_KEY = "opshub_role_permissions";
+const ROLES_KEY = "opshub_roles";
+
+export const DEFAULT_ROLES = [
+  "CEO / Owner", "Finance", "Sales Manager", "Broker", "Operations Admin", "Marketeer",
+] as const;
+
+// Keep the const tuple for type compatibility with existing code
+export const ROLES = DEFAULT_ROLES;
+export type OpsRole = typeof DEFAULT_ROLES[number];
+
+/** Load the live roles list (may include user-added roles) */
+export function loadRoles(): string[] {
+  if (typeof window === "undefined") return [...DEFAULT_ROLES];
+  try {
+    const raw = localStorage.getItem(ROLES_KEY);
+    if (!raw) return [...DEFAULT_ROLES];
+    return JSON.parse(raw) as string[];
+  } catch { return [...DEFAULT_ROLES]; }
+}
+
+export function saveRoles(roles: string[]) {
+  localStorage.setItem(ROLES_KEY, JSON.stringify(roles));
+}
+
+export const PERMISSION_DEFS = [
+  { key: "submit_outside_meeting", label: "Submit outside meeting request" },
+  { key: "submit_excuse",          label: "Submit excuse request" },
+  { key: "submit_leave",           label: "Submit leave request" },
+  { key: "approve_outside_meeting",label: "Approve outside meeting requests" },
+  { key: "approve_excuse",         label: "Approve excuse requests" },
+  { key: "view_team_attendance",   label: "View team attendance" },
+  { key: "manage_zones",           label: "Manage zones" },
+  { key: "unlock_attendance",      label: "Unlock employee attendance" },
+  // CRM / Leads
+  { key: "manage_all_leads",       label: "Manage all leads (see entire pipeline)" },
+  { key: "view_lead_timeline",     label: "View lead timeline log" },
+  { key: "view_lead_rating",       label: "View lead rating (sales feedback)" },
+] as const;
+
+export type PermissionKey = typeof PERMISSION_DEFS[number]["key"];
+
+export const DEFAULT_PERMISSIONS: Record<string, Record<string, boolean>> = {
+  "CEO / Owner":      { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: true,  approve_excuse: true,  view_team_attendance: true,  manage_zones: true,  unlock_attendance: true,  manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true  },
+  "Finance":          { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false },
+  "Sales Manager":    { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: true,  view_team_attendance: true,  manage_zones: false, unlock_attendance: false, manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true  },
+  "Broker":           { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true  },
+  "Operations Admin": { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false },
+  "Marketeer":        { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true  },
+};
+
+export function loadPermissions(): Record<string, Record<string, boolean>> {
+  if (typeof window === "undefined") return DEFAULT_PERMISSIONS;
+  try {
+    const raw = localStorage.getItem(PERMISSIONS_KEY);
+    const saved = raw ? (JSON.parse(raw) as Record<string, Record<string, boolean>>) : {};
+    const roles = loadRoles();
+    const merged: Record<string, Record<string, boolean>> = {};
+    for (const role of roles) {
+      // Merge defaults (if a default role) with saved overrides
+      merged[role] = { ...(DEFAULT_PERMISSIONS[role] ?? {}), ...(saved[role] ?? {}) };
+    }
+    return merged;
+  } catch { return DEFAULT_PERMISSIONS; }
+}
+
+export function savePermissions(perms: Record<string, Record<string, boolean>>) {
+  localStorage.setItem(PERMISSIONS_KEY, JSON.stringify(perms));
+}
+
+/** Check if a role has a specific permission */
+export function hasPermission(role: string, key: PermissionKey): boolean {
+  const perms = loadPermissions();
+  return perms[role]?.[key] ?? DEFAULT_PERMISSIONS[role]?.[key] ?? false;
+}

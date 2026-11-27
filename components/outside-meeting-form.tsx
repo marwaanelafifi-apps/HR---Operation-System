@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowRight, Check, ChevronDown, Clock3, MapPin, User, Phone, Calendar, Building2, StickyNote } from "lucide-react";
+import { ArrowRight, Building2, Calendar, Check, ChevronDown, Clock3, Link2, MapPin, Phone, StickyNote, User } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { zones } from "@/lib/mock-data";
@@ -16,6 +16,25 @@ function validatePhone(localNumber: string) {
   if (!localNumber.trim()) return "Mobile number is required.";
   if (digits.length < 7) return "Number is too short.";
   return null;
+}
+
+function validateMapsLink(url: string): string | null {
+  if (!url.trim()) return "Google Maps link is required.";
+  try {
+    const u = new URL(url);
+    const host = u.hostname.replace(/^www\./, "");
+    if (
+      host === "google.com" ||
+      host === "maps.google.com" ||
+      host === "maps.app.goo.gl" ||
+      host === "goo.gl" ||
+      host === "maps.googleapis.com" ||
+      host.endsWith(".google.com")
+    ) return null;
+    return "Must be a Google Maps link (maps.google.com or goo.gl/maps).";
+  } catch {
+    return "Must be a valid Google Maps URL.";
+  }
 }
 
 const tomorrowDate = () => {
@@ -63,7 +82,16 @@ function TimePicker({ value, onChange }: { value: string; onChange: (v: string) 
         type="text" inputMode="numeric" maxLength={2}
         value={raw.m}
         onFocus={e => e.target.select()}
-        onChange={e => { const v = e.target.value.replace(/\D/g, "").padStart(2, "0").slice(-2); setRaw(r => ({ ...r, m: v })); emit(raw.h, v, raw.pm); }}
+        onChange={e => {
+          const v = e.target.value.replace(/\D/g, "").slice(0, 2);
+          setRaw(r => ({ ...r, m: v }));
+          if (v.length === 2) emit(raw.h, v, raw.pm);
+        }}
+        onBlur={() => {
+          const padded = raw.m.padStart(2, "0");
+          setRaw(r => ({ ...r, m: padded }));
+          emit(raw.h, padded, raw.pm);
+        }}
         className="w-7 bg-transparent text-center text-sm font-semibold text-slate-900 outline-none dark:text-white"
         placeholder="00"
       />
@@ -142,14 +170,25 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
     projectName: "",
     meetingLocation: "",
     notes: "",
+    checkInPreference: "office" as "office" | "field",
   });
   const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [mapsError, setMapsError] = useState<string | null>(null);
+
+  // Before 1:00 PM → show check-in location selector; 1 PM or later → hide it (checkout handled at close)
+  const isMorningMeeting = (() => {
+    const [h] = form.time.split(":").map(Number);
+    return h < 13;
+  })();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const err = validatePhone(form.clientNumber);
-    if (err) { setPhoneError(err); return; }
+    const phoneErr = validatePhone(form.clientNumber);
+    const mapsErr = validateMapsLink(form.meetingLocation);
+    if (phoneErr) { setPhoneError(phoneErr); return; }
+    if (mapsErr) { setMapsError(mapsErr); return; }
     setPhoneError(null);
+    setMapsError(null);
     addVisit({
       employeeName: ME.name,
       employeeRole: ME.role,
@@ -161,14 +200,16 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
       projectName: form.projectName.trim(),
       meetingLocation: form.meetingLocation.trim(),
       notes: form.notes.trim(),
+      checkInPreference: form.checkInPreference,
     });
     setState("submitted");
   };
 
   const resetForm = () => {
     setState("idle");
-    setForm({ clientName: "", clientNumber: "", date: todayDate(), time: "10:00", zone: "", projectName: "", meetingLocation: "", notes: "" });
+    setForm({ clientName: "", clientNumber: "", date: todayDate(), time: "10:00", zone: "", projectName: "", meetingLocation: "", notes: "", checkInPreference: "office" });
     setPhoneError(null);
+    setMapsError(null);
   };
 
   if (state === "submitted") {
@@ -261,12 +302,56 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
           </div>
 
           <div className="mt-4">
-            <IconField label="Meeting Location" icon={<MapPin className="h-4 w-4" />} required hint="Full address — used for GPS check-in on the meeting day">
-              <input required value={form.meetingLocation} onChange={e => setForm({ ...form, meetingLocation: e.target.value })} placeholder="Plot 23, Administrative District, New Capital" />
+            <IconField label="Meeting Location (Google Maps link)" icon={<Link2 className="h-4 w-4" />} required hint="Paste a Google Maps link — shared with admin for live tracking">
+              <input
+                required
+                type="url"
+                value={form.meetingLocation}
+                onChange={e => { setForm({ ...form, meetingLocation: e.target.value }); if (mapsError) setMapsError(validateMapsLink(e.target.value)); }}
+                onBlur={e => { if (e.target.value) setMapsError(validateMapsLink(e.target.value)); }}
+                placeholder="https://maps.google.com/?q=..."
+              />
+              {mapsError && <span className="mt-1 block text-xs font-medium text-rose-600">{mapsError}</span>}
             </IconField>
           </div>
 
-          <div className="mt-4">
+          {/* Check-in preference — only relevant for morning meetings */}
+          {isMorningMeeting && <div className="mt-6">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-400">Check-in on meeting day</p>
+            {true ? (
+              <>
+                <p className="mt-1 text-xs text-slate-500">Where will you check in when this meeting is approved?</p>
+                <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <button
+                    type="button"
+                    onClick={() => setForm(f => ({ ...f, checkInPreference: "office" }))}
+                    className={`flex flex-col gap-1 rounded-xl border-2 p-3 text-left transition ${form.checkInPreference === "office" ? "border-[#0B4F4B] bg-[#E8F3F1] dark:bg-[#133E3C]/30" : "border-[#DCE9E6] bg-white hover:border-[#0B4F4B]/50 dark:border-slate-700 dark:bg-slate-900"}`}
+                  >
+                    <span className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-white">
+                      <Building2 className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                      From the office
+                      {form.checkInPreference === "office" && <Check className="ml-auto h-4 w-4 text-[#0B4F4B]" />}
+                    </span>
+                    <span className="text-xs text-slate-500">Normal attendance — GPS check at office radius.</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setForm(f => ({ ...f, checkInPreference: "field" }))}
+                    className={`flex flex-col gap-1 rounded-xl border-2 p-3 text-left transition ${form.checkInPreference === "field" ? "border-[#0B4F4B] bg-[#E8F3F1] dark:bg-[#133E3C]/30" : "border-[#DCE9E6] bg-white hover:border-[#0B4F4B]/50 dark:border-slate-700 dark:bg-slate-900"}`}
+                  >
+                    <span className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-white">
+                      <MapPin className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                      From meeting location
+                      {form.checkInPreference === "field" && <Check className="ml-auto h-4 w-4 text-[#0B4F4B]" />}
+                    </span>
+                    <span className="text-xs text-slate-500">Check in directly from the client site on that day.</span>
+                  </button>
+                </div>
+              </>
+            ) : null}
+          </div>}
+
+          <div className="mt-6">
             <IconField label="Additional Notes" icon={<StickyNote className="h-4 w-4" />} hint="Optional — context for the CEO / GM review">
               <textarea rows={3} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="Client is interested in Units 4A and 5B, expecting to close this week." className="resize-none" />
             </IconField>
@@ -276,7 +361,7 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
           <div className="mt-5 flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-800/40 dark:bg-amber-950/20">
             <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
             <p className="text-xs leading-5 text-amber-800 dark:text-amber-200">
-              Requests must be submitted <strong>at least one day before</strong> the meeting. GPS check-in activates only after CEO / GM approval.
+              The <strong>Start</strong> button unlocks 30 minutes before the scheduled time — once the CEO / GM approves the request. Your live location is shared with management while the meeting is active.
             </p>
           </div>
 

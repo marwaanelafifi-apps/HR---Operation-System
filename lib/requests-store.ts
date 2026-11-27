@@ -3,7 +3,7 @@
 
 import { excuseRequests, outsideMeetingRequests } from "@/lib/mock-data";
 
-export type Status = "pending" | "approved" | "rejected";
+export type Status = "pending" | "approved" | "rejected" | "cancellation_pending" | "cancelled" | "reschedule_pending";
 
 export type VisitRequest = {
   id: string;
@@ -20,19 +20,44 @@ export type VisitRequest = {
   status: Status;
   submittedAt: string;
   createdDate?: string;  // ISO YYYY-MM-DD the request was submitted (set on new requests)
+  leadId?: string;       // optional link to a Lead record
   decidedAt?: string;
   decisionNote?: string;
+  // Employee's requested check-in location for the meeting day
+  checkInPreference?: "office" | "field";
   // Set by approver: which attendance action uses the meeting zone instead of the office
   // Default: checkIn=false (always office), checkOut=true (site checkout)
   attendanceOverride?: { checkIn: boolean; checkOut: boolean };
   // Broker's field confirmation stamp (check-in or check-out from meeting zone)
   fieldCheckIn?: { at: string; confirmed: boolean };
+  // Live meeting: set when broker taps Start (30 min before meeting time)
+  startedAt?: string;
+  // Broker's live GPS position — updated on every geolocation change while meeting is active
+  liveLocation?: { lat: number; lng: number; updatedAt: string; accuracy?: number };
+  // Trail of recent positions (most recent last) for the live tracking map
+  liveTrail?: { lat: number; lng: number; at: string }[];
+  // GPS snapshot when the broker started the meeting
+  startLocation?: { lat: number; lng: number; accuracy?: number };
+  // GPS snapshot when the broker closed the meeting
+  closeLocation?: { lat: number; lng: number; accuracy?: number };
   // Post-meeting closure (required before end-of-day checkout)
   closed?: boolean;
   closedAt?: string;
   outcomeNotes?: string;
+  // Checkout source: "office" = returned to office first; "field" = checked out from meeting location
+  checkOutSource?: "office" | "field";
+  // Set when the employee requests to cancel an approved (not-yet-started) meeting
+  cancelReason?: string;
+  cancelRequestedAt?: string;
+  // Set when the employee requests to reschedule
+  rescheduleDate?: string;   // YYYY-MM-DD
+  rescheduleTime?: string;   // HH:MM
+  rescheduleReason?: string;
+  rescheduleRequestedAt?: string;
+  /** @deprecated kept for backward compat with records created before the simplification */
   transportationCost?: number;
-  receipts?: string[]; // array of base64-encoded file data
+  /** @deprecated kept for backward compat */
+  receipts?: string[];
 };
 
 export type ExcuseRequest = {
@@ -122,16 +147,82 @@ export function decide(
     : { ...store, excuses: store.excuses.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
 }
 
+/** Employee: request a reschedule for an approved, not-yet-started meeting. Goes to admin for approval; approved = new date/time applied. */
+export function requestReschedule(id: string, newDate: string, newTime: string, reason: string) {
+  const store = loadRequests();
+  save({
+    ...store,
+    visits: store.visits.map((r) =>
+      r.id === id
+        ? { ...r, status: "reschedule_pending" as Status, rescheduleDate: newDate, rescheduleTime: newTime, rescheduleReason: reason.trim(), rescheduleRequestedAt: nowLabel() }
+        : r
+    ),
+  });
+}
+
+/** Admin: approve a reschedule request — apply new date/time and revert status to approved. */
+export function approveReschedule(id: string) {
+  const store = loadRequests();
+  save({
+    ...store,
+    visits: store.visits.map((r) =>
+      r.id === id && r.rescheduleDate && r.rescheduleTime
+        ? { ...r, status: "approved" as Status, date: r.rescheduleDate, time: r.rescheduleTime, decidedAt: nowLabel(), rescheduleDate: undefined, rescheduleTime: undefined, rescheduleReason: undefined, rescheduleRequestedAt: undefined }
+        : r
+    ),
+  });
+}
+
+/** Employee: request cancellation of an approved, not-yet-started meeting. Requires a reason; goes to admin for approval. */
+export function requestCancellation(id: string, reason: string) {
+  const store = loadRequests();
+  save({
+    ...store,
+    visits: store.visits.map((r) =>
+      r.id === id
+        ? { ...r, status: "cancellation_pending" as Status, cancelReason: reason.trim(), cancelRequestedAt: nowLabel() }
+        : r
+    ),
+  });
+}
+
 /** Admin: permanently delete a visit record. */
 export function deleteVisit(id: string) {
   const store = loadRequests();
   save({ ...store, visits: store.visits.filter(v => v.id !== id) });
 }
 
-/** Close an approved site visit with mandatory outcome notes, transportation cost, and receipts. */
-export function closeVisit(id: string, outcomeNotes: string, transportationCost: number, receipts: string[]) {
+/** Close an approved site visit with mandatory outcome notes. Optionally records checkout source and closing GPS. */
+export function closeVisit(id: string, outcomeNotes: string, checkOutSource?: "office" | "field", closeLoc?: { lat: number; lng: number; accuracy?: number }) {
   const store = loadRequests();
-  save({ ...store, visits: store.visits.map((r) => (r.id === id ? { ...r, closed: true, closedAt: nowLabel(), outcomeNotes: outcomeNotes.trim(), transportationCost, receipts } : r)) });
+  save({
+    ...store,
+    visits: store.visits.map((r) =>
+      r.id === id
+        ? { ...r, closed: true, closedAt: nowLabel(), outcomeNotes: outcomeNotes.trim(), liveLocation: undefined, checkOutSource, ...(closeLoc ? { closeLocation: closeLoc } : {}) }
+        : r
+    ),
+  });
+}
+
+/** Mark a meeting as started and begin live location tracking. Optionally stores starting GPS. */
+export function startMeeting(id: string, startLoc?: { lat: number; lng: number; accuracy?: number }) {
+  const store = loadRequests();
+  save({ ...store, visits: store.visits.map((r) => r.id === id ? { ...r, startedAt: new Date().toISOString(), ...(startLoc ? { startLocation: startLoc } : {}) } : r) });
+}
+
+/** Update the live GPS position of an active meeting, keeping a short position trail. */
+export function updateLiveLocation(id: string, lat: number, lng: number, accuracy?: number) {
+  const store = loadRequests();
+  const now = new Date().toISOString();
+  save({
+    ...store,
+    visits: store.visits.map((r) => {
+      if (r.id !== id) return r;
+      const trail = [...(r.liveTrail ?? []), { lat, lng, at: now }].slice(-50);
+      return { ...r, liveLocation: { lat, lng, updatedAt: now, accuracy }, liveTrail: trail };
+    }),
+  });
 }
 
 /** Approved site visits for this user that are today-or-earlier and not yet closed. */
@@ -158,7 +249,10 @@ export function getTodayFieldVisits(employeeName: string): {
     (v) => v.employeeName === employeeName && v.status === "approved" && v.date === today
   );
   return {
-    checkIn:  todayApproved.find((v) => v.attendanceOverride?.checkIn === true) ?? null,
+    checkIn:  todayApproved.find((v) =>
+      v.attendanceOverride?.checkIn === true ||
+      (v.attendanceOverride === undefined && v.checkInPreference === "field")
+    ) ?? null,
     checkOut: todayApproved.find((v) => v.attendanceOverride === undefined || v.attendanceOverride.checkOut) ?? null,
   };
 }

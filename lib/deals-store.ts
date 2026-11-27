@@ -1,0 +1,282 @@
+// Deals — post-Won deal records with flexible commission splits
+
+import { employees } from "@/lib/mock-data";
+
+// ── Types ─────────────────────────────────────────────────────────────────────
+export type DealStatus = "Reservation" | "Contract" | "Paid" | "Cancelled";
+export type CommissionRole = "Sales" | "TeamLeader" | "Supervisor" | "MarketingAgent";
+
+export interface CommissionParty {
+  role: CommissionRole;
+  employeeId: string;
+  employeeName: string;
+  /** Percentage of the developer commission amount */
+  pct: number;
+  /** EGP amount = developerCommissionAmount × pct / 100 */
+  amount: number;
+}
+
+export interface Deal {
+  id: string;
+  leadId: string;
+
+  // Client snapshot from lead
+  clientName: string;
+  clientNumber: string;
+
+  // Property
+  projectName: string;
+  developerName: string;
+  unitType: string;
+  unitNumber: string;
+  area: string;          // m² or free text
+
+  // Pricing
+  unitPrice: number;     // EGP
+
+  // Developer commission
+  developerCommissionPct: number;
+  developerCommissionAmount: number; // unitPrice × pct / 100
+
+  // Commission parties — Sales is always present; others are optional
+  parties: CommissionParty[];
+
+  // Company net = developerCommissionAmount − sum(party amounts)
+  companyNet: number;
+
+  // Deal lifecycle
+  dealStatus: DealStatus;
+  reservationDate: string;
+  contractDate: string;
+
+  notes: string;
+
+  // Metadata
+  createdAt: string;
+  createdById: string;
+  createdByName: string;
+}
+
+// ── Storage ───────────────────────────────────────────────────────────────────
+const DEALS_KEY = "opshub_deals";
+
+export function loadDeals(): Deal[] {
+  if (typeof window === "undefined") return [];
+  try {
+    const raw = localStorage.getItem(DEALS_KEY);
+    return raw ? (JSON.parse(raw) as Deal[]) : [];
+  } catch { return []; }
+}
+
+const DEALS_EVENT = "opshub-deals-changed";
+
+function saveDeals(deals: Deal[]) {
+  localStorage.setItem(DEALS_KEY, JSON.stringify(deals));
+  if (typeof window !== "undefined") window.dispatchEvent(new CustomEvent(DEALS_EVENT));
+}
+
+export function onDealsChanged(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => undefined;
+  window.addEventListener(DEALS_EVENT, cb);
+  return () => window.removeEventListener(DEALS_EVENT, cb);
+}
+
+export function addDeal(deal: Omit<Deal, "id" | "createdAt">): Deal {
+  const newDeal: Deal = {
+    ...deal,
+    id: `deal-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    createdAt: new Date().toISOString(),
+  };
+  saveDeals([newDeal, ...loadDeals()]);
+  return newDeal;
+}
+
+export function updateDeal(id: string, patch: Partial<Deal>) {
+  saveDeals(loadDeals().map(d => d.id === id ? { ...d, ...patch } : d));
+}
+
+export function deleteDeal(id: string) {
+  saveDeals(loadDeals().filter(d => d.id !== id));
+}
+
+export function getDealByLeadId(leadId: string): Deal | undefined {
+  return loadDeals().find(d => d.leadId === leadId);
+}
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+export function computeCommissionAmount(unitPrice: number, pct: number): number {
+  return Math.round((unitPrice * pct) / 100);
+}
+
+export function computePartyAmount(devCommission: number, partyPct: number): number {
+  return Math.round((devCommission * partyPct) / 100);
+}
+
+export function computeCompanyNet(devCommission: number, parties: CommissionParty[]): number {
+  const allocated = parties.reduce((s, p) => s + p.amount, 0);
+  return devCommission - allocated;
+}
+
+export function totalAllocatedPct(parties: CommissionParty[]): number {
+  return parties.reduce((s, p) => s + p.pct, 0);
+}
+
+/** Returns true if this lead source/channel is organic (Marketing Agent commission applies) */
+export const ORGANIC_SOURCES = new Set([
+  "Walk-in", "Referral", "Previous Client", "Cold Call", "Exhibition / Event", "Other",
+]);
+export function isOrganicLead(channel: string, source: string): boolean {
+  return channel === "Marketing Organic" || ORGANIC_SOURCES.has(source);
+}
+
+/** All sales employees for the party picker */
+export const SALES_EMPLOYEES = employees.filter(e => e.department === "Sales");
+
+// ── Sales targets ─────────────────────────────────────────────────────────────
+/** Monthly sales volume target per salesperson (EGP). Quarterly target = 3× this. */
+export const QUARTERLY_SALES_TARGET_EGP = 50_000_000;
+export const MONTHLY_SALES_TARGET_EGP = Math.round(QUARTERLY_SALES_TARGET_EGP / 3);
+export const YEARLY_SALES_TARGET_EGP = QUARTERLY_SALES_TARGET_EGP * 4;
+
+export type SalesPeriod = "Q1" | "Q2" | "Q3" | "Q4" | "year";
+
+export function currentSalesPeriod(ref: Date = new Date()): SalesPeriod {
+  return `Q${Math.floor(ref.getMonth() / 3) + 1}` as SalesPeriod;
+}
+
+export function periodLabel(period: SalesPeriod, year: number): string {
+  return period === "year" ? `Year ${year}` : `${period} ${year}`;
+}
+
+export function periodTarget(period: SalesPeriod): number {
+  return period === "year" ? YEARLY_SALES_TARGET_EGP : QUARTERLY_SALES_TARGET_EGP;
+}
+
+function periodMonths(period: SalesPeriod): number[] {
+  if (period === "year") return [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
+  const q = parseInt(period.slice(1), 10);
+  const start = (q - 1) * 3;
+  return [start, start + 1, start + 2];
+}
+
+export interface SalesTargetProgress {
+  employeeId: string;
+  employeeName: string;
+  monthValue: number;
+  monthTarget: number;
+  monthPct: number;
+  quarterValue: number;
+  quarterTarget: number;
+  quarterPct: number;
+}
+
+/** Deal date used for target attribution: contractDate when set, else reservationDate. */
+function dealDate(d: Deal): string {
+  return d.contractDate || d.reservationDate || "";
+}
+
+function isInMonth(iso: string, year: number, month0: number): boolean {
+  if (!iso) return false;
+  const d = new Date(`${iso}T00:00`);
+  return d.getFullYear() === year && d.getMonth() === month0;
+}
+
+function isInQuarter(iso: string, year: number, quarter0: number): boolean {
+  if (!iso) return false;
+  const d = new Date(`${iso}T00:00`);
+  return d.getFullYear() === year && Math.floor(d.getMonth() / 3) === quarter0;
+}
+
+/** Progress for one employee against a selectable period (month, Q1-Q4, year). */
+export interface SalesPeriodProgress {
+  employeeId: string;
+  employeeName: string;
+  value: number;
+  target: number;
+  pct: number;
+}
+
+/** Per-employee sales volume for a specific period of a specific year. */
+export function salesProgressForPeriod(
+  deals: Deal[],
+  period: SalesPeriod | "month",
+  year: number,
+  monthForMonthly?: number
+): SalesPeriodProgress[] {
+  const isMonthly = period === "month";
+  const target = isMonthly ? MONTHLY_SALES_TARGET_EGP : periodTarget(period);
+  const months = isMonthly
+    ? [monthForMonthly ?? new Date().getMonth()]
+    : periodMonths(period);
+
+  return SALES_EMPLOYEES.map(emp => {
+    let value = 0;
+    for (const d of deals) {
+      if (d.dealStatus === "Cancelled") continue;
+      if (!d.parties.some(p => p.role === "Sales" && p.employeeId === emp.id)) continue;
+      const iso = dealDate(d);
+      if (!iso) continue;
+      const dt = new Date(`${iso}T00:00`);
+      if (dt.getFullYear() !== year) continue;
+      if (!months.includes(dt.getMonth())) continue;
+      value += d.unitPrice;
+    }
+    return {
+      employeeId: emp.id,
+      employeeName: emp.name,
+      value,
+      target,
+      pct: Math.min(100, Math.round((value / target) * 100)),
+    };
+  });
+}
+
+/** Returns per-sales-employee progress against monthly and quarterly targets. */
+export function salesTargetProgress(deals: Deal[], reference: Date = new Date()): SalesTargetProgress[] {
+  const year = reference.getFullYear();
+  const month0 = reference.getMonth();
+  const quarter0 = Math.floor(month0 / 3);
+
+  return SALES_EMPLOYEES.map(emp => {
+    let monthValue = 0;
+    let quarterValue = 0;
+    for (const d of deals) {
+      if (d.dealStatus === "Cancelled") continue;
+      const salesParty = d.parties.find(p => p.role === "Sales" && p.employeeId === emp.id);
+      if (!salesParty) continue;
+      const iso = dealDate(d);
+      if (isInMonth(iso, year, month0)) monthValue += d.unitPrice;
+      if (isInQuarter(iso, year, quarter0)) quarterValue += d.unitPrice;
+    }
+    return {
+      employeeId: emp.id,
+      employeeName: emp.name,
+      monthValue,
+      monthTarget: MONTHLY_SALES_TARGET_EGP,
+      monthPct: Math.min(100, Math.round((monthValue / MONTHLY_SALES_TARGET_EGP) * 100)),
+      quarterValue,
+      quarterTarget: QUARTERLY_SALES_TARGET_EGP,
+      quarterPct: Math.min(100, Math.round((quarterValue / QUARTERLY_SALES_TARGET_EGP) * 100)),
+    };
+  });
+}
+
+/** Summary stats for the deals list */
+export interface DealStats {
+  total: number;
+  totalRevenue: number;      // sum of developerCommissionAmount
+  totalCompanyNet: number;
+  byStatus: Record<DealStatus, number>;
+}
+export function dealStats(deals: Deal[]): DealStats {
+  const byStatus = { Reservation: 0, Contract: 0, Paid: 0, Cancelled: 0 };
+  let totalRevenue = 0, totalCompanyNet = 0;
+  for (const d of deals) {
+    byStatus[d.dealStatus]++;
+    if (d.dealStatus !== "Cancelled") {
+      totalRevenue += d.developerCommissionAmount;
+      totalCompanyNet += d.companyNet;
+    }
+  }
+  return { total: deals.length, totalRevenue, totalCompanyNet, byStatus };
+}
