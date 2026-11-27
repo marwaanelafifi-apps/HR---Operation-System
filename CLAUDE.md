@@ -47,6 +47,29 @@ Use `public/Logo.png` as the brand asset. The visual system is formal and modern
 - Docker Compose with web, API, PostGIS, and Redis declarations
 - Local Docker UI runtime available on `http://localhost:3000` using container `opshub-web-local`
 
+## Shared utilities — always import, never re-implement
+
+### `lib/format.ts`
+All date and display helpers. Import from here; do **not** redefine these inline in components.
+
+| Export | Signature | Purpose |
+|---|---|---|
+| `todayISO` | `() → string` | Today as `YYYY-MM-DD` |
+| `isoDate` | `(year, month, day) → string` | Build a date string (month is 0-indexed) |
+| `daysInMonth` | `(year, month) → number` | Days in a calendar month |
+| `friendlyDate` | `(iso) → string` | "Today" / "Tomorrow" / "Yesterday" / short locale date |
+| `timeLabel` | `(HH:MM) → string` | 24-h `HH:MM` → `H:MM AM/PM` |
+| `fmtEGP` | `(n) → string` | Compact: "1.5M EGP" / "250K EGP" |
+| `fmtEGPFull` | `(n) → string` | Full with locale commas: "1,500,000 EGP" |
+| `nameInitials` | `(name) → string` | First letter of each word, up to 2, uppercase |
+| `avatarBg` | `(name) → string` | Deterministic Tailwind bg/text classes for avatar |
+
+### `components/ui/wa-icon.tsx`
+`<WAIcon />` — single source for the WhatsApp SVG icon. Import instead of pasting inline SVG.
+
+### `lib/attendance-store.ts`
+Exports `loadMonthRecords(year, month, employeeId?)`, `readAttendanceRecord(dateStr?)`, `writeAttendanceRecord(record, dateStr?)`, `recordMeetingCheckOut(...)`. Both `attendance-workspace` and `finance-workspace` consume these — do not re-implement the per-day iteration.
+
 ## Important constraints
 
 - Keep TypeScript strict and UI components small and reusable.
@@ -54,10 +77,14 @@ Use `public/Logo.png` as the brand asset. The visual system is formal and modern
 - Do not add live authentication, GPS/location tracking, external file storage, or production notifications until an approved backend phase.
 - Browser location must always be consent-aware. It can be denied, unavailable, or stale; missing updates do not prove presence.
 - Never hard-code credentials. Configure local Compose credentials through `.env`.
+- **Never hard-code employee names or IDs inside components.** Always read from `useIdentity()`.
+- **Always import from `lib/format.ts`** for dates and display helpers — never redefine `todayISO`, `fmtEGP`, etc. inline.
+- **Always import `<WAIcon />`** from `components/ui/wa-icon.tsx` — never paste the WhatsApp SVG inline again.
 
 ## Prototype identity
 
-- Current user: `ME_ID = "ahmed-khalil"`, `ME_NAME = "Ahmed Khalil"` — used in all CRM workspaces.
+- Active user is resolved at runtime via `useIdentity()` from `components/identity-context.tsx` — **never hard-code employee names or IDs inside components**.
+- Default fallback: `ahmed-khalil` / Ahmed Khalil (Broker, Sales) — used during SSR and when storage is empty.
 - All data stored in browser `localStorage`; no server persistence.
 
 ## Attendance behaviour
@@ -274,8 +301,10 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Current status
 
-- All builds pass (typecheck + lint + production build).
+- All builds pass (typecheck 0 errors, lint 0 errors, production build clean).
 - Local Docker UI verified on `http://localhost:3000`.
+- Shared utility layer in place (`lib/format.ts`, `components/ui/wa-icon.tsx`).
+- Identity switcher wired — all components read from `useIdentity()`, no hardcoded names.
 
 ## Pending / next steps
 
