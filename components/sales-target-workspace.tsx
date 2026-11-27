@@ -9,15 +9,10 @@ import {
   SALES_EMPLOYEES,
   type SalesPeriod,
 } from "@/lib/deals-store";
+import { fmtEGP } from "@/lib/format";
 
 const MONTH_FULL = ["January","February","March","April","May","June","July","August","September","October","November","December"];
 const MONTH_SHORT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
-
-function fmtEGP(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M EGP`;
-  if (n >= 1_000) return `${Math.round(n / 1_000)}K EGP`;
-  return `${n.toLocaleString()} EGP`;
-}
 
 type Period = "month" | "Q1" | "Q2" | "Q3" | "Q4" | "year";
 

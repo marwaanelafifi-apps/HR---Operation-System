@@ -6,8 +6,7 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { Button } from "@/components/ui/button";
 import { zones } from "@/lib/mock-data";
 import { addVisit } from "@/lib/requests-store";
-
-const ME = { name: "Ahmed Khalil", role: "Broker" };
+import { useIdentity } from "@/components/identity-context";
 
 type FormState = "idle" | "submitting" | "submitted";
 
@@ -159,6 +158,7 @@ function CustomSelect({ value, onChange, placeholder, options }: {
 
 // ─── Main form ────────────────────────────────────────────────────────────────
 export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
+  const { employeeName, employeeRole } = useIdentity();
   const [state, setState] = useState<FormState>("idle");
 
   const [form, setForm] = useState({
@@ -190,8 +190,8 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
     setPhoneError(null);
     setMapsError(null);
     addVisit({
-      employeeName: ME.name,
-      employeeRole: ME.role,
+      employeeName,
+      employeeRole,
       clientName: form.clientName.trim(),
       clientNumber: form.clientNumber.trim(),
       date: form.date,

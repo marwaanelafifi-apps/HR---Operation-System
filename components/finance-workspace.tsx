@@ -5,30 +5,16 @@ import { CalendarDays, ChevronLeft, ChevronRight, Download, Users } from "lucide
 import { employees } from "@/lib/mock-data";
 import { calcDelayMinutes, deductionForDelay, deductionLabel, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, type CRMDeduction } from "@/lib/crm-store";
+import { loadMonthRecords, readAttendanceRecord, type AttendanceStamp, type DayRecord } from "@/lib/attendance-store";
 
 type FinanceTab = "attendance";
 
-// ── Attendance helpers (mirrors attendance-workspace key scheme) ──────────────
-type Stamp = { at: string; distance: number | null; accuracy?: number | null; waived: boolean; kind?: "office" | "field"; meetingZone?: string; projectName?: string };
-type DayRecord = { checkIn?: Stamp; checkOut?: Stamp };
+type Stamp = AttendanceStamp;
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 const clockFmt = (iso: string) => new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
-
-function readDayRecord(dateStr: string): DayRecord {
-  try { return JSON.parse(window.localStorage.getItem(`opshub-demo-attendance-${dateStr}`) ?? "{}"); } catch { return {}; }
-}
-function getMonthRecords(year: number, month: number): Record<number, DayRecord> {
-  const result: Record<number, DayRecord> = {};
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  for (let day = 1; day <= daysInMonth; day++) {
-    const ds = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    result[day] = readDayRecord(ds);
-  }
-  return result;
-}
 function delayMinsForRecord(record: DayRecord, schedule: WorkSchedule): number {
   if (!record.checkIn) return 0;
   return calcDelayMinutes(record.checkIn.at, schedule);
@@ -47,7 +33,7 @@ function dayStatus(record: DayRecord, isWorkday: boolean, isFuture: boolean, sch
 
 // ── CSV helpers ───────────────────────────────────────────────────────────────
 function buildCsvRows(employeeName: string, year: number, month: number, schedule: WorkSchedule): string[][] {
-  const records = getMonthRecords(year, month);
+  const records = loadMonthRecords(year, month);
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const today = new Date();
   const rows: string[][] = [];
@@ -98,7 +84,7 @@ function AttendanceSection() {
 
   useEffect(() => {
     setSchedule(loadWorkSchedule());
-    setMonthRecords(getMonthRecords(viewYear, viewMonth));
+    setMonthRecords(loadMonthRecords(viewYear, viewMonth));
     const emp = employees.find(e => e.name === selectedEmp);
     setCrmDeductions(emp ? deductionsForEmployeeInMonth(emp.id, viewYear, viewMonth) : []);
     setReady(true);
@@ -372,7 +358,7 @@ function AttendanceSection() {
             </thead>
             <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
               {employees.map(emp => {
-                const empRecords = getMonthRecords(viewYear, viewMonth);
+                const empRecords = loadMonthRecords(viewYear, viewMonth);
                 const empCRMDeductions = deductionsForEmployeeInMonth(emp.id, viewYear, viewMonth);
                 const s = Object.entries(empRecords).reduce((acc, [dayStr, r]) => {
                   const d = parseInt(dayStr, 10);

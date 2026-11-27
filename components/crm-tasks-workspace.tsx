@@ -31,10 +31,10 @@ import { loadWorkSchedule } from "@/lib/work-schedule";
 import { loadLeads, loadActions } from "@/lib/leads-store";
 import { loadEmployees } from "@/lib/employees-store";
 import { useIdentity } from "@/components/identity-context";
+import { todayISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 
 function friendlyDate(iso: string) {
   return new Date(`${iso}T00:00`).toLocaleDateString("en", { weekday: "long", year: "numeric", month: "long", day: "numeric" });

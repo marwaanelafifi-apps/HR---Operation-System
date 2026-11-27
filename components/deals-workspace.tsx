@@ -16,15 +16,9 @@ import {
   type Deal, type CommissionParty, type CommissionRole, type DealStatus,
 } from "@/lib/deals-store";
 import { type Lead } from "@/lib/leads-store";
+import { fmtEGPFull as fmtEGP, todayISO as todayStr } from "@/lib/format";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-function todayStr() {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function fmtEGP(n: number) {
-  return n.toLocaleString("en-EG") + " EGP";
-}
 
 function fmtDate(iso: string) {
   if (!iso) return "—";

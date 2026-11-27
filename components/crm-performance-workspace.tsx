@@ -24,6 +24,7 @@ import { employees } from "@/lib/mock-data";
 import { loadLeads } from "@/lib/leads-store";
 import { loadDeals, salesProgressForPeriod, MONTHLY_SALES_TARGET_EGP, QUARTERLY_SALES_TARGET_EGP, YEARLY_SALES_TARGET_EGP } from "@/lib/deals-store";
 import { useIdentity } from "@/components/identity-context";
+import { todayISO, isoDate, daysInMonth } from "@/lib/format";
 import {
   COMPETITION_LABELS, DURATION_OPTIONS, competitionEnabledMap, daysRemaining,
   isForever, loadCompetitionConfig, onCompetitionConfigChanged,
@@ -33,11 +34,6 @@ import {
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-function todayISO() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
 
 function isMapsUrl(url: string): boolean {
   try {
@@ -66,14 +62,6 @@ function meetingsForEmployee(employeeName: string, date: string): VisitRequest[]
 
 function countMeetingsForEmployee(employeeName: string, date: string): number {
   return meetingsForEmployee(employeeName, date).length;
-}
-
-function daysInMonth(year: number, month: number) {
-  return new Date(year, month + 1, 0).getDate();
-}
-
-function isoDate(year: number, month: number, day: number) {
-  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
 }
 
 function friendlyDate(iso: string) {

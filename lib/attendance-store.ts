@@ -34,6 +34,16 @@ export function writeAttendanceRecord(record: DayRecord, dateStr?: string) {
   window.dispatchEvent(new Event(ATTENDANCE_CHANGED));
 }
 
+export function loadMonthRecords(year: number, month: number): Record<number, DayRecord> {
+  const result: Record<number, DayRecord> = {};
+  const days = new Date(year, month + 1, 0).getDate();
+  for (let day = 1; day <= days; day++) {
+    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    result[day] = readAttendanceRecord(dateStr);
+  }
+  return result;
+}
+
 /** Record a field checkout from a closed outside meeting. Returns false if already checked out. */
 export function recordMeetingCheckOut(
   meetingId: string,

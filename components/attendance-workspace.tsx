@@ -7,49 +7,18 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { distanceMetres, formatDistance, getPosition, loadOffice, loadUnlocks, type GeoFailure, type OfficeLocation } from "@/lib/office-location";
 import { autoDeductDelay, confirmFieldCheckIn, getTodayFieldVisits, onRequestsChanged, openVisitsForUser, type VisitRequest } from "@/lib/requests-store";
-import { ATTENDANCE_CHANGED } from "@/lib/attendance-store";
+import { ATTENDANCE_CHANGED, loadMonthRecords, readAttendanceRecord, writeAttendanceRecord, type AttendanceStamp, type DayRecord } from "@/lib/attendance-store";
 import { calcDelayMinutes, deductionForDelay, deductionLabel, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, loadDailyTasks, type CRMDeduction, type DailyTaskType } from "@/lib/crm-store";
 import { useIdentity } from "@/components/identity-context";
 
-type Stamp = {
-  at: string;
-  distance: number | null;
-  accuracy?: number | null;
-  waived: boolean;
-  kind?: "office" | "field";
-  meetingId?: string;
-  meetingZone?: string;
-  projectName?: string;
-  lat?: number;
-  lng?: number;
-};
-type DayRecord = { checkIn?: Stamp; checkOut?: Stamp };
+type Stamp = AttendanceStamp;
 type Blocked =
   | { kind: "outside"; distance: number; radius: number; accuracy: number }
   | { kind: "imprecise"; accuracy: number; limit: number }
   | { kind: GeoFailure };
 
-const todayKey = () => { const d = new Date(); return `opshub-demo-attendance-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 const clock = (iso: string) => new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
-
-function readRecord(dateStr?: string): DayRecord {
-  const key = dateStr ? `opshub-demo-attendance-${dateStr}` : todayKey();
-  try { return JSON.parse(window.localStorage.getItem(key) ?? "{}"); } catch { return {}; }
-}
-function writeRecord(record: DayRecord) {
-  try { window.localStorage.setItem(todayKey(), JSON.stringify(record)); } catch { /* storage unavailable */ }
-}
-
-function getMonthRecords(year: number, month: number): Record<number, DayRecord> {
-  const result: Record<number, DayRecord> = {};
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
-  for (let day = 1; day <= daysInMonth; day++) {
-    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-    result[day] = readRecord(dateStr);
-  }
-  return result;
-}
 
 type Tab = "today" | "month";
 
@@ -84,22 +53,22 @@ export function AttendanceWorkspace() {
 
   useEffect(() => {
     setOffice(loadOffice());
-    setRecord(readRecord());
+    setRecord(readAttendanceRecord());
     setUnlocked(Boolean(loadUnlocks()[EMPLOYEE_ID]));
     setWorkSchedule(loadWorkSchedule());
     setDateLabel(new Intl.DateTimeFormat("en", { weekday: "long", month: "long", day: "numeric" }).format(new Date()));
     const today = new Date();
-    setMonthRecords(getMonthRecords(today.getFullYear(), today.getMonth()));
+    setMonthRecords(loadMonthRecords(today.getFullYear(), today.getMonth()));
     const refresh = () => {
       setOpenVisits(openVisitsForUser(EMPLOYEE_NAME));
       setFieldVisits(getTodayFieldVisits(EMPLOYEE_NAME));
-      setMonthRecords(getMonthRecords(today.getFullYear(), today.getMonth()));
+      setMonthRecords(loadMonthRecords(today.getFullYear(), today.getMonth()));
       refreshPendingTasks();
     };
     refresh();
     const unsubscribe = onRequestsChanged(refresh);
     // Re-read today's stamp if a meeting checkout wrote it from outside this component
-    const onAttendanceChanged = () => { setRecord(readRecord()); setMonthRecords(getMonthRecords(today.getFullYear(), today.getMonth())); };
+    const onAttendanceChanged = () => { setRecord(readAttendanceRecord()); setMonthRecords(loadMonthRecords(today.getFullYear(), today.getMonth())); };
     window.addEventListener(ATTENDANCE_CHANGED, onAttendanceChanged);
     // Re-check pending tasks whenever the attendance page gets focus back
     const onVisible = () => { if (!document.hidden) refreshPendingTasks(); };
@@ -172,7 +141,7 @@ export function AttendanceWorkspace() {
         }
       };
       setRecord(next);
-      writeRecord(next);
+      writeAttendanceRecord(next);
 
       // If this is a field stamp, confirm it in the visits store
       if (fromField && meetingId) {
@@ -186,7 +155,7 @@ export function AttendanceWorkspace() {
   }
 
   function resetToday() {
-    try { window.localStorage.removeItem(todayKey()); } catch { /* storage unavailable */ }
+    writeAttendanceRecord({});
     setRecord({});
     setBlocked(null);
   }

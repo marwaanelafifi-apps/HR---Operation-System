@@ -15,19 +15,10 @@ import {
   onCompetitionConfigChanged, type CompetitionMetric,
 } from "@/lib/competition-config";
 import { useIdentity } from "@/components/identity-context";
+import { todayISO, isoDate, daysInMonth, nameInitials } from "@/lib/format";
 
 const SALES_EMPLOYEES = employees.filter(e => e.department === "Sales");
 
-function todayISO() {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
-}
-function daysInMonth(year: number, month: number) {
-  return new Date(year, month + 1, 0).getDate();
-}
-function isoDate(year: number, month: number, day: number) {
-  return `${year}-${String(month + 1).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
-}
 function isWeekend(year: number, month: number, day: number) {
   const dow = new Date(year, month, day).getDay();
   return dow === 5 || dow === 6;
@@ -38,9 +29,6 @@ function countMeetingsForEmployee(employeeName: string, date: string): number {
   ).length;
 }
 
-function initialsOf(name: string): string {
-  return name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
-}
 function avatarColorForName(name: string): string {
   const palette = ["bg-sky-500", "bg-emerald-500", "bg-rose-500", "bg-amber-500", "bg-violet-500", "bg-cyan-500", "bg-indigo-500", "bg-fuchsia-500"];
   let h = 0;
@@ -90,7 +78,7 @@ function HomeBoard({ title, entries, meId }: { title: string; entries: { id: str
                   {i + 1}
                 </span>
                 <div className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white ${avatarColorForName(e.name)}`}>
-                  {initialsOf(e.name)}
+                  {nameInitials(e.name)}
                 </div>
                 <span className={`flex-1 truncate text-sm ${isMe ? "font-bold text-[#0B4F4B] dark:text-[#8FD4C6]" : "font-medium text-slate-700 dark:text-slate-200"}`}>
                   {e.name}{isMe && <span className="ml-1.5 rounded-full bg-[#0B4F4B] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-white">You</span>}
