@@ -13,8 +13,9 @@ export type Employee = {
   email: string;
   location: string;
   joined: string;
-  createdAt?: string;   // ISO date string
-  lastSeen?: string;    // ISO date-time string
+  birthDate?: string;   // ISO or "Mon YYYY" — used for the age-≥50 leave entitlement rule
+  createdAt?: string;
+  lastSeen?: string;
 };
 
 export const ROLES_LIST = ["CEO / Owner", "Finance", "Sales Manager", "Broker", "Operations Admin", "Marketeer"] as const;

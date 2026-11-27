@@ -3,18 +3,15 @@
 export type Status = "pending" | "approved" | "rejected";
 
 // ── Egyptian leave types (Labor Law No. 12/2003) ──────────────────────────────
-export type LeaveType =
-  | "Annual"      // إجازة سنوية — 21 days/year (< 10 yrs service), 30 days (≥ 10 yrs)
-  | "Casual"      // إجازة عارضة — counted from annual balance, max 6 consecutive days, max 15 days/yr
-  | "Sick"        // إجازة مرضية — requires medical certificate
-  | "Unpaid";     // إجازة بدون مرتب — manager discretion, no balance consumed
+export type LeaveType = "Annual" | "Casual";
 
 export interface LeaveTypeInfo {
   key: LeaveType;
   labelEn: string;
   labelAr: string;
   description: string;
-  requiresDoc: boolean;
+  /** Maximum calendar days allowed per single request for this type. */
+  maxDays: number;
   fromBalance: boolean;
 }
 
@@ -23,53 +20,61 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
     key: "Annual",
     labelEn: "Annual Leave",
     labelAr: "إجازة سنوية",
-    description: "15 days in the first year · 21 days/year (< 10 yrs service) · 30 days/year (≥ 10 yrs). Must be requested at least 2 days in advance.",
-    requiresDoc: false,
+    description:
+      "Up to 15 days per request · First year: 15 days entitlement · 1–9 yrs: 21 days · 10+ yrs or age ≥ 50: 30 days. Must be submitted at least 2 days in advance.",
+    maxDays: 15,
     fromBalance: true,
   },
   {
     key: "Casual",
     labelEn: "Casual / Emergency",
     labelAr: "إجازة عارضة",
-    description: "Up to 6 consecutive days, max 15 days/year. Deducted from annual balance. For urgent personal matters.",
-    requiresDoc: false,
+    description:
+      "Up to 6 consecutive days per request · Max 15 days per year · Deducted from annual balance. For urgent personal matters. Must be submitted at least 2 days in advance.",
+    maxDays: 6,
     fromBalance: true,
-  },
-  {
-    key: "Sick",
-    labelEn: "Sick Leave",
-    labelAr: "إجازة مرضية",
-    description: "Up to 6 months full pay, then 6 months half pay. A medical certificate is required.",
-    requiresDoc: true,
-    fromBalance: false,
-  },
-  {
-    key: "Unpaid",
-    labelEn: "Unpaid Leave",
-    labelAr: "إجازة بدون مرتب",
-    description: "No salary for the duration. Subject to manager and HR approval.",
-    requiresDoc: false,
-    fromBalance: false,
   },
 ];
 
 /** Minimum calendar days advance notice required when submitting a leave request. */
 export const ADVANCE_NOTICE_DAYS = 2;
 
-/** Maximum calendar days per single leave request. */
-export const MAX_DAYS_PER_REQUEST = 4;
+/** Parse a date string that may be ISO ("2023-01-15") or human-readable ("Jan 2023"). */
+function parseFlexDate(str: string): Date | null {
+  if (!str) return null;
+  // ISO YYYY-MM-DD
+  if (/^\d{4}-\d{2}-\d{2}$/.test(str)) return new Date(`${str}T00:00`);
+  // "Mon YYYY" e.g. "Jan 2021" — parseable by Date constructor directly
+  const d = new Date(str);
+  return isNaN(d.getTime()) ? null : d;
+}
 
-/** Annual leave entitlement in days based on completed years of service (Egyptian Labor Law No. 12/2003). */
-export function annualLeaveEntitlement(joinedDateStr: string): number {
-  if (!joinedDateStr) return 21;
-  const joined = new Date(`${joinedDateStr}T00:00`);
-  const now = new Date();
-  const yearsCompleted = Math.floor(
-    (now.getTime() - joined.getTime()) / (365.25 * 24 * 60 * 60 * 1000)
-  );
-  if (yearsCompleted < 1) return 15;   // first year
-  if (yearsCompleted < 10) return 21;  // 1–9 years
-  return 30;                           // 10+ years
+function completedYears(dateStr: string): number {
+  const d = parseFlexDate(dateStr);
+  if (!d) return -1;
+  return Math.floor((Date.now() - d.getTime()) / (365.25 * 24 * 60 * 60 * 1000));
+}
+
+/**
+ * Annual leave entitlement per Egyptian Labor Law No. 12/2003:
+ *   < 1 year service  → 15 days
+ *   1–9 years service → 21 days
+ *   ≥ 10 years service OR age ≥ 50 → 30 days
+ *
+ * @param joinedDateStr  ISO or "Mon YYYY" hire date
+ * @param birthDateStr   Optional ISO or "Mon YYYY" birth date for the age-50 rule
+ */
+export function annualLeaveEntitlement(joinedDateStr: string, birthDateStr?: string): number {
+  // Age ≥ 50 → 30 days regardless of service length
+  if (birthDateStr) {
+    const age = completedYears(birthDateStr);
+    if (age >= 50) return 30;
+  }
+  const years = completedYears(joinedDateStr);
+  if (years < 0) return 21;    // unknown / unparseable → safe default
+  if (years < 1)  return 15;   // first year
+  if (years < 10) return 21;   // 1–9 years
+  return 30;                   // 10+ years
 }
 
 /** Fallback entitlement when join date is unknown. */
@@ -82,10 +87,10 @@ export function minStartDate(): string {
   return d.toISOString().slice(0, 10);
 }
 
-/** Latest date allowed as the end date for a request starting on `fromDate` (inclusive, capped at MAX_DAYS_PER_REQUEST). */
-export function maxEndDate(fromDate: string): string {
+/** Latest date allowed as the end date for a request starting on `fromDate` given a per-type `maxDays` cap (inclusive). */
+export function maxEndDate(fromDate: string, maxDays: number): string {
   const d = new Date(`${fromDate}T00:00`);
-  d.setDate(d.getDate() + MAX_DAYS_PER_REQUEST - 1);
+  d.setDate(d.getDate() + maxDays - 1);
   return d.toISOString().slice(0, 10);
 }
 

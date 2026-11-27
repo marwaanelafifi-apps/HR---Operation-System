@@ -9,7 +9,7 @@ import { useIdentity } from "@/components/identity-context";
 import {
   addVacation, annualLeaveEntitlement, annualLeaveUsed, countDays, loadHRRequests,
   maxEndDate, minStartDate, onHRRequestsChanged,
-  ADVANCE_NOTICE_DAYS, LEAVE_TYPE_INFO, MAX_DAYS_PER_REQUEST,
+  ADVANCE_NOTICE_DAYS, LEAVE_TYPE_INFO,
   type LeaveType, type VacationRequest,
 } from "@/lib/hr-requests-store";
 import { loadEmployees } from "@/lib/employees-store";
@@ -22,9 +22,14 @@ export function VacationRequestForm() {
   const { employeeId, employeeName } = useIdentity();
   const year = new Date().getFullYear();
 
-  const entitlement = useMemo(() => {
+  const { entitlement, entitlementLabel } = useMemo(() => {
     const emp = loadEmployees().find(e => e.id === employeeId);
-    return annualLeaveEntitlement(emp?.joined ?? "");
+    const days = annualLeaveEntitlement(emp?.joined ?? "", emp?.birthDate);
+    const label =
+      days === 15 ? "First year — 15 days" :
+      days === 30 ? (emp?.birthDate ? "Age 50+ — 30 days" : "10+ years service — 30 days") :
+      "21 days / year";
+    return { entitlement: days, entitlementLabel: label };
   }, [employeeId]);
 
   const [state, setState] = useState<FormState>("idle");
@@ -50,18 +55,18 @@ export function VacationRequestForm() {
   const remaining = entitlement - usedDays;
 
   const selectedType = LEAVE_TYPE_INFO.find(t => t.key === form.leaveType);
+  const typeMaxDays = selectedType?.maxDays ?? 1;
   const balanceWarning = selectedType?.fromBalance && days > remaining;
 
   const handleFromDateChange = (v: string) => {
-    // If toDate would exceed the max window or fall before the new fromDate, reset it
-    const max = maxEndDate(v);
+    const max = maxEndDate(v, typeMaxDays);
     const clampedTo = form.toDate < v ? v : form.toDate > max ? max : form.toDate;
     setForm(f => ({ ...f, fromDate: v, toDate: clampedTo }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.leaveType || days < 1 || days > MAX_DAYS_PER_REQUEST) return;
+    if (!form.leaveType || days < 1 || days > typeMaxDays) return;
     addVacation({
       employeeId,
       employeeName,
@@ -102,7 +107,7 @@ export function VacationRequestForm() {
         <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">New leave request</h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-            Requests must be submitted at least <b>{ADVANCE_NOTICE_DAYS} days</b> in advance. Maximum <b>{MAX_DAYS_PER_REQUEST} days</b> per request.
+            Requests must be submitted at least <b>{ADVANCE_NOTICE_DAYS} days</b> in advance.
           </p>
         </div>
 
@@ -131,7 +136,10 @@ export function VacationRequestForm() {
                       value={t.key}
                       required
                       checked={active}
-                      onChange={() => setForm(f => ({ ...f, leaveType: t.key }))}
+                      onChange={() => {
+                        const max = maxEndDate(form.fromDate, t.maxDays);
+                        setForm(f => ({ ...f, leaveType: t.key, toDate: f.toDate > max ? max : f.toDate }));
+                      }}
                       className="mt-1 accent-[#0B4F4B]"
                     />
                     <div className="min-w-0 flex-1">
@@ -140,11 +148,6 @@ export function VacationRequestForm() {
                           {t.labelEn}
                         </p>
                         <span className="text-xs text-slate-400">{t.labelAr}</span>
-                        {t.requiresDoc && (
-                          <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">
-                            Cert. required
-                          </span>
-                        )}
                         {t.fromBalance && (
                           <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
                             From balance
@@ -177,11 +180,11 @@ export function VacationRequestForm() {
                 required
                 value={form.toDate}
                 min={form.fromDate}
-                max={maxEndDate(form.fromDate)}
+                max={selectedType ? maxEndDate(form.fromDate, typeMaxDays) : undefined}
                 onChange={v => setForm(f => ({ ...f, toDate: v }))}
               />
               <p className="mt-1.5 text-xs text-slate-500 dark:text-slate-400">
-                Max {MAX_DAYS_PER_REQUEST} days per request
+                {selectedType ? `Max ${typeMaxDays} days (${selectedType.labelEn})` : "Select a leave type first"}
               </p>
             </FormField>
           </div>
@@ -189,17 +192,17 @@ export function VacationRequestForm() {
           {/* Days summary */}
           {days > 0 && (
             <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium ${
-              days > MAX_DAYS_PER_REQUEST
+              days > typeMaxDays
                 ? "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
                 : "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]"
             }`}>
-              {days > MAX_DAYS_PER_REQUEST ? (
+              {days > typeMaxDays ? (
                 <AlertTriangle className="h-4 w-4 shrink-0" />
               ) : (
                 <Palmtree className="h-4 w-4 shrink-0" />
               )}
-              {days > MAX_DAYS_PER_REQUEST
-                ? `${days} days selected — maximum is ${MAX_DAYS_PER_REQUEST} days per request.`
+              {days > typeMaxDays
+                ? `${days} days selected — maximum is ${typeMaxDays} days for ${selectedType?.labelEn}.`
                 : `${days} day${days !== 1 ? "s" : ""} selected`}
             </div>
           )}
@@ -230,14 +233,14 @@ export function VacationRequestForm() {
           <div className="flex items-start gap-3 rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
             <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#6C807C]" />
             <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-              Per <b>Egyptian Labor Law No. 12/2003</b>: employees are entitled to 21 paid annual-leave days per year (30 after 10 years of service). Leave must be requested at least {ADVANCE_NOTICE_DAYS} days in advance. Sick leave requires a medical certificate.
+              Per <b>Egyptian Labor Law No. 12/2003</b>: Annual leave — 15 days (year 1), 21 days (years 1–9), 30 days (10+ years or age ≥ 50). Casual leave — max 6 consecutive days, 15 days/year, deducted from annual balance. All requests must be submitted at least {ADVANCE_NOTICE_DAYS} days in advance.
             </p>
           </div>
 
           <div className="flex justify-end pt-1">
             <Button
               type="submit"
-              disabled={days < 1 || days > MAX_DAYS_PER_REQUEST || !form.leaveType}
+              disabled={days < 1 || days > typeMaxDays || !form.leaveType}
               className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-50"
             >
               Submit request <ArrowRight className="h-4 w-4" />
@@ -267,9 +270,7 @@ export function VacationRequestForm() {
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
               {usedDays} day{usedDays !== 1 ? "s" : ""} used (approved + pending) · Resets Jan 1
             </p>
-            <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">
-              {entitlement === 15 ? "First year — 15 days" : entitlement === 30 ? "10+ years service — 30 days" : "21 days / year"}
-            </p>
+            <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500">{entitlementLabel}</p>
           </div>
         </div>
 
