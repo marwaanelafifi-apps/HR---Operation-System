@@ -11,11 +11,6 @@ type FormState = "idle" | "submitted";
 
 const CURRENT_USER = "Ahmed Khalil";
 
-const LETTER_TYPES = [
-  "Salary Certificate",
-  "Employment Certificate",
-];
-
 function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
     <label className="block space-y-1.5">
@@ -38,7 +33,7 @@ export function HRLetterRequestForm() {
   const today = new Date().toISOString().split("T")[0];
   const [state, setState] = useState<FormState>("idle");
   const [records, setRecords] = useState<LetterRequest[]>([]);
-  const [form, setForm] = useState({ letterType: "", addressedTo: "", purpose: "", neededBy: "" });
+  const [form, setForm] = useState({ addressedTo: "", purpose: "", neededBy: "" });
 
   useEffect(() => {
     const refresh = () => setRecords(loadHRRequests().letters.filter(r => r.employeeName === CURRENT_USER));
@@ -48,7 +43,7 @@ export function HRLetterRequestForm() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    addLetter({ employeeName: CURRENT_USER, letterType: form.letterType, addressedTo: form.addressedTo.trim(), purpose: form.purpose.trim(), neededBy: form.neededBy });
+    addLetter({ employeeName: CURRENT_USER, addressedTo: form.addressedTo.trim(), purpose: form.purpose.trim(), neededBy: form.neededBy });
     setState("submitted");
   };
 
@@ -60,9 +55,9 @@ export function HRLetterRequestForm() {
         </div>
         <h2 className="mt-4 text-xl font-semibold text-slate-950 dark:text-white">Letter request submitted</h2>
         <p className="mt-2 text-sm leading-6 text-slate-500">
-          Your <b>{form.letterType}</b> request is pending HR approval.
+          Your HR letter request is pending approval.
         </p>
-        <Button className="mt-6 bg-[#0B4F4B] text-white hover:bg-[#063C39]" onClick={() => { setState("idle"); setForm({ letterType: "", addressedTo: "", purpose: "", neededBy: "" }); }}>
+        <Button className="mt-6 bg-[#0B4F4B] text-white hover:bg-[#063C39]" onClick={() => { setState("idle"); setForm({ addressedTo: "", purpose: "", neededBy: "" }); }}>
           Submit another
         </Button>
       </div>
@@ -82,15 +77,8 @@ export function HRLetterRequestForm() {
             <input type="text" value={CURRENT_USER} readOnly className="cursor-not-allowed opacity-60" />
           </FormField>
 
-          <FormField label="Letter type" required>
-            <select required value={form.letterType} onChange={e => setForm(f => ({ ...f, letterType: e.target.value }))}>
-              <option value="">Select letter type…</option>
-              {LETTER_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </FormField>
-
-          <FormField label="Addressed to (optional)">
-            <input type="text" value={form.addressedTo} onChange={e => setForm(f => ({ ...f, addressedTo: e.target.value }))} placeholder="e.g. Embassy of Germany, ABC Bank…" />
+          <FormField label="Addressed to" required>
+            <input required type="text" value={form.addressedTo} onChange={e => setForm(f => ({ ...f, addressedTo: e.target.value }))} placeholder="e.g. Embassy of Germany, ABC Bank…" />
           </FormField>
 
           <FormField label="Purpose / reason" required>
@@ -102,7 +90,7 @@ export function HRLetterRequestForm() {
           </FormField>
 
           <div className="flex justify-end pt-1">
-            <Button type="submit" disabled={!form.letterType} className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-60">
+            <Button type="submit" disabled={!form.addressedTo || !form.purpose || !form.neededBy} className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-60">
               Submit request <ArrowRight className="h-4 w-4" />
             </Button>
           </div>
@@ -122,7 +110,7 @@ export function HRLetterRequestForm() {
             [...records].reverse().map(r => (
               <div key={r.id} className="flex items-start gap-3 px-5 py-4">
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{r.letterType}</p>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">HR Letter</p>
                   {r.addressedTo && <p className="text-xs text-slate-500">To: {r.addressedTo}</p>}
                   <p className="mt-0.5 text-xs text-slate-400 line-clamp-1">{r.purpose}</p>
                 </div>

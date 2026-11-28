@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { WAIcon } from "@/components/ui/wa-icon";
 
 import {
-  ChevronDown, ChevronLeft, Download, FileUp, Handshake,
+  ArrowLeftRight, ChevronDown, ChevronLeft, Download, FileUp, Handshake,
   MessageSquare, MoreVertical, Pencil, Phone, PhoneOff,
   Plus, Star, Trash2, Upload, UserCircle2, Users, X, Check,
   Eye, UserPlus, Clock, Search, CalendarDays, RefreshCw, Tag,
+  Megaphone, CheckCircle2, XCircle, Loader2,
 } from "lucide-react";
 import { CreateDealFromLead } from "@/components/deals-workspace";
 import { cn } from "@/lib/utils";
@@ -32,6 +33,11 @@ import {
 import { hasPermission } from "@/lib/permissions-store";
 import { useIdentity } from "@/components/identity-context";
 import { todayISO } from "@/lib/format";
+import {
+  addLeadAsk, closeLeadAsk, getActiveAsk, onLeadAsksChanged,
+  type LeadAsk as LeadAskType,
+} from "@/lib/lead-ask-store";
+import { loadEmployees } from "@/lib/employees-store";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const todayStr = todayISO;
@@ -679,6 +685,8 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
       stageDate: actionStageDate, answered, comment: comment.trim(),
       createdById: identity.employeeId, createdByName: identity.employeeName,
     });
+    // Clear urgent highlight once broker records their first action
+    if (lead.assignmentUrgent) updateLead(lead.id, { assignmentUrgent: undefined, assignmentViewed: undefined });
 
     if (isRotation) {
       const target = rotationTargets.find(r => r.id === rotateToId);
@@ -1060,6 +1068,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
   function submitNote() {
     if (!noteText.trim()) return;
     addLeadNote({ leadId: lead.id, comment: noteText.trim(), createdById: identity.employeeId, createdByName: identity.employeeName });
+    if (lead.assignmentUrgent) updateLead(lead.id, { assignmentUrgent: undefined, assignmentViewed: undefined });
     setNoteText(""); refresh();
   }
 
@@ -1228,7 +1237,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
         {/* structured field grid */}
         <div className="mt-3 grid grid-cols-3 gap-x-6 gap-y-3 sm:grid-cols-6">
           {[
-            { label: "Created",         value: fmtDate(lead.createdAt?.slice(0, 10) || lead.leadDate), clickable: false },
+            ...(identity.isFullAccess || identity.isMarketing ? [{ label: "Created", value: fmtDate(lead.createdAt?.slice(0, 10) || lead.leadDate), clickable: false }] : []),
             { label: "Interest",        value: lead.interestType || "—", clickable: false },
             { label: "Unit Type",       value: lead.unitType || "—", clickable: false },
             { label: "Channel",         value: lead.channel || "—", clickable: false },
@@ -1278,14 +1287,31 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
       {tab === "info" && (
         <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
           <h3 className="mb-4 text-sm font-semibold text-slate-800 dark:text-slate-100">Lead Details</h3>
+          {/* Assignment banner — shown whenever lead has been assigned */}
+          {lead.assignedToName && lead.assignedAt && (
+            <div className="mb-5 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 dark:border-amber-700/50 dark:bg-amber-900/15">
+              <div className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-full bg-amber-400">
+                <UserPlus className="h-3.5 w-3.5 text-white" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-xs font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-400">Lead Assigned</p>
+                <p className="mt-0.5 text-sm font-semibold text-slate-900 dark:text-white">
+                  {lead.assignedToName}
+                  <span className="ml-2 text-xs font-normal text-slate-500 dark:text-slate-400">
+                    by {lead.assignedByName || "—"}
+                  </span>
+                </p>
+                <p className="mt-0.5 text-xs text-amber-600 dark:text-amber-400">{fmtDateTime(lead.assignedAt)}</p>
+              </div>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-x-8 gap-y-4 text-sm">
             {([
               ["Lead Name", lead.clientName || "Unknown"],
               ["Mobile", lead.clientNumber],
               ["Channel", lead.channel],
               ["Status", lead.status],
-              ["Creation Date", fmtDateTime(lead.createdAt)],
-              ["Salesman", lead.assignedToName || "—"],
+              ...(identity.isFullAccess || identity.isMarketing ? [["Creation Date", fmtDateTime(lead.createdAt)] as [string, string]] : []),
               ["Interest", lead.interestType],
               ["Unit Type", lead.unitType || "—"],
               ["Budget", lead.budget || "—"],
@@ -1743,6 +1769,56 @@ export function LeadsWorkspace() {
   const [showRepDrop, setShowRepDrop]   = useState(false);
   const repDropRef                      = useRef<HTMLDivElement>(null);
 
+  // ── Quick Assign state ──
+  const [showQuickAssign,       setShowQuickAssign]       = useState(false);
+  const [qaMode,                setQaMode]                = useState<"assign"|"reassign">("assign");
+  const [qaAgentId,             setQaAgentId]             = useState("");
+  const [qaSelectedLeadIds,     setQaSelectedLeadIds]     = useState<Set<string>>(new Set());
+  const [qaLeadSearch,          setQaLeadSearch]          = useState("");
+  // Ask sub-panel search/filter
+  const [askLeadSearch,         setAskLeadSearch]         = useState("");
+  const [askLeadFilter,         setAskLeadFilter]         = useState<"all"|"unassigned">("unassigned");
+
+  // ── Lead Ask state ──
+  const [showAskDialog,    setShowAskDialog]    = useState(false);
+  const [askMessage,       setAskMessage]       = useState("");
+  const [askTargetMode,    setAskTargetMode]    = useState<"all" | "select">("all");
+  const [askSelectedIds,   setAskSelectedIds]   = useState<Set<string>>(new Set());
+  const [activeAsk,        setActiveAsk]        = useState<LeadAskType | null>(null);
+  const [showAskResponses, setShowAskResponses] = useState(false);
+  const [askAssignAgent,   setAskAssignAgent]   = useState<{ id: string; name: string } | null>(null);
+  const [askAssignLeadIds, setAskAssignLeadIds] = useState<Set<string>>(new Set());
+
+  // Close management dialogs immediately when identity switches to a non-manager
+  useEffect(() => {
+    if (!identity?.isManager && !identity?.isFullAccess) {
+      setShowAskResponses(false);
+      setShowAskDialog(false);
+      setShowQuickAssign(false);
+    }
+  }, [identity?.employeeId]);
+
+  // Sync activeAsk from store; auto-open responses panel when a new reply arrives (managers only)
+  const prevResponseCountRef = useRef(0);
+  useEffect(() => {
+    const check = () => {
+      const ask = getActiveAsk();
+      setActiveAsk(ask);
+      if (ask) {
+        const count = ask.responses.length;
+        const canManage = identity?.isManager || identity?.isFullAccess;
+        if (count > prevResponseCountRef.current && canManage) {
+          setShowAskResponses(true);
+        }
+        prevResponseCountRef.current = count;
+      } else {
+        prevResponseCountRef.current = 0;
+      }
+    };
+    check();
+    return onLeadAsksChanged(check);
+  }, [identity]);
+
   // Auto-derive leads identity from global identity so user switcher propagates here
   useEffect(() => {
     const derived = deriveLeadsIdentity(globalIdentity.employeeId, globalIdentity.employeeName, globalIdentity.employeeRole);
@@ -1762,6 +1838,37 @@ export function LeadsWorkspace() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Reset to list when the sidebar "Leads" nav link is clicked while already on this page
+  useEffect(() => {
+    const handler = () => {
+      setView(identity?.isFullAccess || identity?.isManager ? "dashboard" : "list");
+      setSelectedLead(null);
+    };
+    window.addEventListener("workspace:reset:/leads", handler);
+    return () => window.removeEventListener("workspace:reset:/leads", handler);
+  }, [identity]);
+
+  // Open responses panel when manager clicks "Assign →" from the app-shell banner
+  useEffect(() => {
+    const handler = () => {
+      if (identity?.isManager || identity?.isFullAccess) setShowAskResponses(true);
+    };
+    window.addEventListener("leads:open-responses", handler);
+    return () => window.removeEventListener("leads:open-responses", handler);
+  }, [identity]);
+
+  // Close modals on Escape
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (showQuickAssign) { setShowQuickAssign(false); return; }
+      if (showAskResponses) { setShowAskResponses(false); return; }
+      if (showAskDialog) { setShowAskDialog(false); return; }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [showQuickAssign, showAskResponses, showAskDialog]);
+
   function refresh(id?: LeadsIdentity) {
     const me = id || identity;
     if (!me) return;
@@ -1772,7 +1879,14 @@ export function LeadsWorkspace() {
     }
   }
 
-  function openDetail(lead: Lead) { setSelectedLead(lead); setView("detail"); }
+  function openDetail(lead: Lead) {
+    if (lead.assignmentUrgent && !lead.assignmentViewed) {
+      updateLead(lead.id, { assignmentViewed: true });
+      refresh();
+    }
+    setSelectedLead(lead);
+    setView("detail");
+  }
 
   if (!identity) return <IdentityGate onSet={id => { setIdentity(id); refresh(id); }} />;
 
@@ -1798,6 +1912,10 @@ export function LeadsWorkspace() {
     }
     return true;
   }).sort((a, b) => {
+    // Urgently assigned (Lead Ask) always float to the top
+    const aUrgent = !!a.assignmentUrgent, bUrgent = !!b.assignmentUrgent;
+    if (aUrgent !== bUrgent) return aUrgent ? -1 : 1;
+
     if (sortBy === "nextActionDate") {
       // overdue first (nulls last), then soonest
       const aOver = isOverdue(a), bOver = isOverdue(b);
@@ -1901,6 +2019,15 @@ export function LeadsWorkspace() {
   const canImport = identity.isMarketing || identity.isFullAccess || identity.isManager;
   const canAddLead = identity.isMarketing || identity.isFullAccess || identity.isManager;
 
+  // Urgently assigned leads: flagged via Lead Ask flow, assigned to current broker
+  const isNewlyAssigned = (l: Lead) =>
+    identity.isSales &&
+    l.assignedToId === identity.employeeId &&
+    !!l.assignmentUrgent;
+  const newlyAssignedLeads = visible.filter(isNewlyAssigned);
+  // Block other rows only until broker has opened the urgent lead (viewed flag lifts the block)
+  const blockingLeads = newlyAssignedLeads.filter(l => !l.assignmentViewed);
+
   // ── detail view ─────
   if (view === "detail" && selectedLead) {
     return (
@@ -1927,6 +2054,47 @@ export function LeadsWorkspace() {
               <p className="mt-0.5 text-xs text-white/40">{identity.employeeRole} · Leads CRM</p>
             </div>
             {(identity.isFullAccess || identity.isManager) && (
+              <div className="flex items-end gap-3">
+              {/* Assign button */}
+              <div className="flex flex-col gap-0.5">
+                <label className="text-[10px] text-white/50">Assign</label>
+                <button
+                  onClick={() => { setQaMode("assign"); setShowQuickAssign(true); setQaAgentId(""); setQaSelectedLeadIds(new Set()); setQaLeadSearch(""); }}
+                  className="flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white backdrop-blur focus:outline-none hover:bg-white/20 transition"
+                >
+                  <UserPlus className="h-3.5 w-3.5 shrink-0 text-white/60" />
+                  {(() => { const n = leads.filter(l => !l.assignedToId).length; return n > 0 ? <span className="flex items-center gap-1.5">Assign <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">{n}</span></span> : "Assign"; })()}
+                </button>
+              </div>
+              {/* Reassign button */}
+              <div className="flex flex-col gap-0.5">
+                <label className="text-[10px] text-white/50">Reassign</label>
+                <button
+                  onClick={() => { setQaMode("reassign"); setShowQuickAssign(true); setQaAgentId(""); setQaSelectedLeadIds(new Set()); setQaLeadSearch(""); }}
+                  className="flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white backdrop-blur focus:outline-none hover:bg-white/20 transition"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5 shrink-0 text-white/60" />
+                  {(() => { const n = leads.filter(l => !!l.assignedToId).length; return n > 0 ? <span className="flex items-center gap-1.5">Reassign <span className="rounded-full bg-sky-400 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">{n}</span></span> : "Reassign"; })()}
+                </button>
+              </div>
+              {/* Ask Sales button */}
+              <div className="flex flex-col gap-0.5">
+                <label className="text-[10px] text-white/50">Lead Ask</label>
+                <button
+                  onClick={() => activeAsk ? setShowAskResponses(true) : setShowAskDialog(true)}
+                  className="flex items-center gap-2 rounded-lg border border-white/20 bg-white/10 px-3 py-1.5 text-sm text-white backdrop-blur focus:outline-none hover:bg-white/20 transition"
+                >
+                  <Megaphone className="h-3.5 w-3.5 shrink-0 text-white/60" />
+                  {activeAsk ? (
+                    <span className="flex items-center gap-1.5">
+                      Responses
+                      <span className="rounded-full bg-emerald-400 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">
+                        {activeAsk.responses.length}
+                      </span>
+                    </span>
+                  ) : "Ask Sales"}
+                </button>
+              </div>
               <div ref={repDropRef} className="relative">
                 <label className="mb-0.5 block text-[10px] text-white/50">Sales Rep</label>
                 <button onClick={() => { setShowRepDrop(v => !v); setRepSearch(""); }}
@@ -1965,6 +2133,7 @@ export function LeadsWorkspace() {
                     </div>
                   </div>
                 )}
+              </div>
               </div>
             )}
           </div>
@@ -2053,6 +2222,23 @@ export function LeadsWorkspace() {
             </div>
           )}
         </div>
+
+        {/* ── New assignment banner (broker only) ── */}
+        {identity.isSales && newlyAssignedLeads.length > 0 && (
+          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-3.5 dark:border-amber-700/50 dark:bg-amber-900/15">
+            <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-amber-400">
+              <UserPlus className="h-4 w-4 text-white" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">
+                {newlyAssignedLeads.length} new lead{newlyAssignedLeads.length !== 1 ? "s" : ""} urgently assigned to you
+              </p>
+              <p className="text-xs text-amber-600 dark:text-amber-400">
+                By {[...new Set(newlyAssignedLeads.map(l => l.assignedByName).filter(Boolean))].join(", ") || "manager"} — highlighted below. Record an action to dismiss.
+              </p>
+            </div>
+          </div>
+        )}
 
         {view === "dashboard" ? (
           /* ── dashboard view ── */
@@ -2382,14 +2568,25 @@ export function LeadsWorkspace() {
                       {visible.map((lead, i) => {
                         const overdue = isOverdue(lead);
                         const isSelected = selectedIds.has(lead.id);
+                        const isNew = isNewlyAssigned(lead);
+                        const isLocked = blockingLeads.length > 0 && !isNew && identity.isSales;
                         return (
-                          <tr key={lead.id} onClick={() => openDetail(lead)}
-                            className={cn("group border-b transition-colors cursor-pointer",
+                          <tr key={lead.id}
+                            onClick={isLocked ? undefined : () => openDetail(lead)}
+                            title={isLocked ? "Open your urgently assigned lead first" : undefined}
+                            className={cn("group border-b transition-colors",
+                              isLocked
+                                ? "cursor-not-allowed opacity-40 select-none"
+                                : "cursor-pointer",
                               isSelected
                                 ? "bg-[#F5F8F7] dark:bg-[#0B2927]/30"
-                                : overdue
+                                : isNew
+                                ? "border-amber-200 bg-amber-50/60 hover:bg-amber-50 dark:border-amber-700/30 dark:bg-amber-900/10 dark:hover:bg-amber-900/20"
+                                : overdue && !isLocked
                                 ? "border-rose-100 bg-rose-50/30 hover:bg-rose-50/60 dark:border-rose-900/20 dark:bg-rose-900/5 dark:hover:bg-rose-900/10"
-                                : "border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-800/30",
+                                : !isLocked
+                                ? "border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-800/30"
+                                : "border-slate-50 dark:border-slate-700/50",
                               i === visible.length - 1 && "border-0")}>
                             {(identity.isFullAccess || identity.isManager) && (
                               <td className="pl-4 pr-1 py-3" onClick={e => e.stopPropagation()}>
@@ -2406,7 +2603,12 @@ export function LeadsWorkspace() {
                             )}
                             {/* Client */}
                             <td className="px-3 py-3">
-                              <p className="font-semibold text-slate-800 dark:text-slate-100">{lead.clientName || "Unknown"}</p>
+                              <div className="flex items-center gap-1.5">
+                                <p className="font-semibold text-slate-800 dark:text-slate-100">{lead.clientName || "Unknown"}</p>
+                                {isNew && (
+                                  <span className="shrink-0 rounded-full bg-amber-400 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white leading-none">New</span>
+                                )}
+                              </div>
                               {lead.clientNumber && (
                                 <div className="mt-0.5 flex items-center gap-1" onClick={e => e.stopPropagation()}>
                                   <span className="text-xs text-slate-400">{lead.clientNumber}</span>
@@ -2515,10 +2717,431 @@ export function LeadsWorkspace() {
         )}
       </div>
 
+      {/* ── Quick Assign modal ── */}
+      {showQuickAssign && (() => {
+        const isReassign = qaMode === "reassign";
+        // All Broker agents; ready agents from active ask get a "ready" badge
+        const salesAgents = loadEmployees().filter(e => e.role === "Broker" && e.status !== "Inactive");
+        const readyAgentIds = new Set(activeAsk ? activeAsk.responses.filter(r => r.answer === "ready").map(r => r.employeeId) : []);
+        const sortedAgents = [...salesAgents].sort((a, b) => (readyAgentIds.has(b.id) ? 1 : 0) - (readyAgentIds.has(a.id) ? 1 : 0));
+        const selectedAgent = salesAgents.find(e => e.id === qaAgentId);
+        // Lead pool based on mode — always exclude leads already owned by selected agent
+        const leadPool = isReassign
+          ? leads.filter(l => !!l.assignedToId && l.assignedToId !== qaAgentId)
+          : leads.filter(l => !l.assignedToId);
+        const qaFiltered = leadPool.filter(l =>
+          !qaLeadSearch ||
+          l.clientName.toLowerCase().includes(qaLeadSearch.toLowerCase()) ||
+          l.clientNumber.includes(qaLeadSearch)
+        );
+        const allSel = qaFiltered.length > 0 && qaFiltered.every(l => qaSelectedLeadIds.has(l.id));
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+              {/* Header */}
+              <div className="bg-gradient-to-br from-[#0B4F4B] to-[#063C39] px-6 py-5 flex items-center gap-3 shrink-0">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15">
+                  {isReassign ? <ArrowLeftRight className="h-5 w-5 text-white" /> : <UserPlus className="h-5 w-5 text-white" />}
+                </div>
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-[#8FD4C6]">{isReassign ? "Reassign" : "Assign"} Leads</p>
+                  <h2 className="text-lg font-bold text-white">
+                    {isReassign ? `${leadPool.length} assigned lead${leadPool.length !== 1 ? "s" : ""}` : `${leadPool.length} unassigned lead${leadPool.length !== 1 ? "s" : ""}`}
+                  </h2>
+                </div>
+                <button onClick={() => setShowQuickAssign(false)} className="ml-auto text-white/60 hover:text-white">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto p-6 space-y-5">
+                {/* Agent picker — ready agents sorted first */}
+                <div>
+                  <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                    {isReassign ? "Reassign to" : "Assign to"}
+                    {readyAgentIds.size > 0 && <span className="ml-2 text-emerald-500">{readyAgentIds.size} ready from Lead Ask</span>}
+                  </label>
+                  <div className="grid grid-cols-2 gap-2 max-h-36 overflow-y-auto pr-1">
+                    {sortedAgents.map(e => (
+                      <button key={e.id} onClick={() => { setQaAgentId(e.id); setQaSelectedLeadIds(new Set()); }}
+                        className={cn("flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition",
+                          qaAgentId === e.id
+                            ? "border-[#0B4F4B] bg-[#0B4F4B] text-white"
+                            : readyAgentIds.has(e.id)
+                              ? "border-emerald-400 bg-emerald-50 text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300 hover:border-emerald-500"
+                              : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#0B4F4B]"
+                        )}>
+                        {qaAgentId === e.id ? <Check className="h-3.5 w-3.5 shrink-0" /> : readyAgentIds.has(e.id) ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" /> : null}
+                        <span className="truncate font-medium">{e.name}</span>
+                        {readyAgentIds.has(e.id) && qaAgentId !== e.id && <span className="ml-auto shrink-0 text-[10px] font-bold text-emerald-600">READY</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                {/* Lead picker with search — in reassign mode, prompt to select agent first */}
+                {isReassign && !qaAgentId ? (
+                  <div className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center">
+                    <ArrowLeftRight className="mx-auto mb-2 h-6 w-6 text-slate-300" />
+                    <p className="text-sm text-slate-400">Select an agent above to see their leads</p>
+                  </div>
+                ) : null}
+                {(!isReassign || qaAgentId) && <div>
+                  <div className="mb-2 flex items-center gap-2">
+                    <div className="flex flex-1 items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5">
+                      <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                      <input value={qaLeadSearch} onChange={e => { setQaLeadSearch(e.target.value); setQaSelectedLeadIds(new Set()); }}
+                        placeholder="Search by name or phone…"
+                        className="flex-1 bg-transparent text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 outline-none" />
+                    </div>
+                    <span className="text-xs text-slate-400 shrink-0">{qaFiltered.length}</span>
+                    <button onClick={() => setQaSelectedLeadIds(allSel ? new Set() : new Set(qaFiltered.map(l => l.id)))}
+                      className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6] hover:underline whitespace-nowrap">
+                      {allSel ? "Deselect all" : "Select all"}
+                    </button>
+                  </div>
+                  {qaFiltered.length === 0 ? (
+                    <p className="rounded-xl border border-dashed border-slate-200 dark:border-slate-700 p-6 text-center text-sm text-slate-400">
+                      {leadPool.length === 0
+                        ? (isReassign ? "No assigned leads." : "No unassigned leads.")
+                        : "No leads match your search."}
+                    </p>
+                  ) : (
+                    <div className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 divide-y divide-[#DCE9E6] dark:divide-slate-700 max-h-56 overflow-y-auto">
+                      {qaFiltered.map(l => (
+                        <label key={l.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]">
+                          <input type="checkbox"
+                            checked={qaSelectedLeadIds.has(l.id)}
+                            onChange={ev => setQaSelectedLeadIds(prev => {
+                              const next = new Set(prev);
+                              ev.target.checked ? next.add(l.id) : next.delete(l.id);
+                              return next;
+                            })}
+                            className="accent-[#0B4F4B]"
+                          />
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{l.clientName}</p>
+                            <p className="truncate text-xs text-slate-400">
+                              {l.status} · {l.interestType}
+                              {isReassign && l.assignedToName && <span className="ml-1 text-amber-500">· {l.assignedToName}</span>}
+                            </p>
+                          </div>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>}
+              </div>
+              <div className="border-t border-[#DCE9E6] dark:border-slate-800 px-6 py-4 flex justify-between items-center shrink-0">
+                <p className="text-xs text-slate-400">{qaSelectedLeadIds.size} lead{qaSelectedLeadIds.size !== 1 ? "s" : ""} selected</p>
+                <div className="flex gap-2">
+                  <button onClick={() => setShowQuickAssign(false)}
+                    className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    Cancel
+                  </button>
+                  <button
+                    disabled={!qaAgentId || qaSelectedLeadIds.size === 0}
+                    onClick={() => {
+                      qaSelectedLeadIds.forEach(leadId => {
+                        assignLead(leadId, qaAgentId, selectedAgent!.name, identity.employeeId, identity.employeeName, readyAgentIds.has(qaAgentId));
+                      });
+                      refresh();
+                      setShowQuickAssign(false);
+                    }}
+                    className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#063C39] disabled:opacity-50 disabled:cursor-not-allowed transition"
+                  >
+                    {isReassign ? <ArrowLeftRight className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
+                    {isReassign ? "Reassign" : "Assign"} {qaSelectedLeadIds.size > 0 ? qaSelectedLeadIds.size : ""} lead{qaSelectedLeadIds.size !== 1 ? "s" : ""}
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
+
       {showForm  && <LeadForm identity={identity} onSave={() => { refresh(); setShowForm(false); }} onClose={() => setShowForm(false)} />}
       {editLead  && <LeadForm identity={identity} editLead={editLead} onSave={() => { refresh(); setEditLead(null); }} onClose={() => setEditLead(null)} />}
       {showImport && <CsvImportModal identity={identity} onDone={() => refresh()} onClose={() => setShowImport(false)} />}
       {showBulkAssign && <BulkAssignModal leadIds={Array.from(selectedIds)} identity={identity} onDone={() => { refresh(); setSelectedIds(new Set()); }} onClose={() => setShowBulkAssign(false)} />}
+
+      {/* ── Ask Sales dialog ── */}
+      {showAskDialog && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
+            <div className="bg-gradient-to-br from-[#0B4F4B] to-[#063C39] px-6 py-6 flex items-center gap-3">
+              <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15">
+                <Megaphone className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-widest text-[#8FD4C6]">Lead Ask</p>
+                <h2 className="text-lg font-bold text-white">Ask Sales Team</h2>
+              </div>
+              <button onClick={() => setShowAskDialog(false)} className="ml-auto text-white/60 hover:text-white">
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-5">
+              {/* Message */}
+              <div>
+                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Message to agents
+                </label>
+                <textarea
+                  rows={3}
+                  value={askMessage}
+                  onChange={e => setAskMessage(e.target.value)}
+                  placeholder="e.g. We have 5 urgent fresh leads. Who is ready to take them now?"
+                  className="w-full resize-none rounded-xl border border-[#DCE9E6] dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B]/20"
+                />
+              </div>
+
+              {/* Target */}
+              <div>
+                <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
+                  Who to ask
+                </label>
+                <div className="flex gap-2 mb-3">
+                  {(["all", "select"] as const).map(m => (
+                    <button key={m} onClick={() => setAskTargetMode(m)}
+                      className={cn("flex-1 rounded-xl border py-2 text-sm font-medium transition",
+                        askTargetMode === m
+                          ? "border-[#0B4F4B] bg-[#0B4F4B] text-white"
+                          : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#0B4F4B]"
+                      )}>
+                      {m === "all" ? "All Sales Agents" : "Select Specific"}
+                    </button>
+                  ))}
+                </div>
+                {askTargetMode === "select" && (
+                  <div className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 divide-y divide-[#DCE9E6] dark:divide-slate-700 max-h-48 overflow-y-auto">
+                    {loadEmployees().filter(e => e.role === "Broker" && e.status !== "Inactive").map(e => (
+                      <label key={e.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]">
+                        <input type="checkbox"
+                          checked={askSelectedIds.has(e.id)}
+                          onChange={ev => {
+                            setAskSelectedIds(prev => {
+                              const next = new Set(prev);
+                              ev.target.checked ? next.add(e.id) : next.delete(e.id);
+                              return next;
+                            });
+                          }}
+                          className="accent-[#0B4F4B]"
+                        />
+                        <span className="text-sm text-slate-700 dark:text-slate-200">{e.name}</span>
+                        <span className="ml-auto text-xs text-slate-400">{e.role}</span>
+                      </label>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="flex justify-end gap-3 pt-1">
+                <button onClick={() => setShowAskDialog(false)}
+                  className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+                  Cancel
+                </button>
+                <button
+                  disabled={!askMessage.trim() || (askTargetMode === "select" && askSelectedIds.size === 0)}
+                  onClick={() => {
+                    addLeadAsk({
+                      message: askMessage.trim(),
+                      targetIds: askTargetMode === "all" ? "all" : Array.from(askSelectedIds),
+                      createdById: identity.employeeId,
+                      createdByName: identity.employeeName,
+                      createdAt: new Date().toISOString(),
+                    });
+                    setAskMessage(""); setAskSelectedIds(new Set());
+                    setShowAskDialog(false); setShowAskResponses(true);
+                  }}
+                  className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#063C39] disabled:opacity-50 disabled:cursor-not-allowed transition"
+                >
+                  <Megaphone className="h-4 w-4" /> Send Ask
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── Ask Responses dialog ── */}
+      {showAskResponses && activeAsk && (() => {
+        const brokers = loadEmployees().filter(e => e.role === "Broker" && e.status !== "Inactive");
+        const targeted = activeAsk.targetIds === "all"
+          ? brokers
+          : brokers.filter(e => (activeAsk.targetIds as string[]).includes(e.id));
+        const readyIds = new Set(activeAsk.responses.filter(r => r.answer === "ready").map(r => r.employeeId));
+        const notReadyIds = new Set(activeAsk.responses.filter(r => r.answer === "not_ready").map(r => r.employeeId));
+        const freshUnassigned = leads.filter(l => !l.assignedToId);
+
+        return (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+            <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
+              {/* header */}
+              <div className="bg-gradient-to-br from-[#0B4F4B] to-[#063C39] px-6 py-5 flex items-start gap-3 shrink-0">
+                <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 shrink-0">
+                  <Megaphone className="h-5 w-5 text-white" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold uppercase tracking-widest text-[#8FD4C6]">Lead Ask · Responses</p>
+                  <p className="mt-0.5 text-sm text-white/80 truncate">{activeAsk.message}</p>
+                </div>
+                <button onClick={() => setShowAskResponses(false)} className="text-white/60 hover:text-white shrink-0">
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
+
+              {/* response list */}
+              <div className="overflow-y-auto flex-1">
+                <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+                  {targeted.map(e => {
+                    const isReady    = readyIds.has(e.id);
+                    const isNotReady = notReadyIds.has(e.id);
+                    const waiting    = !isReady && !isNotReady;
+                    return (
+                      <div key={e.id} className="flex items-center gap-3 px-5 py-3.5">
+                        <div className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold",
+                          isReady ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400"
+                          : isNotReady ? "bg-slate-100 text-slate-500 dark:bg-slate-800"
+                          : "bg-amber-50 text-amber-600 dark:bg-amber-900/20 dark:text-amber-400"
+                        )}>
+                          {isReady ? <CheckCircle2 className="h-5 w-5" />
+                            : isNotReady ? <XCircle className="h-5 w-5" />
+                            : <Loader2 className="h-4 w-4 animate-spin" />}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{e.name}</p>
+                          <p className={cn("text-xs font-medium",
+                            isReady ? "text-emerald-600 dark:text-emerald-400"
+                            : isNotReady ? "text-slate-400"
+                            : "text-amber-500 dark:text-amber-400"
+                          )}>
+                            {isReady ? "Ready — waiting for leads" : isNotReady ? "Not ready right now" : "Waiting for response…"}
+                          </p>
+                        </div>
+                        {isReady && (
+                          <button
+                            onClick={() => { setAskAssignAgent({ id: e.id, name: e.name }); setAskAssignLeadIds(new Set()); }}
+                            className="flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#063C39] transition shrink-0"
+                          >
+                            <UserPlus className="h-3.5 w-3.5" /> Assign leads
+                          </button>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* footer */}
+              <div className="border-t border-[#DCE9E6] dark:border-slate-800 px-5 py-3.5 flex justify-between items-center shrink-0">
+                <p className="text-xs text-slate-400">
+                  {readyIds.size} ready · {notReadyIds.size} not ready · {targeted.length - readyIds.size - notReadyIds.size} waiting
+                </p>
+                <button
+                  onClick={() => { closeLeadAsk(activeAsk.id); setShowAskResponses(false); }}
+                  className="rounded-xl border border-rose-200 dark:border-rose-800 px-3 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition"
+                >
+                  Close ask
+                </button>
+              </div>
+
+              {/* quick assign sub-panel */}
+              {askAssignAgent && (() => {
+                const allLeads = leads;
+                const askLeadPool = askLeadFilter === "unassigned"
+                  ? allLeads.filter(l => !l.assignedToId)
+                  : allLeads;
+                const askFiltered = askLeadPool.filter(l =>
+                  !askLeadSearch ||
+                  l.clientName.toLowerCase().includes(askLeadSearch.toLowerCase()) ||
+                  l.clientNumber.includes(askLeadSearch)
+                );
+                const unassignedCount = allLeads.filter(l => !l.assignedToId).length;
+                const allSel = askFiltered.length > 0 && askFiltered.every(l => askAssignLeadIds.has(l.id));
+                return (
+                  <div className="border-t border-[#DCE9E6] dark:border-slate-800 bg-[#F5F8F7] dark:bg-slate-950 p-5">
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white">
+                        Assign leads → <span className="text-[#0B4F4B] dark:text-[#8FD4C6]">{askAssignAgent.name}</span>
+                      </p>
+                      <button onClick={() => { setAskAssignAgent(null); setAskAssignLeadIds(new Set()); setAskLeadSearch(""); }} className="text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
+                    </div>
+                    {/* Toggle pills */}
+                    <div className="mb-2 flex gap-1.5">
+                      <button onClick={() => { setAskLeadFilter("all"); setAskAssignLeadIds(new Set()); }}
+                        className={cn("rounded-full px-3 py-1 text-[11px] font-semibold transition", askLeadFilter === "all" ? "bg-[#0B4F4B] text-white" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400")}>
+                        All leads ({allLeads.length})
+                      </button>
+                      <button onClick={() => { setAskLeadFilter("unassigned"); setAskAssignLeadIds(new Set()); }}
+                        className={cn("rounded-full px-3 py-1 text-[11px] font-semibold transition", askLeadFilter === "unassigned" ? "bg-emerald-500 text-white" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400")}>
+                        Unassigned ({unassignedCount})
+                      </button>
+                    </div>
+                    {/* Search row */}
+                    <div className="mb-2 flex items-center gap-2">
+                      <div className="flex flex-1 items-center gap-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5">
+                        <Search className="h-3.5 w-3.5 text-slate-400 shrink-0" />
+                        <input value={askLeadSearch} onChange={e => { setAskLeadSearch(e.target.value); setAskAssignLeadIds(new Set()); }}
+                          placeholder="Search by name or phone…"
+                          className="flex-1 bg-transparent text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 outline-none" />
+                      </div>
+                      <button onClick={() => setAskAssignLeadIds(allSel ? new Set() : new Set(askFiltered.map(l => l.id)))}
+                        className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6] hover:underline whitespace-nowrap">
+                        {allSel ? "Deselect all" : "Select all"}
+                      </button>
+                    </div>
+                    {askFiltered.length === 0 ? (
+                      <p className="text-xs text-slate-400 py-2 text-center">No leads match.</p>
+                    ) : (
+                      <div className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 divide-y divide-[#DCE9E6] dark:divide-slate-700 max-h-44 overflow-y-auto bg-white dark:bg-slate-900">
+                        {askFiltered.map(l => (
+                          <label key={l.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]">
+                            <input type="checkbox"
+                              checked={askAssignLeadIds.has(l.id)}
+                              onChange={ev => {
+                                setAskAssignLeadIds(prev => {
+                                  const next = new Set(prev);
+                                  ev.target.checked ? next.add(l.id) : next.delete(l.id);
+                                  return next;
+                                });
+                              }}
+                              className="accent-[#0B4F4B]"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{l.clientName}</p>
+                              <p className="truncate text-xs text-slate-400">
+                                {l.status} · {l.interestType}
+                                {l.assignedToName ? <span className="ml-1 text-amber-500">· {l.assignedToName}</span> : <span className="ml-1 text-emerald-500">· Unassigned</span>}
+                              </p>
+                            </div>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                    <div className="mt-3 flex justify-end">
+                      <button
+                        disabled={askAssignLeadIds.size === 0}
+                        onClick={() => {
+                          askAssignLeadIds.forEach(leadId => {
+                            assignLead(leadId, askAssignAgent.id, askAssignAgent.name, identity.employeeId, identity.employeeName, true);
+                          });
+                          refresh();
+                          setAskAssignAgent(null);
+                          setAskAssignLeadIds(new Set());
+                          setAskLeadSearch("");
+                        }}
+                        className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#063C39] disabled:opacity-50 disabled:cursor-not-allowed transition"
+                      >
+                        <UserPlus className="h-4 w-4" />
+                        Assign {askAssignLeadIds.size > 0 ? askAssignLeadIds.size : ""} lead{askAssignLeadIds.size !== 1 ? "s" : ""}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Floating bulk action bar */}
       {selectedIds.size > 0 && (

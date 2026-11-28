@@ -617,7 +617,7 @@ function LetterCard({ req }: { req: LetterRequest }) {
       role=""
       status={req.status}
       when={req.submittedAt.slice(0, 10)}
-      title={req.letterType}
+      title={req.letterType ?? "HR Letter"}
       detail={detail}
       decisionNote={req.decisionNote}
       onDecide={(status, note) => decideHR("letter", req.id, status, note)}

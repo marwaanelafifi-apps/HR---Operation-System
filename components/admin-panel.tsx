@@ -5,7 +5,8 @@ import { getPosition, isShortMapsLink, loadOffice, parseCoordinates, loadUnlocks
 import { loadAssessmentLocks, unlockAssessment, loadDailyTasks, onCRMChanged, type AssessmentLock, type KnowledgeTaskData, type DailyTask } from "@/lib/crm-store";
 import { deleteVisit, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
 import { loadWorkSchedule, saveWorkSchedule, DEFAULT_SCHEDULE, DAY_NAMES_FULL, formatDayHours, type WorkSchedule, type DaySchedule, type DeductionRule, type SaturdayOffRule } from "@/lib/work-schedule";
-import { Check, ChevronDown, ChevronUp, Clock, Lock, MapPin, Plus, RefreshCw, Shield, Trash2, Unlock, Users, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Clock, KeyRound, Lock, MapPin, Plus, RefreshCw, Shield, Trash2, Unlock, UserCheck, UserX, Users, X } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -15,8 +16,9 @@ import { HRRequestsHistory } from "@/components/hr-requests-history";
 import { addDepartment, deleteDepartment, loadDepartments, onDepartmentsChanged, saveDepartment, type Department } from "@/lib/departments-store";
 import { AnnouncementsWorkspace } from "@/components/announcements-workspace";
 import { PERMISSION_DEFS, DEFAULT_PERMISSIONS, loadPermissions, savePermissions, loadRoles, saveRoles } from "@/lib/permissions-store";
+import { EmployeeProfile } from "@/components/employee-profile";
 
-type Tab = "office-schedule" | "zones" | "locks" | "permissions" | "users" | "departments" | "announcements" | "projects";
+type Tab = "office-schedule" | "zones" | "locks" | "permissions" | "users" | "departments" | "announcements" | "projects" | "hr-profiles";
 
 export function AdminPanel() {
   const [tab, setTab] = useState<Tab>("office-schedule");
@@ -26,7 +28,7 @@ export function AdminPanel() {
     <div>
       {/* Tab bar */}
       <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
-        {([["office-schedule", "Office & Schedule"], ["zones", "Zones"], ["locks", "Locks"], ["permissions", "Roles"], ["users", "Users"], ["departments", "Departments"], ["announcements", "Announcements"], ["projects", "Projects in Market"]] as [Tab, string][]).map(([key, label]) => (
+        {([["hr-profiles", "HR Profiles"], ["office-schedule", "Office & Schedule"], ["zones", "Zones"], ["locks", "Locks"], ["permissions", "Roles"], ["users", "Users"], ["departments", "Departments"], ["announcements", "Announcements"], ["projects", "Projects in Market"]] as [Tab, string][]).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
@@ -37,6 +39,7 @@ export function AdminPanel() {
         ))}
       </div>
 
+      {tab === "hr-profiles" && <HRProfilesTab />}
       {tab === "office-schedule" && <OfficeScheduleTab />}
       {tab === "zones" && <ZonesTab />}
       {tab === "locks" && <LocksTab />}
@@ -1220,11 +1223,225 @@ function DepartmentsTab() {
   );
 }
 
-// ── Users Tab ─────────────────────────────────────────────────────────────────
+// ── HR Profiles Tab ───────────────────────────────────────────────────────────
 
-const EMPTY_EMP: Omit<Employee, "id" | "createdAt" | "lastSeen"> = {
-  name: "", role: "Broker", department: "Sales", status: "Active", email: "", location: "", joined: "",
+const EMPTY_PROFILE = {
+  name: "", role: "Broker" as string, department: "Sales" as string,
+  title: "", employeeCode: "", phone: "", email: "", address: "", joined: "",
+  manager: "", salary: undefined as number | undefined,
 };
+
+function HRProfilesTab() {
+  const [emps, setEmps] = useState<Employee[]>([]);
+  const [selected, setSelected] = useState<Employee | null>(null);
+  const [search, setSearch] = useState("");
+  const [addModal, setAddModal] = useState(false);
+  const [form, setForm] = useState({ ...EMPTY_PROFILE });
+  const [depts, setDepts] = useState<string[]>([]);
+
+  function refresh() {
+    const all = loadEmployees();
+    setEmps(all);
+    return all;
+  }
+
+  useEffect(() => {
+    const all = refresh();
+    if (all.length > 0) setSelected(all[0]);
+    import("@/lib/departments-store").then(m => {
+      const ds = m.loadDepartments();
+      setDepts(ds.length > 0 ? ds.map((d: { name: string }) => d.name) : [...DEPARTMENTS_LIST]);
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function openAdd() {
+    const today = new Date();
+    const todayISO = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+    import("@/lib/employees-store").then(({ generateEmployeeCode }) => {
+      setForm({ ...EMPTY_PROFILE, employeeCode: generateEmployeeCode(), joined: todayISO });
+    });
+    setAddModal(true);
+  }
+
+  function handleCreate() {
+    if (!form.name.trim()) return;
+    const created = addEmployee({
+      name: form.name.trim(), role: form.role, department: form.department,
+      status: "Active", email: form.email, location: form.address || "",
+      joined: form.joined, title: form.title || undefined,
+      employeeCode: form.employeeCode || undefined,
+      phone: form.phone || undefined, address: form.address || undefined,
+      manager: form.manager || undefined, salary: form.salary,
+    });
+    const all = refresh();
+    setSelected(all.find(e => e.id === created.id) ?? null);
+    setAddModal(false);
+  }
+
+  const inp = (label: string, key: keyof typeof EMPTY_PROFILE, placeholder = "") => (
+    <div>
+      <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</label>
+      <input value={(form[key] as string) ?? ""} placeholder={placeholder}
+        onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
+        className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+    </div>
+  );
+
+  const visible = emps.filter(e => {
+    if (!search) return true;
+    const q = search.toLowerCase();
+    return [e.name, e.role, e.department, e.employeeCode ?? ""].join(" ").toLowerCase().includes(q);
+  });
+
+  return (
+    <div className="space-y-0">
+      <div className="flex h-[calc(100vh-17rem)] min-h-[500px] overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
+        {/* Left: employee list */}
+        <div className="flex w-72 shrink-0 flex-col border-r border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+          {/* Search + Add */}
+          <div className="p-3 border-b border-[#DCE9E6] dark:border-slate-800 space-y-2">
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search employees…"
+              className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+            <button onClick={openAdd}
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#0B4F4B]/40 py-2 text-xs font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-[#8FD4C6]/30 dark:text-[#8FD4C6] dark:hover:bg-[#133E3C] transition">
+              <Plus className="h-3.5 w-3.5" /> Add employee
+            </button>
+          </div>
+          <div className="flex-1 overflow-y-auto divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            {visible.map(emp => {
+              const isActive = selected?.id === emp.id;
+              const initials = emp.name.split(" ").slice(0, 2).map((w: string) => w[0]).join("");
+              return (
+                <button key={emp.id} onClick={() => setSelected(emp)}
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${isActive ? "bg-[#E8F3F1] dark:bg-[#133E3C]" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}`}>
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">
+                    {initials}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className={`text-sm font-semibold truncate ${isActive ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-800 dark:text-slate-200"}`}>{emp.name}</p>
+                    <p className="text-xs text-slate-400 truncate">{emp.role}</p>
+                  </div>
+                  {emp.employeeCode && (
+                    <span className="text-[10px] font-mono text-slate-400 shrink-0">{emp.employeeCode}</span>
+                  )}
+                </button>
+              );
+            })}
+            {visible.length === 0 && (
+              <p className="p-6 text-center text-sm text-slate-400">No employees found.</p>
+            )}
+          </div>
+        </div>
+
+        {/* Right: profile detail */}
+        <div className="flex-1 overflow-y-auto bg-[#F5F8F7] p-6 dark:bg-slate-950">
+          {selected ? (
+            <EmployeeProfile
+              key={selected.id}
+              employeeId={selected.id}
+              viewerRole="admin"
+              viewerName="HR Admin"
+              canSeeSalary
+            />
+          ) : (
+            <div className="flex h-full items-center justify-center text-sm text-slate-400">
+              Select an employee to view their profile.
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Add employee profile modal */}
+      {addModal && (
+        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-10" onClick={() => setAddModal(false)}>
+          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+            <div className="mb-5 flex items-center justify-between">
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">New employee profile</h3>
+              <button onClick={() => setAddModal(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              {/* Employee Code */}
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Employee Code</label>
+                <div className="flex gap-2">
+                  <input value={form.employeeCode} placeholder="EMP-001"
+                    onChange={e => setForm(p => ({ ...p, employeeCode: e.target.value }))}
+                    className="min-w-0 flex-1 rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  <button type="button"
+                    onClick={() => import("@/lib/employees-store").then(({ generateEmployeeCode }) => setForm(p => ({ ...p, employeeCode: generateEmployeeCode() })))}
+                    className="shrink-0 rounded-xl border border-[#DCE9E6] px-2.5 py-2 text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] transition" title="Auto-generate">
+                    <RefreshCw className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              {/* Full Name */}
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Full Name *</label>
+                <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
+                  placeholder="e.g. Ahmed Khalil"
+                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+              </div>
+              {inp("Job Title", "title", "e.g. Senior Broker")}
+              {/* Role */}
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Role</label>
+                <select value={form.role} onChange={e => setForm(p => ({ ...p, role: e.target.value }))}
+                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                  {ROLES_LIST.map(r => <option key={r} value={r}>{r}</option>)}
+                </select>
+              </div>
+              {/* Department */}
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Department</label>
+                <select value={form.department} onChange={e => setForm(p => ({ ...p, department: e.target.value }))}
+                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                  {(depts.length > 0 ? depts : [...DEPARTMENTS_LIST]).map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+              {/* Direct Manager */}
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Direct Manager</label>
+                <select value={form.manager} onChange={e => setForm(p => ({ ...p, manager: e.target.value }))}
+                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                  <option value="">— None —</option>
+                  {emps.map(e => <option key={e.id} value={e.name}>{e.name} ({e.role})</option>)}
+                </select>
+              </div>
+              {inp("Email Address", "email", "name@company.com")}
+              {inp("Phone Number", "phone", "+20 1xx xxx xxxx")}
+              <div className="col-span-2">
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Address</label>
+                <input value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))}
+                  placeholder="Residential or work address"
+                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Hiring Date</label>
+                <DatePicker value={form.joined} onChange={v => setForm(p => ({ ...p, joined: v }))} />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Monthly Salary (EGP)</label>
+                <input type="number" value={form.salary ?? ""}
+                  onChange={e => setForm(p => ({ ...p, salary: e.target.value ? Number(e.target.value) : undefined }))}
+                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+              </div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setAddModal(false)}>Cancel</Button>
+              <Button onClick={handleCreate} disabled={!form.name.trim()}
+                className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-50">
+                Create profile
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Users Tab ─────────────────────────────────────────────────────────────────
 
 function formatLastSeen(iso?: string): string {
   if (!iso) return "Never";
@@ -1248,9 +1465,22 @@ function UsersTab() {
   const [depts, setDepts] = useState<Department[]>([]);
   const [modal, setModal] = useState<null | "add" | Employee>(null);
   const [groupsEmp, setGroupsEmp] = useState<Employee | null>(null);
-  const [form, setForm] = useState<Omit<Employee, "id" | "createdAt" | "lastSeen">>(EMPTY_EMP);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const [search, setSearch] = useState("");
+
+  // Simplified account form — only account-level fields
+  const [uf, setUf] = useState({ name: "", email: "", password: "", role: "Broker" as string, status: "Active" });
+  const [showPw, setShowPw] = useState(false);
+
+  // Name combobox (add mode)
+  const [nameSearch, setNameSearch] = useState("");
+  const [showNameDrop, setShowNameDrop] = useState(false);
+  const [linkedEmpId, setLinkedEmpId] = useState<string | null>(null);
+
+  const ROLE_DEPT: Record<string, string> = {
+    "CEO / Owner": "Executive", "Finance": "Finance", "Sales Manager": "Sales",
+    "Broker": "Sales", "Operations Admin": "Operations", "Marketeer": "Marketing",
+  };
 
   function refresh() { setEmps(loadEmployees()); setDepts(loadDepartments()); }
   useEffect(() => {
@@ -1259,16 +1489,40 @@ function UsersTab() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  function openAdd() { setForm(EMPTY_EMP); setModal("add"); }
+  function openAdd() {
+    setUf({ name: "", email: "", password: "", role: "Broker", status: "Active" });
+    setNameSearch(""); setLinkedEmpId(null); setShowNameDrop(false); setShowPw(false);
+    setModal("add");
+  }
   function openEdit(emp: Employee) {
-    setForm({ name: emp.name, role: emp.role, department: emp.department, status: emp.status, email: emp.email, location: emp.location, joined: emp.joined });
+    setUf({ name: emp.name, email: emp.email || "", password: "", role: emp.role, status: emp.status });
+    setShowPw(false);
     setModal(emp);
   }
 
   function handleSave() {
-    if (!form.name.trim()) return;
-    if (modal === "add") { addEmployee(form); }
-    else { updateEmployee((modal as Employee).id, form); }
+    if (!uf.name.trim() && !linkedEmpId) return;
+    if (modal === "add") {
+      if (linkedEmpId) {
+        const existing = emps.find(e => e.id === linkedEmpId);
+        const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status, hasUserAccount: true };
+        if (uf.password) changes.password = uf.password;
+        if (!existing?.department) changes.department = ROLE_DEPT[uf.role] || "Sales";
+        updateEmployee(linkedEmpId, changes);
+      } else {
+        addEmployee({
+          name: uf.name.trim(), email: uf.email, password: uf.password || undefined,
+          role: uf.role, status: uf.status, department: ROLE_DEPT[uf.role] || "Sales",
+          location: "", joined: "", hasUserAccount: true,
+        });
+      }
+    } else {
+      const emp = modal as Employee;
+      const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status, hasUserAccount: true };
+      if (uf.password) changes.password = uf.password;
+      if (!emp.department) changes.department = ROLE_DEPT[uf.role] || "Sales";
+      updateEmployee(emp.id, changes);
+    }
     refresh(); setModal(null);
   }
 
@@ -1277,26 +1531,8 @@ function UsersTab() {
   const visible = emps.filter(e => {
     if (!search) return true;
     const q = search.toLowerCase();
-    return [e.name, e.role, e.department, e.status, e.email, e.location].join(" ").toLowerCase().includes(q);
+    return [e.name, e.role, e.department, e.status, e.email].join(" ").toLowerCase().includes(q);
   });
-
-  const inp = (label: string, key: keyof typeof EMPTY_EMP) => (
-    <div>
-      <label className="mb-1 block text-xs font-semibold text-slate-500">{label}</label>
-      <input value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
-        className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-    </div>
-  );
-
-  const sel = (label: string, key: keyof typeof EMPTY_EMP, opts: readonly string[]) => (
-    <div>
-      <label className="mb-1 block text-xs font-semibold text-slate-500">{label}</label>
-      <select value={form[key]} onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
-        className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-        {opts.map(o => <option key={o} value={o}>{o}</option>)}
-      </select>
-    </div>
-  );
 
   const rolePill: Record<string, string> = {
     "CEO / Owner":      "bg-amber-100 text-amber-700",
@@ -1313,6 +1549,33 @@ function UsersTab() {
     "Inactive": { dot: "bg-slate-300",   labelClass: "text-slate-400",   sessionLabel: null,             sessionClass: "" },
   };
   const INACTIVE_CFG: StatusCfg = { dot: "bg-slate-300", labelClass: "text-slate-400", sessionLabel: null, sessionClass: "" };
+
+  // Name dropdown: only employees without a user account
+  const nameOptions = emps
+    .filter(e => !e.hasUserAccount)
+    .filter(e => !nameSearch || e.name.toLowerCase().includes(nameSearch.toLowerCase()))
+    .slice(0, 8);
+  const exactMatch = emps.find(e => !e.hasUserAccount && e.name.toLowerCase() === nameSearch.toLowerCase());
+
+  // Password field (reused in both add/edit)
+  const pwField = (
+    <div>
+      <label className="mb-1 block text-xs font-semibold text-slate-500">{modal === "add" ? "Password *" : "Password"}</label>
+      <div className="relative">
+        <input value={uf.password} onChange={e => setUf(p => ({ ...p, password: e.target.value }))}
+          type={showPw ? "text" : "password"}
+          placeholder={modal === "add" ? "Set a password" : "Leave blank to keep current"}
+          className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 pr-9 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+        <button type="button" onClick={() => setShowPw(v => !v)}
+          className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
+          {showPw
+            ? <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><line x1="1" y1="1" x2="23" y2="23"/></svg>
+            : <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+          }
+        </button>
+      </div>
+    </div>
+  );
 
   return (
     <div className="p-6 space-y-6">
@@ -1343,7 +1606,6 @@ function UsersTab() {
               const sCfg = statusConfig[emp.status] ?? INACTIVE_CFG;
               return (
                 <tr key={emp.id} className={`group border-b border-slate-50 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800/40 ${i === visible.length - 1 ? "border-0" : ""}`}>
-                  {/* User */}
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="relative shrink-0">
@@ -1354,36 +1616,25 @@ function UsersTab() {
                       </div>
                       <div>
                         <p className="font-semibold text-slate-800 dark:text-slate-100">{emp.name}</p>
-                        <p className="text-xs text-slate-400">{emp.email || "—"}</p>
+                        <p className="text-xs text-slate-400">{emp.email || <span className="italic">no email set</span>}</p>
                       </div>
                     </div>
                   </td>
-                  {/* Role */}
                   <td className="px-4 py-3">
                     <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolePill[emp.role] ?? "bg-slate-100 text-slate-600"}`}>{emp.role}</span>
                   </td>
-                  {/* Department */}
                   <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">{emp.department || "—"}</td>
-                  {/* Status */}
                   <td className="px-4 py-3">
                     <span className={`flex items-center gap-1.5 text-sm font-medium ${sCfg.labelClass}`}>
-                      <span className={`h-2 w-2 rounded-full ${sCfg.dot}`} />
-                      {emp.status}
+                      <span className={`h-2 w-2 rounded-full ${sCfg.dot}`} />{emp.status}
                     </span>
                   </td>
-                  {/* Session */}
                   <td className="px-4 py-3">
-                    {sCfg.sessionLabel ? (
-                      <span className={`flex items-center gap-1.5 text-sm font-medium ${sCfg.sessionClass}`}>
-                        <span className={`h-2 w-2 rounded-full ${sCfg.dot}`} /> {sCfg.sessionLabel}
-                      </span>
-                    ) : (
-                      <span className="text-sm text-slate-400">Last seen {formatLastSeen(emp.lastSeen)}</span>
-                    )}
+                    {sCfg.sessionLabel
+                      ? <span className={`flex items-center gap-1.5 text-sm font-medium ${sCfg.sessionClass}`}><span className={`h-2 w-2 rounded-full ${sCfg.dot}`} />{sCfg.sessionLabel}</span>
+                      : <span className="text-sm text-slate-400">Last seen {formatLastSeen(emp.lastSeen)}</span>}
                   </td>
-                  {/* Created */}
                   <td className="px-4 py-3 text-sm text-slate-400 whitespace-nowrap">{formatCreatedAt(emp.createdAt)}</td>
-                  {/* Actions */}
                   <td className="px-4 py-3">
                     {confirmDel === emp.id ? (
                       <div className="flex items-center gap-1">
@@ -1391,18 +1642,26 @@ function UsersTab() {
                         <button onClick={() => setConfirmDel(null)} className="rounded px-2 py-0.5 text-xs text-slate-400 hover:text-slate-600">Cancel</button>
                       </div>
                     ) : (
-                      <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                        <button onClick={() => openEdit(emp)} className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-slate-100 dark:hover:bg-slate-800" title="Edit">
+                      <div className="flex items-center gap-0.5">
+                        <button onClick={() => openEdit(emp)}
+                          className="rounded p-1.5 text-blue-400 hover:text-blue-600 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition" title="Edit">
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                         </button>
-                        <button onClick={() => setGroupsEmp(emp)} className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-slate-100 dark:hover:bg-slate-800" title="Manage Groups">
+                        <button onClick={() => setGroupsEmp(emp)}
+                          className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Manage Groups">
                           <Users className="h-3.5 w-3.5" />
                         </button>
-                        <button onClick={() => { updateEmployee(emp.id, { status: emp.status === "Inactive" ? "Active" : "Inactive" }); refresh(); }}
-                          className="rounded p-1.5 text-slate-400 hover:text-amber-500 hover:bg-amber-50 dark:hover:bg-amber-950/40" title={emp.status === "Inactive" ? "Activate" : "Deactivate"}>
-                          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                        <button onClick={() => alert("Password reset link sent. (Prototype — no email sent)")}
+                          className="rounded p-1.5 text-slate-400 hover:text-violet-500 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition" title="Reset Password">
+                          <KeyRound className="h-3.5 w-3.5" />
                         </button>
-                        <button onClick={() => setConfirmDel(emp.id)} className="rounded p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/40" title="Delete">
+                        <button onClick={() => { updateEmployee(emp.id, { status: emp.status === "Inactive" ? "Active" : "Inactive" }); refresh(); }}
+                          className={`rounded p-1.5 transition ${emp.status === "Inactive" ? "text-emerald-500 hover:text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/40" : "text-amber-400 hover:text-amber-600 hover:bg-amber-50 dark:hover:bg-amber-950/40"}`}
+                          title={emp.status === "Inactive" ? "Activate" : "Deactivate"}>
+                          {emp.status === "Inactive" ? <UserCheck className="h-3.5 w-3.5" /> : <UserX className="h-3.5 w-3.5" />}
+                        </button>
+                        <button onClick={() => setConfirmDel(emp.id)}
+                          className="rounded p-1.5 text-rose-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition" title="Delete">
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
                       </div>
@@ -1423,58 +1682,145 @@ function UsersTab() {
         </table>
       </div>
 
-      {/* Add / Edit modal */}
+      {/* Add / Edit user modal */}
       {modal !== null && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setModal(null)}>
-          <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
             <div className="mb-5 flex items-center justify-between">
               <h3 className="text-base font-bold text-slate-900 dark:text-white">{modal === "add" ? "Add user" : "Edit user"}</h3>
               <button onClick={() => setModal(null)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
             </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="col-span-2">{inp("Full Name *", "name")}</div>
-              {inp("Email", "email")}
-              {sel("Role", "role", ROLES_LIST)}
-              {sel("Department", "department", depts.length > 0 ? depts.map(d => d.name) : DEPARTMENTS_LIST)}
-              {sel("Status", "status", STATUS_LIST)}
-              {inp("Joined (e.g. Jan 2024)", "joined")}
-            </div>
-            {modal !== "add" && depts.length > 0 && (
-              <div className="mt-5">
-                <p className="mb-2 text-xs font-semibold text-slate-500 uppercase tracking-wide">Groups</p>
-                <div className="grid grid-cols-2 gap-2">
-                  {depts.map(dept => {
-                    const emp = modal as Employee;
-                    const isAuto = dept.name.toLowerCase() === emp.department.toLowerCase();
-                    const isMember = dept.memberIds.includes(emp.id);
-                    return (
-                      <label key={dept.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${isMember ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/50 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
-                        <input type="checkbox" checked={isMember} disabled={isAuto}
-                          onChange={() => { const updated = isMember ? { ...dept, memberIds: dept.memberIds.filter(id => id !== emp.id) } : { ...dept, memberIds: [...dept.memberIds, emp.id] }; saveDepartment(updated); refresh(); }}
-                          className="h-3.5 w-3.5 accent-[#0B4F4B]" />
-                        <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{dept.name}</span>
-                        {isAuto && <span className="ml-auto text-[10px] text-[#0B4F4B] dark:text-[#8FD4C6]">auto</span>}
-                      </label>
-                    );
-                  })}
+
+            <div className="space-y-4">
+              {/* Employee Name — combobox in add mode, read-only chip in edit */}
+              {modal === "add" ? (
+                <div className="relative">
+                  <label className="mb-1 block text-xs font-semibold text-slate-500">Employee Name *</label>
+                  <input value={nameSearch}
+                    onChange={e => { setNameSearch(e.target.value); setUf(p => ({ ...p, name: e.target.value })); setLinkedEmpId(null); setShowNameDrop(true); }}
+                    onFocus={() => setShowNameDrop(true)}
+                    onBlur={() => setTimeout(() => setShowNameDrop(false), 150)}
+                    placeholder="Search profiles or type a new name…"
+                    className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  {linkedEmpId && (
+                    <p className="mt-1 text-xs text-[#0B4F4B] dark:text-[#8FD4C6]">✓ Linked to existing employee profile · role and email pre-filled</p>
+                  )}
+                  {showNameDrop && (
+                    <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
+                      <div className="max-h-52 overflow-y-auto">
+                        {nameOptions.length === 0 && !nameSearch.trim() && (
+                          <p className="px-4 py-3 text-xs text-slate-400">No profiles without a user account found.</p>
+                        )}
+                        {nameOptions.map(e => (
+                          <button key={e.id} type="button"
+                            onMouseDown={() => {
+                              setNameSearch(e.name); setLinkedEmpId(e.id);
+                              setUf(p => ({ ...p, name: e.name, email: e.email || p.email, role: e.role }));
+                              setShowNameDrop(false);
+                            }}
+                            className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-700">
+                            <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">
+                              {e.name.split(" ").slice(0, 2).map(w => w[0]).join("")}
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-medium text-slate-800 dark:text-slate-100 truncate">{e.name}</p>
+                              <p className="text-xs text-slate-400 truncate">{e.role} · {e.department}</p>
+                            </div>
+                            {e.employeeCode && <span className="text-[10px] font-mono text-slate-400">{e.employeeCode}</span>}
+                          </button>
+                        ))}
+                      </div>
+                      {!exactMatch && nameSearch.trim() && (
+                        <div className="border-t border-[#DCE9E6] dark:border-slate-700 px-4 py-2.5 text-xs text-slate-400">
+                          <span className="font-semibold text-slate-600 dark:text-slate-200">&ldquo;{nameSearch}&rdquo;</span> will be created as a new employee
+                        </div>
+                      )}
+                    </div>
+                  )}
                 </div>
-              </div>
-            )}
-            {modal !== "add" && (
-              <div className="mt-5 rounded-xl border border-dashed border-[#DCE9E6] dark:border-slate-700 bg-[#F5F8F7] dark:bg-slate-800/50 p-4">
-                <div className="flex items-start gap-3">
-                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">Reset Password</p>
-                    <p className="text-xs text-slate-400 mt-0.5">Sends a reset link to the user&apos;s email. Prototype — no email is sent.</p>
+              ) : (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-500">Employee</label>
+                  <div className="flex items-center gap-3 rounded-xl border border-[#DCE9E6] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5">
+                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">
+                      {(modal as Employee).name.split(" ").slice(0, 2).map(w => w[0]).join("")}
+                    </div>
+                    <div>
+                      <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{(modal as Employee).name}</p>
+                      <p className="text-xs text-slate-400">{(modal as Employee).employeeCode || (modal as Employee).id}</p>
+                    </div>
                   </div>
-                  <Button variant="outline" size="sm" className="shrink-0" onClick={() => alert("Password reset link sent. (Prototype mode)")}>Reset</Button>
+                </div>
+              )}
+
+              {/* Email / Username */}
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-slate-500">Email / Username *</label>
+                <input value={uf.email} onChange={e => setUf(p => ({ ...p, email: e.target.value }))}
+                  type="email" placeholder="name@company.com"
+                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+              </div>
+
+              {/* Password */}
+              {pwField}
+
+              {/* Role + Status — 2 col */}
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-500">Role *</label>
+                  <select value={uf.role} onChange={e => setUf(p => ({ ...p, role: e.target.value }))}
+                    className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                    {ROLES_LIST.map(r => <option key={r} value={r}>{r}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-500">Status *</label>
+                  <select value={uf.status} onChange={e => setUf(p => ({ ...p, status: e.target.value }))}
+                    className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                    {STATUS_LIST.map(s => <option key={s} value={s}>{s}</option>)}
+                  </select>
                 </div>
               </div>
-            )}
+
+              {/* Groups */}
+              {depts.length > 0 && (
+                <div>
+                  <p className="mb-2 text-xs font-semibold text-slate-500 uppercase tracking-wide">Groups</p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {depts.map(dept => {
+                      const empForGroup = modal !== "add" ? (modal as Employee) : (linkedEmpId ? emps.find(e => e.id === linkedEmpId) : null);
+                      const empId = empForGroup?.id ?? null;
+                      const isAuto = empForGroup ? dept.name.toLowerCase() === empForGroup.department.toLowerCase() : false;
+                      const isMember = empId ? dept.memberIds.includes(empId) : false;
+                      return (
+                        <label key={dept.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${isMember ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/50 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"} ${!empId ? "opacity-40 cursor-not-allowed" : ""}`}>
+                          <input type="checkbox" checked={isMember} disabled={isAuto || !empId}
+                            onChange={() => {
+                              if (!empId) return;
+                              const updated = isMember
+                                ? { ...dept, memberIds: dept.memberIds.filter(id => id !== empId) }
+                                : { ...dept, memberIds: [...dept.memberIds, empId] };
+                              saveDepartment(updated); refresh();
+                            }}
+                            className="h-3.5 w-3.5 accent-[#0B4F4B]" />
+                          <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{dept.name}</span>
+                          {isAuto && <span className="ml-auto text-[10px] text-[#0B4F4B] dark:text-[#8FD4C6]">auto</span>}
+                        </label>
+                      );
+                    })}
+                  </div>
+                  {modal === "add" && !linkedEmpId && (
+                    <p className="mt-1.5 text-xs text-slate-400">Groups can be assigned after the user is created.</p>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="mt-6 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setModal(null)}>Cancel</Button>
-              <Button onClick={handleSave} disabled={!form.name.trim()} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+              <Button onClick={handleSave}
+                disabled={modal === "add" ? !nameSearch.trim() : false}
+                className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-50">
                 {modal === "add" ? "Add user" : "Save changes"}
               </Button>
             </div>
@@ -1509,8 +1855,7 @@ function UsersTab() {
                           const updated = isMember
                             ? { ...dept, memberIds: dept.memberIds.filter(id => id !== emp.id) }
                             : { ...dept, memberIds: [...dept.memberIds, emp.id] };
-                          saveDepartment(updated);
-                          refresh();
+                          saveDepartment(updated); refresh();
                         }}
                         className="h-4 w-4 accent-[#0B4F4B]" />
                       <div className="flex-1">

@@ -11,9 +11,19 @@ export type Employee = {
   department: string;
   status: string;
   email: string;
-  location: string;
+  location: string;  // office/zone label kept for backward compat
   joined: string;
-  birthDate?: string;   // ISO or "Mon YYYY" — used for the age-≥50 leave entitlement rule
+  title?: string;        // Job title e.g. "Senior Broker"
+  employeeCode?: string; // HR code e.g. "EMP-001"
+  salary?: number;              // Monthly salary in EGP
+  showSalaryToEmployee?: boolean; // Admin-controlled: show salary on employee's own profile
+  phone?: string;
+  address?: string;      // Full residential/work address
+  manager?: string;      // Direct manager name
+  nationalId?: string;
+  birthDate?: string;    // ISO or "Mon YYYY" — age-≥50 leave entitlement rule
+  password?: string;     // Prototype only — stored in localStorage, never sent to a server
+  hasUserAccount?: boolean; // true = was explicitly created/linked via Users tab
   createdAt?: string;
   lastSeen?: string;
 };
@@ -44,9 +54,14 @@ export function loadEmployees(): Employee[] {
         return true;
       })
       .map(e => {
+        let updated = e;
         const canonical = ROLE_ALIASES[e.role];
-        if (canonical) { migrated = true; return { ...e, role: canonical }; }
-        return e;
+        if (canonical) { migrated = true; updated = { ...updated, role: canonical }; }
+        // Auto-mark employees with emails as having user accounts (covers seeded demo data)
+        if (updated.hasUserAccount === undefined && updated.email) {
+          migrated = true; updated = { ...updated, hasUserAccount: true };
+        }
+        return updated;
       });
     if (migrated) saveEmployees(result);
     return result;
@@ -59,6 +74,17 @@ export function saveEmployees(emps: Employee[]) {
 
 function slugify(name: string): string {
   return name.toLowerCase().replace(/\s+/g, "-").replace(/[^a-z0-9-]/g, "");
+}
+
+/** Auto-generate next available EMP-XXX code based on existing employees. */
+export function generateEmployeeCode(): string {
+  const emps = loadEmployees();
+  const nums = emps
+    .map(e => e.employeeCode?.match(/^EMP-(\d+)$/)?.[1])
+    .filter(Boolean)
+    .map(Number);
+  const next = nums.length > 0 ? Math.max(...nums) + 1 : 1;
+  return `EMP-${String(next).padStart(3, "0")}`;
 }
 
 export function addEmployee(data: Omit<Employee, "id">): Employee {
@@ -79,4 +105,29 @@ export function updateEmployee(id: string, changes: Partial<Omit<Employee, "id">
 
 export function deleteEmployee(id: string) {
   saveEmployees(loadEmployees().filter(e => e.id !== id));
+}
+
+const SESSION_KEY = "opshub_session";
+
+export function authenticateUser(email: string, password: string): Employee | null {
+  const emps = loadEmployees();
+  const emp = emps.find(e =>
+    e.hasUserAccount &&
+    e.email?.toLowerCase() === email.toLowerCase() &&
+    e.password === password
+  );
+  return emp ?? null;
+}
+
+export function setSession(employeeId: string) {
+  if (typeof window !== "undefined") localStorage.setItem(SESSION_KEY, employeeId);
+}
+
+export function getSession(): string | null {
+  if (typeof window === "undefined") return null;
+  return localStorage.getItem(SESSION_KEY) || null;
+}
+
+export function clearSession() {
+  if (typeof window !== "undefined") localStorage.removeItem(SESSION_KEY);
 }

@@ -1,0 +1,147 @@
+// Employee required documents — stored in localStorage per employee.
+
+/** pending = not yet actioned · requested = admin asked employee to submit · employee_submitted = employee confirmed · received = admin marked as received */
+export type DocStatus = "pending" | "requested" | "employee_submitted" | "received";
+
+export interface DocAttachment {
+  fileName: string;
+  fileType: string;
+  fileSizeBytes: number;
+  dataUrl: string;        // base64 data URL — stored in localStorage (prototype only)
+  attachedAt: string;
+  attachedBy: string;
+}
+
+export interface EmployeeDocument {
+  id: string;
+  employeeId: string;
+  name: string;
+  nameAr: string;
+  required: boolean;
+  status: DocStatus;
+  requestedAt?: string;
+  requestedBy?: string;
+  submittedAt?: string;   // set when employee submits
+  receivedAt?: string;    // set when admin marks received / attaches
+  receivedBy?: string;
+  expiresAt?: string;
+  notes?: string;
+  attachment?: DocAttachment;
+}
+
+export const DEFAULT_DOCS: Omit<EmployeeDocument, "id" | "employeeId" | "status">[] = [
+  { name: "National ID Copy",             nameAr: "نسخة البطاقة الشخصية",          required: true  },
+  { name: "Personal Photo",              nameAr: "صورة شخصية",                    required: true  },
+  { name: "CV / Resume",                 nameAr: "السيرة الذاتية",                required: true  },
+  { name: "Educational Certificates",    nameAr: "المؤهلات الدراسية",            required: true  },
+  { name: "Military Status Certificate", nameAr: "شهادة الموقف من التجنيد",       required: false },
+  { name: "Employment Contract",         nameAr: "عقد العمل",                     required: false },
+  { name: "Social Insurance Form 1",     nameAr: "استمارة 1 تأمينات اجتماعية",    required: false },
+];
+
+const KEY = "opshub_employee_docs_v1";
+const CHANGED = "opshub-employee-docs-changed";
+
+function load(): EmployeeDocument[] {
+  try {
+    const raw = window.localStorage.getItem(KEY);
+    return raw ? (JSON.parse(raw) as EmployeeDocument[]) : [];
+  } catch { return []; }
+}
+
+function save(docs: EmployeeDocument[]) {
+  try { window.localStorage.setItem(KEY, JSON.stringify(docs)); } catch { /* unavailable */ }
+  window.dispatchEvent(new Event(CHANGED));
+}
+
+/** Returns documents for one employee, seeding defaults if none exist yet. */
+export function loadEmployeeDocs(employeeId: string): EmployeeDocument[] {
+  const all = load();
+  const existing = all.filter(d => d.employeeId === employeeId);
+  if (existing.length > 0) return existing;
+  const seeded: EmployeeDocument[] = DEFAULT_DOCS.map((d, i) => ({
+    ...d,
+    id: `doc-${employeeId}-${i}`,
+    employeeId,
+    status: "pending",
+  }));
+  save([...all, ...seeded]);
+  return seeded;
+}
+
+function patch(employeeId: string, docId: string, changes: Partial<EmployeeDocument>) {
+  save(load().map(d => d.id === docId && d.employeeId === employeeId ? { ...d, ...changes } : d));
+}
+
+/** Admin requests the document from the employee. */
+export function requestDoc(employeeId: string, docId: string, requestedBy: string) {
+  patch(employeeId, docId, { status: "requested", requestedAt: new Date().toISOString(), requestedBy });
+}
+
+/** Employee confirms they have submitted the document (text-only acknowledgement). */
+export function employeeSubmitDoc(employeeId: string, docId: string) {
+  patch(employeeId, docId, { status: "employee_submitted", submittedAt: new Date().toISOString() });
+}
+
+/** Employee submits with an attached file. */
+export function employeeSubmitWithAttachment(employeeId: string, docId: string, attachment: DocAttachment) {
+  patch(employeeId, docId, {
+    status: "employee_submitted",
+    submittedAt: attachment.attachedAt,
+    attachment,
+  });
+}
+
+/** Admin marks document as received (physically attached/filed). */
+export function markDocReceived(employeeId: string, docId: string, receivedBy: string, opts?: { expiresAt?: string; notes?: string }) {
+  patch(employeeId, docId, { status: "received", receivedAt: new Date().toISOString(), receivedBy, ...opts });
+}
+
+/** Admin resets a document back to pending — clears all timestamps and the attachment. */
+export function resetDoc(employeeId: string, docId: string) {
+  patch(employeeId, docId, {
+    status: "pending",
+    requestedAt: undefined, requestedBy: undefined,
+    submittedAt: undefined,
+    receivedAt: undefined, receivedBy: undefined,
+    attachment: undefined,
+    expiresAt: undefined, notes: undefined,
+  });
+}
+
+/** Attach a file to a document and auto-mark it as received. */
+export function attachDocFile(
+  employeeId: string,
+  docId: string,
+  attachment: DocAttachment,
+  opts?: { expiresAt?: string; notes?: string },
+) {
+  patch(employeeId, docId, {
+    status: "received",
+    attachment,
+    receivedAt: attachment.attachedAt,
+    receivedBy: attachment.attachedBy,
+    ...opts,
+  });
+}
+
+/** Remove the attached file from a document (keeps status). */
+export function removeDocAttachment(employeeId: string, docId: string) {
+  patch(employeeId, docId, { attachment: undefined });
+}
+
+export function addCustomDoc(doc: Omit<EmployeeDocument, "id">): EmployeeDocument {
+  const all = load();
+  const newDoc: EmployeeDocument = { ...doc, id: `doc-custom-${Date.now()}` };
+  save([...all, newDoc]);
+  return newDoc;
+}
+
+export function deleteDoc(employeeId: string, docId: string) {
+  save(load().filter(d => !(d.id === docId && d.employeeId === employeeId)));
+}
+
+export function onEmployeeDocsChanged(cb: () => void) {
+  window.addEventListener(CHANGED, cb);
+  return () => window.removeEventListener(CHANGED, cb);
+}

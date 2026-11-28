@@ -19,6 +19,7 @@ The present user-facing scope is:
 - Manager deduction & bonus system (`CRMAdjustment`) with per-employee notes
 - Bonuses and deductions reflected in attendance calendar, finance dashboard, and CRM daily tasks
 - **Leads CRM**: unified pipeline — capture, assignment, action tracking, duplicate detection, CSV import/export, role-based visibility
+- **Lead Ask system**: manager sends a readiness popup to sales agents; agents respond Ready/Not Ready; manager sees responses and assigns leads inline without leaving the current page
 - **Deals**: post-Won deal records with flexible multi-party commission splits and company net calculation
 - **Sales Targets**: per-salesperson monthly/quarterly/yearly progress against EGP targets
 - **Identity switcher**: prototype user-switcher that changes the active employee across all workspaces
@@ -247,6 +248,37 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `leadStats(leads)` — returns `{ total, fresh, contacted, qualified, won, unassigned, organic, campaigns, overdue }`.
 - 20 seed leads + 10 seed actions loaded once per browser (`opshub_leads_seeded_v1`). Legacy removed-broker IDs are remapped via migration flag `opshub_leads_migrated_removed_brokers_v1`.
 
+### Urgent assignment flow (`assignmentUrgent` / `assignmentViewed`)
+- `Lead` has two optional flags: `assignmentUrgent?: boolean` and `assignmentViewed?: boolean`.
+- **Block**: broker cannot open other leads until they open every urgent lead (`assignmentViewed` not set). Opening an urgent lead sets `assignmentViewed: true` — block is lifted, amber highlight stays.
+- **Highlight**: amber row highlight + "NEW" badge persists until the broker records an action or note, at which point both flags are cleared.
+- Urgent leads sort to the top of the broker's lead list automatically.
+- `addAction()` and `submitNote()` in `leads-workspace.tsx` both clear `assignmentUrgent` and `assignmentViewed` on submit.
+
+### Lead Ask system (`lib/lead-ask-store.ts`, `components/lead-ask-popup.tsx`)
+- `LeadAsk`: `id`, `message`, `targetIds` (`string[] | "all"`), `createdById/Name`, `createdAt`, `responses` (`LeadAskResponse[]`), `closed?`.
+- `LeadAskResponse`: `employeeId`, `employeeName`, `answer` (`"ready" | "not_ready"`), `respondedAt`.
+- **Popup** (`LeadAskPopup`): shown to targeted Broker/Marketeer employees only. Creator never sees their own ask. Non-sales identities clear the popup immediately on identity switch. After answering "ready", broker is routed to `/leads`.
+- `getPendingAskForEmployee(id)` — excludes closed asks, the creator's own ask, and already-responded asks.
+- `getActiveAsk()` — returns the first non-closed ask.
+- `onLeadAsksChanged(cb)` — subscribes to `opshub_lead_asks_changed` custom event.
+- **Auto-open responses**: leads-workspace watches the active ask's response count; when a new response arrives the Responses panel opens automatically for managers.
+
+### Manager assign/reassign workflow
+- **Leads page toolbar** (managers only): **Assign** button (unassigned leads only) + **Reassign** button (assigned leads only, excluding selected agent's own leads).
+- Both modals share the same layout: agent picker (ready-from-ask agents highlighted in emerald with READY badge, sorted first) → search bar → lead list with assignee shown in amber.
+- **Reassign modal**: shows placeholder "Select an agent above" until an agent is picked; excludes leads already owned by the selected agent.
+- **Ask Responses sub-panel**: clicking "Assign leads" next to a ready agent opens an inline sub-panel with All leads / Unassigned toggle + search + lead list showing current assignee.
+- **App-shell floating banner**: appears on any page when `readyAsk` has at least one "ready" response. "Assign →" opens an inline modal (no navigation). If only one ready agent, they are auto-selected and "Unassigned" tab is the default.
+- All assign/reassign calls use `assignLead(leadId, agentId, agentName, managerId, managerName, urgent?)`.
+- Leads already assigned to the selected agent are always hidden from the list in all modals.
+
+### Cross-component communication (custom DOM events)
+- `workspace:reset:/leads` — dispatched by sidebar nav click on the Leads link; resets the workspace to list/dashboard view.
+- `leads:open-responses` — opens the Ask Responses panel for managers (used by app-shell banner).
+- `opshub_leads_changed` — dispatched by `saveLeads()`; Home dashboard and other consumers subscribe via `onLeadsChanged(cb)`.
+- `opshub_lead_asks_changed` — dispatched by `save()` in lead-ask-store; popup and banner subscribe via `onLeadAsksChanged(cb)`.
+
 ## Deals (`lib/deals-store.ts`, `components/deals-workspace.tsx`)
 
 - `Deal`: snapshot of client, property (`projectName`, `developerName`, `unitType`, `unitNumber`, `area`), pricing (`unitPrice` EGP), developer commission (`developerCommissionPct`, `developerCommissionAmount`), `parties` (`CommissionParty[]`), `companyNet`, `dealStatus` (`Reservation | Contract | Paid | Cancelled`), `reservationDate`, `contractDate`, `notes`.
@@ -305,6 +337,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - Local Docker UI verified on `http://localhost:3000`.
 - Shared utility layer in place (`lib/format.ts`, `components/ui/wa-icon.tsx`).
 - Identity switcher wired — all components read from `useIdentity()`, no hardcoded names.
+- Lead Ask system fully implemented: popup, responses panel, app-shell banner, inline assign/reassign modals.
 
 ## Pending / next steps
 
@@ -312,11 +345,10 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 2. **Admin submissions view** — admin can't yet see Projects in Market submissions.
 3. **CRM Performance** — verify assessment count reflects new multi-submission model.
 4. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
-5. **Leads admin view** — managers can assign leads from the Leads workspace; a dedicated admin overview of all leads by team is not yet built.
-6. **Deals visibility** — `deals-workspace.tsx` currently shows all deals regardless of role; role-based filtering (matching leads visibility rules) is pending.
-7. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
-8. **Notifications bell** — `getNotifications()` is implemented; rendering a bell icon + dropdown in the app shell is pending.
-9. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
+5. **Deals visibility** — `deals-workspace.tsx` currently shows all deals regardless of role; role-based filtering (matching leads visibility rules) is pending.
+6. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
+7. **Notifications bell** — `getNotifications()` is implemented; rendering a bell icon + dropdown in the app shell is pending.
+8. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 
 ## Installed project skills
 

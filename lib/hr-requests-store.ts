@@ -20,8 +20,7 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
     key: "Annual",
     labelEn: "Annual Leave",
     labelAr: "إجازة سنوية",
-    description:
-      "Up to 4 days per request · First year: 15 days entitlement · 1–9 yrs: 21 days · 10+ yrs or age ≥ 50: 30 days. Must be submitted at least 2 days in advance.",
+    description: "Deducted from your annual balance · 2 days advance notice required.",
     maxDays: 4,
     fromBalance: true,
   },
@@ -29,8 +28,7 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
     key: "Casual",
     labelEn: "Casual / Emergency",
     labelAr: "إجازة عارضة",
-    description:
-      "Up to 4 days per request · Max 15 days per year · Deducted from annual balance. For urgent personal matters. Must be submitted at least 2 days in advance.",
+    description: "For urgent personal matters · Max 15 days per year · 2 days advance notice required.",
     maxDays: 4,
     fromBalance: true,
   },
@@ -120,7 +118,7 @@ export type VacationRequest = {
 export type LetterRequest = {
   id: string;
   employeeName: string;
-  letterType: string;
+  letterType?: string;
   addressedTo: string;
   purpose: string;
   neededBy: string;

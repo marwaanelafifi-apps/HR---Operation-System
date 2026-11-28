@@ -155,6 +155,11 @@ export function VacationRequestForm() {
                         )}
                       </div>
                       <p className="mt-1 text-xs leading-4 text-slate-500 dark:text-slate-400">{t.description}</p>
+                      {t.key === "Annual" && (
+                        <p className={`mt-1.5 text-[11px] font-medium ${active ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400"}`}>
+                          Your entitlement: {entitlement} days / year ({entitlementLabel})
+                        </p>
+                      )}
                     </div>
                   </label>
                 );

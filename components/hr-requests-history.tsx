@@ -89,7 +89,7 @@ function RequestCard({ req, showEmployee }: { req: AnyRequest; showEmployee: boo
     ];
   } else {
     const d = req.data;
-    title = d.letterType;
+    title = d.letterType ?? "HR Letter";
     details = [
       { label: "Purpose", value: d.purpose },
       ...(d.addressedTo ? [{ label: "To", value: d.addressedTo }] : []),

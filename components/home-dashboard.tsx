@@ -11,7 +11,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { excuseRequests, outsideMeetingRequests, employees } from "@/lib/mock-data";
 import { closeVisit, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
-import { loadLeads, type Lead } from "@/lib/leads-store";
+import { loadLeads, onLeadsChanged, type Lead } from "@/lib/leads-store";
 import { loadAnnouncements, onAnnouncementsChanged, type Announcement } from "@/lib/announcements-store";
 import { loadDepartments, onDepartmentsChanged, type Department } from "@/lib/departments-store";
 import { type DailyTask, type DailyTaskType, type CallsTaskData, type CRMRequest, onCRMChanged, requestsForEmployeeOnDate, loadCRMRequests, loadDailyTasks, deductionsForEmployee, getDayPerformance } from "@/lib/crm-store";
@@ -193,12 +193,12 @@ const STATUS_DOT: Record<string, string> = {
   Qualified: "bg-emerald-400", Disqualified: "bg-rose-400", Won: "bg-purple-400",
 };
 
-function LeadRow({ lead }: { lead: Lead }) {
+function LeadRow({ lead, urgent }: { lead: Lead; urgent?: boolean }) {
   const [open, setOpen] = useState(false);
   const dueToday = lead.nextActionDate?.startsWith(TODAY);
   const phone = lead.clientNumber;
   return (
-    <li className="border-b border-[#DCE9E6] last:border-0 dark:border-slate-800">
+    <li className={`border-b border-[#DCE9E6] last:border-0 dark:border-slate-800 ${urgent ? "bg-amber-50/60 dark:bg-amber-900/10" : ""}`}>
       <div className="group relative flex items-center transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/60">
         <button
           type="button"
@@ -209,12 +209,15 @@ function LeadRow({ lead }: { lead: Lead }) {
             {nameInitials(lead.clientName || "?")}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{lead.clientName}</p>
+            <div className="flex items-center gap-1.5 truncate">
+              <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{lead.clientName}</p>
+              {urgent && <span className="shrink-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">NEW</span>}
+            </div>
             <p className="mt-0.5 truncate text-xs text-slate-500">
               {lead.status}{lead.budget ? ` · ${lead.budget}` : ""}{lead.interestType !== "Not Specified" ? ` · ${lead.interestType}` : ""}
             </p>
           </div>
-          {dueToday && (
+          {dueToday && !urgent && (
             <span className="shrink-0 rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:bg-amber-950 dark:text-amber-300">Due</span>
           )}
         </button>
@@ -408,6 +411,7 @@ export function HomeDashboard() {
   const [crmReqCount, setCrmReqCount] = useState(0);
   const [config,  setConfig]  = useState(loadCRMTaskConfig());
   const [myMeetings, setMyMeetings] = useState<VisitRequest[]>([]);
+  const [myLeadsData, setMyLeadsData] = useState<Lead[]>([]);
   const [competitionWins, setCompetitionWins] = useState<{ label: string; rank: 1 | 2 }[]>([]);
   const [viewingAnn, setViewingAnn] = useState<Announcement | null>(null);
   const [closingMeeting, setClosingMeeting] = useState<VisitRequest | null>(null);
@@ -490,14 +494,31 @@ export function HomeDashboard() {
       setCompetitionWins(wins);
     };
 
-    refreshA(); refreshD(); refreshAt(); refreshC(); refreshM(); computeWins();
+    const refreshLeads = () => {
+      const all = loadLeads();
+      setMyLeadsData(
+        all
+          .filter(l => l.assignedToId === ME_ID && l.status !== "Won" && l.status !== "Disqualified")
+          .sort((a, b) => {
+            // urgent first, then due today, then soonest next action
+            if (!!a.assignmentUrgent !== !!b.assignmentUrgent) return a.assignmentUrgent ? -1 : 1;
+            const aDue = a.nextActionDate?.startsWith(TODAY) ? 0 : 1;
+            const bDue = b.nextActionDate?.startsWith(TODAY) ? 0 : 1;
+            if (aDue !== bDue) return aDue - bDue;
+            return (a.nextActionDate ?? "").localeCompare(b.nextActionDate ?? "") || b.leadDate.localeCompare(a.leadDate);
+          })
+          .slice(0, 5)
+      );
+    };
+    refreshA(); refreshD(); refreshAt(); refreshC(); refreshM(); computeWins(); refreshLeads();
     const u1 = onAnnouncementsChanged(refreshA);
     const u2 = onDepartmentsChanged(refreshD);
     const u3 = onCRMChanged(refreshC);
     const u4 = onRequestsChanged(refreshM);
     const u5 = onCompetitionConfigChanged(computeWins);
+    const u6 = onLeadsChanged(refreshLeads);
     const iv = setInterval(refreshAt, 30_000);
-    return () => { u1(); u2(); u3(); u4(); u5(); clearInterval(iv); };
+    return () => { u1(); u2(); u3(); u4(); u5(); u6(); clearInterval(iv); };
   }, [ME_ID, ME]);
 
   // ── Announcements sorted ──
@@ -874,29 +895,31 @@ export function HomeDashboard() {
 
           {/* Leads */}
           {(() => {
-            const myLeads = loadLeads()
-              .filter(l => l.assignedToId === ME_ID && l.status !== "Won" && l.status !== "Disqualified")
-              .sort((a, b) => {
-                const aDue = a.nextActionDate?.startsWith(TODAY) ? 0 : 1;
-                const bDue = b.nextActionDate?.startsWith(TODAY) ? 0 : 1;
-                if (aDue !== bDue) return aDue - bDue;
-                return (a.nextActionDate ?? "").localeCompare(b.nextActionDate ?? "") || b.leadDate.localeCompare(a.leadDate);
-              })
-              .slice(0, 5);
-            const dueCount = myLeads.filter(l => l.nextActionDate?.startsWith(TODAY)).length;
+            const urgentLeads = myLeadsData.filter(l => !!l.assignmentUrgent);
+            const dueCount    = myLeadsData.filter(l => l.nextActionDate?.startsWith(TODAY) && !l.assignmentUrgent).length;
             return (
               <section className="h-full rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
                     <h2 className="text-base font-semibold">Leads</h2>
-                    {dueCount > 0 && (
+                    {urgentLeads.length > 0 && (
+                      <span className="animate-pulse rounded-full bg-amber-500 px-2 py-0.5 text-[11px] font-bold text-white">{urgentLeads.length} new assigned</span>
+                    )}
+                    {dueCount > 0 && urgentLeads.length === 0 && (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-700 dark:bg-amber-950 dark:text-amber-300">{dueCount} due</span>
                     )}
                   </div>
                   <Link href="/leads" className="text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">See all</Link>
                 </div>
-                {myLeads.length === 0 ? (
+                {urgentLeads.length > 0 && (
+                  <Link href="/leads" className="flex items-center gap-2 border-b border-amber-200 bg-amber-50 px-5 py-3 text-sm font-medium text-amber-800 transition hover:bg-amber-100 dark:border-amber-800/30 dark:bg-amber-900/15 dark:text-amber-300">
+                    <span className="text-base">🔔</span>
+                    <span>Your manager assigned {urgentLeads.length} urgent lead{urgentLeads.length > 1 ? "s" : ""} — open now</span>
+                    <ArrowRight className="ml-auto h-4 w-4 shrink-0" />
+                  </Link>
+                )}
+                {myLeadsData.length === 0 ? (
                   <div className="flex flex-col items-center gap-2 py-10 text-center">
                     <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F8F7] dark:bg-slate-800">
                       <Users className="h-5 w-5 text-slate-300 dark:text-slate-600" />
@@ -905,7 +928,7 @@ export function HomeDashboard() {
                   </div>
                 ) : (
                   <ul className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
-                    {myLeads.map(l => <LeadRow key={l.id} lead={l} />)}
+                    {myLeadsData.map(l => <LeadRow key={l.id} lead={l} urgent={!!l.assignmentUrgent} />)}
                   </ul>
                 )}
               </section>

@@ -79,6 +79,8 @@ export interface Lead {
   assignedById?: string;
   assignedByName?: string;
   assignedAt?: string;
+  assignmentUrgent?: boolean;  // true when assigned via Lead Ask flow
+  assignmentViewed?: boolean;  // true once broker has opened the lead detail (lifts block but highlight stays)
   // CRM state
   status: LeadStatus;
   starRating: number;        // 0-5
@@ -103,6 +105,7 @@ export interface LeadsIdentity {
 }
 
 // ── Constants ─────────────────────────────────────────────────────────────────
+const LEADS_EV          = "opshub_leads_changed";
 const LEADS_KEY         = "opshub_leads";
 const ACTIONS_KEY       = "opshub_lead_actions";
 const NOTES_KEY         = "opshub_lead_notes";
@@ -504,6 +507,13 @@ export function loadLeads(): Lead[] {
 }
 function saveLeads(leads: Lead[]) {
   localStorage.setItem(LEADS_KEY, JSON.stringify(leads));
+  window.dispatchEvent(new CustomEvent(LEADS_EV));
+}
+
+export function onLeadsChanged(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(LEADS_EV, cb);
+  return () => window.removeEventListener(LEADS_EV, cb);
 }
 
 export function addLead(lead: Omit<Lead, "id" | "createdAt" | "status" | "starRating">): Lead {
@@ -562,7 +572,7 @@ export function checkDuplicatePhone(phone: string, excludeId?: string): Lead | n
   return loadLeads().find(l => l.id !== excludeId && l.clientNumber.replace(/[\s\-().+]/g, "") === norm) ?? null;
 }
 
-export function assignLead(id: string, toId: string, toName: string, byId: string, byName: string) {
+export function assignLead(id: string, toId: string, toName: string, byId: string, byName: string, urgent = false) {
   const lead = loadLeads().find(l => l.id === id);
   const updates: Partial<Lead> = {
     assignedToId: toId,
@@ -570,6 +580,7 @@ export function assignLead(id: string, toId: string, toName: string, byId: strin
     assignedById: byId,
     assignedByName: byName,
     assignedAt: new Date().toISOString(),
+    ...(urgent ? { assignmentUrgent: true } : {}),
   };
   // only advance to "New" if lead is still Fresh — never regress a Contacted/Qualified/Won lead
   if (lead && lead.status === "Fresh") updates.status = "New";
