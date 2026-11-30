@@ -280,6 +280,11 @@ function calcDuration(startIso: string, endIso?: string) {
 }
 
 function MeetingDetailsModal({ meeting, onClose }: { meeting: VisitRequest; onClose: () => void }) {
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
   const isLive = Boolean(meeting.startedAt && !meeting.closed);
 
   return (

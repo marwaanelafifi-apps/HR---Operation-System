@@ -1050,6 +1050,23 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
     setLinkedMtgs(loadRequests().visits.filter(v => v.leadId === lead.id));
   }, [lead.id]);
 
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (showAction) { setShowAction(false); return; }
+      if (showAssign) { setShowAssign(false); return; }
+      if (showEdit) { setShowEdit(false); return; }
+      if (showLogRequest) { setShowLogRequest(false); return; }
+      if (showLogMeeting) { setShowLogMeeting(false); return; }
+      if (showCreateDeal) { setShowCreateDeal(false); return; }
+      if (replyTo) { setReplyTo(null); return; }
+      if (menuOpen) { setMenuOpen(false); return; }
+      if (statusOpen) { setStatusOpen(false); return; }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [showAction, showAssign, showEdit, showLogRequest, showLogMeeting, showCreateDeal, replyTo, menuOpen, statusOpen]);
+
   function refresh() {
     setActions(getLeadActions(lead.id));
     setStageChanges(loadStageChanges(lead.id));
@@ -1864,10 +1881,15 @@ export function LeadsWorkspace() {
       if (showQuickAssign) { setShowQuickAssign(false); return; }
       if (showAskResponses) { setShowAskResponses(false); return; }
       if (showAskDialog) { setShowAskDialog(false); return; }
+      if (showForm) { setShowForm(false); return; }
+      if (showImport) { setShowImport(false); return; }
+      if (editLead) { setEditLead(null); return; }
+      if (deleteId) { setDeleteId(null); return; }
+      if (showBulkAssign) { setShowBulkAssign(false); return; }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [showQuickAssign, showAskResponses, showAskDialog]);
+  }, [showQuickAssign, showAskResponses, showAskDialog, showForm, showImport, editLead, deleteId, showBulkAssign]);
 
   function refresh(id?: LeadsIdentity) {
     const me = id || identity;

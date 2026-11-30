@@ -34,6 +34,11 @@ function RequestModal({ date, onClose }: { date: string; onClose: () => void }) 
   const [form, setForm] = useState({ clientName: "", clientNumber: "", leadSource: "", budget: "", feedback: "" });
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
 
   function set(k: keyof typeof form, v: string) { setForm(p => ({ ...p, [k]: v })); }
   const canSubmit = Object.values(form).every(v => v.trim());

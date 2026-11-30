@@ -73,6 +73,18 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [employeeId]);
 
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (editInfo) { setEditInfo(false); return; }
+      if (receiveModal) { setReceiveModal(null); return; }
+      if (addDocModal) { setAddDocModal(false); return; }
+      if (confirmDelDoc) { setConfirmDelDoc(null); return; }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [editInfo, receiveModal, addDocModal, confirmDelDoc]);
+
   if (!emp) return (
     <div className="flex h-40 items-center justify-center text-sm text-slate-400">Employee not found.</div>
   );

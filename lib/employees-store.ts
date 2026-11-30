@@ -61,6 +61,11 @@ export function loadEmployees(): Employee[] {
         if (updated.hasUserAccount === undefined && updated.email) {
           migrated = true; updated = { ...updated, hasUserAccount: true };
         }
+        // Backfill password from seed data if missing (allows login after seed changes)
+        if (!updated.password) {
+          const seed = (SEED_EMPLOYEES as Employee[]).find(s => s.id === updated.id);
+          if (seed?.password) { migrated = true; updated = { ...updated, password: seed.password }; }
+        }
         return updated;
       });
     if (migrated) saveEmployees(result);

@@ -31,6 +31,7 @@ function canStart(v: VisitRequest): boolean {
   return now >= windowStart;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 function isLive(v: VisitRequest): boolean {
   return Boolean(v.startedAt && !v.closed);
 }
@@ -88,8 +89,8 @@ export function MeetingsWorkspace() {
 
   // Stop all watches + intervals on unmount
   useEffect(() => {
+    const refs = watchRefs.current as Record<string, unknown>;
     return () => {
-      const refs = watchRefs.current as Record<string, unknown>;
       Object.entries(refs).forEach(([key, val]) => {
         if (key.endsWith("_interval")) window.clearInterval(val as number);
         else navigator.geolocation?.clearWatch(val as number);
@@ -535,6 +536,11 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
   const [outcome, setOutcome] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [fieldBusy, setFieldBusy] = useState(false);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
 
   useEffect(() => {
     const esc = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };

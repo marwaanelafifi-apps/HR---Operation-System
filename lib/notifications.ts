@@ -3,6 +3,7 @@
 import { loadRequests } from "./requests-store";
 import { loadLeads, loadActions } from "./leads-store";
 import { loadAdjustments, loadExtraTasks } from "./crm-store";
+import { loadWorkSchedule, loadHolidayNotices } from "./work-schedule";
 import type { GlobalIdentity } from "./identity-store";
 
 export type AppNotification = {
@@ -13,6 +14,7 @@ export type AppNotification = {
   unread: boolean;
   href?: string;
   tone?: "default" | "success" | "warning" | "danger";
+  _ts?: number; // internal sort key (ms since epoch), not displayed
 };
 
 function relTime(iso: string | undefined): string {
@@ -45,6 +47,8 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
   const requests = loadRequests();
 
   // 1. Decisions on MY submitted visits/excuses (approved/rejected)
+  const ts = (iso?: string) => iso ? new Date(iso).getTime() : now;
+
   requests.visits
     .filter(v => v.employeeName === identity.employeeName && v.status !== "pending" && v.decidedAt)
     .slice(0, 5)
@@ -57,6 +61,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         unread: true,
         href: "/meetings",
         tone: v.status === "approved" ? "success" : "danger",
+        _ts: ts(v.decidedAt),
       });
     });
   requests.excuses
@@ -71,6 +76,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         unread: true,
         href: "/requests/excuse",
         tone: e.status === "approved" ? "success" : "danger",
+        _ts: ts(e.decidedAt),
       });
     });
 
@@ -86,6 +92,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         unread: !t.acknowledged,
         href: "/crm/tasks",
         tone: t.deductionDays > 0 ? "warning" : "default",
+        _ts: ts(t.createdAt),
       });
     });
 
@@ -102,6 +109,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         unread: true,
         href: "/attendance",
         tone: a.kind === "bonus" ? "success" : "warning",
+        _ts: ts(a.createdAt),
       });
     });
 
@@ -119,6 +127,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
           unread: true,
           href: "/leads",
           tone: "default",
+          _ts: ts(l.assignedAt),
         });
       });
 
@@ -196,9 +205,65 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
           unread: true,
           href: "/leads",
           tone: "default",
+          _ts: ts(a.createdAt),
         });
       });
   }
 
+  // 7. Holiday notices
+  try {
+    const sch = loadWorkSchedule();
+    const hNotices = loadHolidayNotices();
+    const todayStart = new Date(new Date().toDateString()).getTime();
+    const sentDates = new Set(hNotices.map(n => n.holidayDate));
+    const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+    // 7a. Sent notices — all employees — bell stays until holiday passes
+    hNotices.forEach(notice => {
+      const hMs = new Date(notice.holidayDate + "T00:00:00").getTime();
+      const diffDays = Math.round((hMs - todayStart) / 86400000);
+      if (diffDays < 0) return;
+      const holiday = sch.holidays.find(h => h.date === notice.holidayDate);
+      const name = holiday?.name ?? notice.holidayName;
+      const dow = new Date(notice.holidayDate + "T12:00:00").getDay();
+      const when = diffDays === 0 ? "Today" : diffDays === 1 ? "Tomorrow" : `in ${diffDays} days`;
+      notifications.push({
+        id: `holiday-${notice.holidayDate}`,
+        title: `Holiday: ${name}`,
+        desc: `${DOW[dow]} ${notice.holidayDate} · ${when}`,
+        time: relTime(notice.sentAt),
+        unread: true,
+        href: "/attendance",
+        tone: diffDays <= 3 ? "warning" : "default",
+        _ts: ts(notice.sentAt),
+      });
+    });
+
+    // 7b. Full-access users: auto-alert when holiday ≤3 days away and not yet sent
+    const FULL_ACCESS_SET = new Set(["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"]);
+    if (FULL_ACCESS_SET.has(identity.employeeRole)) {
+      sch.holidays.forEach(h => {
+        if (sentDates.has(h.date)) return;
+        const hMs = new Date(h.date + "T00:00:00").getTime();
+        const diffDays = Math.round((hMs - todayStart) / 86400000);
+        if (diffDays < 0 || diffDays > 3) return;
+        const dow = new Date(h.date + "T12:00:00").getDay();
+        const when = diffDays === 0 ? "Today" : diffDays === 1 ? "Tomorrow" : `in ${diffDays} days`;
+        notifications.push({
+          id: `confirm-holiday-${h.date}`,
+          title: `Send holiday announcement: ${h.name}`,
+          desc: `${DOW[dow]} ${h.date} · ${when} — confirm in Admin → Holidays`,
+          time: "now",
+          unread: true,
+          href: "/admin",
+          tone: "warning",
+          _ts: now,
+        });
+      });
+    }
+  } catch { /* storage unavailable */ }
+
+  // Most recent first; items without _ts (aggregates like pending-visits) stay near the top
+  notifications.sort((a, b) => (b._ts ?? now) - (a._ts ?? now));
   return notifications.slice(0, 20);
 }

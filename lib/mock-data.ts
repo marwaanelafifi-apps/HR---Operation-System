@@ -2,7 +2,7 @@
 // All data is synthetic demo data only.
 
 export const employees = [
-  { id: "karim-mansour", name: "Karim Mansour", role: "CEO / Owner", department: "Executive", status: "Active", email: "karim.mansour@binvestment.demo", location: "6th of October HQ", joined: "Jan 2021" },
+  { id: "karim-mansour", name: "Karim Mansour", role: "CEO / Owner", department: "Executive", status: "Active", email: "karim@binvestment.com", location: "6th of October HQ", joined: "Jan 2021", hasUserAccount: true, password: "admin2024" },
   { id: "sara-el-sayed", name: "Sara El-Sayed", role: "CEO / Owner", department: "Executive", status: "Active", email: "sara.elsayed@binvestment.demo", location: "6th of October HQ", joined: "Jan 2021" },
   { id: "layla-hassan", name: "Layla Hassan", role: "Finance", department: "Finance", status: "Active", email: "layla.hassan@binvestment.demo", location: "6th of October HQ", joined: "Mar 2022" },
   { id: "omar-nasser", name: "Omar Nasser", role: "Sales Manager", department: "Sales", status: "Active", email: "omar.nasser@binvestment.demo", location: "6th of October HQ", joined: "Jun 2022" },

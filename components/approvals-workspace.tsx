@@ -4,30 +4,15 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Check, Clock3, Eye, FileText, LogIn, MapPin, Palmtree, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { approveReschedule, decide, loadRequests, onRequestsChanged, type ExcuseRequest, type VisitRequest } from "@/lib/requests-store";
-import { decideHR, loadHRRequests, onHRRequestsChanged, type LetterRequest, type VacationRequest } from "@/lib/hr-requests-store";
+import { approveReschedule, decide, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
 
 type StatusFilter = "pending" | "approved" | "rejected" | "cancellation_pending" | "cancelled" | "all";
-type TypeFilter = "all" | "visit" | "excuse" | "vacation" | "letter";
-type Item =
-  | { kind: "visit"; at: string; data: VisitRequest }
-  | { kind: "excuse"; at: string; data: ExcuseRequest }
-  | { kind: "vacation"; at: string; data: VacationRequest }
-  | { kind: "letter"; at: string; data: LetterRequest };
 
 const statusFilters: { key: StatusFilter; label: string }[] = [
   { key: "pending", label: "Waiting" },
   { key: "approved", label: "Approved" },
   { key: "rejected", label: "Declined" },
   { key: "all", label: "All" },
-];
-
-const typeFilters: { key: TypeFilter; label: string }[] = [
-  { key: "all", label: "All types" },
-  { key: "visit", label: "Meetings" },
-  { key: "excuse", label: "Excuses" },
-  { key: "vacation", label: "Vacations" },
-  { key: "letter", label: "HR Letters" },
 ];
 
 function TabBar<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
@@ -48,72 +33,52 @@ function TabBar<T extends string>({ options, value, onChange }: { options: { key
 
 export function ApprovalsWorkspace() {
   const [visits, setVisits] = useState<VisitRequest[]>([]);
-  const [excuses, setExcuses] = useState<ExcuseRequest[]>([]);
-  const [vacations, setVacations] = useState<VacationRequest[]>([]);
-  const [letters, setLetters] = useState<LetterRequest[]>([]);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const refreshMain = () => { const s = loadRequests(); setVisits(s.visits); setExcuses(s.excuses); };
-    const refreshHR = () => { const s = loadHRRequests(); setVacations(s.vacations); setLetters(s.letters); };
-    refreshMain(); refreshHR();
+    const refresh = () => { setVisits(loadRequests().visits); };
+    refresh();
     setReady(true);
-    const u1 = onRequestsChanged(refreshMain);
-    const u2 = onHRRequestsChanged(refreshHR);
-    return () => { u1(); u2(); };
+    return onRequestsChanged(refresh);
   }, []);
 
-  const allItems: Item[] = [
-    ...visits.map((data) => ({ kind: "visit" as const, at: data.date, data })),
-    ...excuses.map((data) => ({ kind: "excuse" as const, at: data.date, data })),
-    ...vacations.map((data) => ({ kind: "vacation" as const, at: data.fromDate, data })),
-    ...letters.map((data) => ({ kind: "letter" as const, at: data.submittedAt.slice(0, 10), data })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
-
   const WAITING_STATUSES = ["pending", "cancellation_pending", "reschedule_pending"];
-  const items = allItems
-    .filter((i) => typeFilter === "all" || i.kind === typeFilter)
-    .filter((i) => {
+  const items = visits
+    .sort((a, b) => b.date.localeCompare(a.date))
+    .filter((v) => {
       if (statusFilter === "all") return true;
-      if (statusFilter === "pending") return WAITING_STATUSES.includes(i.data.status);
-      return i.data.status === statusFilter;
+      if (statusFilter === "pending") return WAITING_STATUSES.includes(v.status);
+      return v.status === statusFilter;
     });
 
-  const waiting = allItems.filter(i => ["pending", "cancellation_pending", "reschedule_pending"].includes(i.data.status)).length;
+  const waiting = visits.filter(v => WAITING_STATUSES.includes(v.status)).length;
 
   return (
     <div className="space-y-5 pb-8">
       <header>
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">For CEO and GM</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">Approvals</h1>
+        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">Meeting Approvals</h1>
         <p className="mt-1.5 text-sm text-slate-500">
-          {ready && waiting > 0 ? `${waiting} request${waiting !== 1 ? "s" : ""} waiting for a decision.` : "Nothing is waiting for a decision."}
+          {ready && waiting > 0 ? `${waiting} meeting${waiting !== 1 ? "s" : ""} waiting for a decision.` : "No meetings waiting for a decision."}
         </p>
       </header>
 
-      <div className="flex flex-wrap gap-3">
-        <TabBar options={typeFilters} value={typeFilter} onChange={setTypeFilter} />
-        <TabBar options={statusFilters} value={statusFilter} onChange={setStatusFilter} />
-      </div>
+      <TabBar options={statusFilters} value={statusFilter} onChange={setStatusFilter} />
 
       {ready && items.length === 0 && (
         <div className="rounded-2xl border border-dashed border-[#DCE9E6] bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No requests here</p>
-          <p className="mt-1 text-sm text-slate-500">No requests match this filter.</p>
+          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No meetings here</p>
+          <p className="mt-1 text-sm text-slate-500">No meetings match this filter.</p>
         </div>
       )}
 
       <ul className="grid gap-3 lg:grid-cols-2">
-        {items.map((item) => (
-          <li key={`${item.kind}-${item.data.id}`}>
-            {item.kind === "visit" && item.data.status === "cancellation_pending" ? <CancellationCard req={item.data} /> :
-             item.kind === "visit" && item.data.status === "reschedule_pending" ? <RescheduleCard req={item.data} /> :
-             item.kind === "visit" ? <VisitCard req={item.data} /> :
-             item.kind === "excuse" ? <ExcuseCard req={item.data} /> :
-             item.kind === "vacation" ? <VacationCard req={item.data} /> :
-             <LetterCard req={item.data} />}
+        {items.map((req) => (
+          <li key={req.id}>
+            {req.status === "cancellation_pending" ? <CancellationCard req={req} /> :
+             req.status === "reschedule_pending" ? <RescheduleCard req={req} /> :
+             <VisitCard req={req} />}
           </li>
         ))}
       </ul>
@@ -568,135 +533,3 @@ function VisitCard({ req }: { req: VisitRequest }) {
   );
 }
 
-function ExcuseCard({ req }: { req: ExcuseRequest }) {
-  return (
-    <Card
-      icon={<Clock3 className="h-4 w-4" />}
-      kind="Excuse"
-      who={req.employeeName}
-      role=""
-      status={req.status}
-      when={`${req.date} · ${req.slot} slot (1 hour)`}
-      title={`${req.slot} excuse`}
-      detail={[["Reason", req.reason]]}
-      decisionNote={req.decisionNote}
-      onDecide={(status, note) => decide("excuse", req.id, status, note)}
-    />
-  );
-}
-
-function VacationCard({ req }: { req: VacationRequest }) {
-  const days = Math.round((new Date(req.toDate).getTime() - new Date(req.fromDate).getTime()) / 86400000) + 1;
-  return (
-    <Card
-      icon={<Palmtree className="h-4 w-4" />}
-      kind="Vacation"
-      who={req.employeeName}
-      role=""
-      status={req.status}
-      when={req.fromDate === req.toDate ? req.fromDate : `${req.fromDate} → ${req.toDate} (${days} days)`}
-      title="Vacation request"
-      detail={[["Reason", req.reason]]}
-      decisionNote={req.decisionNote}
-      onDecide={(status, note) => decideHR("vacation", req.id, status, note)}
-    />
-  );
-}
-
-function LetterCard({ req }: { req: LetterRequest }) {
-  const detail: [string, string][] = [
-    ["Purpose", req.purpose],
-    ...(req.addressedTo ? [["Addressed to", req.addressedTo] as [string, string]] : []),
-    ...(req.neededBy ? [["Needed by", req.neededBy] as [string, string]] : []),
-  ];
-  return (
-    <Card
-      icon={<FileText className="h-4 w-4" />}
-      kind="HR Letter"
-      who={req.employeeName}
-      role=""
-      status={req.status}
-      when={req.submittedAt.slice(0, 10)}
-      title={req.letterType ?? "HR Letter"}
-      detail={detail}
-      decisionNote={req.decisionNote}
-      onDecide={(status, note) => decideHR("letter", req.id, status, note)}
-    />
-  );
-}
-
-type CardProps = {
-  icon: React.ReactNode;
-  kind: string;
-  who: string;
-  role: string;
-  status: string;
-  when: string;
-  title: string;
-  detail: [string, string][];
-  decisionNote?: string;
-  onDecide: (status: "approved" | "rejected", note?: string) => void;
-};
-
-function Card({ icon, kind, who, role, status, when, title, detail, decisionNote, onDecide }: CardProps) {
-  const [note, setNote] = useState("");
-  const [declining, setDeclining] = useState(false);
-  const tone = status === "approved" ? "success" : status === "rejected" ? "danger" : "warning";
-  const label = status === "approved" ? "Approved" : status === "rejected" ? "Declined" : "Waiting";
-
-  return (
-    <article className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between gap-3">
-        <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">{icon}</span>
-          <div>
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{kind}</p>
-            <p className="text-sm font-semibold text-slate-900 dark:text-white">{who}{role && <span className="font-normal text-slate-500"> · {role}</span>}</p>
-          </div>
-        </div>
-        <Badge tone={tone}>{label}</Badge>
-      </div>
-
-      <p className="mt-2.5 text-sm font-semibold text-slate-900 dark:text-white">{title}</p>
-      <p className="text-xs text-slate-400">{when}</p>
-
-      <dl className="mt-2 space-y-1 border-t border-[#DCE9E6] pt-2.5 text-xs dark:border-slate-800">
-        {detail.map(([k, v]) => (
-          <div key={k} className="grid grid-cols-[76px_1fr] gap-2">
-            <dt className="text-slate-500">{k}</dt>
-            <dd className="text-slate-700 dark:text-slate-200">{v}</dd>
-          </div>
-        ))}
-      </dl>
-
-      {decisionNote && (
-        <p className="mt-2 rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-600 dark:bg-slate-800 dark:text-slate-300">Note: {decisionNote}</p>
-      )}
-
-      {status === "pending" && (
-        <div className="mt-3 border-t border-[#DCE9E6] pt-3 dark:border-slate-800">
-          {declining ? (
-            <div className="space-y-2">
-              <label htmlFor={`note-${title}-${when}`} className="block text-xs font-medium text-slate-600 dark:text-slate-300">Reason for declining (optional)</label>
-              <input
-                id={`note-${title}-${when}`}
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                className="w-full rounded-lg border border-[#DCE9E6] bg-transparent px-2.5 py-1.5 text-xs dark:border-slate-700"
-              />
-              <div className="flex gap-2">
-                <Button variant="outline" className="h-8 px-3 text-xs" onClick={() => setDeclining(false)}>Back</Button>
-                <Button className="h-8 bg-rose-600 px-3 text-xs text-white hover:bg-rose-700" onClick={() => onDecide("rejected", note)}><X className="h-3.5 w-3.5" />Decline</Button>
-              </div>
-            </div>
-          ) : (
-            <div className="flex gap-2">
-              <Button className="h-8 flex-1 bg-[#0B4F4B] px-3 text-xs text-white hover:bg-[#063C39]" onClick={() => onDecide("approved")}><Check className="h-3.5 w-3.5" />Approve</Button>
-              <Button variant="outline" className="h-8 flex-1 px-3 text-xs" onClick={() => setDeclining(true)}>Decline</Button>
-            </div>
-          )}
-        </div>
-      )}
-    </article>
-  );
-}

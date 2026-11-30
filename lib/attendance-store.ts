@@ -13,7 +13,7 @@ export type AttendanceStamp = {
   lng?: number;
 };
 
-export type DayRecord = { checkIn?: AttendanceStamp; checkOut?: AttendanceStamp };
+export type DayRecord = { checkIn?: AttendanceStamp; checkOut?: AttendanceStamp; deductionNote?: string; earlyNote?: string };
 
 export const ATTENDANCE_CHANGED = "opshub-attendance-changed";
 

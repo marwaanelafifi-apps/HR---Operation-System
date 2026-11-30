@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState, useEffect, type ReactNode } from "react";
+import { useIdentity } from "@/components/identity-context";
+import { getNotifications, type AppNotification } from "@/lib/notifications";
+import { onHolidayNoticesChanged } from "@/lib/work-schedule";
+import { onRequestsChanged } from "@/lib/requests-store";
+import { onCRMChanged } from "@/lib/crm-store";
 import { AlertCircle, ArrowRight, CalendarCheck, Check, ChevronLeft, ChevronRight, CircleAlert, Clock3, Download, Filter, LoaderCircle, MapPin, MoreHorizontal, Plus, Search, SlidersHorizontal, UserCheck, UsersRound } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Avatar } from "@/components/ui/avatar";
@@ -43,7 +48,71 @@ export function Field({ label, children }: { label: string; children: ReactNode 
 
 export function FieldAgentsPage() { return <><PageHeading title="Field agents" description="Coordinate ownership and understand meeting progress without overstating location certainty." /><DemoNotice /><Card><CardHeader><CardTitle>Today’s assignments</CardTitle><Badge tone="info">Foreground web only</Badge></CardHeader><CardContent>{employees.filter(e => e.role.includes("Field") || e.role.includes("Account")).map((e, i) => <div className="flex flex-col gap-3 border-t border-slate-100 py-4 first:border-0 sm:flex-row sm:items-center dark:border-slate-800" key={e.id}><Avatar name={e.name} /><div className="flex-1"><p className="font-semibold">{e.name}</p><p className="text-sm text-slate-500">{i ? "Product discovery · Northstar Labs" : "Growth planning · Acme Studios"}</p></div><Badge tone={i ? "info" : "success"}>{i ? "Scheduled" : "Arrived"}</Badge><Button variant="outline" size="sm">View workflow</Button></div>)}</CardContent></Card><Card className="mt-5"><CardHeader><CardTitle>Monitoring safeguards</CardTitle></CardHeader><CardContent className="grid gap-4 text-sm text-slate-600 md:grid-cols-3 dark:text-slate-300"><p><b className="block text-slate-900 dark:text-white">Consent-aware</b>Request location only for the active arrival action.</p><p><b className="block text-slate-900 dark:text-white">Time-limited</b>Any future location session ends with the meeting rule.</p><p><b className="block text-slate-900 dark:text-white">Honest states</b>Denied, unavailable, and stale readings remain explicit.</p></CardContent></Card></>; }
 
-export function NotificationsPage() { const [read, setRead] = useState(false); const [enabled, setEnabled] = useState(true); return <><PageHeading title="Notifications & alerts" description="Keep the right people informed with transparent, configurable rules." action={<Button variant="outline" onClick={() => setRead(true)}>{read ? "All caught up" : "Mark all read"}</Button>} /><div className="grid gap-5 lg:grid-cols-5"><Card className="lg:col-span-3"><CardHeader><CardTitle>Inbox</CardTitle><Badge tone={read ? "success" : "danger"}>{read ? "0 unread" : "3 unread"}</Badge></CardHeader><CardContent>{[["Meeting starts in 30 minutes", "Growth planning with Acme Studios", "now"], ["Arrival verified", "Marcus Johnson checked in at Zamalek", "8 min ago"], ["Form completed", "Acme Studios submitted Enterprise discovery", "1 hr ago"]].map(([title, desc, time], i) => <div className="flex gap-3 border-t border-slate-100 py-4 first:border-0 dark:border-slate-800" key={title}><span className={`mt-1 h-2 w-2 rounded-full ${!read && i < 2 ? "bg-[#2E7D76]" : "bg-slate-200"}`} /><p className="flex-1 text-sm"><b>{title}</b><br /><span className="text-xs text-slate-500">{desc}</span></p><span className="text-xs text-slate-400">{time}</span></div>)}</CardContent></Card><Card className="lg:col-span-2"><CardHeader><CardTitle>Alert rule</CardTitle></CardHeader><CardContent><p className="font-semibold">Meeting location duration</p><p className="mt-1 text-sm text-slate-500">Notify an owner after a configured period within a meeting geofence.</p><div className="mt-5 flex items-center justify-between rounded-xl bg-slate-50 p-3 dark:bg-slate-800"><span className="text-sm">Rule enabled</span><button onClick={() => setEnabled(!enabled)} className={`h-6 w-11 rounded-full p-0.5 transition ${enabled ? "bg-[#0B4F4B]" : "bg-slate-300"}`}><span className={`block h-5 w-5 rounded-full bg-white transition ${enabled ? "translate-x-5" : ""}`} /></button></div><Field label="Threshold"><select defaultValue="120"><option value="120">120 minutes</option><option>90 minutes</option><option>60 minutes</option></select></Field><p className="mt-3 text-xs leading-5 text-slate-500">A lack of updates does not trigger this rule and is not proof the agent remains at a location.</p></CardContent></Card></div></>; }
+const TONE_DOT: Record<string, string> = {
+  success: "bg-emerald-500",
+  warning: "bg-amber-400",
+  danger: "bg-rose-500",
+  default: "bg-[#2E7D76]",
+};
+
+export function NotificationsPage() {
+  const identity = useIdentity();
+  const [notifications, setNotifications] = useState<AppNotification[]>([]);
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
+
+  useEffect(() => {
+    const refresh = () => setNotifications(getNotifications(identity));
+    refresh();
+    try {
+      const raw = localStorage.getItem(`opshub_notif_read_${identity.employeeId}`);
+      if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
+    } catch { /* ignore */ }
+    const offReq = onRequestsChanged(refresh);
+    const offCRM = onCRMChanged(refresh);
+    const offHoliday = onHolidayNoticesChanged(refresh);
+    return () => { offReq(); offCRM(); offHoliday(); };
+  }, [identity]);
+
+  const unread = notifications.filter(n => n.unread && !readIds.has(n.id));
+
+  function markAllRead() {
+    const all = new Set([...readIds, ...notifications.map(n => n.id)]);
+    setReadIds(all);
+    try { localStorage.setItem(`opshub_notif_read_${identity.employeeId}`, JSON.stringify([...all])); } catch { /* ignore */ }
+  }
+
+  return (
+    <>
+      <PageHeading title="Notifications & alerts" description="Your live notifications derived from real-time workspace activity."
+        action={<Button variant="outline" onClick={markAllRead}>{unread.length === 0 ? "All caught up" : "Mark all read"}</Button>} />
+      <Card>
+        <CardHeader>
+          <CardTitle>Inbox</CardTitle>
+          <Badge tone={unread.length > 0 ? "danger" : "success"}>{unread.length > 0 ? `${unread.length} unread` : "All read"}</Badge>
+        </CardHeader>
+        <CardContent>
+          {notifications.length === 0 && (
+            <p className="py-8 text-center text-sm text-slate-400">No notifications right now.</p>
+          )}
+          {notifications.map(n => {
+            const isUnread = n.unread && !readIds.has(n.id);
+            const dot = TONE_DOT[n.tone ?? "default"] ?? TONE_DOT.default;
+            return (
+              <div key={n.id} className="flex gap-3 border-t border-slate-100 py-4 first:border-0 dark:border-slate-800">
+                <span className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${isUnread ? dot : "bg-slate-200 dark:bg-slate-700"}`} />
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{n.title}</p>
+                  <p className="text-xs text-slate-500 mt-0.5">{n.desc}</p>
+                </div>
+                <span className="text-xs text-slate-400 flex-shrink-0">{n.time}</span>
+              </div>
+            );
+          })}
+        </CardContent>
+      </Card>
+    </>
+  );
+}
 
 export function ReportsPage() { return <><PageHeading title="Reports & analytics" description="Operational indicators for the demo workspace." action={<Button variant="outline"><Download className="h-4 w-4" />Export report</Button>} /><DemoNotice /><div className="grid gap-5 md:grid-cols-3">{[["Meeting completion", "91%", "+6% vs. last month"], ["On-time arrival", "88%", "+3% vs. last month"], ["Form completion", "76%", "+8% vs. last month"]].map(([label, value, change]) => <Card key={label}><CardContent className="p-5"><p className="text-sm text-slate-500">{label}</p><p className="mt-4 text-3xl font-bold">{value}</p><p className="mt-1 text-xs text-emerald-600">{change}</p></CardContent></Card>)}</div><Card className="mt-5"><CardHeader><CardTitle>Meeting activity · last 6 weeks</CardTitle></CardHeader><CardContent><div className="flex h-48 items-end justify-between gap-3 border-b border-slate-200 px-2 dark:border-slate-700">{[42, 65, 51, 84, 70, 93].map((height, i) => <div className="flex flex-1 flex-col items-center gap-2" key={height}><div aria-label={`${height} meetings`} className="w-full rounded-t-lg bg-[#2E7D76] transition hover:bg-[#8FD4C6]" style={{ height: `${height}%` }} /><span className="text-xs text-slate-400">W{i + 1}</span></div>)}</div></CardContent></Card></>; }
 

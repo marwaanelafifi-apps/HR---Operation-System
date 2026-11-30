@@ -38,17 +38,21 @@ export const PERMISSION_DEFS = [
   { key: "manage_all_leads",       label: "Manage all leads (see entire pipeline)" },
   { key: "view_lead_timeline",     label: "View lead timeline log" },
   { key: "view_lead_rating",       label: "View lead rating (sales feedback)" },
+  // Office Supplies
+  { key: "supplies_view_all",      label: "Office Supplies — view all requests" },
+  { key: "supplies_manage",        label: "Office Supplies — update status & delete" },
+  { key: "supplies_view_cost",     label: "Office Supplies — view request cost" },
 ] as const;
 
 export type PermissionKey = typeof PERMISSION_DEFS[number]["key"];
 
 export const DEFAULT_PERMISSIONS: Record<string, Record<string, boolean>> = {
-  "CEO / Owner":      { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: true,  approve_excuse: true,  view_team_attendance: true,  manage_zones: true,  unlock_attendance: true,  manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true  },
-  "Finance":          { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false },
-  "Sales Manager":    { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: true,  view_team_attendance: true,  manage_zones: false, unlock_attendance: false, manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true  },
-  "Broker":           { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true  },
-  "Operations Admin": { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false },
-  "Marketeer":        { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true  },
+  "CEO / Owner":      { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: true,  approve_excuse: true,  view_team_attendance: true,  manage_zones: true,  unlock_attendance: true,  manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true,  supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true  },
+  "Finance":          { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false, supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true  },
+  "Sales Manager":    { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: true,  view_team_attendance: true,  manage_zones: false, unlock_attendance: false, manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true,  supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true  },
+  "Broker":           { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true,  supplies_view_all: false, supplies_manage: false, supplies_view_cost: false },
+  "Operations Admin": { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false, supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true  },
+  "Marketeer":        { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true,  supplies_view_all: false, supplies_manage: false, supplies_view_cost: false },
 };
 
 export function loadPermissions(): Record<string, Record<string, boolean>> {

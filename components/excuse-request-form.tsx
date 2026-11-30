@@ -10,9 +10,16 @@ import { addExcuse, getExcuseBalance, loadRequests, onRequestsChanged, type Excu
 type Slot = "Morning" | "Evening";
 type FormState = "idle" | "submitting" | "submitted";
 
-// Demo: the signed-in user is Ahmed Khalil. Pending and approved excuses both count against the 4-hour balance.
 const MONTHLY_LIMIT = 4;
 const CURRENT_USER = "Ahmed Khalil";
+
+function timeToMins(t: string) {
+  const [h, m] = t.split(":").map(Number);
+  return h * 60 + m;
+}
+function minsToHours(m: number) {
+  return Math.round(m / 30) * 0.5; // round to nearest 0.5h
+}
 
 export function ExcuseRequestForm() {
   const [state, setState] = useState<FormState>("idle");
@@ -34,17 +41,33 @@ export function ExcuseRequestForm() {
   const [form, setForm] = useState({
     date: new Date().toISOString().split("T")[0],
     slot: "" as Slot | "",
-    hours: 1,
+    fromTime: "",
+    toTime: "",
     reason: "",
   });
 
   const remaining = balance;
   const exhausted = remaining <= 0;
 
+  // Derived hours from time range
+  const durationMins = form.fromTime && form.toTime
+    ? Math.max(0, timeToMins(form.toTime) - timeToMins(form.fromTime))
+    : 0;
+  const hoursUsed = Math.min(minsToHours(durationMins), remaining);
+  const timeValid = durationMins > 0 && hoursUsed > 0;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (exhausted || !form.slot || form.hours > remaining) return;
-    addExcuse({ employeeName: CURRENT_USER, date: form.date, slot: form.slot, reason: form.reason.trim(), hoursUsed: form.hours });
+    if (exhausted || !form.slot || !timeValid) return;
+    addExcuse({
+      employeeName: CURRENT_USER,
+      date: form.date,
+      slot: form.slot,
+      fromTime: form.fromTime,
+      toTime: form.toTime,
+      reason: form.reason.trim(),
+      hoursUsed,
+    });
     setState("submitted");
   };
 
@@ -56,11 +79,11 @@ export function ExcuseRequestForm() {
         </div>
         <h2 className="mt-4 text-xl font-semibold text-slate-950 dark:text-white">Excuse request submitted</h2>
         <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
-          Your request for <b>{form.hours} hour{form.hours !== 1 ? "s" : ""}</b> is pending approval. You have <b>{Math.max(remaining - form.hours, 0).toFixed(1)} hour{(remaining - form.hours) !== 1 ? "s" : ""}</b> remaining this month.
+          Your request for <b>{form.fromTime} – {form.toTime}</b> ({hoursUsed}h) has been submitted. You have <b>{Math.max(remaining - hoursUsed, 0).toFixed(1)}h</b> remaining this month.
         </p>
         <Button
           className="mt-6 bg-[#0B4F4B] text-white hover:bg-[#063C39]"
-          onClick={() => { setState("idle"); setForm({ date: new Date().toISOString().split("T")[0], slot: "", hours: 1, reason: "" }); }}
+          onClick={() => { setState("idle"); setForm({ date: new Date().toISOString().split("T")[0], slot: "", fromTime: "", toTime: "", reason: "" }); }}
         >
           Submit another
         </Button>
@@ -145,21 +168,44 @@ export function ExcuseRequestForm() {
             </div>
           </div>
 
-          <FormField label="Hours" required>
-            <input
-              required
-              type="number"
-              min="0.5"
-              max={remaining}
-              step="0.5"
-              value={form.hours}
-              onChange={e => setForm({ ...form, hours: parseFloat(e.target.value) })}
-              className="w-full"
-            />
-            <p className="mt-1.5 text-xs text-slate-500">
-              You have {remaining.toFixed(1)} hours available. (0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4)
+          {/* Time range */}
+          <div>
+            <p className="mb-2 text-sm font-medium text-slate-700 dark:text-slate-300">
+              Time <span className="text-rose-500">*</span>
             </p>
-          </FormField>
+            <div className="flex items-center gap-3">
+              <div className="flex-1">
+                <label className="mb-1 block text-xs text-slate-500">From</label>
+                <input
+                  required
+                  type="time"
+                  value={form.fromTime}
+                  onChange={e => setForm({ ...form, fromTime: e.target.value })}
+                  className="w-full rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700"
+                />
+              </div>
+              <ArrowRight className="mt-5 h-4 w-4 shrink-0 text-slate-400" />
+              <div className="flex-1">
+                <label className="mb-1 block text-xs text-slate-500">To</label>
+                <input
+                  required
+                  type="time"
+                  value={form.toTime}
+                  min={form.fromTime || undefined}
+                  onChange={e => setForm({ ...form, toTime: e.target.value })}
+                  className="w-full rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700"
+                />
+              </div>
+            </div>
+            {timeValid && (
+              <p className="mt-1.5 text-xs text-[#0B4F4B] dark:text-[#8FD4C6]">
+                Duration: <span className="font-semibold">{hoursUsed}h</span> will be deducted from your monthly balance ({remaining.toFixed(1)}h remaining)
+              </p>
+            )}
+            {form.fromTime && form.toTime && durationMins <= 0 && (
+              <p className="mt-1.5 text-xs text-rose-500">End time must be after start time</p>
+            )}
+          </div>
 
           <FormField label="Reason" required>
             <textarea
@@ -182,7 +228,7 @@ export function ExcuseRequestForm() {
           <div className="flex justify-end pt-1">
             <Button
               type="submit"
-              disabled={state === "submitting" || exhausted}
+              disabled={state === "submitting" || exhausted || !timeValid}
               className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-60"
             >
               {state === "submitting" ? "Submitting…" : "Submit request"}
@@ -209,7 +255,11 @@ export function ExcuseRequestForm() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">{req.slot} slot</p>
-                    <p className="text-xs text-slate-500">{req.date}</p>
+                    <p className="text-xs text-slate-500">
+                      {req.date}
+                      {req.fromTime && req.toTime && <> · {req.fromTime} – {req.toTime}</>}
+                      {req.hoursUsed ? <> · {req.hoursUsed}h</> : null}
+                    </p>
                     <p className="mt-0.5 text-xs text-slate-400 line-clamp-1">{req.reason}</p>
                   </div>
                   <StatusBadge status={req.status} />

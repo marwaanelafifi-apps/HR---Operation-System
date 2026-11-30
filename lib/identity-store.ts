@@ -13,15 +13,15 @@ export type GlobalIdentity = {
 };
 
 const FALLBACK: GlobalIdentity = {
-  employeeId: "ahmed-khalil",
-  employeeName: "Ahmed Khalil",
-  employeeRole: "Broker",
-  department: "Sales",
+  employeeId: "karim-mansour",
+  employeeName: "Karim Mansour",
+  employeeRole: "CEO / Owner",
+  department: "Management",
 };
 
 export function loadIdentity(): GlobalIdentity {
   if (typeof window === "undefined") return FALLBACK;
-  const id = localStorage.getItem(KEY) || "ahmed-khalil";
+  const id = localStorage.getItem(KEY) || "karim-mansour";
   const emp = loadEmployees().find(e => e.id === id);
   if (!emp) return FALLBACK;
   return { employeeId: emp.id, employeeName: emp.name, employeeRole: emp.role, department: emp.department };

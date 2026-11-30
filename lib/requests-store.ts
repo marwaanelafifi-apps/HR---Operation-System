@@ -69,9 +69,12 @@ export type ExcuseRequest = {
   status: Status;
   submittedAt: string;
   hoursUsed: number;
+  fromTime?: string; // HH:MM
+  toTime?: string;   // HH:MM
   decidedAt?: string;
   decisionNote?: string;
   isAutoDeducted?: boolean; // auto-deducted from delay, not user-requested
+  autoApproved?: boolean;  // approved automatically (≤30 min rule)
 };
 
 export type ExcuseBalance = {
@@ -123,9 +126,19 @@ export function addVisit(visit: Omit<VisitRequest, "id" | "status" | "submittedA
   save({ ...store, visits: [{ ...visit, id: `omr-${Date.now()}`, status: "pending", submittedAt: nowLabel(), createdDate: _cd }, ...store.visits] });
 }
 
-export function addExcuse(excuse: Omit<ExcuseRequest, "id" | "status" | "submittedAt"> & { hoursUsed?: number }) {
+export function addExcuse(excuse: Omit<ExcuseRequest, "id" | "status" | "submittedAt"> & { hoursUsed?: number; delayMinutes?: number }) {
   const store = loadRequests();
-  save({ ...store, excuses: [{ ...excuse, id: `exc-${Date.now()}`, status: "pending", submittedAt: nowLabel(), hoursUsed: excuse.hoursUsed ?? 1 }, ...store.excuses] });
+  const { delayMinutes: explicitDelay, ...rest } = excuse;
+  // Derive minutes from from/to times if not explicitly supplied
+  let mins = explicitDelay;
+  if (mins === undefined && excuse.fromTime && excuse.toTime) {
+    const [fh, fm] = excuse.fromTime.split(":").map(Number);
+    const [th, tm] = excuse.toTime.split(":").map(Number);
+    mins = Math.max(0, (th * 60 + tm) - (fh * 60 + fm));
+  }
+  const autoApproved = typeof mins === "number" && mins <= 30;
+  const status: Status = autoApproved ? "approved" : "pending";
+  save({ ...store, excuses: [{ ...rest, id: `exc-${Date.now()}`, status, submittedAt: nowLabel(), hoursUsed: excuse.hoursUsed ?? 1, ...(autoApproved ? { autoApproved: true } : {}) }, ...store.excuses] });
 }
 
 export function decide(

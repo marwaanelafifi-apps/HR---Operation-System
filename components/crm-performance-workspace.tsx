@@ -196,6 +196,11 @@ function AdjustmentModal({ emp, defaultDate, onClose }: {
   const [date, setDate] = useState(defaultDate);
   const [days, setDays] = useState<number>(0.5);
   const [note, setNote] = useState("");
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
   const isBonus = kind === "bonus";
 
   function handleSubmit() {
@@ -984,6 +989,11 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: typeof SALES_EMPL
   const [reason, setReason] = useState("");
   const [deduction, setDeduction] = useState<number>(0);
   const [bonus, setBonus] = useState<number>(0);
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
 
   const hasTask = task.trim().length > 0;
   const hasReason = reason.trim().length > 0;

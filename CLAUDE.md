@@ -13,8 +13,8 @@ The present user-facing scope is:
 - CRM daily tasks: Ads, Projects in Market (Knowledge), Calls, Rotation
 - CRM requests and meetings (unified card, per-employee targets)
 - CRM performance tracking and task history
-- Finance dashboard: per-employee and all-employees deduction/bonus/net summary
-- Admin panel: employees, settings, assessment locks, meetings tab (delete)
+- Finance dashboard: tabbed view — Employees Attendance (per-employee stats, calendar, all-employees table) and Office Supplies Expenses (period cost tiles, recent fulfilled)
+- Admin panel: Zones, Locks, Roles, Users, Departments, Projects in Market (HR/schedule/holidays/announcements removed — live in HR Management)
 - Admin-assigned extra tasks appear as numbered task cards in employee CRM daily tasks
 - Manager deduction & bonus system (`CRMAdjustment`) with per-employee notes
 - Bonuses and deductions reflected in attendance calendar, finance dashboard, and CRM daily tasks
@@ -27,6 +27,9 @@ The present user-facing scope is:
 - **Competition leaderboard**: admin-controlled metric cards on Home page, per-metric expiry (7d/14d/30d/always)
 - **Notifications**: dynamic in-app notifications derived from live localStorage state
 - **Live location relay**: server-side GPS relay for outside meetings (`app/api/meetings/[id]/location`)
+- **Office Supplies**: table-based request management with dropdown status selector, inline cost input for "Done", role-based permissions (`supplies_view_all`, `supplies_manage`, `supplies_view_cost`)
+- **HR Management page** (`/hr`): tabbed workspace — Employees, Office & Schedule, Holidays, Announcements, Approvals (leave/excuse/letter requests with inline Approve/Decline buttons and detail popup)
+- **Meeting Approvals page** (`/approvals`): dedicated sidebar page for outside meeting approvals only (no leave/excuse/letter — those are in HR Management > Approvals)
 
 ## Workspace and access model
 
@@ -205,7 +208,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 - `lib/identity-store.ts` — `GlobalIdentity` type (`employeeId`, `employeeName`, `employeeRole`, `department`). `loadIdentity()` reads `opshub_current_user_id` from `localStorage` and resolves it against `loadEmployees()`. `saveIdentity(id)` persists and fires `IDENTITY_EVENT` custom event.
 - `components/identity-context.tsx` — `IdentityProvider` wraps the app; `useIdentity()` hook gives every component the current user. On mount it calls `seedDemoData()` then hydrates from `loadIdentity()`. Listens to `IDENTITY_EVENT` to react to switcher changes.
-- Fallback identity is Ahmed Khalil (Broker, Sales) — used during SSR and when storage is empty.
+- Default fallback identity is Karim Mansour (CEO / Owner, Management) — used during SSR and when storage is empty (full access).
 - `lib/demo-seed.ts` — seeds rich scenario data for every role on first load (flag `opshub_demo_seed_v7`). Designated "rich day" users per role: Broker → `ahmed-khalil`, Sales Manager → `omar-nasser`, Ops Admin → `youssef-tarek`, Marketeer → `adam-wael`, Finance → `layla-hassan`, CEO → `karim-mansour`. Second user per role stays "fresh" for empty-state demos.
 
 ## Employees store (`lib/employees-store.ts`)
@@ -217,7 +220,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Role-based permissions (`lib/permissions-store.ts`)
 
-- `PERMISSION_DEFS` lists all permission keys: `submit_outside_meeting`, `submit_excuse`, `submit_leave`, `approve_outside_meeting`, `approve_excuse`, `view_team_attendance`, `manage_zones`, `unlock_attendance`, `manage_all_leads`, `view_lead_timeline`, `view_lead_rating`.
+- `PERMISSION_DEFS` lists all permission keys: `submit_outside_meeting`, `submit_excuse`, `submit_leave`, `approve_outside_meeting`, `approve_excuse`, `view_team_attendance`, `manage_zones`, `unlock_attendance`, `manage_all_leads`, `view_lead_timeline`, `view_lead_rating`, `supplies_view_all`, `supplies_manage`, `supplies_view_cost`.
 - `DEFAULT_PERMISSIONS` maps every default role to its baseline flags. Saved overrides in `localStorage` are merged on load so admin edits survive reloads.
 - `loadRoles()` returns the live roles list (default roles + any user-added roles stored under `opshub_roles`).
 - `hasPermission(role, key)` is the single truth-check used by components.
@@ -331,24 +334,67 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `writeAttendanceRecord()` dispatches `ATTENDANCE_CHANGED` custom event so components can react without polling.
 - `recordMeetingCheckOut(meetingId, zone, project, lat?, lng?)` — called when an outside meeting is closed; creates a field checkout stamp if none exists for the day.
 
+## Office Supplies (`lib/office-supplies-store.ts`, `components/office-supplies-workspace.tsx`)
+
+- `OfficeSupplyRequest`: `id`, `employeeId`, `employeeName`, `employeeRole`, `items` (`SupplyItem[]`), `urgency` (`"Normal" | "Urgent"`), `status` (`SupplyStatus`), `adminNote`, `cost?`, `updatedById/Name`, `createdAt`.
+- `SupplyStatus`: `"New" | "In Progress" | "Done" | "Cancelled"`.
+- `SupplyItem`: `name`, `quantity`, `notes`.
+- Table view with pill-style sub-tabs (All, New, In Progress, Done, Cancelled) and count badges.
+- Status column: admin sees a **dropdown** selector; non-admin sees a badge. Selecting "Done" opens an inline cost input row.
+- Permissions: `supplies_view_all` (see all requests), `supplies_manage` (change status, delete), `supplies_view_cost` (see cost column).
+- `supplyExpenses(from, to)` — sum of costs for fulfilled requests in a date range; used by Finance dashboard.
+- `onSuppliesChanged(cb)` — custom event subscription for live updates.
+
+## Finance dashboard (`components/finance-workspace.tsx`)
+
+- **Tabbed layout**: two tabs — "Employees Attendance" and "Office Supplies Expenses" — only one visible at a time.
+- **Employees Attendance tab**: employee selector, month navigator, 4 stat tiles (Present/Late/Absent/Hours), 3 payroll tiles (Deductions/Bonuses/Net), attendance calendar with day-detail modal, all-employees summary table. CSV export per employee or all.
+- **Office Supplies Expenses tab**: 4 period tiles (Today/Month/Quarter/Year) showing `supplyExpenses()` totals, plus a recent fulfilled requests list.
+
+## HR Management page (`components/hr-workspace.tsx`)
+
+- Tabbed workspace at `/hr` with 5 tabs: Employees, Office & Schedule, Holidays, Announcements, Approvals.
+- **Approvals tab** (`HRApprovalsTab`): table view for leave, excuse, and HR letter requests.
+  - Dual TabBar filters: type (All types / Leave / Excuses / HR Letters) + status (Waiting / Approved / Declined / All).
+  - Inline **Approve** / **Decline** buttons in the Action column (no modal). Declining opens an inline note input row.
+  - **Details column** is clickable (teal text) — opens a `DetailModal` showing all request fields (varies by type: vacation dates/days/reason, excuse slot/time/hours, letter purpose/addressee/needed-by).
+  - `handleDecide()` calls `decide()` for excuses or `decideHR()` for vacation/letter.
+
+## Meeting Approvals page (`components/approvals-workspace.tsx`)
+
+- Dedicated sidebar page at `/approvals` — **meetings only** (outside meeting visit requests).
+- Status filter TabBar: Waiting / Approved / Declined / All.
+- Card-based layout with specialized cards: `VisitCard` (approve with check-in override flow), `RescheduleCard`, `CancellationCard`.
+- Each card has an eye icon to open `MeetingDetailsModal` with full meeting details.
+- No leave, excuse, or HR letter requests — those are in HR Management > Approvals.
+
+## Admin panel (`components/admin-panel.tsx`)
+
+- Tabbed workspace at `/admin` with 6 tabs: Zones, Locks, Roles, Users, Departments, Projects in Market.
+- HR-related tabs (HR Profiles, Office & Schedule, Holidays, Announcements) removed — these live in the HR Management page (`/hr`).
+- `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are still exported for use by `hr-workspace.tsx`.
+
 ## Current status
 
-- All builds pass (typecheck 0 errors, lint 0 errors, production build clean).
+- All builds pass (typecheck 0 errors, lint 0 warnings only, production build clean).
 - Local Docker UI verified on `http://localhost:3000`.
 - Shared utility layer in place (`lib/format.ts`, `components/ui/wa-icon.tsx`).
 - Identity switcher wired — all components read from `useIdentity()`, no hardcoded names.
 - Lead Ask system fully implemented: popup, responses panel, app-shell banner, inline assign/reassign modals.
+- No duplicate tabs across pages: HR Management owns employees/schedule/holidays/announcements/approvals(leave/excuse/letter); Admin panel owns zones/locks/roles/users/departments/projects; Approvals page owns meeting approvals only.
+- Office Supplies page fully functional with table view, dropdown status, inline cost input, role-based permissions.
+- Finance dashboard split into tabbed Employees Attendance + Office Supplies Expenses views.
+- HR Approvals has inline Approve/Decline and clickable detail popups — no modal needed.
 
 ## Pending / next steps
 
 1. **Re-enable after-hours guard** — restore the `loadWorkSchedule()` check in `MeetingForm` (`crm-tasks-workspace.tsx`) and revert `OutsideMeetingForm` date min back to `tomorrowDate()` after testing is done.
-2. **Admin submissions view** — admin can't yet see Projects in Market submissions.
-3. **CRM Performance** — verify assessment count reflects new multi-submission model.
-4. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
-5. **Deals visibility** — `deals-workspace.tsx` currently shows all deals regardless of role; role-based filtering (matching leads visibility rules) is pending.
-6. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
-7. **Notifications bell** — `getNotifications()` is implemented; rendering a bell icon + dropdown in the app shell is pending.
-8. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
+2. **CRM Performance** — verify assessment count reflects new multi-submission model.
+3. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
+4. **Deals visibility** — `deals-workspace.tsx` currently shows all deals regardless of role; role-based filtering (matching leads visibility rules) is pending.
+5. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
+6. **Notifications bell** — `getNotifications()` is implemented; rendering a bell icon + dropdown in the app shell is pending.
+7. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 
 ## Installed project skills
 

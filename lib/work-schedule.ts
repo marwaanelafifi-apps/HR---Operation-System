@@ -17,13 +17,60 @@ export type DeductionRule = {
   label: string;
 };
 
+export type PublicHoliday = {
+  date: string;   // YYYY-MM-DD
+  name: string;
+  kind: "civil" | "islamic" | "coptic"; // for display grouping
+};
+
 export type WorkSchedule = {
   days: Record<number, DaySchedule>; // 0=Sun … 6=Sat
   saturdayOffRule: SaturdayOffRule;
   deductionRules: DeductionRule[];
+  holidays: PublicHoliday[];
 };
 
 export const DAY_NAMES_FULL = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+/** Standard Egyptian public holidays. Islamic dates are approximate and should be confirmed annually. */
+export const EGYPT_HOLIDAYS_DEFAULT: PublicHoliday[] = [
+  // ── 2026 ──────────────────────────────────────────────────────────────
+  { date: "2026-01-01", name: "New Year's Day",           kind: "civil"   },
+  { date: "2026-01-07", name: "Coptic Christmas",         kind: "coptic"  },
+  { date: "2026-01-25", name: "January 25 Revolution",    kind: "civil"   },
+  { date: "2026-03-20", name: "Eid al-Fitr",              kind: "islamic" },
+  { date: "2026-03-21", name: "Eid al-Fitr",              kind: "islamic" },
+  { date: "2026-03-22", name: "Eid al-Fitr",              kind: "islamic" },
+  { date: "2026-04-25", name: "Sinai Liberation Day",     kind: "civil"   },
+  { date: "2026-05-01", name: "Labour Day",               kind: "civil"   },
+  { date: "2026-05-27", name: "Eid al-Adha",              kind: "islamic" },
+  { date: "2026-05-28", name: "Eid al-Adha",              kind: "islamic" },
+  { date: "2026-05-29", name: "Eid al-Adha",              kind: "islamic" },
+  { date: "2026-05-30", name: "Eid al-Adha",              kind: "islamic" },
+  { date: "2026-06-16", name: "Islamic New Year",         kind: "islamic" },
+  { date: "2026-06-30", name: "June 30 Revolution",       kind: "civil"   },
+  { date: "2026-07-23", name: "July 23 Revolution",       kind: "civil"   },
+  { date: "2026-08-26", name: "Prophet's Birthday",       kind: "islamic" },
+  { date: "2026-10-06", name: "Armed Forces Day",         kind: "civil"   },
+  // ── 2027 ──────────────────────────────────────────────────────────────
+  { date: "2027-01-01", name: "New Year's Day",           kind: "civil"   },
+  { date: "2027-01-07", name: "Coptic Christmas",         kind: "coptic"  },
+  { date: "2027-01-25", name: "January 25 Revolution",    kind: "civil"   },
+  { date: "2027-03-09", name: "Eid al-Fitr",              kind: "islamic" },
+  { date: "2027-03-10", name: "Eid al-Fitr",              kind: "islamic" },
+  { date: "2027-03-11", name: "Eid al-Fitr",              kind: "islamic" },
+  { date: "2027-04-25", name: "Sinai Liberation Day",     kind: "civil"   },
+  { date: "2027-05-01", name: "Labour Day",               kind: "civil"   },
+  { date: "2027-05-16", name: "Eid al-Adha",              kind: "islamic" },
+  { date: "2027-05-17", name: "Eid al-Adha",              kind: "islamic" },
+  { date: "2027-05-18", name: "Eid al-Adha",              kind: "islamic" },
+  { date: "2027-05-19", name: "Eid al-Adha",              kind: "islamic" },
+  { date: "2027-06-06", name: "Islamic New Year",         kind: "islamic" },
+  { date: "2027-06-30", name: "June 30 Revolution",       kind: "civil"   },
+  { date: "2027-07-23", name: "July 23 Revolution",       kind: "civil"   },
+  { date: "2027-08-15", name: "Prophet's Birthday",       kind: "islamic" },
+  { date: "2027-10-06", name: "Armed Forces Day",         kind: "civil"   },
+];
 
 export const DEFAULT_SCHEDULE: WorkSchedule = {
   days: {
@@ -41,6 +88,7 @@ export const DEFAULT_SCHEDULE: WorkSchedule = {
     { minutesLate: 30, deductFraction: 0.50, label: "11:30 AM — ½ day" },
     { minutesLate: 60, deductFraction: 1.00, label: "12:00 PM — 1 day" },
   ],
+  holidays: EGYPT_HOLIDAYS_DEFAULT,
 };
 
 const SCHEDULE_KEY = "opshub-demo-work-schedule-v1";
@@ -54,10 +102,27 @@ export function loadWorkSchedule(): WorkSchedule {
       days: parsed.days ?? DEFAULT_SCHEDULE.days,
       saturdayOffRule: parsed.saturdayOffRule ?? DEFAULT_SCHEDULE.saturdayOffRule,
       deductionRules: parsed.deductionRules ?? DEFAULT_SCHEDULE.deductionRules,
+      holidays: parsed.holidays ?? DEFAULT_SCHEDULE.holidays,
     };
   } catch {
     return DEFAULT_SCHEDULE;
   }
+}
+
+export function addHoliday(h: PublicHoliday) {
+  const s = loadWorkSchedule();
+  if (s.holidays.some(x => x.date === h.date)) return;
+  saveWorkSchedule({ ...s, holidays: [...s.holidays, h].sort((a, b) => a.date.localeCompare(b.date)) });
+}
+
+export function removeHoliday(date: string) {
+  const s = loadWorkSchedule();
+  saveWorkSchedule({ ...s, holidays: s.holidays.filter(h => h.date !== date) });
+}
+
+export function resetHolidays() {
+  const s = loadWorkSchedule();
+  saveWorkSchedule({ ...s, holidays: EGYPT_HOLIDAYS_DEFAULT });
 }
 
 export function saveWorkSchedule(schedule: WorkSchedule) {
@@ -80,6 +145,11 @@ export function isDayOff(date: Date, schedule: WorkSchedule): boolean {
     if (rule === "1st_3rd") return occurrence === 1 || occurrence === 3;
     if (rule === "2nd_4th") return occurrence === 2 || occurrence === 4;
   }
+
+  // Public holidays
+  const ds = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  if (schedule.holidays?.some(h => h.date === ds)) return true;
+
   return false;
 }
 
@@ -89,12 +159,32 @@ export function shiftStartMinutes(date: Date, schedule: WorkSchedule): number {
   return (dayCfg?.startHour ?? 11) * 60 + (dayCfg?.startMinute ?? 0);
 }
 
-/** Delay in minutes (0 if on time or early). */
+/** Delay in minutes (0 if on time, early, or a day off). */
 export function calcDelayMinutes(checkInIso: string, schedule: WorkSchedule): number {
   const ci = new Date(checkInIso);
+  if (isDayOff(ci, schedule)) return 0;
   const start = shiftStartMinutes(ci, schedule);
   const actual = ci.getHours() * 60 + ci.getMinutes();
   return Math.max(0, actual - start);
+}
+
+/** Early-departure in minutes (0 if on time or late). */
+export function calcEarlyMinutes(checkOutIso: string, schedule: WorkSchedule): number {
+  const co = new Date(checkOutIso);
+  const dayCfg = schedule.days[co.getDay()];
+  if (!dayCfg || dayCfg.isOff) return 0;
+  const scheduledEnd = dayCfg.endHour * 60 + dayCfg.endMinute;
+  const actual = co.getHours() * 60 + co.getMinutes();
+  return Math.max(0, scheduledEnd - actual);
+}
+
+/** Scheduled shift-end in HH:MM for a given ISO timestamp. */
+export function shiftEndHHMM(iso: string, schedule: WorkSchedule): string {
+  const d = new Date(iso);
+  const dayCfg = schedule.days[d.getDay()];
+  const h = String(dayCfg?.endHour ?? 19).padStart(2, "0");
+  const m = String(dayCfg?.endMinute ?? 0).padStart(2, "0");
+  return `${h}:${m}`;
 }
 
 /** Returns the deduction fraction for a given delay (0 = no deduction). */
@@ -126,6 +216,88 @@ export function formatDayHours(day: DaySchedule): string {
 }
 
 /** Set of day-of-month numbers that are off days for a given year/month. */
+/** Returns the holiday name for a YYYY-MM-DD date, or null if it's not a holiday. */
+export function getHolidayName(ds: string, schedule: WorkSchedule): string | null {
+  return schedule.holidays?.find(h => h.date === ds)?.name ?? null;
+}
+
+// ── Holiday Notices ──────────────────────────────────────────────────────────
+
+export type HolidayNotice = {
+  id: string;
+  holidayDate: string;   // YYYY-MM-DD
+  holidayName: string;
+  sentAt: string;        // ISO
+  sentById: string;
+  sentByName: string;
+};
+
+const HOLIDAY_NOTICES_KEY = "opshub-holiday-notices-v1";
+const HOLIDAY_NOTICES_CHANGED = "opshub-holiday-notices-changed";
+
+export function loadHolidayNotices(): HolidayNotice[] {
+  try { return JSON.parse(window.localStorage.getItem(HOLIDAY_NOTICES_KEY) ?? "[]"); } catch { return []; }
+}
+
+function saveHolidayNotices(notices: HolidayNotice[]) {
+  try { window.localStorage.setItem(HOLIDAY_NOTICES_KEY, JSON.stringify(notices)); } catch { /* storage unavailable */ }
+  if (typeof window !== "undefined") window.dispatchEvent(new Event(HOLIDAY_NOTICES_CHANGED));
+}
+
+export function onHolidayNoticesChanged(cb: () => void): () => void {
+  if (typeof window === "undefined") return () => {};
+  window.addEventListener(HOLIDAY_NOTICES_CHANGED, cb);
+  return () => window.removeEventListener(HOLIDAY_NOTICES_CHANGED, cb);
+}
+
+export function sendHolidayNotice(notice: Omit<HolidayNotice, "id">): void {
+  const existing = loadHolidayNotices().filter(n => n.holidayDate !== notice.holidayDate);
+  existing.push({ ...notice, id: `hn-${notice.holidayDate}` });
+  saveHolidayNotices(existing);
+}
+
+export function getHolidayNotice(holidayDate: string): HolidayNotice | null {
+  return loadHolidayNotices().find(n => n.holidayDate === holidayDate) ?? null;
+}
+
+export function deleteHolidayNotice(holidayDate: string): void {
+  saveHolidayNotices(loadHolidayNotices().filter(n => n.holidayDate !== holidayDate));
+}
+
+/** Returns the date string for the Thursday of the same week as `dateStr` (or the next Thursday if it's past Thu). */
+export function nextThursdayFrom(dateStr: string): string {
+  const d = new Date(dateStr + "T12:00:00");
+  const dow = d.getDay(); // 0=Sun … 6=Sat
+  if (dow === 4) return dateStr; // already Thursday
+  const days = (4 - dow + 7) % 7;
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Returns true when the Egyptian-law "shift to Thursday" rule applies (non-Islamic, not Fri/Sat, not already Thu). */
+export function canShiftToThursday(h: PublicHoliday): boolean {
+  if (h.kind === "islamic") return false;
+  const dow = new Date(h.date + "T12:00:00").getDay();
+  return dow !== 4 && dow !== 5 && dow !== 6;
+}
+
+/** Moves a holiday from its original date to the next Thursday (replaces entry in localStorage). */
+export function shiftHolidayToThursday(h: PublicHoliday): void {
+  const newDate = nextThursdayFrom(h.date);
+  shiftHolidayToDate(h, newDate);
+}
+
+/** Moves a holiday from its original date to any target date (replaces entry in localStorage). */
+export function shiftHolidayToDate(h: PublicHoliday, newDate: string): void {
+  if (newDate === h.date) return;
+  const s = loadWorkSchedule();
+  const updated = s.holidays.filter(x => x.date !== h.date);
+  if (!updated.some(x => x.date === newDate)) {
+    updated.push({ ...h, date: newDate });
+  }
+  saveWorkSchedule({ ...s, holidays: updated.sort((a, b) => a.date.localeCompare(b.date)) });
+}
+
 export function offDaysInMonth(year: number, month: number, schedule: WorkSchedule): Set<number> {
   const result = new Set<number>();
   const daysInMonth = new Date(year, month + 1, 0).getDate();

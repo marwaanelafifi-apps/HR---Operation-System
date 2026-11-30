@@ -156,6 +156,12 @@ function DealForm({ prefill, editDeal, currentUserId, currentUserName, onSave, o
     onSave();
   }
 
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [onClose]);
+
   const availableRoles: CommissionRole[] = ["TeamLeader", "Supervisor", "MarketingAgent"];
   const addableRoles = availableRoles.filter(r => !parties.some(p => p.role === r));
 

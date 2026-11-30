@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Users } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Download, Package, Users } from "lucide-react";
 import { employees } from "@/lib/mock-data";
-import { calcDelayMinutes, deductionForDelay, deductionLabel, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
+import { loadRequests, onSuppliesChanged, supplyExpenses } from "@/lib/office-supplies-store";
+import { calcDelayMinutes, deductionForDelay, deductionLabel, getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, type CRMDeduction } from "@/lib/crm-store";
 import { loadMonthRecords, readAttendanceRecord, type AttendanceStamp, type DayRecord } from "@/lib/attendance-store";
 
@@ -81,6 +82,7 @@ function AttendanceSection() {
   const [schedule, setSchedule] = useState<WorkSchedule | null>(null);
   const [crmDeductions, setCrmDeductions] = useState<CRMDeduction[]>([]);
   const [ready, setReady] = useState(false);
+  const [selectedDay, setSelectedDay] = useState<number | null>(null);
 
   useEffect(() => {
     setSchedule(loadWorkSchedule());
@@ -305,12 +307,18 @@ function AttendanceSection() {
               const crmDays = crmDeductDay.reduce((s, d) => s + d.deductionDays, 0);
               const bonusDays = crmBonusDay.reduce((s, d) => s + d.deductionDays, 0);
 
+              const holidayName = !isWorkday && schedule ? getHolidayName(ds, schedule) : null;
+              const hasDetail = delay > 0 || crmDeductDay.length > 0 || crmBonusDay.length > 0;
               return (
                 <div key={dayNum}
-                  className={`${bg} rounded-xl border ${isToday ? "border-[#0B4F4B] dark:border-[#8FD4C6]" : "border-[#DCE9E6] dark:border-slate-700"} p-2 min-h-[90px] flex flex-col gap-0.5`}>
+                  onClick={() => hasDetail && setSelectedDay(dayNum)}
+                  className={`${bg} rounded-xl border ${isToday ? "border-[#0B4F4B] dark:border-[#8FD4C6]" : "border-[#DCE9E6] dark:border-slate-700"} p-2 min-h-[90px] flex flex-col gap-0.5 ${hasDetail ? "cursor-pointer hover:ring-2 hover:ring-[#0B4F4B]/40 transition" : ""}`}>
                   <span className={`text-xs font-semibold ${numColor} ${isToday ? "flex h-5 w-5 items-center justify-center rounded-full bg-[#0B4F4B] text-white dark:bg-[#8FD4C6] dark:text-slate-900" : ""}`}>
                     {dayNum}
                   </span>
+                  {holidayName && (
+                    <span className="mt-0.5 inline-block rounded-md bg-teal-100 dark:bg-teal-900/40 px-1 py-0.5 text-[9px] font-semibold leading-tight text-teal-700 dark:text-teal-300 truncate max-w-full" title={holidayName}>{holidayName}</span>
+                  )}
                   {delay > 0 && (
                     <span className="mt-0.5 inline-block rounded px-1 py-0.5 text-[10px] font-semibold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 leading-tight">
                       +{delay}m{deduct > 0 ? ` · ${deductionLabel(deduct)}` : ""}
@@ -340,6 +348,70 @@ function AttendanceSection() {
           </div>
         </div>
       )}
+
+      {/* ── Day detail modal ── */}
+      {selectedDay !== null && schedule && (() => {
+        const dayNum = selectedDay;
+        const ds = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
+        // Read fresh from localStorage so the note is always current
+        const r = readAttendanceRecord(ds);
+        const delay = delayMinsForRecord(r, schedule);
+        const deduct = delay > 0 ? deductionForDelay(delay, schedule) : 0;
+        const crmDeductDay = crmDeductions.filter(d => d.date === ds && (d.kind ?? "deduction") === "deduction");
+        const crmBonusDay = crmDeductions.filter(d => d.date === ds && d.kind === "bonus");
+        return (
+          <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4" onClick={() => setSelectedDay(null)}>
+            <div className="w-full max-w-xs rounded-2xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden" onClick={e => e.stopPropagation()}>
+              <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100 dark:border-slate-800">
+                <div>
+                  <p className="font-semibold text-slate-900 dark:text-white">{new Date(viewYear, viewMonth, dayNum).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}</p>
+                  <p className="text-xs text-slate-500">{selectedEmp}</p>
+                </div>
+                <button onClick={() => setSelectedDay(null)} className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 transition">✕</button>
+              </div>
+              <div className="px-5 py-4 space-y-3 text-sm">
+                {delay > 0 && (
+                  <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 px-4 py-3 space-y-1">
+                    <p className="font-semibold text-amber-800 dark:text-amber-200">Late arrival · +{delay} min{deduct > 0 ? ` · ${deductionLabel(deduct)} deduction` : ""}</p>
+                    {r.checkIn && <p className="text-xs text-amber-700 dark:text-amber-300">Checked in at {clockFmt(r.checkIn.at)}</p>}
+                    <div className="mt-1 border-t border-amber-200 dark:border-amber-800 pt-1">
+                      <p className="text-xs text-amber-900 dark:text-amber-100">
+                        {r.deductionNote ? `Reason: ${r.deductionNote}` : <span className="italic text-slate-400">No reason added</span>}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {r.checkOut && (() => {
+                  const em = r.checkOut ? Math.max(0, (() => { const co = new Date(r.checkOut!.at); const cfg = schedule.days[co.getDay()]; if (!cfg || cfg.isOff) return 0; return cfg.endHour * 60 + cfg.endMinute - (co.getHours() * 60 + co.getMinutes()); })()) : 0;
+                  return em > 0 ? (
+                    <div className="rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 px-4 py-3 space-y-1">
+                      <p className="font-semibold text-blue-800 dark:text-blue-200">Early departure · -{em} min</p>
+                      <p className="text-xs text-blue-700 dark:text-blue-300">Checked out at {clockFmt(r.checkOut!.at)}</p>
+                      <div className="mt-1 border-t border-blue-200 dark:border-blue-800 pt-1">
+                        <p className="text-xs text-blue-900 dark:text-blue-100">
+                          {r.earlyNote ? `Reason: ${r.earlyNote}` : <span className="italic text-slate-400">No reason added</span>}
+                        </p>
+                      </div>
+                    </div>
+                  ) : null;
+                })()}
+                {crmDeductDay.map(d => (
+                  <div key={d.id} className="rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800 px-4 py-3 space-y-1">
+                    <p className="font-semibold text-rose-800 dark:text-rose-200">Manager deduction · -{d.deductionDays}d</p>
+                    {d.reason && <p className="text-xs text-rose-700 dark:text-rose-300">Note: {d.reason}</p>}
+                  </div>
+                ))}
+                {crmBonusDay.map(b => (
+                  <div key={b.id} className="rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 px-4 py-3 space-y-1">
+                    <p className="font-semibold text-emerald-800 dark:text-emerald-200">Bonus · +{b.deductionDays}d</p>
+                    {b.reason && <p className="text-xs text-emerald-700 dark:text-emerald-300">Note: {b.reason}</p>}
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Summary table of all employees */}
       <div className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
@@ -401,18 +473,113 @@ function AttendanceSection() {
   );
 }
 
+// ── Office Supplies Expenses ──────────────────────────────────────────────────
+function SuppliesExpenseSection() {
+  const now = new Date();
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    return onSuppliesChanged(() => setTick(t => t + 1));
+  }, []);
+
+  const y = now.getFullYear();
+  const m = now.getMonth();
+
+  // Day range
+  const todayISO = `${y}-${String(m + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  // Month range
+  const monthStart = `${y}-${String(m + 1).padStart(2, "0")}-01`;
+  const monthEnd = `${y}-${String(m + 1).padStart(2, "0")}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, "0")}`;
+  // Quarter range
+  const qIdx = Math.floor(m / 3);
+  const qStart = `${y}-${String(qIdx * 3 + 1).padStart(2, "0")}-01`;
+  const qEndMonth = qIdx * 3 + 3;
+  const qEnd = `${y}-${String(qEndMonth).padStart(2, "0")}-${String(new Date(y, qEndMonth, 0).getDate()).padStart(2, "0")}`;
+  // Year range
+  const yearStart = `${y}-01-01`;
+  const yearEnd = `${y}-12-31`;
+
+  const tiles = [
+    { label: "Today", value: supplyExpenses(todayISO, todayISO) },
+    { label: `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m]} ${y}`, value: supplyExpenses(monthStart, monthEnd) },
+    { label: `Q${qIdx + 1} ${y}`, value: supplyExpenses(qStart, qEnd) },
+    { label: `Year ${y}`, value: supplyExpenses(yearStart, yearEnd) },
+  ];
+
+  const recentDone = loadRequests().filter(r => r.status === "Done" && r.cost != null).slice(0, 5);
+
+  return (
+    <div className="rounded-2xl border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+      <div className="p-5 space-y-5">
+        {/* Period tiles */}
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {tiles.map(({ label, value }) => (
+            <div key={label} className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-4 py-3">
+              <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">{label}</p>
+              <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
+                {value > 0 ? value.toLocaleString() : "—"}
+                {value > 0 && <span className="ml-1 text-xs font-semibold text-slate-400">EGP</span>}
+              </p>
+            </div>
+          ))}
+        </div>
+        {/* Recent fulfilled */}
+        {recentDone.length > 0 && (
+          <div>
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Recent fulfilled requests</p>
+            <div className="divide-y divide-[#DCE9E6] dark:divide-slate-700 rounded-xl border border-[#DCE9E6] dark:border-slate-700 overflow-hidden">
+              {recentDone.map(r => (
+                <div key={r.id} className="flex items-center justify-between px-4 py-2.5 bg-white dark:bg-slate-900">
+                  <div>
+                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{r.employeeName}</span>
+                    <span className="ml-2 text-xs text-slate-400">{r.items.map(i => i.name).join(", ")}</span>
+                  </div>
+                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">{r.cost!.toLocaleString()} EGP</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+        {recentDone.length === 0 && (
+          <p className="text-sm text-slate-400 text-center py-4">No fulfilled supply requests with costs yet.</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── Tab definitions ──────────────────────────────────────────────────────────
+type FinanceView = "attendance" | "supplies";
+
+const FINANCE_TABS: { key: FinanceView; label: string; icon: typeof Users }[] = [
+  { key: "attendance", label: "Employees Attendance", icon: Users },
+  { key: "supplies",   label: "Office Supplies Expenses", icon: Package },
+];
+
 // ── Root component ────────────────────────────────────────────────────────────
 export function FinanceWorkspace() {
+  const [tab, setTab] = useState<FinanceView>("attendance");
+
   return (
     <div className="space-y-6 pb-8">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">Finance</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">Finance Dashboard</h1>
-          <p className="mt-1.5 text-sm text-slate-500">Employee attendance records, deductions, and bonuses for salary calculation.</p>
-        </div>
-      </header>
-      <AttendanceSection />
+      {/* Tab strip */}
+      <div className="flex gap-2">
+        {FINANCE_TABS.map(({ key, label, icon: Icon }) => (
+          <button key={key} onClick={() => setTab(key)}
+            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
+              tab === key
+                ? "bg-[#0B4F4B] text-white shadow-sm"
+                : "border border-[#DCE9E6] text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:text-slate-400"
+            }`}>
+            <Icon className="h-4 w-4" />
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {/* Content */}
+      {tab === "attendance" && <AttendanceSection />}
+      {tab === "supplies" && <SuppliesExpenseSection />}
     </div>
   );
 }

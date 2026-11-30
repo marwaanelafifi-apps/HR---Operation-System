@@ -43,7 +43,7 @@ interface DatePickerProps {
 
 export function DatePicker({
   value, onChange, min, max,
-  required, disabled, placeholder = "Pick a date", className,
+  disabled, placeholder = "Pick a date", className,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const ref  = useRef<HTMLDivElement>(null);
@@ -117,7 +117,6 @@ export function DatePicker({
           disabled && "cursor-not-allowed opacity-50",
           open && "border-[#0B4F4B] ring-2 ring-[#0B4F4B]/20",
         )}
-        aria-required={required}
       >
         <CalendarDays className="h-4 w-4 shrink-0 text-slate-400" />
         <span className={cn("flex-1 text-left", !value && "text-slate-400")}>

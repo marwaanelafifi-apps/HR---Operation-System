@@ -415,6 +415,17 @@ export function HomeDashboard() {
   const [competitionWins, setCompetitionWins] = useState<{ label: string; rank: 1 | 2 }[]>([]);
   const [viewingAnn, setViewingAnn] = useState<Announcement | null>(null);
   const [closingMeeting, setClosingMeeting] = useState<VisitRequest | null>(null);
+
+  // Global Escape key — closes any open modal in this workspace
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (viewingAnn) { setViewingAnn(null); return; }
+      if (closingMeeting) { setClosingMeeting(null); return; }
+    };
+    window.addEventListener("keydown", handler);
+    return () => window.removeEventListener("keydown", handler);
+  }, [viewingAnn, closingMeeting]);
   const [closeMode, setCloseMode] = useState<"choose" | "office" | "field">("choose");
   const [closeNotes, setCloseNotes] = useState("");
   const [annExpanded, setAnnExpanded] = useState(true);
@@ -782,7 +793,7 @@ export function HomeDashboard() {
                         </div>
                         <p className="mt-0.5 line-clamp-2 text-xs leading-relaxed text-white/50">{ann.body}</p>
                       </div>
-                      <span className="shrink-0 text-[11px] text-white/35">{new Date(ann.postedAt).toLocaleDateString("en", { month: "short", day: "numeric" })}</span>
+                      <span className="shrink-0 text-[11px] text-white/35">{new Date(ann.postedAt).toLocaleDateString("en", { month: "short", day: "numeric" })} {new Date(ann.postedAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}</span>
                     </li>
                   );
                 })}
@@ -1020,7 +1031,7 @@ export function HomeDashboard() {
                   {viewingAnn.priority === "urgent" && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:bg-rose-900/40 dark:text-rose-400">Urgent</span>}
                   {viewingAnn.pinned && viewingAnn.priority !== "urgent" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">Pinned</span>}
                 </div>
-                <p className="mt-1 text-xs text-slate-400">{new Date(viewingAnn.postedAt).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" })}</p>
+                <p className="mt-1 text-xs text-slate-400">{new Date(viewingAnn.postedAt).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} · {new Date(viewingAnn.postedAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}</p>
               </div>
               <button type="button" onClick={() => setViewingAnn(null)} className="ml-2 rounded-full p-1.5 text-slate-400 transition hover:bg-black/5 hover:text-slate-600 dark:hover:bg-white/10">
                 <ChevronDown className="h-5 w-5 rotate-[-90deg]" />

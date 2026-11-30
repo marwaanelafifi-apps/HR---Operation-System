@@ -36,6 +36,7 @@ function validateMapsLink(url: string): string | null {
   }
 }
 
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const tomorrowDate = () => {
   const d = new Date();
   d.setDate(d.getDate() + 1);

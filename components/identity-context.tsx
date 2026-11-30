@@ -5,10 +5,10 @@ import { loadIdentity, saveIdentity, IDENTITY_EVENT, type GlobalIdentity } from 
 import { seedDemoData } from "@/lib/demo-seed";
 
 const FALLBACK: GlobalIdentity = {
-  employeeId: "ahmed-khalil",
-  employeeName: "Ahmed Khalil",
-  employeeRole: "Broker",
-  department: "Sales",
+  employeeId: "karim-mansour",
+  employeeName: "Karim Mansour",
+  employeeRole: "CEO / Owner",
+  department: "Management",
 };
 
 const IdentityContext = createContext<GlobalIdentity>(FALLBACK);
