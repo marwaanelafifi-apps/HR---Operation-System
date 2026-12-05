@@ -15,7 +15,9 @@ import {
   dealStats,
   type Deal, type CommissionParty, type CommissionRole, type DealStatus,
 } from "@/lib/deals-store";
-import { type Lead } from "@/lib/leads-store";
+import { loadLeads, type Lead } from "@/lib/leads-store";
+import { useIdentity } from "@/components/identity-context";
+import { dealsAccessFor, visibleDealsFor, type DealView } from "@/lib/deals-access";
 import { fmtEGPFull as fmtEGP, todayISO as todayStr } from "@/lib/format";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -51,13 +53,15 @@ interface DealFormProps {
   /** Pre-populated from lead when creating from pipeline */
   prefill?: Partial<Deal> & { isOrganic?: boolean };
   editDeal?: Deal;
-  currentUserId: string;
-  currentUserName: string;
+  /** Default Sales party for a new deal (the lead's assignee when created from a lead). */
+  defaultSales?: { id: string; name: string };
+  /** The signed-in user; recorded as creator on new deals only (edits keep the original creator). */
+  creator: { id: string; name: string };
   onSave: () => void;
   onClose: () => void;
 }
 
-function DealForm({ prefill, editDeal, currentUserId, currentUserName, onSave, onClose }: DealFormProps) {
+function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }: DealFormProps) {
   const isEdit = !!editDeal;
   const src = editDeal ?? prefill;
 
@@ -78,8 +82,8 @@ function DealForm({ prefill, editDeal, currentUserId, currentUserName, onSave, o
   const [parties, setParties] = useState<CommissionParty[]>(() => {
     if (editDeal) return editDeal.parties;
     // Default: Sales rep always present
-    const salesId   = src?.parties?.find(p => p.role === "Sales")?.employeeId   ?? currentUserId;
-    const salesName = SALES_EMPLOYEES.find(e => e.id === salesId)?.name          ?? currentUserName;
+    const salesId   = src?.parties?.find(p => p.role === "Sales")?.employeeId   ?? defaultSales?.id ?? "";
+    const salesName = SALES_EMPLOYEES.find(e => e.id === salesId)?.name          ?? defaultSales?.name ?? "";
     const initial: CommissionParty[] = [
       { role: "Sales", employeeId: salesId, employeeName: salesName, pct: 0, amount: 0 },
     ];
@@ -146,7 +150,8 @@ function DealForm({ prefill, editDeal, currentUserId, currentUserName, onSave, o
       parties: finalParties,
       companyNet: computeCompanyNet(devCommission, finalParties),
       dealStatus, reservationDate, contractDate, notes,
-      createdById: currentUserId, createdByName: currentUserName,
+      createdById:   editDeal?.createdById   ?? creator.id,
+      createdByName: editDeal?.createdByName ?? creator.name,
     };
     if (isEdit) {
       updateDeal(editDeal.id, payload);
@@ -352,7 +357,7 @@ function DealForm({ prefill, editDeal, currentUserId, currentUserName, onSave, o
         <div className="flex justify-end gap-3 border-t border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
-            disabled={!projectName.trim() || !developerName.trim() || overAllocated}
+            disabled={!projectName.trim() || !developerName.trim() || overAllocated || !parties.some(p => p.role === "Sales" && p.employeeId)}
             onClick={handleSubmit}
             className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white"
           >
@@ -366,7 +371,8 @@ function DealForm({ prefill, editDeal, currentUserId, currentUserName, onSave, o
 
 // ── Deal card ─────────────────────────────────────────────────────────────────
 
-function DealCard({ deal, onEdit, onDelete }: { deal: Deal; onEdit: () => void; onDelete: () => void }) {
+/** Renders a deal already redacted by lib/deals-access: null figures are never shown. */
+function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: () => void; onDelete?: () => void }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
@@ -382,17 +388,19 @@ function DealCard({ deal, onEdit, onDelete }: { deal: Deal; onEdit: () => void; 
           </div>
           <p className="mt-0.5 text-sm text-slate-500">{deal.developerName}{deal.unitNumber ? ` · Unit ${deal.unitNumber}` : ""}{deal.area ? ` · ${deal.area} m²` : ""}</p>
         </div>
+        {onEdit && onDelete && (
         <div className="flex items-center gap-1">
-          <button onClick={onEdit} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#0B4F4B] dark:hover:bg-slate-800"><Pencil className="h-4 w-4" /></button>
+          <button onClick={onEdit} aria-label="Edit deal" className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#0B4F4B] dark:hover:bg-slate-800"><Pencil className="h-4 w-4" /></button>
           {confirmDelete ? (
             <div className="flex items-center gap-1">
               <button onClick={onDelete} className="rounded px-2 py-1 text-xs bg-rose-500 text-white hover:bg-rose-600">Delete</button>
               <button onClick={() => setConfirmDelete(false)} className="rounded px-2 py-1 text-xs text-slate-400 hover:text-slate-600">Cancel</button>
             </div>
           ) : (
-            <button onClick={() => setConfirmDelete(true)} className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-slate-800"><Trash2 className="h-4 w-4" /></button>
+            <button onClick={() => setConfirmDelete(true)} aria-label="Delete deal" className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-rose-500 dark:hover:bg-slate-800"><Trash2 className="h-4 w-4" /></button>
           )}
         </div>
+        )}
       </div>
 
       {/* Client + unit price */}
@@ -405,14 +413,24 @@ function DealCard({ deal, onEdit, onDelete }: { deal: Deal; onEdit: () => void; 
           <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Unit Price</p>
           <p className="text-sm font-semibold text-slate-900 dark:text-white">{fmtEGP(deal.unitPrice)}</p>
         </div>
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dev. Commission ({deal.developerCommissionPct}%)</p>
-          <p className="text-sm font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGP(deal.developerCommissionAmount)}</p>
-        </div>
-        <div>
-          <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Company Net</p>
-          <p className={cn("text-sm font-semibold", deal.companyNet >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600")}>{fmtEGP(deal.companyNet)}</p>
-        </div>
+        {deal.developerCommissionAmount !== null && (
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dev. Commission ({deal.developerCommissionPct}%)</p>
+            <p className="text-sm font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGP(deal.developerCommissionAmount)}</p>
+          </div>
+        )}
+        {deal.companyNet !== null && (
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Company Net</p>
+            <p className={cn("text-sm font-semibold", deal.companyNet >= 0 ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600")}>{fmtEGP(deal.companyNet)}</p>
+          </div>
+        )}
+        {deal.developerCommissionAmount === null && deal.myCommission !== null && (
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Your Commission</p>
+            <p className="text-sm font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGP(deal.myCommission)}</p>
+          </div>
+        )}
       </div>
 
       {/* Commission parties */}
@@ -422,7 +440,7 @@ function DealCard({ deal, onEdit, onDelete }: { deal: Deal; onEdit: () => void; 
             <div key={p.role} className={cn("rounded-lg px-3 py-1.5 text-xs", ROLE_COLORS[p.role])}>
               <span className="font-semibold">{ROLE_LABELS[p.role]}</span>
               {" · "}{p.employeeName || "—"}
-              {p.pct > 0 && <span className="ml-1.5 opacity-70">{p.pct}% = {fmtEGP(p.amount)}</span>}
+              {p.pct !== null && p.amount !== null && p.pct > 0 && <span className="ml-1.5 opacity-70">{p.pct}% = {fmtEGP(p.amount)}</span>}
             </div>
           ))}
         </div>
@@ -440,6 +458,8 @@ function DealCard({ deal, onEdit, onDelete }: { deal: Deal; onEdit: () => void; 
 
 // ── Main workspace ────────────────────────────────────────────────────────────
 export function DealsWorkspace() {
+  const identity = useIdentity();
+  const access = dealsAccessFor(identity.employeeRole);
   const [deals, setDeals]       = useState<Deal[]>([]);
   const [showForm, setShowForm] = useState(false);
   const [editDeal, setEditDeal] = useState<Deal | null>(null);
@@ -450,12 +470,31 @@ export function DealsWorkspace() {
   useEffect(() => { refresh(); }, []);
   function refresh() { setDeals(loadDeals()); }
 
-  const visible = deals
+  // Visibility and commission redaction per role (lib/deals-access.ts).
+  const submittedLeadIds = new Set(
+    access.scope === "marketeer" ? loadLeads().filter(l => l.submittedById === identity.employeeId).map(l => l.id) : [],
+  );
+  const myDeals = visibleDealsFor(deals, { employeeId: identity.employeeId, role: identity.employeeRole }, submittedLeadIds);
+
+  const visible = myDeals
     .filter(d => filterStatus === "All" || d.dealStatus === filterStatus)
     .filter(d => filterEmp === "all" || d.parties.some(p => p.employeeId === filterEmp))
     .filter(d => !searchQ || d.clientName.toLowerCase().includes(searchQ.toLowerCase()) || d.projectName.toLowerCase().includes(searchQ.toLowerCase()) || d.developerName.toLowerCase().includes(searchQ.toLowerCase()));
 
-  const stats = dealStats(deals.filter(d => d.dealStatus !== "Cancelled"));
+  const active = myDeals.filter(d => d.dealStatus !== "Cancelled");
+  const stats = dealStats(deals.filter(d => d.dealStatus !== "Cancelled")); // full-view roles only
+  const tiles: { label: string; value: string | number; color: string }[] = [
+    { label: "Active Deals", value: active.length, color: "text-slate-900 dark:text-white" },
+    { label: "Reservations", value: active.filter(d => d.dealStatus === "Reservation").length, color: "text-amber-700 dark:text-amber-400" },
+    ...(access.commissions === "full" ? [
+      { label: "Total Revenue", value: fmtEGP(stats.totalRevenue), color: "text-[#0B4F4B] dark:text-[#8FD4C6]" },
+      { label: "Company Net", value: fmtEGP(stats.totalCompanyNet), color: "text-emerald-700 dark:text-emerald-400" },
+    ] : access.commissions === "own-line" ? [
+      { label: "My Commission", value: fmtEGP(active.reduce((sum, d) => sum + (d.myCommission ?? 0), 0)), color: "text-[#0B4F4B] dark:text-[#8FD4C6]" },
+    ] : [
+      { label: "Paid", value: active.filter(d => d.dealStatus === "Paid").length, color: "text-emerald-700 dark:text-emerald-400" },
+    ]),
+  ];
 
   return (
     <div className="pb-10">
@@ -467,13 +506,8 @@ export function DealsWorkspace() {
       </header>
 
       {/* Stat tiles */}
-      <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: "Active Deals", value: stats.total, color: "text-slate-900 dark:text-white" },
-          { label: "Reservations", value: stats.byStatus.Reservation, color: "text-amber-700 dark:text-amber-400" },
-          { label: "Total Revenue", value: fmtEGP(stats.totalRevenue), color: "text-[#0B4F4B] dark:text-[#8FD4C6]" },
-          { label: "Company Net", value: fmtEGP(stats.totalCompanyNet), color: "text-emerald-700 dark:text-emerald-400" },
-        ].map(({ label, value, color }) => (
+      <div className={cn("mb-6 grid grid-cols-2 gap-3", tiles.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
+        {tiles.map(({ label, value, color }) => (
           <div key={label} className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
             <p className={cn("mt-1.5 text-xl font-bold", color)}>{value}</p>
@@ -499,43 +533,45 @@ export function DealsWorkspace() {
           <option value="all">All People</option>
           {/* unique parties across all roles */}
           {Array.from(
-            new Map(deals.flatMap(d => d.parties).filter(p => p.employeeId).map(p => [p.employeeId, p.employeeName]))
+            new Map(myDeals.flatMap(d => d.parties).filter(p => p.employeeId).map(p => [p.employeeId, p.employeeName]))
           ).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
         </select>
         <span className="text-sm text-slate-400">{visible.length} deal{visible.length !== 1 && "s"}</span>
-        <Button onClick={() => setShowForm(true)} className="ml-auto bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
-          <Plus className="h-4 w-4" /> New Deal
-        </Button>
+        {access.canManage && (
+          <Button onClick={() => setShowForm(true)} className="ml-auto bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+            <Plus className="h-4 w-4" /> New Deal
+          </Button>
+        )}
       </div>
 
       {/* List */}
       {visible.length === 0 ? (
         <div className="rounded-2xl border border-dashed border-[#DCE9E6] bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
           <FileText className="mx-auto mb-3 h-10 w-10 text-slate-300" />
-          <p className="text-slate-400">No deals yet. Create one from a won lead or use the button above.</p>
+          <p className="text-slate-400">
+            {access.canManage ? "No deals yet. Create one from a won lead or use the button above." : "No deals to show yet. Deals you are part of will appear here."}
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
           {visible.map(deal => (
             <DealCard key={deal.id} deal={deal}
-              onEdit={() => setEditDeal(deal)}
-              onDelete={() => { deleteDeal(deal.id); refresh(); }} />
+              onEdit={access.canManage ? () => setEditDeal(deals.find(d => d.id === deal.id) ?? null) : undefined}
+              onDelete={access.canManage ? () => { deleteDeal(deal.id); refresh(); } : undefined} />
           ))}
         </div>
       )}
 
-      {showForm && (
+      {showForm && access.canManage && (
         <DealForm
-          currentUserId="ahmed-khalil"
-          currentUserName="Ahmed Khalil"
+          creator={{ id: identity.employeeId, name: identity.employeeName }}
           onSave={() => { refresh(); setShowForm(false); }}
           onClose={() => setShowForm(false)} />
       )}
-      {editDeal && (
+      {editDeal && access.canManage && (
         <DealForm
           editDeal={editDeal}
-          currentUserId="ahmed-khalil"
-          currentUserName="Ahmed Khalil"
+          creator={{ id: identity.employeeId, name: identity.employeeName }}
           onSave={() => { refresh(); setEditDeal(null); }}
           onClose={() => setEditDeal(null)} />
       )}
@@ -545,6 +581,7 @@ export function DealsWorkspace() {
 
 // ── Exported helper for creating a deal from a Won lead ───────────────────────
 export function CreateDealFromLead({ lead, onSave, onClose }: { lead: Lead; onSave: () => void; onClose: () => void }) {
+  const identity = useIdentity();
   const isOrganic = isOrganicLead(lead.channel, lead.source);
   const existing  = getDealByLeadId(lead.id);
 
@@ -575,8 +612,8 @@ export function CreateDealFromLead({ lead, onSave, onClose }: { lead: Lead; onSa
         unitType: lead.unitType ?? "",
         isOrganic,
       }}
-      currentUserId={lead.assignedToId ?? "ahmed-khalil"}
-      currentUserName={lead.assignedToName ?? "Ahmed Khalil"}
+      defaultSales={lead.assignedToId ? { id: lead.assignedToId, name: lead.assignedToName ?? "" } : undefined}
+      creator={{ id: identity.employeeId, name: identity.employeeName }}
       onSave={onSave}
       onClose={onClose} />
   );

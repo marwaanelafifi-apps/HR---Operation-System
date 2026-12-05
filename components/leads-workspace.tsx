@@ -35,6 +35,7 @@ import { useIdentity } from "@/components/identity-context";
 import { addDaysISO, maskPhone, todayISO, toWhatsAppNumber } from "@/lib/format";
 import { canExportLeads, canSeeFullLeadPhone, ROLE } from "@/lib/access";
 import { downloadCsv, toCsv } from "@/lib/csv";
+import { dealsAccessFor } from "@/lib/deals-access";
 
 /** Lead phone as the given role may see it (Finance sees a masked number). */
 function shownPhone(role: string, phone: string): string {
@@ -1197,7 +1198,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                   className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
                   <UserPlus className="h-4 w-4" /> Assign
                 </button>
-                {lead.status === "Won" && (
+                {lead.status === "Won" && dealsAccessFor(identity.employeeRole).canManage && (
                   <button onClick={() => setShowCreateDeal(true)}
                     className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50">
                     <Handshake className="h-4 w-4" /> Create Deal
