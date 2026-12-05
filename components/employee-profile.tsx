@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { WAIcon } from "@/components/ui/wa-icon";
+import { PrototypeLinkNote } from "@/components/prototype-link-note";
 import { useIdentity } from "@/components/identity-context";
 import { getAppBaseUrl } from "@/lib/app-base-url";
 import { buildWelcomeMessage } from "@/lib/welcome-message";
@@ -329,6 +330,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
               const live = !!emp.welcomeToken && !emp.welcomeTokenUsedAt && !isWelcomeTokenExpired(emp);
               if (live) {
                 return (
+                  <span className="inline-flex flex-col gap-1">
                   <button
                     onClick={() => sendWelcomeWhatsApp(emp)}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
@@ -336,10 +338,13 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   >
                     <WAIcon className="h-4 w-4" /> Send welcome on WhatsApp
                   </button>
+                  <PrototypeLinkNote />
+                  </span>
                 );
               }
               if (hasLoginCredential(emp) && isFullAccess) {
                 return (
+                  <span className="inline-flex flex-col gap-1">
                   <button
                     onClick={() => {
                       const token = resendWelcomeToken(emp.id);
@@ -351,6 +356,8 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   >
                     <WAIcon className="h-4 w-4" /> Send a new welcome link
                   </button>
+                  <PrototypeLinkNote />
+                  </span>
                 );
               }
               return null;

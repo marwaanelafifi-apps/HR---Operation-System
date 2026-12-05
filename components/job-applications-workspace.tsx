@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
 import { WAIcon } from "@/components/ui/wa-icon";
+import { PrototypeLinkNote } from "@/components/prototype-link-note";
 import { loadEmployees, addEmployee, generateEmployeeCode, generateWelcomeToken, ROLES_LIST, DEPARTMENTS_LIST, STATUS_LIST } from "@/lib/employees-store";
 import { getAppBaseUrl } from "@/lib/app-base-url";
 import { buildWelcomeMessage } from "@/lib/welcome-message";
@@ -434,6 +435,7 @@ function LinksTab({ links, employeeId, employeeName, onReload }: {
         </div>
       ) : (
         <div className="space-y-3">
+          <PrototypeLinkNote />
           {links.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()).map(link => {
             const now = new Date();
             const expired = link.expiresAt && new Date(link.expiresAt) < now;
@@ -1706,6 +1708,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
                   )}
                 </div>
               )}
+              {ex.token && !ex.candidateSubmittedAt && <PrototypeLinkNote className="mt-1" />}
 
               {/* Candidate timeline */}
               {(ex.candidateVerifiedAt || ex.candidateStartedAt || ex.candidateSubmittedAt) && (
@@ -1927,6 +1930,7 @@ function CommsTab({ app }: { app: JobApplication }) {
           <div>
             <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">Welcome link</p>
             <p className="text-xs text-emerald-700/70 dark:text-emerald-300/60">Send or resend the account setup link to the employee</p>
+            <PrototypeLinkNote className="mt-1" />
           </div>
           <button
             onClick={handleResendWelcome}
@@ -2230,6 +2234,7 @@ function ScheduleExamModal({ app, onClose }: { app: JobApplication; onClose: () 
                 <WAIcon className="h-4 w-4" /> Schedule &amp; Send on WhatsApp
               </button>
             )}
+            {app.phone && <PrototypeLinkNote />}
             <button onClick={() => handleSchedule(false)} disabled={!canSchedule}
               className={`w-full rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50 ${app.phone
                 ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
@@ -2613,6 +2618,7 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
               >
                 <WAIcon className="h-4 w-4" /> Send welcome link on WhatsApp
               </button>
+              <PrototypeLinkNote className="justify-center" />
               {expiry && (
                 <p className="text-center text-[11px] text-slate-400">Link valid until {expiry.toLocaleDateString("en", { month: "short", day: "numeric" })} · 7-day expiry</p>
               )}

@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Check, Copy, KeyRound, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { WAIcon } from "@/components/ui/wa-icon";
+import { PrototypeLinkNote } from "@/components/prototype-link-note";
 import { useIdentity } from "@/components/identity-context";
 import { generateWelcomeToken, WELCOME_TOKEN_TTL_DAYS, type Employee } from "@/lib/employees-store";
 import { logAuthEvent } from "@/lib/auth-audit";
@@ -103,9 +104,7 @@ export function ResetLinkDialog({ employee, onClose }: { employee: Employee; onC
                 {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {copied ? "Copied" : "Copy link"}
               </Button>
             </div>
-            <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-              Prototype: accounts are stored in this browser, so the link only works on this device until the backend phase.
-            </p>
+            <PrototypeLinkNote />
           </div>
         )}
       </div>
