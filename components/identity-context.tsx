@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import { loadIdentity, saveIdentity, IDENTITY_EVENT, type GlobalIdentity } from "@/lib/identity-store";
 import { seedDemoData } from "@/lib/demo-seed";
+import { migrateLegacyPasswords } from "@/lib/employees-store";
 
 const FALLBACK: GlobalIdentity = {
   employeeId: "karim-mansour",
@@ -18,6 +19,7 @@ export function IdentityProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     seedDemoData();
+    void migrateLegacyPasswords(); // hash + delete any plaintext left by older builds
     setIdentity(loadIdentity());
     const handler = () => setIdentity(loadIdentity());
     window.addEventListener(IDENTITY_EVENT, handler);

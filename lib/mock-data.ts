@@ -1,8 +1,10 @@
 // B Investment — For Real Estate, 6th of October, Egypt
 // All data is synthetic demo data only.
 
-export const employees = [
-  { id: "karim-mansour", name: "Karim Mansour", role: "CEO / Owner", department: "Executive", status: "Active", email: "karim@binvestment.com", location: "6th of October HQ", joined: "Jan 2021", hasUserAccount: true, password: "admin2024" },
+import { SEED_CREDENTIALS } from "@/lib/seed-credentials";
+
+const baseEmployees = [
+  { id: "karim-mansour", name: "Karim Mansour", role: "CEO / Owner", department: "Executive", status: "Active", email: "karim@binvestment.com", location: "6th of October HQ", joined: "Jan 2021" },
   { id: "sara-el-sayed", name: "Sara El-Sayed", role: "CEO / Owner", department: "Executive", status: "Active", email: "sara.elsayed@binvestment.demo", location: "6th of October HQ", joined: "Jan 2021" },
   { id: "layla-hassan", name: "Layla Hassan", role: "Finance", department: "Finance", status: "Active", email: "layla.hassan@binvestment.demo", location: "6th of October HQ", joined: "Mar 2022" },
   { id: "omar-nasser", name: "Omar Nasser", role: "Sales Manager", department: "Sales", status: "Active", email: "omar.nasser@binvestment.demo", location: "6th of October HQ", joined: "Jun 2022" },
@@ -14,6 +16,12 @@ export const employees = [
   { id: "adam-wael", name: "Adam Wael", role: "Marketeer", department: "Marketing", status: "Active", email: "adam.wael@binvestment.demo", location: "Remote", joined: "Nov 2023" },
   { id: "lina-samy", name: "Lina Samy", role: "Marketeer", department: "Marketing", status: "Active", email: "lina.samy@binvestment.demo", location: "Remote", joined: "Nov 2023" },
 ];
+
+// Seeded demo logins carry a hashed credential only and must change it on first login.
+export const employees = baseEmployees.map(e => {
+  const cred = SEED_CREDENTIALS[e.id];
+  return cred ? { ...e, ...cred, mustChangePassword: true } : e;
+});
 
 export const zones = [
   { id: "z-1", name: "New Capital", active: true },

@@ -42,14 +42,12 @@ export default function ChangePasswordPage() {
     setError("");
     if (!empId || !emp) return;
 
-    // Verify the current password. Hashed path first, then legacy plaintext for pre-migration records.
+    // Verify the current password against the stored digest (plaintext is never stored or compared).
     let currentOk = false;
     if (emp.passwordHash && emp.passwordSalt) {
       currentOk = await verifyPassword(current, {
         hash: emp.passwordHash, salt: emp.passwordSalt, iterations: emp.passwordIterations ?? 100_000,
       });
-    } else if (emp.password) {
-      currentOk = emp.password === current;
     }
     if (!currentOk) { setError("Current password is incorrect."); return; }
 

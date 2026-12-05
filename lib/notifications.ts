@@ -247,8 +247,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
     const FULL_ACCESS_SET = new Set(["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"]);
     if (FULL_ACCESS_SET.has(identity.employeeRole)) {
       // Newly-onboarded employees who still need a login account. HR creates the profile;
-      // only full-access users set the username/password. Driven by password presence so a stale
-      // hasUserAccount flag from the auto-migration can't hide the notification.
+      // only full-access users set the username/password. Driven by password presence (hasLoginCredential).
       try {
         const SEVEN_DAYS = 7 * 24 * 60 * 60 * 1000;
         loadEmployees().forEach(emp => {
@@ -273,7 +272,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
       try {
         loadEmployees().forEach(emp => {
           if (!emp.welcomeToken || !emp.welcomeTokenCreatedAt) return;
-          if (emp.passwordHash || emp.password) return; // already activated
+          if (hasLoginCredential(emp)) return; // already activated
           const sentMs = new Date(emp.welcomeTokenCreatedAt).getTime();
           const ageMs = now - sentMs;
           const ageDays = Math.floor(ageMs / 86400000);

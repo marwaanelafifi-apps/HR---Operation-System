@@ -1998,7 +1998,7 @@ function UsersTab() {
       if (modal === "add") {
         if (linkedEmpId) {
           const existing = emps.find(e => e.id === linkedEmpId);
-          const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status, hasUserAccount: true };
+          const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status };
           if (!existing?.department) changes.department = ROLE_DEPT[uf.role] || "Sales";
           updateEmployee(linkedEmpId, changes);
           if (uf.password) {
@@ -2011,7 +2011,7 @@ function UsersTab() {
           const created = addEmployee({
             name: uf.name.trim(), email: uf.email,
             role: uf.role, status: uf.status, department: ROLE_DEPT[uf.role] || "Sales",
-            location: "", joined: "", hasUserAccount: true,
+            location: "", joined: "",
           });
           if (uf.password) {
             await setEmployeePassword(created.id, uf.password);
@@ -2022,7 +2022,7 @@ function UsersTab() {
         }
       } else {
         const emp = modal as Employee;
-        const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status, hasUserAccount: true };
+        const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status };
         if (!emp.department) changes.department = ROLE_DEPT[uf.role] || "Sales";
         updateEmployee(emp.id, changes);
         if (uf.password) {
@@ -2102,10 +2102,10 @@ function UsersTab() {
 
   // Name dropdown: only employees without a user account
   const nameOptions = emps
-    .filter(e => !e.hasUserAccount)
+    .filter(e => !hasLoginCredential(e))
     .filter(e => !nameSearch || e.name.toLowerCase().includes(nameSearch.toLowerCase()))
     .slice(0, 8);
-  const exactMatch = emps.find(e => !e.hasUserAccount && e.name.toLowerCase() === nameSearch.toLowerCase());
+  const exactMatch = emps.find(e => !hasLoginCredential(e) && e.name.toLowerCase() === nameSearch.toLowerCase());
 
   // Password field (reused in both add/edit). Optional — leaving blank mints a welcome link
   // that lets the candidate set their own password on the welcome page.

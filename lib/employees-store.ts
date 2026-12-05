@@ -3,6 +3,7 @@
 import { employees as SEED_EMPLOYEES } from "@/lib/mock-data";
 import { hashPassword, verifyPassword, type PasswordDigest } from "@/lib/password";
 import { secureToken } from "@/lib/ids";
+import { migratePlaintextPasswords } from "@/lib/password-migration";
 
 const EMPLOYEES_KEY = "opshub_employees";
 
@@ -29,13 +30,12 @@ export type Employee = {
   probationDecidedAt?: string;
   probationDecidedBy?: string;
   probationNotes?: string;
-  /** @deprecated plaintext — legacy only. Lazily migrated to passwordHash on first login. */
-  password?: string;
   passwordHash?: string;         // base64 PBKDF2-SHA256 digest
   passwordSalt?: string;         // base64 salt
   passwordIterations?: number;   // iteration count used to produce hash
   passwordSetAt?: string;        // ISO — most recent password change
-  hasUserAccount?: boolean; // true = was explicitly created/linked via Users tab
+  /** @deprecated No longer read. "Has a login" is derived from passwordHash; see hasLoginCredential(). */
+  hasUserAccount?: boolean;
   photoData?: string;    // base64 data URL — personal photo (typically from the job application)
   idFrontData?: string;  // base64 data URL — national ID front
   idBackData?: string;   // base64 data URL — national ID back
@@ -62,12 +62,16 @@ const ROLE_ALIASES: Record<string, string> = {
 // Legacy employee IDs that were removed from the mock set in the user-switcher trim.
 const REMOVED_EMPLOYEE_IDS = new Set(["mostafa-raed", "maya-ali", "ibrahim-fouad", "dina-farouk"]);
 
+/** Shape as it may exist in storage: older records can still carry a plaintext password
+ *  until migrateLegacyPasswords() runs. Never surfaced through the Employee type. */
+type StoredEmployee = Employee & { password?: string };
+
 export function loadEmployees(): Employee[] {
   if (typeof window === "undefined") return SEED_EMPLOYEES as Employee[];
   try {
     const raw = localStorage.getItem(EMPLOYEES_KEY);
     if (!raw) return SEED_EMPLOYEES as Employee[];
-    const parsed = JSON.parse(raw) as Employee[];
+    const parsed = JSON.parse(raw) as StoredEmployee[];
     if (parsed.length === 0) return SEED_EMPLOYEES as Employee[];
     let migrated = false;
     const result = parsed
@@ -79,14 +83,20 @@ export function loadEmployees(): Employee[] {
         let updated = e;
         const canonical = ROLE_ALIASES[e.role];
         if (canonical) { migrated = true; updated = { ...updated, role: canonical }; }
-        // Auto-mark employees with emails as having user accounts (covers seeded demo data)
-        if (updated.hasUserAccount === undefined && updated.email) {
-          migrated = true; updated = { ...updated, hasUserAccount: true };
-        }
-        // Backfill password from seed data if missing (allows login after seed changes)
-        if (!updated.password && !updated.passwordHash) {
+        // Seeded demo accounts with no credential yet get the seed's HASHED credential
+        // (never plaintext) and must change it on first login.
+        if (!updated.passwordHash && updated.password === undefined) {
           const seed = (SEED_EMPLOYEES as Employee[]).find(s => s.id === updated.id);
-          if (seed?.password) { migrated = true; updated = { ...updated, password: seed.password }; }
+          if (seed?.passwordHash && seed.passwordSalt) {
+            migrated = true;
+            updated = {
+              ...updated,
+              passwordHash: seed.passwordHash,
+              passwordSalt: seed.passwordSalt,
+              passwordIterations: seed.passwordIterations,
+              mustChangePassword: true,
+            };
+          }
         }
         return updated;
       });
@@ -130,22 +140,58 @@ export function updateEmployee(id: string, changes: Partial<Omit<Employee, "id">
   saveEmployees(emps);
 }
 
-/** Checks whether an employee has usable login credentials (hashed or legacy plaintext). */
+/** True when the employee can sign in, i.e. a password digest is stored. */
 export function hasLoginCredential(emp: Employee): boolean {
-  return !!(emp.passwordHash || emp.password);
+  return !!(emp.passwordHash && emp.passwordSalt);
+}
+
+let legacyMigration: Promise<void> | null = null;
+
+/** Hashes any plaintext password still in storage (from older builds), then deletes the plaintext.
+ *  Safe to call repeatedly; runs on app start and before every sign-in. */
+export function migrateLegacyPasswords(): Promise<void> {
+  if (typeof window === "undefined") return Promise.resolve();
+  if (legacyMigration) return legacyMigration;
+  legacyMigration = (async () => {
+    let stored: StoredEmployee[];
+    try { stored = JSON.parse(localStorage.getItem(EMPLOYEES_KEY) ?? "[]") as StoredEmployee[]; }
+    catch { return; }
+    if (!stored.some(e => e.password !== undefined)) return;
+    const { records } = await migratePlaintextPasswords(stored);
+    // Re-read and merge only credential fields, so writes made while hashing are not lost.
+    const migratedById = new Map(records.map(r => [r.id, r]));
+    const latest = JSON.parse(localStorage.getItem(EMPLOYEES_KEY) ?? "[]") as StoredEmployee[];
+    saveEmployees(latest.map(e => {
+      const m = migratedById.get(e.id);
+      if (e.password === undefined || !m) return e;
+      const clean: StoredEmployee = { ...e };
+      delete clean.password;
+      return {
+        ...clean,
+        passwordHash: m.passwordHash, passwordSalt: m.passwordSalt,
+        passwordIterations: m.passwordIterations, passwordSetAt: m.passwordSetAt,
+        mustChangePassword: m.mustChangePassword,
+      };
+    }));
+  })().finally(() => { legacyMigration = null; });
+  return legacyMigration;
 }
 
 /** Hash the given plaintext and store the digest on the employee. Clears any legacy plaintext. */
 export async function setEmployeePassword(id: string, plaintext: string): Promise<void> {
   const digest = await hashPassword(plaintext);
-  const emps = loadEmployees().map(e => e.id === id ? {
-    ...e,
-    passwordHash: digest.hash,
-    passwordSalt: digest.salt,
-    passwordIterations: digest.iterations,
-    passwordSetAt: new Date().toISOString(),
-    password: undefined,
-  } : e);
+  const emps = (loadEmployees() as StoredEmployee[]).map(e => {
+    if (e.id !== id) return e;
+    const updated: StoredEmployee = {
+      ...e,
+      passwordHash: digest.hash,
+      passwordSalt: digest.salt,
+      passwordIterations: digest.iterations,
+      passwordSetAt: new Date().toISOString(),
+    };
+    delete updated.password;
+    return updated;
+  });
   saveEmployees(emps);
 }
 
@@ -263,33 +309,18 @@ export function clearSession() {
 
 // ── Authentication ───────────────────────────────────────────────────────────
 
-/** Verify an email/password pair against stored credentials.
- *  Transparently migrates legacy plaintext seed passwords to a hashed digest on first successful match. */
+/** Verify an email/password pair against the stored PBKDF2 digest. Plaintext is never compared. */
 export async function authenticateUser(email: string, password: string): Promise<Employee | null> {
-  const emps = loadEmployees();
-  const emp = emps.find(e =>
-    e.hasUserAccount &&
+  await migrateLegacyPasswords();
+  const emp = loadEmployees().find(e =>
+    hasLoginCredential(e) &&
     e.email?.toLowerCase() === email.toLowerCase(),
   );
-  if (!emp) return null;
-
-  // Prefer the hashed digest when present.
-  if (emp.passwordHash && emp.passwordSalt) {
-    const digest: PasswordDigest = {
-      hash: emp.passwordHash,
-      salt: emp.passwordSalt,
-      iterations: emp.passwordIterations ?? 100_000,
-    };
-    const ok = await verifyPassword(password, digest);
-    return ok ? emp : null;
-  }
-
-  // Legacy plaintext (seed data / pre-migration records): compare, then upgrade to a hash.
-  if (emp.password && emp.password === password) {
-    try { await setEmployeePassword(emp.id, password); } catch { /* storage unavailable; keep legacy field for now */ }
-    const refreshed = loadEmployees().find(e => e.id === emp.id);
-    return refreshed ?? emp;
-  }
-
-  return null;
+  if (!emp?.passwordHash || !emp.passwordSalt) return null;
+  const digest: PasswordDigest = {
+    hash: emp.passwordHash,
+    salt: emp.passwordSalt,
+    iterations: emp.passwordIterations ?? 100_000,
+  };
+  return (await verifyPassword(password, digest)) ? emp : null;
 }

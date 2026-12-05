@@ -309,7 +309,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
           </div>
           <div className="flex shrink-0 flex-wrap items-center gap-2">
             {/* No login account yet — full-access users can jump directly to the Users tab and set it up. */}
-            {/* Login state is driven by whether a password is set — the hasUserAccount flag can be stale from seed data. */}
+            {/* Login state is driven by whether a password digest is set (hasLoginCredential). */}
             {!hasLoginCredential(emp) && isFullAccess && (
               <Link
                 href={`/admin?tab=users&linkEmployee=${encodeURIComponent(emp.id)}`}
