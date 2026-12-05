@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { addDaysISO, addMonthsISO, localDateISO, parseLocalDate, todayISO } from "./format";
+import { addDaysISO, addMonthsISO, localDateISO, maskPhone, parseLocalDate, todayISO, toWhatsAppNumber } from "./format";
 
 // The config pins TZ=Africa/Cairo (UTC+2 in December).
 afterEach(() => { vi.useRealTimers(); });
@@ -40,5 +40,31 @@ describe("local calendar dates (Africa/Cairo)", () => {
 
   it("addMonthsISO adds calendar months", () => {
     expect(addMonthsISO(3, "2026-01-15")).toBe("2026-04-15");
+  });
+});
+
+describe("maskPhone", () => {
+  it("keeps the first 4 and last 3 digits of an Egyptian mobile", () => {
+    expect(maskPhone("01151234076")).toBe("0115•••••076");
+  });
+
+  it("ignores formatting and does not reveal the number length", () => {
+    expect(maskPhone("+20 115 123 4076")).toBe("2011•••••076");
+    expect(maskPhone("011512340768899")).toBe("0115•••••899");
+  });
+
+  it("never returns the full number for short or empty input", () => {
+    expect(maskPhone("1234567")).toBe("•••••67");
+    expect(maskPhone("")).toBe("");
+    expect(maskPhone(undefined)).toBe("");
+  });
+});
+
+describe("toWhatsAppNumber", () => {
+  it("adds the Egypt country code to local numbers", () => {
+    expect(toWhatsAppNumber("01151234076")).toBe("201151234076");
+    expect(toWhatsAppNumber("1151234076")).toBe("201151234076");
+    expect(toWhatsAppNumber("00201151234076")).toBe("201151234076");
+    expect(toWhatsAppNumber("")).toBeNull();
   });
 });

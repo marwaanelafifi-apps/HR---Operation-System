@@ -111,3 +111,12 @@ export function toWhatsAppNumber(phone: string | undefined | null): string | nul
   if (digits.length === 10 && digits.startsWith("1")) return "20" + digits;
   return digits;
 }
+
+/** Masks a phone number for roles that may not see contact details: keeps the first 4 and
+ *  last 3 digits ("0115•••••076"). The bullet count is fixed so the length is not revealed. */
+export function maskPhone(phone: string | undefined | null): string {
+  const digits = (phone ?? "").replace(/\D/g, "");
+  if (!digits) return "";
+  if (digits.length < 8) return "•••••" + digits.slice(-2);
+  return `${digits.slice(0, 4)}•••••${digits.slice(-3)}`;
+}

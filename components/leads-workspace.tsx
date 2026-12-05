@@ -32,7 +32,14 @@ import {
 } from "@/lib/leads-store";
 import { hasPermission } from "@/lib/permissions-store";
 import { useIdentity } from "@/components/identity-context";
-import { addDaysISO, todayISO } from "@/lib/format";
+import { addDaysISO, maskPhone, todayISO, toWhatsAppNumber } from "@/lib/format";
+import { canExportLeads, canSeeFullLeadPhone, ROLE } from "@/lib/access";
+import { downloadCsv, toCsv } from "@/lib/csv";
+
+/** Lead phone as the given role may see it (Finance sees a masked number). */
+function shownPhone(role: string, phone: string): string {
+  return canSeeFullLeadPhone(role) ? phone : maskPhone(phone);
+}
 import {
   addLeadAsk, closeLeadAsk, getActiveAsk, onLeadAsksChanged,
   type LeadAsk as LeadAskType,
@@ -481,7 +488,7 @@ function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{isReassign ? "Re-Assign Lead" : "Assign Lead"}</p>
-            <p className="text-xs text-slate-400 truncate">{lead.clientName} · {lead.clientNumber}</p>
+            <p className="text-xs text-slate-400 truncate">{lead.clientName} · {shownPhone(identity.employeeRole, lead.clientNumber)}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-700">
             <X className="h-4 w-4 text-slate-400" />
@@ -712,7 +719,7 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
             <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
               {isMeeting ? "Log Meeting" : "Log Action"}
             </h3>
-            <p className="mt-0.5 text-xs text-slate-400">{lead.clientName} · {lead.clientNumber}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{lead.clientName} · {shownPhone(identity.employeeRole, lead.clientNumber)}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-700">
             <X className="h-4 w-4 text-slate-400" />
@@ -906,7 +913,7 @@ function LogRequestModal({ lead, identity, onDone, onClose }: { lead: Lead; iden
         <div className="flex items-center justify-between border-b border-slate-100 p-5 dark:border-slate-700">
           <div>
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Log Client Request</h3>
-            <p className="mt-0.5 text-xs text-slate-500">{lead.clientName} · {lead.clientNumber}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{lead.clientName} · {shownPhone(identity.employeeRole, lead.clientNumber)}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-700"><X className="h-4 w-4 text-slate-400" /></button>
         </div>
@@ -958,7 +965,7 @@ function LogMeetingModal({ lead, identity, onDone, onClose }: { lead: Lead; iden
         <div className="flex items-center justify-between border-b border-slate-100 p-5 dark:border-slate-700">
           <div>
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Schedule Meeting</h3>
-            <p className="mt-0.5 text-xs text-slate-500">{lead.clientName} · {lead.clientNumber}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{lead.clientName} · {shownPhone(identity.employeeRole, lead.clientNumber)}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-700"><X className="h-4 w-4 text-slate-400" /></button>
         </div>
@@ -1135,14 +1142,21 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{lead.clientName || "Unknown"}</h2>
+                {canSeeFullLeadPhone(identity.employeeRole) ? (<>
                 <a href={`tel:${lead.clientNumber}`} onClick={e => e.stopPropagation()}
                   className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 hover:bg-[#E8F5F0] hover:text-[#0B4F4B] dark:bg-slate-700 dark:text-slate-300">
                   <Phone className="h-3 w-3" />{lead.clientNumber}
                 </a>
-                <a href={`https://wa.me/${lead.clientNumber.replace(/\D/g,"")}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
+                <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
+                  aria-label="Open WhatsApp chat"
                   className="grid h-6 w-6 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400">
                   <WAIcon />
                 </a>
+                </>) : (
+                  <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">
+                    <Phone className="h-3 w-3" />{maskPhone(lead.clientNumber)}
+                  </span>
+                )}
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 {/* status dropdown */}
@@ -1323,7 +1337,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           <div className="grid grid-cols-2 gap-x-8 gap-y-4 text-sm">
             {([
               ["Lead Name", lead.clientName || "Unknown"],
-              ["Mobile", lead.clientNumber],
+              ["Mobile", shownPhone(identity.employeeRole, lead.clientNumber)],
               ["Channel", lead.channel],
               ["Status", lead.status],
               ...(identity.isFullAccess || identity.isMarketing ? [["Creation Date", fmtDateTime(lead.createdAt)] as [string, string]] : []),
@@ -1912,8 +1926,9 @@ export function LeadsWorkspace() {
 
   // filters
   const visible = leads.filter(l => {
-    // Scope: only roles with manage_all_leads permission see the full pipeline
-    if (!hasPermission(identity.employeeRole, "manage_all_leads")) {
+    // Scope: full-access roles (incl. Ops Admin and Finance) and roles with
+    // manage_all_leads see the whole pipeline; everyone else sees their own leads.
+    if (!identity.isFullAccess && !hasPermission(identity.employeeRole, "manage_all_leads")) {
       if (l.assignedToId !== identity.employeeId && l.submittedById !== identity.employeeId) return false;
     }
     if (filterTeam   !== "All" && l.channel !== filterTeam) return false;
@@ -1922,7 +1937,7 @@ export function LeadsWorkspace() {
     if (filterOverdue && !isOverdue(l)) return false;
     if (searchQ) {
       const haystack = [
-        l.clientName, l.clientNumber, l.project, l.interestType,
+        l.clientName, canSeeFullLeadPhone(identity.employeeRole) ? l.clientNumber : "", l.project, l.interestType,
         l.interestDetails, l.unitType, l.status, l.source,
         l.assignedToName, l.submittedByName, l.channel, l.notes,
       ].filter(Boolean).join(" ").toLowerCase();
@@ -2035,8 +2050,21 @@ export function LeadsWorkspace() {
   const selectedRepName = filterRep === "All" ? "All Users" : (allRepOptions.find(([id]) => id === filterRep)?.[1] ?? filterRep);
 
   const canSeeDashboard = identity.isFullAccess || identity.isManager;
-  const canImport = identity.isMarketing || identity.isFullAccess || identity.isManager;
-  const canAddLead = identity.isMarketing || identity.isFullAccess || identity.isManager;
+  // Finance opens Leads for oversight (decision 3): masked phones, no import, no new leads.
+  const isFinance = identity.employeeRole === ROLE.FINANCE;
+  const canImport = !isFinance && (identity.isMarketing || identity.isFullAccess || identity.isManager);
+  const canAddLead = !isFinance && (identity.isMarketing || identity.isFullAccess || identity.isManager);
+  const canExport = canExportLeads(identity.employeeRole);
+
+  /** Exports the leads currently shown (after filters). Columns start with the import template's. */
+  function exportLeadsCsv() {
+    const headers = [...CSV_HEADERS, "Status", "Channel", "Assigned To", "Submitted By", "Project"];
+    const rows = visible.map(l => [
+      l.clientName, l.clientNumber, l.interestType, l.interestDetails, l.budget, l.source, l.leadDate, l.notes,
+      l.status, l.channel, l.assignedToName ?? "", l.submittedByName, l.project ?? "",
+    ]);
+    downloadCsv(`leads-${todayISO()}.csv`, toCsv(headers, rows));
+  }
 
   // Urgently assigned leads: flagged via Lead Ask flow, assigned to current broker
   const isNewlyAssigned = (l: Lead) =>
@@ -2229,15 +2257,24 @@ export function LeadsWorkspace() {
           )}
           {canSeeDashboard && (
             <div className="ml-auto flex gap-2">
+              {canExport && (
+                <button onClick={exportLeadsCsv} disabled={visible.length === 0}
+                  title={visible.length ? `Download the ${visible.length} leads shown` : "No leads to export"}
+                  className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-white disabled:cursor-not-allowed disabled:opacity-50 dark:border-slate-700 dark:text-slate-300">
+                  <Download className="h-4 w-4" /> Export CSV
+                </button>
+              )}
               {canImport && (
                 <button onClick={() => setShowImport(true)}
                   className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-white dark:border-slate-700 dark:text-slate-300">
                   <FileUp className="h-4 w-4" /> Import CSV
                 </button>
               )}
-              <Button onClick={() => setShowForm(true)} className="flex items-center gap-1.5 bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
-                <Plus className="h-4 w-4" /> Add Lead
-              </Button>
+              {canAddLead && (
+                <Button onClick={() => setShowForm(true)} className="flex items-center gap-1.5 bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+                  <Plus className="h-4 w-4" /> Add Lead
+                </Button>
+              )}
             </div>
           )}
         </div>
@@ -2630,15 +2667,17 @@ export function LeadsWorkspace() {
                               </div>
                               {lead.clientNumber && (
                                 <div className="mt-0.5 flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                                  <span className="text-xs text-slate-400">{lead.clientNumber}</span>
-                                  <a href={`tel:${lead.clientNumber}`}
+                                  <span className="text-xs text-slate-400">{shownPhone(identity.employeeRole, lead.clientNumber)}</span>
+                                  {canSeeFullLeadPhone(identity.employeeRole) && (<>
+                                  <a href={`tel:${lead.clientNumber}`} aria-label="Call"
                                     className="grid h-5 w-5 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
                                     <Phone className="h-2.5 w-2.5" />
                                   </a>
-                                  <a href={`https://wa.me/${lead.clientNumber.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
+                                  <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp chat"
                                     className="grid h-5 w-5 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400">
                                     <WAIcon />
                                   </a>
+                                  </>)}
                                 </div>
                               )}
                               {(() => { const nxt = nextActionLabel(lead.nextActionDate); return nxt ? (

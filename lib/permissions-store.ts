@@ -36,7 +36,7 @@ export const PERMISSION_DEFS = [
   { key: "manage_zones",           label: "Manage zones",                      appliesTo: "Admin › Zones" },
   { key: "unlock_attendance",      label: "Unlock employee attendance",        appliesTo: "Admin › Locks › Attendance" },
   // CRM / Leads
-  { key: "manage_all_leads",       label: "Manage all leads (see entire pipeline)", appliesTo: "Leads › full list, edit and delete" },
+  { key: "manage_all_leads",       label: "Manage all leads (edit & delete any lead)", appliesTo: "Leads › Edit lead, delete column" },
   { key: "view_lead_timeline",     label: "View lead timeline log",            appliesTo: "Leads › lead detail" },
   { key: "view_lead_rating",       label: "View lead rating (sales feedback)", appliesTo: "Leads › lead detail" },
   // Office Supplies
