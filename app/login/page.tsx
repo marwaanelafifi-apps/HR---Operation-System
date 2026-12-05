@@ -4,13 +4,15 @@ import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Eye, EyeOff, LogIn } from "lucide-react";
-import { authenticateUser, setSession, getSession } from "@/lib/employees-store";
+import { authenticateUser, setSession, getSession, loadEmployees } from "@/lib/employees-store";
 import { saveIdentity } from "@/lib/identity-store";
+import { logAuthEvent } from "@/lib/auth-audit";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -20,22 +22,49 @@ export default function LoginPage() {
     if (getSession()) router.replace("/");
   }, [router]);
 
-  function handleSubmit(e: React.FormEvent) {
+  async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    setTimeout(() => {
-      const emp = authenticateUser(email.trim(), password);
+    const trimmedEmail = email.trim();
+    try {
+      const emp = await authenticateUser(trimmedEmail, password);
       if (emp) {
-        setSession(emp.id);
+        setSession(emp.id, rememberMe);
         saveIdentity(emp.id);
-        router.replace("/");
+        logAuthEvent({
+          employeeId: emp.id,
+          employeeName: emp.name,
+          actorId: emp.id,
+          actorName: emp.name,
+          action: "login_success",
+          details: rememberMe ? "remember-me (30 days)" : "standard (8 hours)",
+        });
+        if (emp.mustChangePassword) {
+          logAuthEvent({
+            employeeId: emp.id,
+            employeeName: emp.name,
+            action: "forced_change_required",
+          });
+        }
+        router.replace(emp.mustChangePassword ? "/change-password" : "/");
       } else {
+        // Try to attribute the failure to a real employee record so the audit log has an id.
+        const guess = loadEmployees().find(x => x.email?.toLowerCase() === trimmedEmail.toLowerCase());
+        logAuthEvent({
+          employeeId: guess?.id ?? "unknown",
+          employeeName: guess?.name ?? trimmedEmail,
+          action: "login_failed",
+          details: guess ? "wrong password" : "unknown email",
+        });
         setError("Incorrect email or password.");
         setLoading(false);
       }
-    }, 400);
+    } catch {
+      setError("Something went wrong signing you in. Please try again.");
+      setLoading(false);
+    }
   }
 
   return (
@@ -94,6 +123,17 @@ export default function LoginPage() {
             </div>
           </div>
 
+          {/* Remember me */}
+          <label className="flex items-center gap-2 text-xs text-slate-600 select-none">
+            <input
+              type="checkbox"
+              checked={rememberMe}
+              onChange={e => setRememberMe(e.target.checked)}
+              className="h-3.5 w-3.5 rounded border-slate-300 text-[#0B4F4B] focus:ring-[#0B4F4B]"
+            />
+            Keep me signed in for 30 days on this device
+          </label>
+
           {/* Error */}
           {error && (
             <p className="rounded-xl bg-rose-50 border border-rose-100 px-3.5 py-2.5 text-xs font-medium text-rose-600">
@@ -116,9 +156,16 @@ export default function LoginPage() {
           </button>
         </form>
 
+        {/* Forgot password */}
+        <div className="pb-2 text-center">
+          <a href="/forgot-password" className="text-xs text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+            Forgot your password?
+          </a>
+        </div>
+
         {/* Footer */}
         <p className="pb-6 text-center text-[11px] text-slate-400">
-          Prototype mode · credentials set in Admin → Users
+          Sessions expire after 8 hours unless &quot;Keep me signed in&quot; is checked.
         </p>
       </div>
     </div>

@@ -7,29 +7,40 @@ import { deleteVisit, loadRequests, onRequestsChanged, type VisitRequest } from 
 import { loadWorkSchedule, saveWorkSchedule, addHoliday, removeHoliday, resetHolidays, DEFAULT_SCHEDULE, DAY_NAMES_FULL, formatDayHours, loadHolidayNotices, sendHolidayNotice, deleteHolidayNotice, canShiftToThursday, nextThursdayFrom, shiftHolidayToThursday, shiftHolidayToDate, type WorkSchedule, type DaySchedule, type DeductionRule, type SaturdayOffRule, type PublicHoliday, type HolidayNotice } from "@/lib/work-schedule";
 import { postAnnouncement, deleteAnnouncement, loadAnnouncements } from "@/lib/announcements-store";
 import { useIdentity } from "@/components/identity-context";
-import { Bell, Check, ChevronDown, ChevronUp, Clock, KeyRound, Lock, MapPin, Plus, RefreshCw, Shield, Trash2, Unlock, UserCheck, UserX, Users, X } from "lucide-react";
+import { Activity, Bell, Check, ChevronDown, ChevronUp, Clock, Download, Filter, KeyRound, Lock, MapPin, Plus, RefreshCw, Search, Shield, Trash2, Unlock, UserCheck, UserX, Users, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/ui/date-picker";
 import { zones as defaultZones, attendanceUnlocks as defaultUnlocks } from "@/lib/mock-data";
-import { loadEmployees, saveEmployees, addEmployee, updateEmployee, deleteEmployee, ROLES_LIST, DEPARTMENTS_LIST, STATUS_LIST, type Employee } from "@/lib/employees-store";
+import { loadEmployees, saveEmployees, addEmployee, updateEmployee, deleteEmployee, generateWelcomeToken, setEmployeePassword, hasLoginCredential, ROLES_LIST, DEPARTMENTS_LIST, STATUS_LIST, type Employee } from "@/lib/employees-store";
+import { scorePassword, describeIssue, MIN_LENGTH } from "@/lib/password-policy";
+import { logAuthEvent } from "@/lib/auth-audit";
+import { logAuditEvent, loadAuditLog, type AuditEntry, type AuditCategory } from "@/lib/audit-log";
 import { HRRequestsHistory } from "@/components/hr-requests-history";
 import { addDepartment, deleteDepartment, loadDepartments, onDepartmentsChanged, saveDepartment, type Department } from "@/lib/departments-store";
 import { AnnouncementsWorkspace } from "@/components/announcements-workspace";
 import { PERMISSION_DEFS, DEFAULT_PERMISSIONS, loadPermissions, savePermissions, loadRoles, saveRoles } from "@/lib/permissions-store";
 import { EmployeeProfile } from "@/components/employee-profile";
 
-type Tab = "zones" | "locks" | "permissions" | "users" | "departments" | "projects";
+type Tab = "zones" | "locks" | "permissions" | "users" | "departments" | "projects" | "audit";
 
 export function AdminPanel() {
   const [tab, setTab] = useState<Tab>("zones");
+
+  // Honor ?tab=<key> on first mount so notifications and inbound links can land on a specific tab.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const q = new URLSearchParams(window.location.search).get("tab");
+    const allowed: Tab[] = ["zones", "locks", "permissions", "users", "departments", "projects", "audit"];
+    if (q && (allowed as string[]).includes(q)) setTab(q as Tab);
+  }, []);
 
   return (
     <div>
       {/* Tab bar */}
       <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
-        {([["zones", "Zones"], ["locks", "Locks"], ["permissions", "Roles"], ["users", "Users"], ["departments", "Departments"], ["projects", "Projects in Market"]] as [Tab, string][]).map(([key, label]) => (
+        {([["zones", "Zones"], ["locks", "Locks"], ["permissions", "Roles"], ["users", "Users"], ["departments", "Departments"], ["projects", "Projects in Market"], ["audit", "Audit Trail"]] as [Tab, string][]).map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
@@ -46,6 +57,7 @@ export function AdminPanel() {
       {tab === "users" && <UsersTab />}
       {tab === "departments" && <DepartmentsTab />}
       {tab === "projects" && <KnowledgeSubmissionsTab />}
+      {tab === "audit" && <AuditTrailTab />}
     </div>
   );
 }
@@ -1666,6 +1678,7 @@ const EMPTY_PROFILE = {
 };
 
 export function HRProfilesTab() {
+  const identity = useIdentity();
   const [emps, setEmps] = useState<Employee[]>([]);
   const [selected, setSelected] = useState<Employee | null>(null);
   const [search, setSearch] = useState("");
@@ -1707,6 +1720,13 @@ export function HRProfilesTab() {
       employeeCode: form.employeeCode || undefined,
       phone: form.phone || undefined, address: form.address || undefined,
       manager: form.manager || undefined, salary: form.salary,
+    });
+    logAuditEvent({
+      category: "admin", action: "employee_created",
+      actorId: identity.employeeId, actorName: identity.employeeName,
+      subjectId: created.id, subjectName: created.name,
+      description: `Employee profile created: ${created.name}`,
+      details: `${created.role}${created.department ? ` · ${created.department}` : ""}${created.employeeCode ? ` · ${created.employeeCode}` : ""}`,
     });
     const all = refresh();
     setSelected(all.find(e => e.id === created.id) ?? null);
@@ -1895,6 +1915,7 @@ function formatCreatedAt(iso?: string): string {
 }
 
 function UsersTab() {
+  const identity = useIdentity();
   const [emps, setEmps] = useState<Employee[]>([]);
   const [depts, setDepts] = useState<Department[]>([]);
   const [modal, setModal] = useState<null | "add" | Employee>(null);
@@ -1905,6 +1926,9 @@ function UsersTab() {
   // Simplified account form — only account-level fields
   const [uf, setUf] = useState({ name: "", email: "", password: "", role: "Broker" as string, status: "Active" });
   const [showPw, setShowPw] = useState(false);
+  const [saveError, setSaveError] = useState<string>("");
+  const [saving, setSaving] = useState(false);
+  const pwStrength = uf.password ? scorePassword(uf.password) : null;
 
   // Name combobox (add mode)
   const [nameSearch, setNameSearch] = useState("");
@@ -1923,44 +1947,136 @@ function UsersTab() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Honor ?linkEmployee=<id> — open the Add modal with that employee pre-selected so the full-access user
+  // can set a username/password in one click after onboarding.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const id = new URLSearchParams(window.location.search).get("linkEmployee");
+    if (!id) return;
+    const emp = loadEmployees().find(e => e.id === id);
+    if (!emp || hasLoginCredential(emp)) return; // Already has a login — no reason to force-open the add modal.
+    setUf({ name: emp.name, email: emp.email || "", password: "", role: emp.role || "Broker", status: emp.status || "Active" });
+    setNameSearch(emp.name);
+    setLinkedEmpId(emp.id);
+    setShowNameDrop(false);
+    setShowPw(false);
+    setModal("add");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   function openAdd() {
     setUf({ name: "", email: "", password: "", role: "Broker", status: "Active" });
     setNameSearch(""); setLinkedEmpId(null); setShowNameDrop(false); setShowPw(false);
+    setSaveError("");
     setModal("add");
   }
   function openEdit(emp: Employee) {
     setUf({ name: emp.name, email: emp.email || "", password: "", role: emp.role, status: emp.status });
     setShowPw(false);
+    setSaveError("");
     setModal(emp);
   }
 
-  function handleSave() {
+  async function handleSave() {
     if (!uf.name.trim() && !linkedEmpId) return;
-    if (modal === "add") {
-      if (linkedEmpId) {
-        const existing = emps.find(e => e.id === linkedEmpId);
-        const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status, hasUserAccount: true };
-        if (uf.password) changes.password = uf.password;
-        if (!existing?.department) changes.department = ROLE_DEPT[uf.role] || "Sales";
-        updateEmployee(linkedEmpId, changes);
+    setSaveError("");
+
+    // Complexity gate — only when an admin is actively setting a password.
+    if (uf.password) {
+      const s = scorePassword(uf.password);
+      if (!s.meetsMinimum) {
+        setSaveError("Password doesn't meet the minimum requirements.");
+        return;
+      }
+    }
+
+    setSaving(true);
+    try {
+      let targetEmpId: string | null = null;
+      let credentialsWereSet = false;
+
+      if (modal === "add") {
+        if (linkedEmpId) {
+          const existing = emps.find(e => e.id === linkedEmpId);
+          const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status, hasUserAccount: true };
+          if (!existing?.department) changes.department = ROLE_DEPT[uf.role] || "Sales";
+          updateEmployee(linkedEmpId, changes);
+          if (uf.password) {
+            await setEmployeePassword(linkedEmpId, uf.password);
+            updateEmployee(linkedEmpId, { mustChangePassword: true });
+            credentialsWereSet = true;
+          }
+          targetEmpId = linkedEmpId;
+        } else {
+          const created = addEmployee({
+            name: uf.name.trim(), email: uf.email,
+            role: uf.role, status: uf.status, department: ROLE_DEPT[uf.role] || "Sales",
+            location: "", joined: "", hasUserAccount: true,
+          });
+          if (uf.password) {
+            await setEmployeePassword(created.id, uf.password);
+            updateEmployee(created.id, { mustChangePassword: true });
+            credentialsWereSet = true;
+          }
+          targetEmpId = created.id;
+        }
       } else {
-        addEmployee({
-          name: uf.name.trim(), email: uf.email, password: uf.password || undefined,
-          role: uf.role, status: uf.status, department: ROLE_DEPT[uf.role] || "Sales",
-          location: "", joined: "", hasUserAccount: true,
+        const emp = modal as Employee;
+        const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status, hasUserAccount: true };
+        if (!emp.department) changes.department = ROLE_DEPT[uf.role] || "Sales";
+        updateEmployee(emp.id, changes);
+        if (uf.password) {
+          await setEmployeePassword(emp.id, uf.password);
+          updateEmployee(emp.id, { mustChangePassword: true });
+          credentialsWereSet = true;
+        }
+        targetEmpId = emp.id;
+      }
+
+      // Audit: record admin-initiated credential events against the target employee.
+      if (targetEmpId) {
+        const target = loadEmployees().find(e => e.id === targetEmpId);
+        if (credentialsWereSet) {
+          logAuthEvent({
+            employeeId: targetEmpId, employeeName: target?.name,
+            actorId: identity.employeeId, actorName: identity.employeeName,
+            action: "password_set_by_admin",
+          });
+        }
+        // Mint welcome link in both cases: admin set a password (candidate still gets forced change)
+        // OR admin left it blank (candidate sets their own on the welcome page).
+        generateWelcomeToken(targetEmpId);
+        logAuthEvent({
+          employeeId: targetEmpId, employeeName: target?.name,
+          actorId: identity.employeeId, actorName: identity.employeeName,
+          action: "welcome_token_issued",
+          details: credentialsWereSet ? "admin-set password (forced change on first login)" : "candidate will set own password",
         });
       }
-    } else {
-      const emp = modal as Employee;
-      const changes: Partial<Employee> = { email: uf.email, role: uf.role, status: uf.status, hasUserAccount: true };
-      if (uf.password) changes.password = uf.password;
-      if (!emp.department) changes.department = ROLE_DEPT[uf.role] || "Sales";
-      updateEmployee(emp.id, changes);
+
+      refresh();
+      setModal(null);
+    } catch {
+      setSaveError("Something went wrong saving the user. Please try again.");
+    } finally {
+      setSaving(false);
     }
-    refresh(); setModal(null);
   }
 
-  function handleDelete(id: string) { deleteEmployee(id); refresh(); setConfirmDel(null); }
+  function handleDelete(id: string) {
+    const target = emps.find(e => e.id === id);
+    deleteEmployee(id);
+    if (target) {
+      logAuditEvent({
+        category: "admin", action: "employee_deleted",
+        actorId: identity.employeeId, actorName: identity.employeeName,
+        subjectId: target.id, subjectName: target.name,
+        description: `Employee profile deleted: ${target.name}`,
+        details: `${target.role}${target.department ? ` · ${target.department}` : ""}`,
+      });
+    }
+    refresh(); setConfirmDel(null);
+  }
 
   const visible = emps.filter(e => {
     if (!search) return true;
@@ -1991,14 +2107,15 @@ function UsersTab() {
     .slice(0, 8);
   const exactMatch = emps.find(e => !e.hasUserAccount && e.name.toLowerCase() === nameSearch.toLowerCase());
 
-  // Password field (reused in both add/edit)
+  // Password field (reused in both add/edit). Optional — leaving blank mints a welcome link
+  // that lets the candidate set their own password on the welcome page.
   const pwField = (
     <div>
-      <label className="mb-1 block text-xs font-semibold text-slate-500">{modal === "add" ? "Password *" : "Password"}</label>
+      <label className="mb-1 block text-xs font-semibold text-slate-500">Initial password (optional)</label>
       <div className="relative">
         <input value={uf.password} onChange={e => setUf(p => ({ ...p, password: e.target.value }))}
           type={showPw ? "text" : "password"}
-          placeholder={modal === "add" ? "Set a password" : "Leave blank to keep current"}
+          placeholder="Leave blank — candidate sets their own on the welcome page"
           className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 pr-9 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
         <button type="button" onClick={() => setShowPw(v => !v)}
           className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
@@ -2008,6 +2125,32 @@ function UsersTab() {
           }
         </button>
       </div>
+      {pwStrength && (
+        <div className="mt-2 rounded-lg border border-slate-200 bg-slate-50 p-2 dark:border-slate-700 dark:bg-slate-800">
+          <div className="flex items-center justify-between">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Strength</p>
+            <p className="text-[10px] font-semibold text-slate-700 dark:text-slate-200">{pwStrength.label}</p>
+          </div>
+          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700">
+            <div
+              className={`h-full transition-all ${
+                pwStrength.score <= 1 ? "bg-rose-500" :
+                pwStrength.score === 2 ? "bg-amber-500" :
+                pwStrength.score === 3 ? "bg-lime-500" : "bg-emerald-500"
+              }`}
+              style={{ width: `${(pwStrength.score / 4) * 100}%` }}
+            />
+          </div>
+          {pwStrength.issues.length > 0 ? (
+            <ul className="mt-1.5 space-y-0.5 text-[10px] text-slate-500 dark:text-slate-400">
+              {pwStrength.issues.map(k => <li key={k}>• {describeIssue(k)}</li>)}
+            </ul>
+          ) : (
+            <p className="mt-1.5 text-[10px] text-emerald-700 dark:text-emerald-400">Meets requirements (min {MIN_LENGTH} chars, upper + lower + digit).</p>
+          )}
+        </div>
+      )}
+      <p className="mt-1 text-[11px] text-slate-400">The password is stored as a one-way hash. HR never sees it.</p>
     </div>
   );
 
@@ -2250,12 +2393,16 @@ function UsersTab() {
               )}
             </div>
 
+            {saveError && (
+              <p className="mt-3 rounded-lg bg-rose-50 border border-rose-100 px-3 py-2 text-xs font-medium text-rose-600 dark:bg-rose-950/40 dark:border-rose-900">{saveError}</p>
+            )}
+
             <div className="mt-6 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setModal(null)}>Cancel</Button>
+              <Button variant="outline" onClick={() => setModal(null)} disabled={saving}>Cancel</Button>
               <Button onClick={handleSave}
-                disabled={modal === "add" ? !nameSearch.trim() : false}
+                disabled={saving || (modal === "add" ? !nameSearch.trim() : false)}
                 className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-50">
-                {modal === "add" ? "Add user" : "Save changes"}
+                {saving ? "Saving…" : modal === "add" ? "Add user" : "Save changes"}
               </Button>
             </div>
           </div>
@@ -2307,6 +2454,187 @@ function UsersTab() {
           </div>
         );
       })()}
+    </div>
+  );
+}
+
+// ── Audit Trail Tab ───────────────────────────────────────────────────────────
+
+function AuditTrailTab() {
+  const [entries, setEntries] = useState<AuditEntry[]>([]);
+  const [category, setCategory] = useState<AuditCategory | "all">("all");
+  const [search, setSearch] = useState("");
+  const [dateFrom, setDateFrom] = useState("");
+  const [dateTo, setDateTo] = useState("");
+  const [limit, setLimit] = useState(100);
+
+  function reload() {
+    setEntries(loadAuditLog({
+      category: category === "all" ? undefined : category,
+      search: search.trim() || undefined,
+      from: dateFrom || undefined,
+      to: dateTo || undefined,
+    }));
+    setLimit(100);
+  }
+
+  useEffect(() => { reload(); }, [category, search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const now = Date.now();
+  const todayCount = entries.filter(e => now - new Date(e.at).getTime() < 86_400_000).length;
+  const failedLogins = entries.filter(e => e.action === "login_failed" && now - new Date(e.at).getTime() < 7 * 86_400_000).length;
+  const hrActions = entries.filter(e => ["leave_approved","leave_declined","excuse_approved","excuse_declined","outside_meeting_approved","outside_meeting_declined"].includes(e.action)).length;
+
+  const catMeta: Record<AuditCategory, { label: string; cls: string }> = {
+    auth:        { label: "Security",    cls: "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200" },
+    hr:          { label: "HR",          cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300" },
+    recruitment: { label: "Recruitment", cls: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300" },
+    admin:       { label: "Admin",       cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300" },
+    crm:         { label: "CRM",         cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300" },
+    leads:       { label: "Leads",       cls: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300" },
+    documents:   { label: "Docs",        cls: "bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300" },
+  };
+
+  function descTone(e: AuditEntry): string {
+    if (e.action === "login_failed" || e.action.includes("declined") || e.action.includes("rejected") || e.action === "employee_deleted") return "text-rose-600 dark:text-rose-400";
+    if (e.action === "login_success" || e.action.includes("approved") || e.action.includes("accepted") || e.action === "employee_created" || e.action === "employee_onboarded") return "text-emerald-600 dark:text-emerald-400";
+    return "text-slate-800 dark:text-slate-100";
+  }
+
+  function exportCSV() {
+    const hdr = ["Timestamp","Category","Event","Actor","Subject","Details"];
+    const rows = entries.map(e => [
+      new Date(e.at).toLocaleString(), e.category, e.description,
+      e.actorName ?? "", e.subjectName ?? "", e.details ?? "",
+    ]);
+    const csv = [hdr, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = `audit-log-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click(); URL.revokeObjectURL(url);
+  }
+
+  const shown = entries.slice(0, limit);
+
+  return (
+    <div className="space-y-5">
+      {/* Stats tiles */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: "Total events", value: entries.length, icon: Activity, cls: "text-[#0B4F4B] dark:text-[#8FD4C6]" },
+          { label: "Events today", value: todayCount, icon: Clock, cls: "text-blue-600 dark:text-blue-400" },
+          { label: "Failed logins (7d)", value: failedLogins, icon: Shield, cls: "text-rose-600 dark:text-rose-400" },
+          { label: "HR decisions", value: hrActions, icon: Users, cls: "text-emerald-600 dark:text-emerald-400" },
+        ].map(({ label, value, icon: Icon, cls }) => (
+          <div key={label} className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+            <div className="mb-1 flex items-center gap-2">
+              <Icon className={`h-4 w-4 ${cls}`} />
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
+            </div>
+            <p className={`text-2xl font-bold ${cls}`}>{value}</p>
+          </div>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center gap-3">
+          <Filter className="h-4 w-4 shrink-0 text-slate-400" />
+
+          <select value={category} onChange={e => setCategory(e.target.value as AuditCategory | "all")}
+            className="rounded-xl border border-[#DCE9E6] bg-transparent px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            <option value="all">All categories</option>
+            {(Object.keys(catMeta) as AuditCategory[]).map(c => (
+              <option key={c} value={c}>{catMeta[c].label}</option>
+            ))}
+          </select>
+
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Actor or subject…"
+              className="w-48 rounded-xl border border-[#DCE9E6] bg-transparent py-1.5 pl-7 pr-3 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
+              className="rounded-xl border border-[#DCE9E6] bg-transparent px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
+            <span className="text-xs text-slate-400">to</span>
+            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
+              className="rounded-xl border border-[#DCE9E6] bg-transparent px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
+          </div>
+
+          {(category !== "all" || search || dateFrom || dateTo) && (
+            <button onClick={() => { setCategory("all"); setSearch(""); setDateFrom(""); setDateTo(""); }}
+              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:border-slate-700 dark:text-slate-400 transition">
+              Clear
+            </button>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            <span className="text-xs text-slate-400">{entries.length} event{entries.length !== 1 ? "s" : ""}</span>
+            <button onClick={exportCSV}
+              className="flex items-center gap-1.5 rounded-xl border border-[#DCE9E6] px-3 py-1.5 text-xs font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:text-[#8FD4C6] dark:hover:bg-[#133E3C] transition">
+              <Download className="h-3.5 w-3.5" /> Export CSV
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Table */}
+      <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
+        {entries.length === 0 ? (
+          <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
+            <Activity className="h-8 w-8 text-slate-300 dark:text-slate-600" />
+            <p className="text-sm text-slate-400">No events recorded yet.</p>
+            <p className="text-xs text-slate-300 dark:text-slate-600">Events appear as users sign in, HR makes decisions, and admin actions are taken.</p>
+          </div>
+        ) : (
+          <>
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead className="border-b border-[#DCE9E6] bg-[#F4FAF9] dark:border-slate-800 dark:bg-slate-900">
+                  <tr>
+                    {["Timestamp", "Category", "Event", "Actor", "Subject / Details"].map(h => (
+                      <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#DCE9E6] bg-white dark:divide-slate-800 dark:bg-slate-950">
+                  {shown.map(e => (
+                    <tr key={e.id} className="hover:bg-[#F4FAF9] dark:hover:bg-slate-900 transition">
+                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
+                        {new Date(e.at).toLocaleString("en", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${catMeta[e.category as AuditCategory]?.cls ?? "bg-slate-100 text-slate-600"}`}>
+                          {catMeta[e.category as AuditCategory]?.label ?? e.category}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <p className={`font-medium ${descTone(e)}`}>{e.description}</p>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{e.actorName ?? "—"}</td>
+                      <td className="px-4 py-3">
+                        {e.subjectName && <p className="text-xs font-medium text-slate-700 dark:text-slate-200">{e.subjectName}</p>}
+                        {e.details && <p className="mt-0.5 text-[11px] text-slate-400">{e.details}</p>}
+                        {!e.subjectName && !e.details && <span className="text-slate-300 dark:text-slate-600">—</span>}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {entries.length > limit && (
+              <div className="border-t border-[#DCE9E6] bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-950">
+                <button onClick={() => setLimit(l => l + 100)}
+                  className="text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+                  Load more ({entries.length - limit} remaining)
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   );
 }

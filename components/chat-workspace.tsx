@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import {
   Check, CheckCheck, ChevronDown, Edit2, FileText, Hash, MessageSquare,
-  Mic, MicOff, Paperclip, Search, SmilePlus, Trash2, UserPlus, Users, X,
+  Mic, MicOff, Paperclip, Pause, Play, Search, SmilePlus, Trash2, UserPlus, Users, X,
 } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
 import { loadEmployees } from "@/lib/employees-store";
@@ -27,15 +27,67 @@ function fmtBytes(n: number) {
 
 function fmtDur(s: number) { return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; }
 
+function VoicePlayer({ src, light }: { src: string; light?: boolean }) {
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [current, setCurrent] = useState(0);
+  const [duration, setDuration] = useState(0);
+
+  const toggle = useCallback(() => {
+    const a = audioRef.current;
+    if (!a) return;
+    if (playing) { a.pause(); } else { a.play(); }
+    setPlaying(!playing);
+  }, [playing]);
+
+  const pct = duration > 0 ? (current / duration) * 100 : 0;
+
+  return (
+    <div className={`mt-1 flex items-center gap-2 rounded-2xl px-3 py-2 ${light ? "bg-white/15" : "bg-slate-200/60 dark:bg-slate-700"}`}>
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
+      <audio
+        ref={audioRef}
+        src={src}
+        preload="metadata"
+        onLoadedMetadata={e => setDuration(Math.round((e.target as HTMLAudioElement).duration))}
+        onTimeUpdate={e => setCurrent(Math.round((e.target as HTMLAudioElement).currentTime))}
+        onEnded={() => { setPlaying(false); setCurrent(0); if (audioRef.current) audioRef.current.currentTime = 0; }}
+      />
+      <button
+        onClick={toggle}
+        className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
+          light ? "bg-white/20 hover:bg-white/30 text-white" : "bg-[#0B4F4B] hover:bg-[#063C39] text-white"
+        }`}
+      >
+        {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 translate-x-0.5" />}
+      </button>
+      <div className="flex flex-1 flex-col gap-1 min-w-0">
+        <div
+          className={`h-1.5 w-full rounded-full overflow-hidden ${light ? "bg-white/20" : "bg-slate-300 dark:bg-slate-600"}`}
+          onClick={e => {
+            const a = audioRef.current;
+            if (!a || !duration) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const ratio = (e.clientX - rect.left) / rect.width;
+            a.currentTime = ratio * duration;
+          }}
+          style={{ cursor: "pointer" }}
+        >
+          <div className={`h-full rounded-full transition-all ${light ? "bg-white/80" : "bg-[#0B4F4B] dark:bg-[#8FD4C6]"}`} style={{ width: `${pct}%` }} />
+        </div>
+        <span className={`text-[10px] tabular-nums ${light ? "text-white/60" : "text-slate-400"}`}>
+          {playing || current > 0 ? fmtDur(current) : fmtDur(duration)}
+        </span>
+      </div>
+      <Mic className={`h-3.5 w-3.5 shrink-0 ${light ? "text-white/60" : "text-slate-400 dark:text-slate-500"}`} />
+    </div>
+  );
+}
+
 function AttachmentBubble({ att, light }: { att: ChatAttachment; light?: boolean }) {
   if (att.type.startsWith("audio/")) {
-    return (
-      <div className={`mt-1 flex items-center gap-2 rounded-2xl px-3 py-2 ${light ? "bg-white/15" : "bg-slate-200/60 dark:bg-slate-700"}`}>
-        <Mic className={`h-4 w-4 shrink-0 ${light ? "text-white/80" : "text-[#0B4F4B] dark:text-[#8FD4C6]"}`} />
-        {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-        <audio controls src={att.data} className="h-8 w-40 accent-[#0B4F4B]" style={{ colorScheme: light ? "dark" : undefined }} />
-      </div>
-    );
+    return <VoicePlayer src={att.data} light={light} />;
   }
   if (att.type.startsWith("image/")) {
     return (
@@ -261,6 +313,7 @@ export function ChatWorkspace() {
   const mediaRecRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const recTimerRef = useRef<number | null>(null);
+  const recDurRef = useRef(0); // tracks elapsed seconds for onstop closure
   const [search, setSearch] = useState("");
   const [showNewDM, setShowNewDM] = useState(false);
   const [showNewGroup, setShowNewGroup] = useState(false);
@@ -333,8 +386,7 @@ export function ChatWorkspace() {
         const blob = new Blob(audioChunksRef.current, { type: mr.mimeType || "audio/webm" });
         const reader = new FileReader();
         reader.onload = () => {
-          const dur = recTimerRef.current !== null ? recSeconds : 0;
-          setPendingAttach({ name: `Voice note (${fmtDur(dur)})`, type: blob.type, size: blob.size, data: reader.result as string });
+          setPendingAttach({ name: `Voice note (${fmtDur(recDurRef.current)})`, type: blob.type, size: blob.size, data: reader.result as string });
         };
         reader.readAsDataURL(blob);
       };
@@ -342,7 +394,11 @@ export function ChatWorkspace() {
       mediaRecRef.current = mr;
       setRecording(true);
       setRecSeconds(0);
-      recTimerRef.current = window.setInterval(() => setRecSeconds(s => s + 1), 1000);
+      recDurRef.current = 0;
+      recTimerRef.current = window.setInterval(() => {
+        recDurRef.current += 1;
+        setRecSeconds(s => s + 1);
+      }, 1000);
     } catch { setAttachErr("Microphone access denied."); }
   }
 
@@ -360,6 +416,7 @@ export function ChatWorkspace() {
     mediaRecRef.current.onstop = null;
     mediaRecRef.current.stop();
     audioChunksRef.current = [];
+    recDurRef.current = 0;
     setRecording(false);
     setRecSeconds(0);
   }

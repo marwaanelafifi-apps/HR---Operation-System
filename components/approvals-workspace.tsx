@@ -5,6 +5,8 @@ import { AlertTriangle, Check, Clock3, Eye, FileText, LogIn, MapPin, Palmtree, X
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { approveReschedule, decide, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
+import { logAuditEvent } from "@/lib/audit-log";
+import { useIdentity } from "@/components/identity-context";
 
 type StatusFilter = "pending" | "approved" | "rejected" | "cancellation_pending" | "cancelled" | "all";
 
@@ -99,6 +101,7 @@ function MeetingDetailsModal({ req, onClose, cardKind }: {
   onClose: () => void;
   cardKind: "visit" | "reschedule" | "cancellation";
 }) {
+  const identity = useIdentity();
   const [declining, setDeclining] = useState(false);
   const [approving, setApproving] = useState(false);
   const [note, setNote] = useState("");
@@ -114,9 +117,26 @@ function MeetingDetailsModal({ req, onClose, cardKind }: {
   function doApproveVisit() {
     const override = checkInOverride === "field" ? { checkIn: true, checkOut: false } : checkInOverride === "office" ? { checkIn: false, checkOut: false } : undefined;
     decide("visit", req.id, "approved", undefined, override);
+    logAuditEvent({
+      category: "hr", action: "outside_meeting_approved",
+      actorId: identity.employeeId, actorName: identity.employeeName,
+      subjectName: req.employeeName,
+      description: `Outside meeting approved: ${req.employeeName}`,
+      details: `${req.clientName}${req.projectName ? ` · ${req.projectName}` : ""}${req.zone ? ` · ${req.zone}` : ""}`,
+    });
     onClose();
   }
-  function doDeclineVisit() { decide("visit", req.id, "rejected", note.trim() || undefined); onClose(); }
+  function doDeclineVisit() {
+    decide("visit", req.id, "rejected", note.trim() || undefined);
+    logAuditEvent({
+      category: "hr", action: "outside_meeting_declined",
+      actorId: identity.employeeId, actorName: identity.employeeName,
+      subjectName: req.employeeName,
+      description: `Outside meeting declined: ${req.employeeName}`,
+      details: [req.clientName, req.projectName, note.trim() || undefined].filter(Boolean).join(" · ") || undefined,
+    });
+    onClose();
+  }
   function doApproveReschedule() { approveReschedule(req.id); onClose(); }
   function doDeclineReschedule() { decide("visit", req.id, "approved", note.trim() || undefined); onClose(); }
   function doApproveCancellation() { decide("visit", req.id, "cancelled", undefined); onClose(); }
@@ -419,6 +439,7 @@ function CancellationCard({ req }: { req: VisitRequest }) {
 }
 
 function VisitCard({ req }: { req: VisitRequest }) {
+  const identity = useIdentity();
   const [note, setNote] = useState("");
   const [declining, setDeclining] = useState(false);
   const [approving, setApproving] = useState(false);
@@ -435,6 +456,13 @@ function VisitCard({ req }: { req: VisitRequest }) {
         ? { checkIn: false, checkOut: false }
         : undefined;
     decide("visit", req.id, "approved", undefined, override);
+    logAuditEvent({
+      category: "hr", action: "outside_meeting_approved",
+      actorId: identity.employeeId, actorName: identity.employeeName,
+      subjectName: req.employeeName,
+      description: `Outside meeting approved: ${req.employeeName}`,
+      details: `${req.clientName}${req.projectName ? ` · ${req.projectName}` : ""}`,
+    });
     setApproving(false);
   }
 

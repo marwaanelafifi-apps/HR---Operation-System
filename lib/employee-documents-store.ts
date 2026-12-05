@@ -42,10 +42,44 @@ export const DEFAULT_DOCS: Omit<EmployeeDocument, "id" | "employeeId" | "status"
 const KEY = "opshub_employee_docs_v1";
 const CHANGED = "opshub-employee-docs-changed";
 
+const MIGRATION_KEY = "opshub_employee_docs_national_id_collapse_v1";
+
+/** One-time: collapse any split "National ID — Front/Back" rows back into a single "National ID Copy" row. */
+function collapseSplitNationalIdRows(all: EmployeeDocument[]): EmployeeDocument[] {
+  try { if (window.localStorage.getItem(MIGRATION_KEY)) return all; } catch { return all; }
+  const front = new Map<string, EmployeeDocument>();
+  const back  = new Map<string, EmployeeDocument>();
+  for (const d of all) {
+    if (d.name === "National ID — Front") front.set(d.employeeId, d);
+    else if (d.name === "National ID — Back") back.set(d.employeeId, d);
+  }
+  const touched = new Set<string>([...front.keys(), ...back.keys()]);
+  if (touched.size === 0) {
+    try { window.localStorage.setItem(MIGRATION_KEY, "1"); } catch { /* unavailable */ }
+    return all;
+  }
+  const kept = all.filter(d => d.name !== "National ID — Front" && d.name !== "National ID — Back");
+  for (const employeeId of touched) {
+    const f = front.get(employeeId);
+    const base = f ?? back.get(employeeId)!;
+    kept.push({
+      ...base,
+      id: f?.id ?? `${base.id}-collapsed`,
+      name: "National ID Copy",
+      nameAr: "نسخة البطاقة الشخصية",
+      required: true,
+    });
+  }
+  try { window.localStorage.setItem(KEY, JSON.stringify(kept)); } catch { /* unavailable */ }
+  try { window.localStorage.setItem(MIGRATION_KEY, "1"); } catch { /* unavailable */ }
+  return kept;
+}
+
 function load(): EmployeeDocument[] {
   try {
     const raw = window.localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as EmployeeDocument[]) : [];
+    const parsed = raw ? (JSON.parse(raw) as EmployeeDocument[]) : [];
+    return collapseSplitNationalIdRows(parsed);
   } catch { return []; }
 }
 
@@ -83,11 +117,13 @@ export function employeeSubmitDoc(employeeId: string, docId: string) {
   patch(employeeId, docId, { status: "employee_submitted", submittedAt: new Date().toISOString() });
 }
 
-/** Employee submits with an attached file. */
+/** Employee submits with an attached file — auto-receives since the file is proof of receipt. */
 export function employeeSubmitWithAttachment(employeeId: string, docId: string, attachment: DocAttachment) {
   patch(employeeId, docId, {
-    status: "employee_submitted",
+    status: "received",
     submittedAt: attachment.attachedAt,
+    receivedAt: attachment.attachedAt,
+    receivedBy: attachment.attachedBy,
     attachment,
   });
 }
@@ -128,6 +164,35 @@ export function attachDocFile(
 /** Remove the attached file from a document (keeps status). */
 export function removeDocAttachment(employeeId: string, docId: string) {
   patch(employeeId, docId, { attachment: undefined });
+}
+
+/** Seed the default doc list for an employee and auto-attach any files already captured on their job application. */
+export function prefillDocsFromApplication(
+  employeeId: string,
+  attachedBy: string,
+  sources: { idFrontData?: string; idBackData?: string; photoData?: string; cvData?: string; cvFileName?: string },
+) {
+  const docs = loadEmployeeDocs(employeeId);
+  const now = new Date().toISOString();
+  const attach = (docName: string, dataUrl: string | undefined, fileName: string, fileType: string) => {
+    if (!dataUrl) return;
+    const doc = docs.find(d => d.name === docName);
+    if (!doc) return;
+    const sizePart = dataUrl.split(",")[1] ?? "";
+    attachDocFile(employeeId, doc.id, {
+      fileName,
+      fileType,
+      fileSizeBytes: Math.floor(sizePart.length * 0.75),
+      dataUrl,
+      attachedAt: now,
+      attachedBy,
+    });
+  };
+  // The National ID row stores the Front image as the row's single attachment;
+  // the Back image is shown inline on the profile from the Employee record (idBackData).
+  attach("National ID Copy",    sources.idFrontData, "national-id-front.jpg", "image/jpeg");
+  attach("Personal Photo",      sources.photoData,   "personal-photo.jpg",    "image/jpeg");
+  attach("CV / Resume",         sources.cvData,      sources.cvFileName ?? "cv.pdf", "application/pdf");
 }
 
 export function addCustomDoc(doc: Omit<EmployeeDocument, "id">): EmployeeDocument {

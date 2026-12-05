@@ -10,6 +10,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { excuseRequests, outsideMeetingRequests, employees } from "@/lib/mock-data";
+import { loadEmployees as loadLiveEmployees } from "@/lib/employees-store";
+import { loadEmployeeDocs } from "@/lib/employee-documents-store";
 import { closeVisit, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
 import { loadLeads, onLeadsChanged, type Lead } from "@/lib/leads-store";
 import { loadAnnouncements, onAnnouncementsChanged, type Announcement } from "@/lib/announcements-store";
@@ -430,6 +432,30 @@ export function HomeDashboard() {
   const [closeNotes, setCloseNotes] = useState("");
   const [annExpanded, setAnnExpanded] = useState(true);
 
+  // ── Onboarding banner ──
+  const [onboardingDismissed, setOnboardingDismissed] = useState(() => {
+    if (typeof window === "undefined") return true;
+    try { return !!localStorage.getItem(`opshub_onboarding_dismissed_${ME_ID}`); } catch { return true; }
+  });
+  const isNewEmployee = (() => {
+    if (typeof window === "undefined") return false;
+    try {
+      const emp = loadLiveEmployees().find(e => e.id === ME_ID);
+      if (!emp?.welcomeTokenUsedAt) return false;
+      const usedMs = new Date(emp.welcomeTokenUsedAt).getTime();
+      return Date.now() - usedMs < 30 * 24 * 60 * 60 * 1000;
+    } catch { return false; }
+  })();
+  const pendingDocCount = (() => {
+    if (typeof window === "undefined") return 0;
+    try { return loadEmployeeDocs(ME_ID).filter(d => d.status === "pending" || d.status === "requested").length; }
+    catch { return 0; }
+  })();
+  function dismissOnboarding() {
+    try { localStorage.setItem(`opshub_onboarding_dismissed_${ME_ID}`, "1"); } catch { /* ok */ }
+    setOnboardingDismissed(true);
+  }
+
   useEffect(() => {
     if (typeof window === "undefined") return;
     const refreshA  = () => setAnnouncements(loadAnnouncements());
@@ -636,6 +662,45 @@ export function HomeDashboard() {
 
   return (
     <div className="space-y-4 pb-6">
+
+      {/* ── Onboarding welcome banner (new employees only) ── */}
+      {isNewEmployee && !onboardingDismissed && (
+        <div className="relative overflow-hidden rounded-2xl border border-teal-200 bg-gradient-to-r from-teal-50 to-emerald-50 px-5 py-4 dark:border-teal-800 dark:from-teal-950/40 dark:to-emerald-950/30">
+          <button
+            onClick={dismissOnboarding}
+            className="absolute right-3 top-3 rounded-full p-1 text-teal-400 hover:bg-teal-100 hover:text-teal-600 dark:hover:bg-teal-900/40"
+            aria-label="Dismiss"
+          >
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+          <div className="flex items-start gap-4 pr-6">
+            <span className="text-3xl leading-none">🎉</span>
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold text-teal-900 dark:text-teal-100">Welcome aboard, {ME.split(" ")[0]}!</p>
+              <p className="mt-0.5 text-[13px] text-teal-700 dark:text-teal-300">
+                Your account is ready. Take a moment to complete your profile and submit any outstanding documents.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Link
+                  href="/profile"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#0B4F4B]/90"
+                >
+                  View my profile
+                  {pendingDocCount > 0 && (
+                    <span className="rounded-full bg-amber-400 px-1.5 py-0.5 text-[10px] font-bold text-amber-900">{pendingDocCount}</span>
+                  )}
+                </Link>
+                <button
+                  onClick={dismissOnboarding}
+                  className="rounded-xl border border-teal-200 px-3 py-1.5 text-xs font-medium text-teal-700 hover:bg-teal-100 dark:border-teal-700 dark:text-teal-300 dark:hover:bg-teal-900/40"
+                >
+                  Got it
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* ── Hero ── */}
       <header className="relative overflow-hidden rounded-3xl border border-[#0B4F4B]/20 bg-gradient-to-br from-[#0d5f58] via-[#0B4F4B] to-[#052e2b] px-5 py-4 text-white shadow-2xl shadow-[#0B4F4B]/20 sm:px-6 sm:py-5">

@@ -30,6 +30,7 @@ The present user-facing scope is:
 - **Office Supplies**: table-based request management with dropdown status selector, inline cost input for "Done", role-based permissions (`supplies_view_all`, `supplies_manage`, `supplies_view_cost`)
 - **HR Management page** (`/hr`): tabbed workspace — Employees, Office & Schedule, Holidays, Announcements, Approvals (leave/excuse/letter requests with inline Approve/Decline buttons and detail popup)
 - **Meeting Approvals page** (`/approvals`): dedicated sidebar page for outside meeting approvals only (no leave/excuse/letter — those are in HR Management > Approvals)
+- **Recruitment** (`/hr?tab=recruitment`, `components/job-applications-workspace.tsx`): full end-to-end hiring pipeline — application links, online form, CV shortlist scoring, exam with proctoring, multi-round interviews, accept/reject with WA notifications, onboarding to employee
 
 ## Workspace and access model
 
@@ -213,10 +214,11 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Employees store (`lib/employees-store.ts`)
 
-- `Employee` type: `id`, `name`, `role`, `department`, `status`, `email`, `location`, `joined`, `createdAt?`, `lastSeen?`.
+- `Employee` type: `id`, `name`, `role`, `department`, `status`, `email`, `location`, `joined`, `title?`, `employeeCode?`, `salary?`, `phone?`, `address?`, `manager?`, `nationalId?`, `birthDate?`, `probationEndDate?`, `probationOutcome?`, `probationDecidedAt/By/Notes?`, `photoData?`, `idFrontData?`, `idBackData?`, `welcomeToken?`, `createdAt?`, `lastSeen?`.
 - `ROLES_LIST`, `DEPARTMENTS_LIST`, `STATUS_LIST` are canonical enumerations used by admin forms and permission checks.
 - `loadEmployees()` seeds from `mock-data` on first load, migrates legacy role names (`ROLE_ALIASES`) and purges removed employee IDs (`REMOVED_EMPLOYEE_IDS`) automatically.
 - `addEmployee()` auto-generates a slug id from the name. `updateEmployee()` / `deleteEmployee()` update the persisted array.
+- `probationEndDate` — ISO date, auto-filled as start date + 3 months when creating an employee from a job application. Probation badge shown in the employee profile header when set and no `probationOutcome` recorded yet.
 
 ## Role-based permissions (`lib/permissions-store.ts`)
 
@@ -317,6 +319,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
   - **Sales (Broker)**: newly assigned leads; overdue follow-ups (collapsed into one item).
   - **Management** (CEO / Owner, Sales Manager): pending visit + excuse approvals; fresh unassigned leads.
   - **Sales (submitter)**: lead actions added by others on their submitted leads.
+  - **HR/Management (recruitment)**: new applications received; applications awaiting decision; expired application links; links expiring within 2 days; accepted candidates with start date within 14 days who have missing required documents; probation ending within 7 days or ended within 3 days.
 
 ## Live location relay (`app/api/meetings/[id]/location/route.ts`, `lib/live-location.ts`)
 
@@ -374,6 +377,64 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - HR-related tabs (HR Profiles, Office & Schedule, Holidays, Announcements) removed — these live in the HR Management page (`/hr`).
 - `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are still exported for use by `hr-workspace.tsx`.
 
+## Recruitment (`lib/job-applications-store.ts`, `components/job-applications-workspace.tsx`)
+
+### Data model
+- `ApplicationStatus`: `New → Under Review → Interview Scheduled → Interview Done → Second Interview → Exam Scheduled → Accepted → Rejected`
+- `JobApplication`: personal info, professional info, CV, `status`, `interviews`, `exams`, `managerNotes`, `finalFeedback`, `approvalRequired`, `agreedSalary?`, `startDate?`, `screeningScore?` (1–5), `screeningDecision?` (`"pass"|"hold"|"reject"`), `contractSigned?/At?/By?`, `commLog?` (`CommLogEntry[]`), `linkedEmployeeId?`, `linkedEmployeeCode?`.
+- `Interview`: `id`, `date`, `time`, `interviewerId/Name`, `round`, `feedback`, `result` (`"Pending"|"Passed"|"Failed"|"Not Attended"|""`), `rating?`, `recommendation?`, `completedAt?`, `cancelled?`, `cancelledAt/By?`, `rescheduledFrom?`.
+- `Exam`: `id`, `token`, `title`, `instructions`, `questions`, `scheduledAt`, proctoring fields (`lockEnabled`, `allowedExits`, `violations`, `lockedAt`, `unlockedAt`).
+- `CommLogEntry`: `id`, `type` (`"interview_invite"|"exam_link"|"acceptance"|"rejection"|"welcome"|"other"|"milestone"`), `label`, `sentAt`, `sentByName`.
+- `ApplicationLink`: `token`, `jobTitle`, `createdById/Name`, `createdAt`, `expiresAt` (ISO or null — HR picks exact date), `maxSubmissions`, `active`.
+
+### Key store functions
+- `addInterview(appId, interview, byName?)` — schedules interview, logs milestone, sets status.
+- `rescheduleInterview(appId, interviewId, newDate, newTime, byName?)` — updates date/time, records `rescheduledFrom`, logs milestone.
+- `cancelInterview(appId, interviewId, byName?)` — marks `cancelled: true`, reverts status to Under Review, logs milestone.
+- `recordNotAttended(appId, interviewId, byName?)` — sets result to `"Not Attended"`, logs milestone.
+- `completeInterview(appId, interviewId, feedback, result, rating?, recommendation?, byName?)` — finalises interview, logs milestone.
+- `acceptApplication(id, feedback, agreedSalary?, startDate?, byName?)` — sets Accepted, stores salary + start date, logs milestone.
+- `rejectApplication(id, reason, byName?)` — sets Rejected, logs milestone.
+- `reactivateApplication(id, byName?)` — moves Rejected → Under Review, logs milestone.
+- `setScreeningScore(id, score, decision)` — stores 1–5 score and pass/hold/reject decision.
+- `markContractSigned(id, byName?)` — sets `contractSigned: true`, logs milestone.
+- All major state changes auto-log a `CommLogEntry` of type `"milestone"` inline.
+
+### Application link behaviour
+- HR creates links with an exact expiry date (date picker, not a dropdown of preset durations).
+- "EXPIRES SOON" amber badge appears on links expiring within 48 h; "EXPIRED" rose badge for already-expired active links.
+- Notifications fire for expired active links and links expiring within 2 days (management/HR roles only).
+
+### CV shortlist score
+- `ScreeningStars` inline widget in the application list table (CV Score column) — click to rate without opening the application.
+- 4–5 stars → Pass (green), 2–3 stars → Hold (amber), 1 star → Reject (red). Stored as `screeningScore` + `screeningDecision`.
+
+### Interview flow
+- **Schedule** → WA invite to candidate (includes office location from Admin panel).
+- **Reschedule** → inline date/time form → WA notify banner.
+- **Cancel** → confirmation → WA notify banner; application reverts to Under Review.
+- **Not Attended** → one-click, logs milestone, orange "NOT ATTENDED" badge, no form needed.
+- **Complete** → feedback form with star rating, Hire/Hold/No Hire recommendation, Pass/Fail.
+
+### Accept / Reject flow
+- **Accept modal** captures start date (date picker) + agreed salary. Start date appears in the WA congrats message: *"📅 Your first day is Monday, 9 January…"*
+- **Reject modal** captures reason. Both show a WhatsApp send button on the success screen.
+- **Reactivate** button on Rejected applications moves them back to Under Review.
+
+### Comms tab (per application)
+- Contract signed card — amber "not yet signed" or green "signed on [date] by [name]". "Mark signed" button logs milestone.
+- Welcome link card — resend WA welcome link for onboarded candidates.
+- All milestones and WA sends appear as a chronological comm log.
+
+### Onboarding to employee
+- `OnboardEmployeeModal` pre-fills `joined` from `app.startDate` (falls back to today) and `probationEndDate` as start date + 3 months.
+- After `addEmployee()` is called: `setLinkedEmployee()` links the application, `prefillDocsFromApplication()` seeds HR documents from the application's ID/photo/CV attachments.
+
+### Public pages
+- `/apply/[token]` — multi-step application form. Success screen shows reference number + "Track your application" button.
+- `/apply/status` — candidate enters reference number or email to see status (5-step progress bar, friendly descriptions, no internal notes exposed).
+- `/exam/[token]` — candidate exam page with proctoring, fullscreen lock, violation tracking.
+
 ## Current status
 
 - All builds pass (typecheck 0 errors, lint 0 warnings only, production build clean).
@@ -385,6 +446,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - Office Supplies page fully functional with table view, dropdown status, inline cost input, role-based permissions.
 - Finance dashboard split into tabbed Employees Attendance + Office Supplies Expenses views.
 - HR Approvals has inline Approve/Decline and clickable detail popups — no modal needed.
+- Recruitment pipeline fully implemented: application links → online form → CV scoring → exam → multi-round interviews (schedule/reschedule/cancel/not-attended) → accept/reject with WA → contract signing → onboard to employee with probation auto-fill.
 
 ## Pending / next steps
 
@@ -395,6 +457,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 5. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
 6. **Notifications bell** — `getNotifications()` is implemented; rendering a bell icon + dropdown in the app shell is pending.
 7. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
+8. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 
 ## Installed project skills
 
