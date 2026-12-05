@@ -17,6 +17,7 @@ import { canUseIdentitySwitcher, loadSessionRole } from "@/lib/identity-store";
 import { isDemoMode } from "@/lib/demo-mode";
 import { loadEmployees, clearSession, type Employee } from "@/lib/employees-store";
 import { getNotifications, type AppNotification } from "@/lib/notifications";
+import { loadReadIds, onReadIdsChanged, saveReadIds } from "@/lib/notification-read-store";
 import { onHolidayNoticesChanged } from "@/lib/work-schedule";
 import { LeadAskPopup } from "@/components/lead-ask-popup";
 import { onCRMChanged } from "@/lib/crm-store";
@@ -269,15 +270,14 @@ function AppShellInner({ children }: { children: ReactNode }) {
       setNotifications(list);
     };
     refresh();
-    // Load persisted read set for this user
-    try {
-      const raw = localStorage.getItem(`opshub_notif_read_${identity.employeeId}`);
-      if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
-    } catch { /* ignore */ }
+    // Read state is shared with the /notifications page
+    const refreshRead = () => setReadIds(loadReadIds(identity.employeeId));
+    refreshRead();
     const offReq = onRequestsChanged(refresh);
     const offCRM = onCRMChanged(refresh);
     const offHoliday = onHolidayNoticesChanged(refresh);
-    return () => { offReq(); offCRM(); offHoliday(); };
+    const offRead = onReadIdsChanged(refreshRead);
+    return () => { offReq(); offCRM(); offHoliday(); offRead(); };
   }, [identity]);
 
   const unreadCount = notifications.filter(n => n.unread && !readIds.has(n.id)).length;
@@ -285,7 +285,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   function markAllRead() {
     const allIds = new Set([...readIds, ...notifications.map(n => n.id)]);
     setReadIds(allIds);
-    try { localStorage.setItem(`opshub_notif_read_${identity.employeeId}`, JSON.stringify([...allIds])); } catch { /* ignore */ }
+    saveReadIds(identity.employeeId, allIds);
   }
 
   const active = activeHref(pathname);

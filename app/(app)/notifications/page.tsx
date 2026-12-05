@@ -1,2 +1,3 @@
-import { NotificationsPage } from "@/components/page-kit";
-export default function Page() { return <NotificationsPage />; }
+import { NotificationsWorkspace } from "@/components/notifications-workspace";
+
+export default function Page() { return <NotificationsWorkspace />; }
