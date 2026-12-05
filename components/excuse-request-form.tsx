@@ -1,5 +1,6 @@
 "use client";
 
+import { todayISO } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Clock3, AlertTriangle } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -39,7 +40,7 @@ export function ExcuseRequestForm() {
 
   const balanceInfo = getExcuseBalance(CURRENT_USER);
   const [form, setForm] = useState({
-    date: new Date().toISOString().split("T")[0],
+    date: todayISO(),
     slot: "" as Slot | "",
     fromTime: "",
     toTime: "",
@@ -83,7 +84,7 @@ export function ExcuseRequestForm() {
         </p>
         <Button
           className="mt-6 bg-[#0B4F4B] text-white hover:bg-[#063C39]"
-          onClick={() => { setState("idle"); setForm({ date: new Date().toISOString().split("T")[0], slot: "", fromTime: "", toTime: "", reason: "" }); }}
+          onClick={() => { setState("idle"); setForm({ date: todayISO(), slot: "", fromTime: "", toTime: "", reason: "" }); }}
         >
           Submit another
         </Button>

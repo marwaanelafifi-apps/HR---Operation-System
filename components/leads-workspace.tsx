@@ -32,7 +32,7 @@ import {
 } from "@/lib/leads-store";
 import { hasPermission } from "@/lib/permissions-store";
 import { useIdentity } from "@/components/identity-context";
-import { todayISO } from "@/lib/format";
+import { addDaysISO, todayISO } from "@/lib/format";
 import {
   addLeadAsk, closeLeadAsk, getActiveAsk, onLeadAsksChanged,
   type LeadAsk as LeadAskType,
@@ -613,7 +613,7 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
   const [errors, setErrors]         = useState<Record<string, string>>({});
 
   // Meeting-specific fields (shown when actionType === "Meeting")
-  const [mtgDate, setMtgDate]         = useState(new Date().toISOString().slice(0, 10));
+  const [mtgDate, setMtgDate]         = useState(todayISO());
   const [mtgTime, setMtgTime]         = useState("10:00");
   const [mtgZone, setMtgZone]         = useState("");
   const [mtgLocation, setMtgLocation] = useState("");
@@ -887,7 +887,6 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
 
 // ── log request modal (from lead) ────────────────────────────────────────────
 function LogRequestModal({ lead, identity, onDone, onClose }: { lead: Lead; identity: LeadsIdentity; onDone: () => void; onClose: () => void }) {
-  const todayISO = () => new Date().toISOString().slice(0, 10);
   const [form, setForm] = useState({ leadSource: "", budget: lead.budget || "", feedback: "" });
   function set(k: keyof typeof form, v: string) { setForm(p => ({ ...p, [k]: v })); }
   const canSubmit = form.leadSource.trim() && form.budget.trim() && form.feedback.trim();
@@ -939,7 +938,6 @@ function LogRequestModal({ lead, identity, onDone, onClose }: { lead: Lead; iden
 
 // ── log meeting modal (from lead) ─────────────────────────────────────────────
 function LogMeetingModal({ lead, identity, onDone, onClose }: { lead: Lead; identity: LeadsIdentity; onDone: () => void; onClose: () => void }) {
-  const todayISO = () => new Date().toISOString().slice(0, 10);
   const [form, setForm] = useState({ date: todayISO(), time: "10:00", zone: "", projectName: lead.project || "", meetingLocation: "", notes: "" });
   function set(k: keyof typeof form, v: string) { setForm(p => ({ ...p, [k]: v })); }
   const canSubmit = form.date && form.zone.trim() && form.meetingLocation.trim();
@@ -1998,8 +1996,7 @@ export function LeadsWorkspace() {
 
   // activity: date tabs (last 5 days)
   const activityDates = Array.from({ length: 5 }, (_, i) => {
-    const d = new Date(); d.setDate(d.getDate() - i);
-    return d.toISOString().slice(0, 10);
+    return addDaysISO(-i);
   });
   const activityActionsForDate = allActions.filter(a => a.createdAt.slice(0, 10) === activityDate);
   const actNoAnswer = activityActionsForDate.filter(a => a.actionType === "No Answer" || a.actionType === "No Answer At All");

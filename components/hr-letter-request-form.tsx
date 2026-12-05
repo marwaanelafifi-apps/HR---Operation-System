@@ -1,5 +1,6 @@
 "use client";
 
+import { todayISO } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,7 +31,7 @@ function StatusBadge({ status }: { status: "pending" | "approved" | "rejected" }
 }
 
 export function HRLetterRequestForm() {
-  const today = new Date().toISOString().split("T")[0];
+  const today = todayISO();
   const [state, setState] = useState<FormState>("idle");
   const [records, setRecords] = useState<LetterRequest[]>([]);
   const [form, setForm] = useState({ addressedTo: "", purpose: "", neededBy: "" });

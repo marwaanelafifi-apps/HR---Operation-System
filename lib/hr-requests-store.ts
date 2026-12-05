@@ -1,5 +1,7 @@
 // Vacation and HR letter requests — stored in this browser only.
 
+import { addDaysISO } from "./format";
+
 export type Status = "pending" | "approved" | "rejected";
 
 // ── Egyptian leave types (Labor Law No. 12/2003) ──────────────────────────────
@@ -80,16 +82,12 @@ export const ANNUAL_LEAVE_ENTITLEMENT = 21;
 
 /** Earliest date an employee may select as a leave start date (today + ADVANCE_NOTICE_DAYS). */
 export function minStartDate(): string {
-  const d = new Date();
-  d.setDate(d.getDate() + ADVANCE_NOTICE_DAYS);
-  return d.toISOString().slice(0, 10);
+  return addDaysISO(ADVANCE_NOTICE_DAYS);
 }
 
 /** Latest date allowed as the end date for a request starting on `fromDate` given a per-type `maxDays` cap (inclusive). */
 export function maxEndDate(fromDate: string, maxDays: number): string {
-  const d = new Date(`${fromDate}T00:00`);
-  d.setDate(d.getDate() + maxDays - 1);
-  return d.toISOString().slice(0, 10);
+  return addDaysISO(maxDays - 1, fromDate);
 }
 
 /** Total calendar days (inclusive) between two ISO date strings. Returns 0 when toDate < fromDate. */

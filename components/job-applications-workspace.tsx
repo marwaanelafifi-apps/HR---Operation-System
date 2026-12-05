@@ -14,7 +14,7 @@ import { getAppBaseUrl } from "@/lib/app-base-url";
 import { buildWelcomeMessage } from "@/lib/welcome-message";
 import { prefillDocsFromApplication, requestDoc, loadEmployeeDocs } from "@/lib/employee-documents-store";
 import { loadOffice } from "@/lib/office-location";
-import { avatarBg, friendlyDate, nameInitials, timeLabel, todayISO } from "@/lib/format";
+import { addDaysISO, addMonthsISO, avatarBg, friendlyDate, nameInitials, timeLabel, todayISO } from "@/lib/format";
 import { logAuditEvent } from "@/lib/audit-log";
 import {
   loadApplications, loadLinks, onApplicationsChanged,
@@ -2446,12 +2446,8 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
   const [role, setRole] = useState<string>(ROLES_LIST[3]); // "Broker" — sensible default
   const [department, setDepartment] = useState<string>(DEPARTMENTS_LIST[2]); // "Sales"
   const [manager, setManager] = useState("");
-  const [joined, setJoined] = useState(() => app.startDate ?? new Date().toISOString().slice(0, 10));
-  const [probationEndDate, setProbationEndDate] = useState(() => {
-    const base = app.startDate ? new Date(app.startDate + "T12:00:00") : new Date();
-    base.setMonth(base.getMonth() + 3);
-    return base.toISOString().slice(0, 10);
-  });
+  const [joined, setJoined] = useState(() => app.startDate ?? todayISO());
+  const [probationEndDate, setProbationEndDate] = useState(() => addMonthsISO(3, app.startDate || undefined));
   const [employeeCode, setEmployeeCode] = useState(() => generateEmployeeCode());
   const [salary, setSalary] = useState(app.agreedSalary ? String(app.agreedSalary) : "");
   const [showSalary, setShowSalary] = useState(false);
@@ -2658,7 +2654,7 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
             <OnboardSelect label="Role *" value={role} onChange={setRole} options={ROLES_LIST as unknown as string[]} />
             <OnboardSelect label="Department *" value={department} onChange={setDepartment} options={DEPARTMENTS_LIST as unknown as string[]} />
             <OnboardSelect label="Manager" value={manager} onChange={setManager} options={["", ...employees.map(e => e.name)]} />
-            <OnboardField label="Joined" type="date" value={joined} onChange={v => { setJoined(v); const d = new Date(v || Date.now()); d.setDate(d.getDate() + 90); setProbationEndDate(d.toISOString().slice(0, 10)); }} />
+            <OnboardField label="Joined" type="date" value={joined} onChange={v => { setJoined(v); setProbationEndDate(addDaysISO(90, v || undefined)); }} />
             <OnboardField label="Probation ends" type="date" value={probationEndDate} onChange={setProbationEndDate} />
             <OnboardField label="Date of birth" type="date" value={birthDate} onChange={setBirthDate} />
             <div className="sm:col-span-2">

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { distanceMetres, formatDistance, getPosition, loadOffice, loadUnlocks, type GeoFailure, type OfficeLocation } from "@/lib/office-location";
 import { addExcuse, autoDeductDelay, confirmFieldCheckIn, getTodayFieldVisits, getRemainingExcuseHours, onRequestsChanged, openVisitsForUser, type VisitRequest } from "@/lib/requests-store";
-import { timeLabel } from "@/lib/format";
+import { localDateISO, timeLabel } from "@/lib/format";
 import { ATTENDANCE_CHANGED, loadMonthRecords, readAttendanceRecord, writeAttendanceRecord, type AttendanceStamp, type DayRecord } from "@/lib/attendance-store";
 import { calcDelayMinutes, calcEarlyMinutes, deductionForDelay, deductionLabel, getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, shiftEndHHMM, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, loadDailyTasks, type CRMDeduction, type DailyTaskType } from "@/lib/crm-store";
@@ -568,7 +568,7 @@ export function AttendanceWorkspace() {
                       const today = new Date();
                       addExcuse({
                         employeeName: EMPLOYEE_NAME,
-                        date: today.toISOString().split("T")[0],
+                        date: localDateISO(today),
                         slot: latePopup.kind === "out" ? "Evening" : "Morning",
                         reason: latePopup.excuseReason.trim(),
                         hoursUsed: latePopup.excuseHours,

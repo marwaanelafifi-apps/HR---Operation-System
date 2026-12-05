@@ -1,5 +1,6 @@
 "use client";
 
+import { todayISO } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { Check, GripVertical, Link2, Lock, Paperclip, Plus, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -109,7 +110,7 @@ export function CRMTaskSettings() {
         {
           id, labelEn: "New Task", labelAr: "مهمة جديدة", description: "",
           enabled: true,
-          startDate: new Date().toISOString().slice(0, 10),
+          startDate: todayISO(),
           dueTime: "",
           recurrence: "once" as import("@/lib/crm-task-config").Recurrence,
         },

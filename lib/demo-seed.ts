@@ -12,6 +12,7 @@
 // The second user in each role stays "fresh" so the clean empty state can be
 // demonstrated too.
 
+import { addDaysISO } from "./format";
 import { loadEmployees } from "./employees-store";
 import {
   loadCRMRequests, loadDailyTasks, loadAdjustments, addCRMRequest,
@@ -35,8 +36,7 @@ const TODAY_USER = {
 };
 
 function isoDate(offsetDays: number): string {
-  const d = new Date(); d.setDate(d.getDate() + offsetDays);
-  return d.toISOString().slice(0, 10);
+  return addDaysISO(offsetDays);
 }
 function isoTime(offsetDays: number, hour: number, minute: number): string {
   const d = new Date(); d.setDate(d.getDate() + offsetDays);

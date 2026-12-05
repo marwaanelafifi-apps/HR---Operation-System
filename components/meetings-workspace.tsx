@@ -348,7 +348,7 @@ export function MeetingsWorkspace() {
                           <p className="text-xs font-semibold text-blue-700 dark:text-blue-400">New date &amp; time <span className="text-blue-500">*</span></p>
                           <div className="flex gap-2">
                             <input type="date" value={reschedDate} onChange={e => { setReschedDate(e.target.value); setReschedErr(null); }}
-                              min={new Date().toISOString().slice(0, 10)}
+                              min={todayISO()}
                               className="flex-1 rounded-lg border border-blue-200 bg-white px-2 py-1.5 text-xs text-slate-800 focus:border-blue-400 focus:outline-none dark:border-blue-800 dark:bg-slate-900 dark:text-slate-100" />
                             <input type="time" value={reschedTime} onChange={e => { setReschedTime(e.target.value); setReschedErr(null); }}
                               className="w-24 rounded-lg border border-blue-200 bg-white px-2 py-1.5 text-xs text-slate-800 focus:border-blue-400 focus:outline-none dark:border-blue-800 dark:bg-slate-900 dark:text-slate-100" />

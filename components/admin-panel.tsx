@@ -1,5 +1,6 @@
 "use client";
 
+import { todayISO } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { getPosition, isShortMapsLink, loadOffice, parseCoordinates, loadUnlocks, saveOffice, saveUnlocks, type GeoFailure } from "@/lib/office-location";
 import { loadAssessmentLocks, unlockAssessment, loadDailyTasks, onCRMChanged, type AssessmentLock, type KnowledgeTaskData, type DailyTask } from "@/lib/crm-store";
@@ -178,7 +179,6 @@ export function HolidaysTab() {
   const years = [...new Set(schedule.holidays.map(h => h.date.slice(0, 4)))].sort();
   const activeYear = years.includes(selectedYear) ? selectedYear : (years[0] ?? selectedYear);
   const visibleHolidays = schedule.holidays.filter(h => h.date.startsWith(activeYear));
-  const todayStr = new Date().toISOString().slice(0, 10);
   const todayMs = new Date(new Date().toDateString()).getTime();
 
   // Holidays within 3 days with no notice sent — need confirmation
@@ -2510,7 +2510,7 @@ function AuditTrailTab() {
     const csv = [hdr, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
     const a = document.createElement("a");
-    a.href = url; a.download = `audit-log-${new Date().toISOString().slice(0,10)}.csv`;
+    a.href = url; a.download = `audit-log-${todayISO()}.csv`;
     a.click(); URL.revokeObjectURL(url);
   }
 

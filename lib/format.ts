@@ -1,8 +1,37 @@
 // Shared formatting and date utilities used across components.
 
-export function todayISO(): string {
-  const d = new Date();
+// ── Calendar dates ───────────────────────────────────────────────────────────
+// A calendar date ("YYYY-MM-DD") is always the user's LOCAL date (Cairo for this team).
+// Never derive one with `toISOString().slice(0, 10)`: that is the UTC date, which is
+// still "yesterday" between 00:00 and 02:59/03:00 in Egypt.
+
+/** Local calendar date of `d` as `YYYY-MM-DD`. */
+export function localDateISO(d: Date = new Date()): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+/** Today (local) as `YYYY-MM-DD`. */
+export function todayISO(): string {
+  return localDateISO(new Date());
+}
+
+/** Parses `YYYY-MM-DD` as local midnight (not UTC midnight). */
+export function parseLocalDate(iso: string): Date {
+  return new Date(`${iso}T00:00`);
+}
+
+/** `from` (local `YYYY-MM-DD`, default today) plus `days` calendar days, as `YYYY-MM-DD`. */
+export function addDaysISO(days: number, from?: string): string {
+  const d = from ? parseLocalDate(from) : new Date();
+  d.setDate(d.getDate() + days);
+  return localDateISO(d);
+}
+
+/** `from` (local `YYYY-MM-DD`, default today) plus `months` calendar months, as `YYYY-MM-DD`. */
+export function addMonthsISO(months: number, from?: string): string {
+  const d = from ? parseLocalDate(from) : new Date();
+  d.setMonth(d.getMonth() + months);
+  return localDateISO(d);
 }
 
 export function isoDate(year: number, month: number, day: number): string {

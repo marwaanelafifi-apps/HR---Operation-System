@@ -1,5 +1,6 @@
 "use client";
 
+import { todayISO } from "@/lib/format";
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Building2, Calendar, Check, ChevronDown, Clock3, Link2, MapPin, Phone, StickyNote, User } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -36,14 +37,9 @@ function validateMapsLink(url: string): string | null {
   }
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-const tomorrowDate = () => {
-  const d = new Date();
-  d.setDate(d.getDate() + 1);
-  return d.toISOString().split("T")[0];
-};
-
-const todayDate = () => new Date().toISOString().split("T")[0];
+// Earliest bookable date for an outside meeting. Same-day requests are currently allowed.
+// To require one day's notice again, return addDaysISO(1) (from lib/format) instead.
+const todayDate = () => todayISO();
 
 // ─── Custom time picker ───────────────────────────────────────────────────────
 function TimePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {

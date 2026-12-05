@@ -1,5 +1,6 @@
 "use client";
 
+import { todayISO } from "@/lib/format";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -51,7 +52,7 @@ import { cn } from "@/lib/utils";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function today() { return new Date().toISOString().split("T")[0]; }
+function today() { return todayISO(); }
 function fmt(iso: string) { return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso)); }
 function fmtDate(d: string) { return new Intl.DateTimeFormat("en", { dateStyle: "medium" }).format(new Date(d + "T12:00:00")); }
 
