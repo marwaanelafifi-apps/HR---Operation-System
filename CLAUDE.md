@@ -59,7 +59,10 @@ All date and display helpers. Import from here; do **not** redefine these inline
 
 | Export | Signature | Purpose |
 |---|---|---|
-| `todayISO` | `() → string` | Today as `YYYY-MM-DD` |
+| `localDateISO` | `(d?) → string` | Local calendar date of `d` as `YYYY-MM-DD` |
+| `todayISO` | `() → string` | Today (local) as `YYYY-MM-DD` |
+| `parseLocalDate` | `(iso) → Date` | `YYYY-MM-DD` at local midnight (not UTC) |
+| `addDaysISO` / `addMonthsISO` | `(n, from?) → string` | Local date arithmetic, default from today |
 | `isoDate` | `(year, month, day) → string` | Build a date string (month is 0-indexed) |
 | `daysInMonth` | `(year, month) → number` | Days in a calendar month |
 | `friendlyDate` | `(iso) → string` | "Today" / "Tomorrow" / "Yesterday" / short locale date |
@@ -68,18 +71,30 @@ All date and display helpers. Import from here; do **not** redefine these inline
 | `fmtEGPFull` | `(n) → string` | Full with locale commas: "1,500,000 EGP" |
 | `nameInitials` | `(name) → string` | First letter of each word, up to 2, uppercase |
 | `avatarBg` | `(name) → string` | Deterministic Tailwind bg/text classes for avatar |
+| `toWhatsAppNumber` | `(phone) → string \| null` | Digits for wa.me / api.whatsapp.com; Egyptian local numbers get `20` |
+| `maskPhone` | `(phone) → string` | `0115•••••076` (first 4 + last 3, fixed width) |
+
+**Dates:** a calendar date is always the user's *local* date. Never use `toISOString().slice(0, 10)` — that is the UTC date and is "yesterday" after midnight in Cairo.
+
+### Other shared helpers
+- `lib/ids.ts` — `secureToken(prefix, length?)` (CSPRNG, rejection-sampled) for every link/exam/welcome token; `uid(prefix?)` for record ids. Never use `Math.random()` for tokens.
+- `lib/csv.ts` — `toCsv`, `csvCell` (formula-safe), `downloadCsv`.
+- `lib/access.ts` — route rules and lead contact rules (see *Access control*).
+- `lib/deals-access.ts` — deal visibility and commission redaction (see *Deals*).
+- `components/no-access.tsx` — the "No access" page the app shell renders for a denied route.
+- `components/prototype-link-note.tsx` — `<PrototypeLinkNote />`, shown next to every WhatsApp send of an apply/exam/welcome/reset link (links only open on the creating device until the backend phase).
 
 ### `components/ui/wa-icon.tsx`
 `<WAIcon />` — single source for the WhatsApp SVG icon. Import instead of pasting inline SVG.
 
 ### `lib/attendance-store.ts`
-Exports `loadMonthRecords(year, month, employeeId?)`, `readAttendanceRecord(dateStr?)`, `writeAttendanceRecord(record, dateStr?)`, `recordMeetingCheckOut(...)`. Both `attendance-workspace` and `finance-workspace` consume these — do not re-implement the per-day iteration.
+Exports `loadMonthRecords(year, month)`, `readAttendanceRecord(dateStr?)`, `writeAttendanceRecord(record, dateStr?)`, `recordMeetingCheckOut(...)`. Both `attendance-workspace` and `finance-workspace` consume these — do not re-implement the per-day iteration.
 
 ## Important constraints
 
 - Keep TypeScript strict and UI components small and reusable.
 - Label any demo/mock action clearly. Do not imply persistence where there is none.
-- Do not add live authentication, GPS/location tracking, external file storage, or production notifications until an approved backend phase.
+- Do not add server-side authentication, GPS/location tracking, external file storage, or production notifications until an approved backend phase. (A client-side prototype login exists — see *Authentication (prototype)*.)
 - Browser location must always be consent-aware. It can be denied, unavailable, or stale; missing updates do not prove presence.
 - Never hard-code credentials. Configure local Compose credentials through `.env`.
 - **Never hard-code employee names or IDs inside components.** Always read from `useIdentity()`.
@@ -89,7 +104,7 @@ Exports `loadMonthRecords(year, month, employeeId?)`, `readAttendanceRecord(date
 ## Prototype identity
 
 - Active user is resolved at runtime via `useIdentity()` from `components/identity-context.tsx` — **never hard-code employee names or IDs inside components**.
-- Default fallback: `ahmed-khalil` / Ahmed Khalil (Broker, Sales) — used during SSR and when storage is empty.
+- Default fallback: `karim-mansour` / Karim Mansour (CEO / Owner) — used during SSR and before hydration. Route guards wait for `useIdentityReady()` so this fallback's full access never leaks to another role.
 - All data stored in browser `localStorage`; no server persistence.
 
 ## Attendance behaviour
@@ -103,7 +118,7 @@ Exports `loadMonthRecords(year, month, employeeId?)`, `readAttendanceRecord(date
 ## Meetings behaviour
 
 - The employee Meetings screen is **My meetings** only; it must not reveal other employees' meetings or assignments.
-- Admin → Meetings tab allows viewing and deleting all meeting records with inline confirmation.
+- Managers see all meetings in Client Lifecycle › All Meetings; meeting approvals live on `/approvals`.
 
 ## CRM daily tasks behaviour
 
@@ -170,11 +185,7 @@ Exports `loadMonthRecords(year, month, employeeId?)`, `readAttendanceRecord(date
 
 ## Lead sources
 
-Grouped with `<optgroup>`:
-- **Direct Outreach:** Fresh Lead, Cold Call, Walk-in
-- **Digital:** Social Media, WhatsApp Campaign
-- **Relationships:** Referral, Previous Client
-- **Other:** Exhibition / Event, Other
+`LEAD_SOURCES` in `lib/leads-store.ts` (flat list): Facebook Ad, Instagram Ad, TikTok, Snapchat, WhatsApp Campaign, Walk-in, Referral, Previous Client, Cold Call, Exhibition / Event, Other.
 
 ## CRM Settings
 
@@ -187,9 +198,12 @@ Grouped with `<optgroup>`:
 ```powershell
 npm.cmd run typecheck
 npm.cmd run lint
+npm.cmd run test
 npm.cmd run build
 docker compose --env-file .env.example config
 ```
+
+The repo path contains `&`, which breaks npm's `.cmd` shims, so scripts call `node ./node_modules/...` directly. Tests are Vitest (`lib/**/*.test.ts`, node environment, `TZ=Africa/Cairo` pinned in `vitest.config.ts`).
 
 To run the currently built UI in Docker:
 
@@ -199,8 +213,8 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Meetings behaviour (additional)
 
-- `OutsideMeetingForm` enforces `min={todayDate()}` on the date picker — today or later is allowed.
-- `MeetingForm` (quick CRM log) has an after-hours guard using `loadWorkSchedule()`: if today's current time ≥ `endHour:endMinute` for the current day, the form shows a blocked card instead of the input fields. Currently **disabled** (`isAfterHours = false`) for testing — re-enable by restoring the schedule check.
+- `OutsideMeetingForm` enforces `min={todayDate()}` (local date) on the date picker — today or later is allowed.
+- `MeetingForm` (quick CRM log) has an after-hours guard using `loadWorkSchedule()`: if today's current time ≥ `endHour:endMinute` for the current day, the form shows a blocked card instead of the input fields. The guard is **on**. The logged visit records the identity's real role.
 - `DetailsDialog` in `meetings-workspace.tsx` is exported so other workspaces can open the full meeting summary modal.
 - Team Performance (`crm-performance-workspace.tsx`) meeting cards show a **View** button that opens `DetailsDialog` with the full summary (client, location, schedule timestamps, outcome notes, expenses, receipts).
 - Meeting cards in performance always show a Notes/Outcome row: `outcomeNotes` takes priority over `notes`; falls back to *No notes* italic placeholder.
@@ -226,6 +240,24 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `DEFAULT_PERMISSIONS` maps every default role to its baseline flags. Saved overrides in `localStorage` are merged on load so admin edits survive reloads.
 - `loadRoles()` returns the live roles list (default roles + any user-added roles stored under `opshub_roles`).
 - `hasPermission(role, key)` is the single truth-check used by components.
+- Every switch is enforced; `PERMISSION_DEFS[].appliesTo` names the screen and is shown in Admin › Roles:
+  `submit_outside_meeting` → Client Meetings "New" buttons · `submit_excuse` / `submit_leave` → Excuse / Vacation tabs in HR & Attendance · `approve_outside_meeting` → `/approvals` route · `approve_excuse` → excuse rows in HR › Approvals · `view_team_attendance` → Finance › Employees Attendance · `manage_zones` → Admin › Zones · `unlock_attendance` → Admin › Locks › Attendance · `manage_all_leads` → Leads edit/delete · `view_lead_timeline` / `view_lead_rating` → lead detail · `supplies_*` → Office Supplies.
+- A new switch must be wired to a screen in the same change, or hidden with the note "Available after backend phase".
+
+## Access control (`lib/access.ts`)
+
+- `ROUTE_ACCESS` holds one rule per route in `app/(app)` (`{ roles }` or `{ permission }`); the most specific prefix wins and **unknown routes are denied**. Add a rule whenever you add a page.
+- The app shell uses `canAccessRoute(pathname, role)` for both the sidebar and the route guard; a denied route renders `<NoAccess />`. Nothing renders until the session check (`app/(app)/layout.tsx`) and identity hydration have finished.
+- `/settings` redirects to `/hr?tab=office-schedule`.
+- Prototype only: rules run in the browser against the switchable identity; the backend phase must enforce them server-side.
+
+## Authentication (prototype)
+
+- Client-side login (`/login`) with sessions in `localStorage`. Passwords are stored **only** as PBKDF2-SHA256 digests (`lib/password.ts`, 100k iterations, 16-byte salt). Never store, seed or compare plaintext.
+- `lib/seed-credentials.ts` holds digests for one demo account per role; all have `mustChangePassword: true`. The shared demo password is handed out of band, never committed.
+- Any plaintext `password` left by older builds is hashed and deleted on load (`migrateLegacyPasswords`, `lib/password-migration.ts`); those accounts must change their password.
+- "Has a login" is derived from the digest (`hasLoginCredential`), never from a stored flag (`hasUserAccount` is deprecated and unread).
+- `/forgot-password` shows the same neutral message for every input. Admin › Users › key icon opens `ResetLinkDialog`: it issues a single-use reset link (welcome token) and sends it on WhatsApp.
 
 ## Leads CRM (`lib/leads-store.ts`, `components/leads-workspace.tsx`)
 
@@ -242,14 +274,14 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `assignLead()` auto-advances Fresh → New on first assignment; never regresses a Contacted/Qualified/Won lead.
 
 ### Visibility rules (`getVisibleLeads`)
-- **Full access** (CEO / Owner, Sales Manager, Operations Admin, Finance): all leads.
-- **Manager** (CEO / Owner, Sales Manager): leads they assigned, submitted, or are assigned to.
+- **Full access** (CEO / Owner, Sales Manager, Operations Admin, Finance): all leads. Finance sees masked phone numbers (`canSeeFullLeadPhone`), no call/WhatsApp links, and cannot add or import leads.
 - **Marketeer**: only their own submitted leads (sales feedback visible on detail).
 - **Broker**: only leads assigned to them.
 
 ### Utilities
 - `checkDuplicatePhone(phone, excludeId?)` — normalises phone numbers before comparing; prevents double entry.
 - `importLeads(rows)` — bulk import with duplicate-phone detection; unrecognised source values fall back to `"Other"`.
+- CSV export (Leads toolbar) is limited to CEO / Owner, Sales Manager and Operations Admin (`canExportLeads`); it exports the filtered list.
 - `leadStats(leads)` — returns `{ total, fresh, contacted, qualified, won, unassigned, organic, campaigns, overdue }`.
 - 20 seed leads + 10 seed actions loaded once per browser (`opshub_leads_seeded_v1`). Legacy removed-broker IDs are remapped via migration flag `opshub_leads_migrated_removed_brokers_v1`.
 
@@ -294,6 +326,9 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `onDealsChanged(cb)` fires a `CustomEvent` when deals are written — components subscribe to stay in sync.
 - Deal date for target attribution: `contractDate` when set, else `reservationDate`.
 - `getDealByLeadId(leadId)` — look up whether a lead already has a deal (prevents double-entry).
+- **Visibility** (`lib/deals-access.ts`, tested): CEO / Owner, Sales Manager, Finance → all deals, full figures, may create/edit/delete. Operations Admin → all deals, every commission figure hidden. Broker → deals where they are Sales, TeamLeader or Supervisor; own commission line only. Marketeer → deals from leads they submitted or where they are MarketingAgent; own line only. Redaction happens before rendering (`visibleDealsFor`).
+- `createdById/Name` is the signed-in user; edits keep the original creator. A deal from a lead defaults its Sales party to the lead's assignee.
+- `getSalesEmployees()` reads active Sales employees from the live store (pickers, Sales Targets). `SALES_EMPLOYEES` (static seed list) remains only because the Home dashboard uses it.
 
 ## Sales Targets (`components/sales-target-workspace.tsx`)
 
@@ -356,7 +391,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## HR Management page (`components/hr-workspace.tsx`)
 
-- Tabbed workspace at `/hr` with 5 tabs: Employees, Office & Schedule, Holidays, Announcements, Approvals.
+- Tabbed workspace at `/hr` with 6 tabs: Employees, Office & Schedule, Holidays, Announcements, Recruitment, Approvals. `?tab=<key>` deep-links to a tab.
 - **Approvals tab** (`HRApprovalsTab`): table view for leave, excuse, and HR letter requests.
   - Dual TabBar filters: type (All types / Leave / Excuses / HR Letters) + status (Waiting / Approved / Declined / All).
   - Inline **Approve** / **Decline** buttons in the Action column (no modal). Declining opens an inline note input row.
@@ -373,7 +408,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Admin panel (`components/admin-panel.tsx`)
 
-- Tabbed workspace at `/admin` with 6 tabs: Zones, Locks, Roles, Users, Departments, Projects in Market.
+- Tabbed workspace at `/admin` with 7 tabs: Zones, Locks, Roles, Users, Departments, Projects in Market, Audit Trail. Zones and Locks › Attendance follow their permission switches.
 - HR-related tabs (HR Profiles, Office & Schedule, Holidays, Announcements) removed — these live in the HR Management page (`/hr`).
 - `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are still exported for use by `hr-workspace.tsx`.
 
@@ -437,7 +472,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Current status
 
-- All builds pass (typecheck 0 errors, lint 0 warnings only, production build clean).
+- All builds pass (typecheck 0 errors, lint 0 errors — warnings remain, mostly `react-hooks/exhaustive-deps` and `no-img-element`; Vitest suite green; production build clean).
 - Local Docker UI verified on `http://localhost:3000`.
 - Shared utility layer in place (`lib/format.ts`, `components/ui/wa-icon.tsx`).
 - Identity switcher wired — all components read from `useIdentity()`, no hardcoded names.
@@ -450,14 +485,13 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Pending / next steps
 
-1. **Re-enable after-hours guard** — restore the `loadWorkSchedule()` check in `MeetingForm` (`crm-tasks-workspace.tsx`) and revert `OutsideMeetingForm` date min back to `tomorrowDate()` after testing is done.
+1. **Outside meeting date policy** — `OutsideMeetingForm` allows today or later; decide whether same-day requests stay allowed.
 2. **CRM Performance** — verify assessment count reflects new multi-submission model.
 3. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
-4. **Deals visibility** — `deals-workspace.tsx` currently shows all deals regardless of role; role-based filtering (matching leads visibility rules) is pending.
-5. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
-6. **Notifications bell** — `getNotifications()` is implemented; rendering a bell icon + dropdown in the app shell is pending.
-7. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
-8. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
+4. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
+5. **Static employee lists** — Home dashboard, Team Performance and Finance still read the static `mock-data` employee list; move them to `loadEmployees()` (Home only with approval).
+6. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
+7. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 
 ## Installed project skills
 
