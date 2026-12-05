@@ -1,24 +1,19 @@
 "use client";
 
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { loadIdentity, saveIdentity, IDENTITY_EVENT, type GlobalIdentity } from "@/lib/identity-store";
+import { loadIdentity, saveIdentity, GUEST_IDENTITY, IDENTITY_EVENT, type GlobalIdentity } from "@/lib/identity-store";
 import { seedDemoData } from "@/lib/demo-seed";
 import { migrateLegacyPasswords } from "@/lib/employees-store";
 
-const FALLBACK: GlobalIdentity = {
-  employeeId: "karim-mansour",
-  employeeName: "Karim Mansour",
-  employeeRole: "CEO / Owner",
-  department: "Management",
-};
-
-const IdentityContext = createContext<GlobalIdentity>(FALLBACK);
-// False during SSR and the first client render, while `identity` is still the fallback.
-// Route guards must wait for it so the fallback's full access never leaks to another role.
+// Before hydration (and without a session) the identity is a guest with no role, so it can open
+// nothing. The real identity comes from the session (see lib/identity-store).
+const IdentityContext = createContext<GlobalIdentity>(GUEST_IDENTITY);
+// False during SSR and the first client render, while `identity` is still the guest.
+// Route guards wait for it before deciding anything.
 const IdentityReadyContext = createContext(false);
 
 export function IdentityProvider({ children }: { children: ReactNode }) {
-  const [identity, setIdentity] = useState<GlobalIdentity>(FALLBACK);
+  const [identity, setIdentity] = useState<GlobalIdentity>(GUEST_IDENTITY);
   const [ready, setReady] = useState(false);
 
   useEffect(() => {

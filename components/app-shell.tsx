@@ -13,6 +13,8 @@ import { getActiveAsk, onLeadAsksChanged, type LeadAsk, type LeadAskResponse } f
 import { IdentityProvider, useIdentity, useIdentityReady, saveIdentity } from "@/components/identity-context";
 import { NoAccess } from "@/components/no-access";
 import { canAccessRoute, MANAGEMENT } from "@/lib/access";
+import { canUseIdentitySwitcher, loadSessionRole } from "@/lib/identity-store";
+import { isDemoMode } from "@/lib/demo-mode";
 import { loadEmployees, clearSession, type Employee } from "@/lib/employees-store";
 import { getNotifications, type AppNotification } from "@/lib/notifications";
 import { onHolidayNoticesChanged } from "@/lib/work-schedule";
@@ -152,8 +154,9 @@ function NotificationDropdown({ onClose, notifications, unreadCount, readIds, on
   );
 }
 
-// ── User switcher ─────────────────────────────────────────────────────────────
-const FULL_ACCESS_ROLES = new Set(["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"]);
+// ── User menu + identity switcher ────────────────────────────────────────────
+// The switcher list appears only in demo mode (NEXT_PUBLIC_DEMO_MODE=true) and only when the
+// signed-in user (not the "view as" identity) is CEO / Owner.
 
 function UserSwitcher() {
   const identity = useIdentity();
@@ -161,11 +164,13 @@ function UserSwitcher() {
   const [open, setOpen] = useState(false);
   const [employees, setEmployees] = useState<Employee[]>([]);
   const ref = useRef<HTMLDivElement>(null);
-  const canSwitch = FULL_ACCESS_ROLES.has(identity.employeeRole);
+  const [canSwitch, setCanSwitch] = useState(false);
 
   useEffect(() => {
-    if (canSwitch) setEmployees(loadEmployees().filter(e => e.status !== "Inactive"));
-  }, [canSwitch]);
+    const allowed = canUseIdentitySwitcher(isDemoMode(), loadSessionRole());
+    setCanSwitch(allowed);
+    setEmployees(allowed ? loadEmployees().filter(e => e.status !== "Inactive") : []);
+  }, [identity.employeeId]);
 
   useEffect(() => {
     if (!open) return;
