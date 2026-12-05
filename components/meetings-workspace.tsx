@@ -10,6 +10,7 @@ import { readAttendanceRecord, recordMeetingCheckOut, writeAttendanceRecord } fr
 import { postLiveLocation } from "@/lib/live-location";
 import { OutsideMeetingForm } from "@/components/outside-meeting-form";
 import { useIdentity } from "@/components/identity-context";
+import { hasPermission } from "@/lib/permissions-store";
 import { todayISO, friendlyDate, timeLabel } from "@/lib/format";
 
 type Tab = "upcoming" | "pending" | "all";
@@ -37,7 +38,8 @@ function isLive(v: VisitRequest): boolean {
 }
 
 export function MeetingsWorkspace() {
-  const { employeeName: ME } = useIdentity();
+  const { employeeName: ME, employeeRole } = useIdentity();
+  const canRequest = hasPermission(employeeRole, "submit_outside_meeting");
   const [visits, setVisits] = useState<VisitRequest[]>([]);
   const [tab, setTab] = useState<Tab>("upcoming");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
@@ -237,9 +239,11 @@ export function MeetingsWorkspace() {
             Submit client meeting requests, track approvals, and close every meeting with its outcome.
           </p>
         </div>
-        <Button onClick={() => setShowForm(true)} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
-          <Plus className="h-4 w-4" />New Client Meeting
-        </Button>
+        {canRequest && (
+          <Button onClick={() => setShowForm(true)} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+            <Plus className="h-4 w-4" />New Client Meeting
+          </Button>
+        )}
       </header>
 
       {/* Closure reminder */}
@@ -296,7 +300,7 @@ export function MeetingsWorkspace() {
 
       {/* Table view */}
       {list.length === 0 ? (
-        <EmptyState tab={tab} onNew={() => setShowForm(true)} />
+        <EmptyState tab={tab} onNew={canRequest ? () => setShowForm(true) : undefined} />
       ) : (
         <div className="overflow-hidden rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="overflow-x-auto">
@@ -434,7 +438,7 @@ export function MeetingsWorkspace() {
       )}
 
       {detailsFor && <DetailsDialog visit={detailsFor} onClose={() => setDetailsFor(null)} onStopWatch={stopWatch} />}
-      {showForm && <FormDialog onClose={() => setShowForm(false)} />}
+      {showForm && canRequest && <FormDialog onClose={() => setShowForm(false)} />}
     </div>
   );
 }
@@ -507,7 +511,7 @@ function TabButton({ label, count, active, onClick }: { label: string; count: nu
   );
 }
 
-function EmptyState({ tab, onNew }: { tab: Tab; onNew: () => void }) {
+function EmptyState({ tab, onNew }: { tab: Tab; onNew?: () => void }) {
   const copy = {
     upcoming: { title: "No upcoming meetings", body: "Approved client meetings for today and future dates will show up here." },
     pending: { title: "No pending requests", body: "Submitted meeting requests awaiting approval will appear here." },
@@ -520,9 +524,11 @@ function EmptyState({ tab, onNew }: { tab: Tab; onNew: () => void }) {
       </div>
       <h3 className="mt-4 text-lg font-semibold text-slate-950 dark:text-white">{copy.title}</h3>
       <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{copy.body}</p>
-      <Button onClick={onNew} className="mt-5 bg-[#0B4F4B] text-white hover:bg-[#063C39]">
-        <Plus className="h-4 w-4" />Request a client meeting
-      </Button>
+      {onNew && (
+        <Button onClick={onNew} className="mt-5 bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+          <Plus className="h-4 w-4" />Request a client meeting
+        </Button>
+      )}
     </div>
   );
 }

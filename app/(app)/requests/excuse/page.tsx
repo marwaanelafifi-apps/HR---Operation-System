@@ -8,20 +8,24 @@ import { HRLetterRequestForm } from "@/components/hr-letter-request-form";
 import { HRRequestsHistory } from "@/components/hr-requests-history";
 import { AttendanceWorkspace } from "@/components/attendance-workspace";
 import { useIdentity } from "@/components/identity-context";
+import { hasPermission, type PermissionKey } from "@/lib/permissions-store";
 
 type Tab = "attendance" | "excuse" | "vacation" | "letter" | "history";
 
-const TABS: { key: Tab; label: string; icon: React.ElementType; description: string }[] = [
+// `permission`: the Admin › Roles switch that must be on for the tab to show.
+const TABS: { key: Tab; label: string; icon: React.ElementType; description: string; permission?: PermissionKey }[] = [
   { key: "attendance", label: "Attendance", icon: ClipboardCheck, description: "Check in and out, view your shift and records" },
-  { key: "excuse", label: "Excuse Request", icon: Clock3, description: "Late arrival or early departure from your monthly balance" },
-  { key: "vacation", label: "Vacation Request", icon: Palmtree, description: "Annual leave or time-off request" },
+  { key: "excuse", label: "Excuse Request", icon: Clock3, description: "Late arrival or early departure from your monthly balance", permission: "submit_excuse" },
+  { key: "vacation", label: "Vacation Request", icon: Palmtree, description: "Annual leave or time-off request", permission: "submit_leave" },
   { key: "letter", label: "HR Letter", icon: FileText, description: "Employment certificates and official documents" },
   { key: "history", label: "My History", icon: History, description: "All your past requests and their decisions" },
 ];
 
 export default function HRRequestsPage() {
-  const { employeeName } = useIdentity();
-  const [tab, setTab] = useState<Tab>("excuse");
+  const { employeeName, employeeRole } = useIdentity();
+  const [requested, setTab] = useState<Tab>("excuse");
+  const visibleTabs = TABS.filter(t => !t.permission || hasPermission(employeeRole, t.permission));
+  const tab: Tab = visibleTabs.some(t => t.key === requested) ? requested : visibleTabs[0].key;
 
   // Deep-link support: ?tab=attendance|excuse|vacation|letter|history
   useEffect(() => {
@@ -39,7 +43,7 @@ export default function HRRequestsPage() {
 
       {/* Tab selector */}
       <div className="mb-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {TABS.map(t => {
+        {visibleTabs.map(t => {
           const Icon = t.icon;
           const isActive = tab === t.key;
           return (

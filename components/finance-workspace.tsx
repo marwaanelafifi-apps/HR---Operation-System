@@ -6,6 +6,8 @@ import { employees } from "@/lib/mock-data";
 import { loadRequests, onSuppliesChanged, supplyExpenses } from "@/lib/office-supplies-store";
 import { calcDelayMinutes, deductionForDelay, deductionLabel, getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, type CRMDeduction } from "@/lib/crm-store";
+import { useIdentity } from "@/components/identity-context";
+import { hasPermission } from "@/lib/permissions-store";
 import { loadMonthRecords, readAttendanceRecord, type AttendanceStamp, type DayRecord } from "@/lib/attendance-store";
 
 type FinanceTab = "attendance";
@@ -558,13 +560,17 @@ const FINANCE_TABS: { key: FinanceView; label: string; icon: typeof Users }[] = 
 
 // ── Root component ────────────────────────────────────────────────────────────
 export function FinanceWorkspace() {
-  const [tab, setTab] = useState<FinanceView>("attendance");
+  const { employeeRole } = useIdentity();
+  // Team attendance is behind the Admin › Roles switch "View team attendance".
+  const visibleTabs = FINANCE_TABS.filter(t => t.key !== "attendance" || hasPermission(employeeRole, "view_team_attendance"));
+  const [requested, setTab] = useState<FinanceView>("attendance");
+  const tab: FinanceView = visibleTabs.some(t => t.key === requested) ? requested : visibleTabs[0].key;
 
   return (
     <div className="space-y-6 pb-8">
       {/* Tab strip */}
       <div className="flex gap-2">
-        {FINANCE_TABS.map(({ key, label, icon: Icon }) => (
+        {visibleTabs.map(({ key, label, icon: Icon }) => (
           <button key={key} onClick={() => setTab(key)}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === key

@@ -22,27 +22,32 @@ import { logAuditEvent, loadAuditLog, type AuditEntry, type AuditCategory } from
 import { HRRequestsHistory } from "@/components/hr-requests-history";
 import { addDepartment, deleteDepartment, loadDepartments, onDepartmentsChanged, saveDepartment, type Department } from "@/lib/departments-store";
 import { AnnouncementsWorkspace } from "@/components/announcements-workspace";
-import { PERMISSION_DEFS, DEFAULT_PERMISSIONS, loadPermissions, savePermissions, loadRoles, saveRoles } from "@/lib/permissions-store";
+import { PERMISSION_DEFS, DEFAULT_PERMISSIONS, hasPermission, loadPermissions, savePermissions, loadRoles, saveRoles } from "@/lib/permissions-store";
 import { EmployeeProfile } from "@/components/employee-profile";
 
 type Tab = "zones" | "locks" | "permissions" | "users" | "departments" | "projects" | "audit";
 
+const ADMIN_TABS: [Tab, string][] = [["zones", "Zones"], ["locks", "Locks"], ["permissions", "Roles"], ["users", "Users"], ["departments", "Departments"], ["projects", "Projects in Market"], ["audit", "Audit Trail"]];
+
 export function AdminPanel() {
-  const [tab, setTab] = useState<Tab>("zones");
+  const { employeeRole } = useIdentity();
+  // Zones are behind the Admin › Roles switch "Manage zones".
+  const visibleTabs = ADMIN_TABS.filter(([key]) => key !== "zones" || hasPermission(employeeRole, "manage_zones"));
+  const [requested, setTab] = useState<Tab>("zones");
+  const tab: Tab = visibleTabs.some(([key]) => key === requested) ? requested : visibleTabs[0][0];
 
   // Honor ?tab=<key> on first mount so notifications and inbound links can land on a specific tab.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const q = new URLSearchParams(window.location.search).get("tab");
-    const allowed: Tab[] = ["zones", "locks", "permissions", "users", "departments", "projects", "audit"];
-    if (q && (allowed as string[]).includes(q)) setTab(q as Tab);
+    if (q && ADMIN_TABS.some(([key]) => key === q)) setTab(q as Tab);
   }, []);
 
   return (
     <div>
       {/* Tab bar */}
       <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
-        {([["zones", "Zones"], ["locks", "Locks"], ["permissions", "Roles"], ["users", "Users"], ["departments", "Departments"], ["projects", "Projects in Market"], ["audit", "Audit Trail"]] as [Tab, string][]).map(([key, label]) => (
+        {visibleTabs.map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
@@ -515,8 +520,15 @@ export function OfficeScheduleTab() {
 }
 
 /* ── Locks (combined Attendance + Assessment) ── */
+const LOCK_TYPES = [["attendance", "Attendance Locks"], ["assessment", "Assessment Locks"]] as const;
+type LockType = typeof LOCK_TYPES[number][0];
+
 function LocksTab() {
-  const [lockType, setLockType] = useState<"attendance" | "assessment">("attendance");
+  const { employeeRole } = useIdentity();
+  // Attendance locks are behind the Admin › Roles switch "Unlock employee attendance".
+  const visibleTypes = LOCK_TYPES.filter(([key]) => key !== "attendance" || hasPermission(employeeRole, "unlock_attendance"));
+  const [requested, setLockType] = useState<LockType>("attendance");
+  const lockType: LockType = visibleTypes.some(([key]) => key === requested) ? requested : visibleTypes[0][0];
   return (
     <div className="p-6 space-y-6">
       <div>
@@ -524,7 +536,7 @@ function LocksTab() {
         <p className="mt-1 text-sm text-slate-500">Manage attendance location overrides and assessment locks.</p>
       </div>
       <div className="flex gap-1 w-fit rounded-xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
-        {([["attendance", "Attendance Locks"], ["assessment", "Assessment Locks"]] as const).map(([key, label]) => (
+        {visibleTypes.map(([key, label]) => (
           <button key={key} onClick={() => setLockType(key)}
             className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${lockType === key ? "bg-[#0B4F4B] text-white shadow-sm" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
             {label}

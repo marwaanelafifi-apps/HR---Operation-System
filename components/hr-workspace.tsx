@@ -14,6 +14,7 @@ import { decide, loadRequests, onRequestsChanged, type ExcuseRequest } from "@/l
 import { decideHR, loadHRRequests, onHRRequestsChanged, type VacationRequest, type LetterRequest } from "@/lib/hr-requests-store";
 import { logAuditEvent } from "@/lib/audit-log";
 import { useIdentity } from "@/components/identity-context";
+import { hasPermission } from "@/lib/permissions-store";
 
 type HRTab = "employees" | "office-schedule" | "holidays" | "announcements" | "recruitment" | "approvals";
 
@@ -68,6 +69,7 @@ const typeFilters: { key: TypeFilter; label: string }[] = [
 
 function HRApprovalsTab() {
   const identity = useIdentity();
+  const canApproveExcuse = hasPermission(identity.employeeRole, "approve_excuse");
   const [vacations, setVacations] = useState<VacationRequest[]>([]);
   const [excuses, setExcuses] = useState<ExcuseRequest[]>([]);
   const [letters, setLetters] = useState<LetterRequest[]>([]);
@@ -94,6 +96,7 @@ function HRApprovalsTab() {
   }, []);
 
   function handleDecide(id: string, type: "vacation" | "excuse" | "letter", status: "approved" | "rejected", note: string) {
+    if (type === "excuse" && !canApproveExcuse) return;
     if (type === "excuse") decide("excuse", id, status, note);
     else decideHR(type, id, status, note);
 
@@ -170,7 +173,7 @@ function HRApprovalsTab() {
             </thead>
             <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
               {items.map(item => (
-                <ApprovalRow key={`${item.kind}-${item.data.id}`} item={item} onDecide={handleDecide} />
+                <ApprovalRow key={`${item.kind}-${item.data.id}`} item={item} onDecide={handleDecide} canDecide={item.kind !== "excuse" || canApproveExcuse} />
               ))}
             </tbody>
           </table>
@@ -260,8 +263,10 @@ function DetailModal({ item, onClose }: { item: Item; onClose: () => void }) {
 }
 
 // ── Table row with inline approve/decline ────────────────────────────────────
-function ApprovalRow({ item, onDecide }: {
+function ApprovalRow({ item, onDecide, canDecide }: {
   item: Item;
+  /** False when the role lacks the switch for this request type (excuses: approve_excuse). */
+  canDecide: boolean;
   onDecide: (id: string, kind: "vacation" | "excuse" | "letter", status: "approved" | "rejected", note: string) => void;
 }) {
   const [declining, setDeclining] = useState(false);
@@ -316,7 +321,10 @@ function ApprovalRow({ item, onDecide }: {
         </td>
         <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-500">{dateStr}</td>
         <td className="px-4 py-3 text-right">
-          {item.data.status === "pending" && !declining && (
+          {item.data.status === "pending" && !canDecide && (
+            <span className="text-xs text-slate-500 dark:text-slate-400">Excuse approval not enabled for your role</span>
+          )}
+          {item.data.status === "pending" && canDecide && !declining && (
             <div className="flex items-center justify-end gap-1.5">
               <button onClick={() => onDecide(item.data.id, item.kind, "approved", "")}
                 className="rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#063C39]">
