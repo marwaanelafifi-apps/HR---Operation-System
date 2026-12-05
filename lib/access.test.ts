@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { canAccessRoute, canExportLeads, canSeeFullLeadPhone, findRouteRule, ROLE } from "./access";
+import { canAccessRoute, canExportLeads, findRouteRule, isLeadsReadOnly, ROLE } from "./access";
 
 describe("canAccessRoute", () => {
   it("lets every role open Home but matches '/' exactly", () => {
@@ -34,10 +34,11 @@ describe("canAccessRoute", () => {
     expect(canAccessRoute("/crm/settings", ROLE.OPS_ADMIN)).toBe(true);
   });
 
-  it("keeps Finance and Ops Admin out of sales task pages but lets them open Leads", () => {
+  it("keeps Finance out of Leads entirely; Ops Admin may open it", () => {
     expect(canAccessRoute("/crm/tasks", ROLE.FINANCE)).toBe(false);
-    expect(canAccessRoute("/leads", ROLE.FINANCE)).toBe(true);
+    expect(canAccessRoute("/leads", ROLE.FINANCE)).toBe(false);
     expect(canAccessRoute("/leads", ROLE.OPS_ADMIN)).toBe(true);
+    expect(canAccessRoute("/deals", ROLE.FINANCE)).toBe(true);
   });
 
   it("gates /approvals on the approve_outside_meeting switch (defaults)", () => {
@@ -48,10 +49,9 @@ describe("canAccessRoute", () => {
 });
 
 describe("lead contact rules", () => {
-  it("masks phones for Finance only", () => {
-    expect(canSeeFullLeadPhone(ROLE.FINANCE)).toBe(false);
-    expect(canSeeFullLeadPhone(ROLE.OPS_ADMIN)).toBe(true);
-    expect(canSeeFullLeadPhone(ROLE.BROKER)).toBe(true);
+  it("makes Leads read-only for Ops Admin only", () => {
+    expect(isLeadsReadOnly(ROLE.OPS_ADMIN)).toBe(true);
+    for (const role of [ROLE.CEO, ROLE.SALES_MANAGER, ROLE.BROKER, ROLE.MARKETEER]) expect(isLeadsReadOnly(role)).toBe(false);
   });
 
   it("limits CSV export to Sales Manager, CEO and Ops Admin", () => {

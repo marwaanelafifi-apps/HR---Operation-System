@@ -23,8 +23,8 @@ export const MANAGEMENT = [CEO, SALES_MANAGER] as const;
 export const ADMIN_ROLES = [CEO, OPS_ADMIN] as const;
 export const HR_ROLES = [CEO, OPS_ADMIN] as const;
 export const FINANCE_ROLES = [CEO, FINANCE] as const;
-/** Decision 3: Operations Admin and Finance may open Leads (Finance sees masked phone numbers). */
-export const LEADS_ROLES = [...ALL_SALES, OPS_ADMIN, FINANCE] as const;
+/** Operations Admin opens Leads read-only (plus export). Finance has no Leads access (decisions after Phase 1). */
+export const LEADS_ROLES = [...ALL_SALES, OPS_ADMIN] as const;
 /** Decision 2: every default role opens Deals; what each one sees is filtered in lib/deals-access. */
 export const DEALS_ROLES = [CEO, SALES_MANAGER, BROKER, MARKETEER, OPS_ADMIN, FINANCE] as const;
 export const SALES_TARGET_ROLES = [CEO, SALES_MANAGER, FINANCE] as const;
@@ -99,11 +99,12 @@ export function canAccessRoute(pathname: string, role: string): boolean {
   return rule ? ruleAllows(rule, role) : false;
 }
 
-// ── Lead contact details (decision 3) ─────────────────────────────────────────
+// ── Leads (decisions after Phase 1) ───────────────────────────────────────────
 
-/** Finance sees masked lead phone numbers; everyone else who can see a lead sees the full number. */
-export function canSeeFullLeadPhone(role: string): boolean {
-  return role !== FINANCE;
+/** Operations Admin sees every lead with full numbers but cannot change anything:
+ *  no status changes, actions, notes, assignment, asks, imports, new leads, edits or deals. */
+export function isLeadsReadOnly(role: string): boolean {
+  return role === OPS_ADMIN;
 }
 
 /** Lead CSV export is limited to Sales Manager, CEO / Owner and Operations Admin. */

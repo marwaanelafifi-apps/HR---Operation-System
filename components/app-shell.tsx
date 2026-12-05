@@ -12,7 +12,7 @@ import { loadLeads, assignLead, type Lead } from "@/lib/leads-store";
 import { getActiveAsk, onLeadAsksChanged, type LeadAsk, type LeadAskResponse } from "@/lib/lead-ask-store";
 import { IdentityProvider, useIdentity, useIdentityReady, saveIdentity } from "@/components/identity-context";
 import { NoAccess } from "@/components/no-access";
-import { canAccessRoute } from "@/lib/access";
+import { canAccessRoute, MANAGEMENT } from "@/lib/access";
 import { loadEmployees, clearSession, type Employee } from "@/lib/employees-store";
 import { getNotifications, type AppNotification } from "@/lib/notifications";
 import { onHolidayNoticesChanged } from "@/lib/work-schedule";
@@ -296,7 +296,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [leadSearch, setLeadSearch] = useState("");
   const [leadFilterUnassigned, setLeadFilterUnassigned] = useState(false);
 
-  const IS_MANAGER = ["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"].includes(identity.employeeRole);
+  // Lead assignment tools: sales management only (Ops Admin is read-only in Leads; Finance has no Leads).
+  const IS_MANAGER = (MANAGEMENT as readonly string[]).includes(identity.employeeRole);
 
   useEffect(() => {
     setPendingRequests(pendingCount());

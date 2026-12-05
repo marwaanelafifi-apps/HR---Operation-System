@@ -9,6 +9,7 @@ import { loadEmployees, hasLoginCredential, WELCOME_TOKEN_TTL_DAYS } from "./emp
 import { todayISO } from "./format";
 import { loadApplications, loadLinks } from "./job-applications-store";
 import type { GlobalIdentity } from "./identity-store";
+import { canAccessRoute } from "./access";
 
 export type AppNotification = {
   id: string;
@@ -491,5 +492,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
 
   // Most recent first; items without _ts (aggregates like pending-visits) stay near the top
   notifications.sort((a, b) => (b._ts ?? now) - (a._ts ?? now));
-  return notifications.slice(0, 20);
+  // Never link to a page the role cannot open (e.g. Finance has no Leads access).
+  const reachable = notifications.filter(n => !n.href || canAccessRoute(n.href.split(/[?#]/)[0], identity.employeeRole));
+  return reachable.slice(0, 20);
 }

@@ -31,15 +31,11 @@ import {
 } from "@/lib/leads-store";
 import { hasPermission } from "@/lib/permissions-store";
 import { useIdentity } from "@/components/identity-context";
-import { addDaysISO, maskPhone, todayISO, toWhatsAppNumber } from "@/lib/format";
-import { canExportLeads, canSeeFullLeadPhone, ROLE } from "@/lib/access";
+import { addDaysISO, todayISO, toWhatsAppNumber } from "@/lib/format";
+import { canExportLeads, isLeadsReadOnly } from "@/lib/access";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { dealsAccessFor } from "@/lib/deals-access";
 
-/** Lead phone as the given role may see it (Finance sees a masked number). */
-function shownPhone(role: string, phone: string): string {
-  return canSeeFullLeadPhone(role) ? phone : maskPhone(phone);
-}
 import {
   addLeadAsk, closeLeadAsk, getActiveAsk, onLeadAsksChanged,
   type LeadAsk as LeadAskType,
@@ -487,7 +483,7 @@ function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{isReassign ? "Re-Assign Lead" : "Assign Lead"}</p>
-            <p className="text-xs text-slate-400 truncate">{lead.clientName} · {shownPhone(identity.employeeRole, lead.clientNumber)}</p>
+            <p className="text-xs text-slate-400 truncate">{lead.clientName} · {lead.clientNumber}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-700">
             <X className="h-4 w-4 text-slate-400" />
@@ -718,7 +714,7 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
             <h3 className="text-base font-semibold text-slate-800 dark:text-slate-100">
               {isMeeting ? "Log Meeting" : "Log Action"}
             </h3>
-            <p className="mt-0.5 text-xs text-slate-400">{lead.clientName} · {shownPhone(identity.employeeRole, lead.clientNumber)}</p>
+            <p className="mt-0.5 text-xs text-slate-400">{lead.clientName} · {lead.clientNumber}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-700">
             <X className="h-4 w-4 text-slate-400" />
@@ -912,7 +908,7 @@ function LogRequestModal({ lead, identity, onDone, onClose }: { lead: Lead; iden
         <div className="flex items-center justify-between border-b border-slate-100 p-5 dark:border-slate-700">
           <div>
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Log Client Request</h3>
-            <p className="mt-0.5 text-xs text-slate-500">{lead.clientName} · {shownPhone(identity.employeeRole, lead.clientNumber)}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{lead.clientName} · {lead.clientNumber}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-700"><X className="h-4 w-4 text-slate-400" /></button>
         </div>
@@ -964,7 +960,7 @@ function LogMeetingModal({ lead, identity, onDone, onClose }: { lead: Lead; iden
         <div className="flex items-center justify-between border-b border-slate-100 p-5 dark:border-slate-700">
           <div>
             <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Schedule Meeting</h3>
-            <p className="mt-0.5 text-xs text-slate-500">{lead.clientName} · {shownPhone(identity.employeeRole, lead.clientNumber)}</p>
+            <p className="mt-0.5 text-xs text-slate-500">{lead.clientName} · {lead.clientNumber}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-700"><X className="h-4 w-4 text-slate-400" /></button>
         </div>
@@ -1096,6 +1092,8 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
   const linkedCount = linkedReqs.length + linkedMtgs.length;
 
   const myRatingNote = notes.find(n => isLRNote(n.comment) && n.createdById === identity.employeeId);
+  // Operations Admin views leads read-only: no status, actions, notes, replies, ratings or assignment.
+  const readOnly = isLeadsReadOnly(identity.employeeRole);
   const hasCurrentUserRated = !!myRatingNote;
 
   // Pre-fill rating form from existing note when notes load
@@ -1141,7 +1139,6 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
             <div>
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{lead.clientName || "Unknown"}</h2>
-                {canSeeFullLeadPhone(identity.employeeRole) ? (<>
                 <a href={`tel:${lead.clientNumber}`} onClick={e => e.stopPropagation()}
                   className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 hover:bg-[#E8F5F0] hover:text-[#0B4F4B] dark:bg-slate-700 dark:text-slate-300">
                   <Phone className="h-3 w-3" />{lead.clientNumber}
@@ -1151,20 +1148,19 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                   className="grid h-6 w-6 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400">
                   <WAIcon />
                 </a>
-                </>) : (
-                  <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-700 dark:text-slate-300">
-                    <Phone className="h-3 w-3" />{maskPhone(lead.clientNumber)}
-                  </span>
-                )}
               </div>
               <div className="mt-1.5 flex flex-wrap items-center gap-2">
                 {/* status dropdown */}
                 <div className="relative">
+                  {readOnly ? (
+                    <span className={cn("flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold", STATUS_COLORS[lead.status])}>{lead.status}</span>
+                  ) : (
                   <button onClick={() => setStatusOpen(!statusOpen)}
                     className={cn("flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold", STATUS_COLORS[lead.status])}>
                     {lead.status} <ChevronDown className="h-3 w-3" />
                   </button>
-                  {statusOpen && (
+                  )}
+                  {statusOpen && !readOnly && (
                     <>
                       <div className="fixed inset-0 z-10" onClick={() => setStatusOpen(false)} />
                       <div className="absolute left-0 top-full z-20 mt-1 w-36 rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
@@ -1190,7 +1186,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
 
           {/* top-right: action buttons + three dots */}
           <div className="flex items-center gap-2">
-            {!identity.isMarketing && (
+            {!identity.isMarketing && !readOnly && (
               <>
                 <button onClick={() => setShowAssign(true)}
                   className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
@@ -1219,7 +1215,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
               <>
                 <div className="fixed inset-0 z-10" onClick={() => setMenuOpen(false)} />
                 <div className="absolute right-0 top-full z-20 mt-1 w-44 rounded-xl border border-slate-200 bg-white py-1 shadow-xl dark:border-slate-700 dark:bg-slate-800">
-                  {hasPermission(identity.employeeRole, "manage_all_leads") && (
+                  {hasPermission(identity.employeeRole, "manage_all_leads") && !readOnly && (
                   <button onClick={() => { setShowEdit(true); setMenuOpen(false); }}
                     className="w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700">
                     Edit Lead
@@ -1229,6 +1225,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                     className="w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700">
                     Lead Info
                   </button>
+                  {!readOnly && (<>
                   <button onClick={() => { setShowLogRequest(true); setMenuOpen(false); }}
                     className="w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700">
                     Log Request
@@ -1237,6 +1234,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                     className="w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700">
                     Log Meeting
                   </button>
+                  </>)}
                   <button onClick={() => { setTab("feedback"); setMenuOpen(false); }}
                     className="w-full px-3 py-2.5 text-left text-sm text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-slate-700">
                     Sales Feedback
@@ -1336,7 +1334,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           <div className="grid grid-cols-2 gap-x-8 gap-y-4 text-sm">
             {([
               ["Lead Name", lead.clientName || "Unknown"],
-              ["Mobile", shownPhone(identity.employeeRole, lead.clientNumber)],
+              ["Mobile", lead.clientNumber],
               ["Channel", lead.channel],
               ["Status", lead.status],
               ...(identity.isFullAccess || identity.isMarketing ? [["Creation Date", fmtDateTime(lead.createdAt)] as [string, string]] : []),
@@ -1367,6 +1365,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
       {tab === "feedback" && (() => {
         const ratingNotes = notes.filter(n => isLRNote(n.comment));
         function submitRating() {
+          if (readOnly) return;
           if (ratingStars === 0) { setRatingError("Please select a star rating"); return; }
           if (!ratingNote.trim()) { setRatingError("Please add a note explaining the lead quality"); return; }
           if (myRatingNote) deleteLeadNote(myRatingNote.id);
@@ -1414,7 +1413,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                 {ratingError && <p className="mt-1 text-xs text-rose-500">{ratingError}</p>}
               </div>
               <div className="mt-3 flex justify-end">
-                <button onClick={submitRating}
+                <button onClick={submitRating} disabled={readOnly}
                   className="rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#093E3B]">
                   {hasCurrentUserRated ? "Update Rating" : "Submit Rating"}
                 </button>
@@ -1457,7 +1456,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           </h3>
 
           {/* Quick comment box — only on comments tab */}
-          {tab === "comments" && (
+          {tab === "comments" && !readOnly && (
             <div className="mb-5 flex items-start gap-3">
               <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white mt-0.5", avatarColor(identity.employeeName))}>
                 {initials(identity.employeeName)}
@@ -1552,10 +1551,10 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                         Logged: <span className="text-slate-500 dark:text-slate-400">{fmtDateTime(action.createdAt)}</span>
                       </p>
                     </div>
-                    <button onClick={() => { setReplyTo(replyTo === action.id ? null : action.id); setReplyText(""); }}
+                    {!readOnly && <button onClick={() => { setReplyTo(replyTo === action.id ? null : action.id); setReplyText(""); }}
                       className="flex shrink-0 items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs text-slate-500 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800">
                       ↩ Reply
-                    </button>
+                    </button>}
                   </div>
 
                   {/* replies */}
@@ -1645,10 +1644,11 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           <div className="mb-6">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Client Requests ({linkedReqs.length})</h3>
+              {!readOnly && (
               <button onClick={() => setShowLogRequest(true)}
                 className="flex items-center gap-1 rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#093E3B]">
                 <Plus className="h-3.5 w-3.5" /> Log Request
-              </button>
+              </button>)}
             </div>
             {linkedReqs.length === 0 ? (
               <p className="rounded-xl bg-slate-50 py-6 text-center text-sm text-slate-400 dark:bg-slate-800/40">No requests logged for this lead yet.</p>
@@ -1675,10 +1675,11 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           <div>
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Meetings ({linkedMtgs.length})</h3>
+              {!readOnly && (
               <button onClick={() => setShowLogMeeting(true)}
                 className="flex items-center gap-1 rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#093E3B]">
                 <Plus className="h-3.5 w-3.5" /> Schedule Meeting
-              </button>
+              </button>)}
             </div>
             {linkedMtgs.length === 0 ? (
               <p className="rounded-xl bg-slate-50 py-6 text-center text-sm text-slate-400 dark:bg-slate-800/40">No meetings scheduled for this lead yet.</p>
@@ -1834,7 +1835,7 @@ export function LeadsWorkspace() {
       setActiveAsk(ask);
       if (ask) {
         const count = ask.responses.length;
-        const canManage = identity?.isManager || identity?.isFullAccess;
+        const canManage = (identity?.isManager || identity?.isFullAccess) && !isLeadsReadOnly(identity?.employeeRole ?? "");
         if (count > prevResponseCountRef.current && canManage) {
           setShowAskResponses(true);
         }
@@ -1879,7 +1880,7 @@ export function LeadsWorkspace() {
   // Open responses panel when manager clicks "Assign →" from the app-shell banner
   useEffect(() => {
     const handler = () => {
-      if (identity?.isManager || identity?.isFullAccess) setShowAskResponses(true);
+      if ((identity?.isManager || identity?.isFullAccess) && !isLeadsReadOnly(identity?.employeeRole ?? "")) setShowAskResponses(true);
     };
     window.addEventListener("leads:open-responses", handler);
     return () => window.removeEventListener("leads:open-responses", handler);
@@ -1913,7 +1914,8 @@ export function LeadsWorkspace() {
   }
 
   function openDetail(lead: Lead) {
-    if (lead.assignmentUrgent && !lead.assignmentViewed) {
+    // Read-only viewers (Ops Admin) must not clear an agent's urgent-assignment block.
+    if (lead.assignmentUrgent && !lead.assignmentViewed && !isLeadsReadOnly(identity?.employeeRole ?? "")) {
       updateLead(lead.id, { assignmentViewed: true });
       refresh();
     }
@@ -1925,7 +1927,7 @@ export function LeadsWorkspace() {
 
   // filters
   const visible = leads.filter(l => {
-    // Scope: full-access roles (incl. Ops Admin and Finance) and roles with
+    // Scope: full-access roles (incl. Ops Admin, read-only) and roles with
     // manage_all_leads see the whole pipeline; everyone else sees their own leads.
     if (!identity.isFullAccess && !hasPermission(identity.employeeRole, "manage_all_leads")) {
       if (l.assignedToId !== identity.employeeId && l.submittedById !== identity.employeeId) return false;
@@ -1936,7 +1938,7 @@ export function LeadsWorkspace() {
     if (filterOverdue && !isOverdue(l)) return false;
     if (searchQ) {
       const haystack = [
-        l.clientName, canSeeFullLeadPhone(identity.employeeRole) ? l.clientNumber : "", l.project, l.interestType,
+        l.clientName, l.clientNumber, l.project, l.interestType,
         l.interestDetails, l.unitType, l.status, l.source,
         l.assignedToName, l.submittedByName, l.channel, l.notes,
       ].filter(Boolean).join(" ").toLowerCase();
@@ -2049,10 +2051,11 @@ export function LeadsWorkspace() {
   const selectedRepName = filterRep === "All" ? "All Users" : (allRepOptions.find(([id]) => id === filterRep)?.[1] ?? filterRep);
 
   const canSeeDashboard = identity.isFullAccess || identity.isManager;
-  // Finance opens Leads for oversight (decision 3): masked phones, no import, no new leads.
-  const isFinance = identity.employeeRole === ROLE.FINANCE;
-  const canImport = !isFinance && (identity.isMarketing || identity.isFullAccess || identity.isManager);
-  const canAddLead = !isFinance && (identity.isMarketing || identity.isFullAccess || identity.isManager);
+  // Operations Admin: read-only plus export (decisions after Phase 1).
+  const readOnly = isLeadsReadOnly(identity.employeeRole);
+  const canManageLeads = (identity.isFullAccess || identity.isManager) && !readOnly;
+  const canImport = !readOnly && (identity.isMarketing || identity.isFullAccess || identity.isManager);
+  const canAddLead = !readOnly && (identity.isMarketing || identity.isFullAccess || identity.isManager);
   const canExport = canExportLeads(identity.employeeRole);
 
   /** Exports the leads currently shown (after filters). Columns start with the import template's. */
@@ -2099,7 +2102,7 @@ export function LeadsWorkspace() {
               <h1 className="text-xl font-bold text-white">{identity.employeeName}</h1>
               <p className="mt-0.5 text-xs text-white/40">{identity.employeeRole} · Leads CRM</p>
             </div>
-            {(identity.isFullAccess || identity.isManager) && (
+            {canManageLeads && (
               <div className="flex items-end gap-3">
               {/* Assign button */}
               <div className="flex flex-col gap-0.5">
@@ -2595,7 +2598,7 @@ export function LeadsWorkspace() {
                   <table className="w-full text-sm">
                     <thead>
                       <tr className="border-b border-slate-100 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/50">
-                        {(identity.isFullAccess || identity.isManager) && (
+                        {canManageLeads && (
                           <th className="pl-4 pr-1 py-3" onClick={e => e.stopPropagation()}>
                             <input type="checkbox"
                               checked={visible.length > 0 && visible.every(l => selectedIds.has(l.id))}
@@ -2614,7 +2617,7 @@ export function LeadsWorkspace() {
                         <th className="px-2 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Activity</th>
                         <th className="px-2 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Source</th>
                         <th className="px-2 py-3 text-left text-xs font-semibold text-slate-500 uppercase tracking-wide">Rating</th>
-                        {hasPermission(identity.employeeRole, "manage_all_leads") && (
+                        {hasPermission(identity.employeeRole, "manage_all_leads") && !readOnly && (
                           <th className="px-2 py-3 text-right text-xs font-semibold text-slate-500 uppercase tracking-wide">Actions</th>
                         )}
                       </tr>
@@ -2643,7 +2646,7 @@ export function LeadsWorkspace() {
                                 ? "border-slate-50 dark:border-slate-700/50 hover:bg-slate-50 dark:hover:bg-slate-800/30"
                                 : "border-slate-50 dark:border-slate-700/50",
                               i === visible.length - 1 && "border-0")}>
-                            {(identity.isFullAccess || identity.isManager) && (
+                            {canManageLeads && (
                               <td className="pl-4 pr-1 py-3" onClick={e => e.stopPropagation()}>
                                 <input type="checkbox"
                                   checked={isSelected}
@@ -2666,8 +2669,7 @@ export function LeadsWorkspace() {
                               </div>
                               {lead.clientNumber && (
                                 <div className="mt-0.5 flex items-center gap-1" onClick={e => e.stopPropagation()}>
-                                  <span className="text-xs text-slate-400">{shownPhone(identity.employeeRole, lead.clientNumber)}</span>
-                                  {canSeeFullLeadPhone(identity.employeeRole) && (<>
+                                  <span className="text-xs text-slate-400">{lead.clientNumber}</span>
                                   <a href={`tel:${lead.clientNumber}`} aria-label="Call"
                                     className="grid h-5 w-5 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
                                     <Phone className="h-2.5 w-2.5" />
@@ -2676,7 +2678,6 @@ export function LeadsWorkspace() {
                                     className="grid h-5 w-5 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400">
                                     <WAIcon />
                                   </a>
-                                  </>)}
                                 </div>
                               )}
                               {(() => { const nxt = nextActionLabel(lead.nextActionDate); return nxt ? (
@@ -2738,7 +2739,7 @@ export function LeadsWorkspace() {
                                 </td>
                               );
                             })()}
-                            {hasPermission(identity.employeeRole, "manage_all_leads") && (
+                            {hasPermission(identity.employeeRole, "manage_all_leads") && !readOnly && (
                               <td className="px-2 py-3" onClick={e => e.stopPropagation()}>
                                 {deleteId === lead.id ? (
                                   <div className="flex items-center justify-end gap-1">
@@ -3199,7 +3200,7 @@ export function LeadsWorkspace() {
       })()}
 
       {/* Floating bulk action bar */}
-      {selectedIds.size > 0 && (
+      {selectedIds.size > 0 && canManageLeads && (
         <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-[#DCE9E6] bg-white px-5 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{selectedIds.size} selected</span>
           <Button variant="outline" size="sm" onClick={() => setSelectedIds(new Set())}>Clear</Button>
