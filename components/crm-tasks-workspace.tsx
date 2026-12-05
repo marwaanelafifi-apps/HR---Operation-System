@@ -832,7 +832,7 @@ function RequestForm({ date, onDone, onCancel }: { date: string; onDone: () => v
 
 // ── Quick meeting form ────────────────────────────────────────────────────────
 function MeetingForm({ date, onDone, onCancel }: { date: string; onDone: () => void; onCancel: () => void }) {
-  const { employeeName: ME_NAME } = useIdentity();
+  const { employeeName: ME_NAME, employeeRole: ME_ROLE } = useIdentity();
   const [form, setForm] = useState({ clientName: "", clientNumber: "", projectName: "", meetingLocation: "", notes: "" });
   const [submitted, setSubmitted] = useState(false);
   const now = new Date();
@@ -853,7 +853,7 @@ function MeetingForm({ date, onDone, onCancel }: { date: string; onDone: () => v
     if (!canSubmit) return;
     addVisit({
       employeeName: ME_NAME,
-      employeeRole: "Sales",
+      employeeRole: ME_ROLE,
       clientName: form.clientName.trim(),
       clientNumber: form.clientNumber.trim(),
       date,

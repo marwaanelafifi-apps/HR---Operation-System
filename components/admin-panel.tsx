@@ -9,6 +9,7 @@ import { deleteVisit, loadRequests, onRequestsChanged, type VisitRequest } from 
 import { loadWorkSchedule, saveWorkSchedule, addHoliday, removeHoliday, resetHolidays, DEFAULT_SCHEDULE, DAY_NAMES_FULL, formatDayHours, loadHolidayNotices, sendHolidayNotice, deleteHolidayNotice, canShiftToThursday, nextThursdayFrom, shiftHolidayToThursday, shiftHolidayToDate, type WorkSchedule, type DaySchedule, type DeductionRule, type SaturdayOffRule, type PublicHoliday, type HolidayNotice } from "@/lib/work-schedule";
 import { postAnnouncement, deleteAnnouncement, loadAnnouncements } from "@/lib/announcements-store";
 import { useIdentity } from "@/components/identity-context";
+import { readAttendanceRecord } from "@/lib/attendance-store";
 import { Activity, Bell, Check, ChevronDown, ChevronUp, Clock, Download, Filter, KeyRound, Lock, MapPin, Plus, RefreshCw, Search, Shield, Trash2, Unlock, UserCheck, UserX, Users, X } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -1078,27 +1079,18 @@ function ZonesTab() {
 }
 
 /* ── Attendance locks ── */
-// Static demo check-in/out for non-demo employees (admin view only)
-const DEMO_TODAY_ATTENDANCE: Record<string, { checkIn?: string; checkOut?: string }> = {
-  "nour-adel":    { checkIn: "9:14 AM" },
-  "ahmed-khalil": { checkIn: "8:52 AM", checkOut: "5:30 PM" },
-  "omar-nasser":  {},
-};
-
+// Prototype: attendance is stored per browser, not per employee, so today's real record can only
+// be attributed to the active identity. Other rows show no time rather than invented ones.
 function AttendanceTab({ embedded }: { embedded?: boolean }) {
+  const { employeeId: activeId } = useIdentity();
   const [unlocks, setUnlocks] = useState(defaultUnlocks);
   const [todayRecord, setTodayRecord] = useState<{ checkIn?: { at: string }; checkOut?: { at: string } }>({});
 
   useEffect(() => {
     const saved = loadUnlocks();
     setUnlocks(list => list.map(u => u.employeeId in saved ? { ...u, unlocked: saved[u.employeeId] } : u));
-    // Read real attendance for demo user
-    try {
-      const d = new Date();
-      const key = `opshub-demo-attendance-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-      const rec = JSON.parse(localStorage.getItem(key) ?? "{}") as { checkIn?: { at: string }; checkOut?: { at: string } };
-      setTodayRecord(rec);
-    } catch { /* storage unavailable */ }
+    // Today's record in this browser (belongs to the active identity)
+    setTodayRecord(readAttendanceRecord());
   }, []);
 
   const toggle = (id: string) => {
@@ -1113,14 +1105,14 @@ function AttendanceTab({ embedded }: { embedded?: boolean }) {
   };
 
   function getCheckInOut(empId: string): { checkIn?: string; checkOut?: string } {
-    if (empId === "ahmed-khalil") {
+    if (empId === activeId) {
       const fmt = (iso: string) => new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
       return {
         checkIn:  todayRecord.checkIn?.at  ? fmt(todayRecord.checkIn.at)  : undefined,
         checkOut: todayRecord.checkOut?.at ? fmt(todayRecord.checkOut.at) : undefined,
       };
     }
-    return DEMO_TODAY_ATTENDANCE[empId] ?? {};
+    return {};
   }
 
   return (
