@@ -192,7 +192,7 @@ function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
 
 // ── Main workspace ────────────────────────────────────────────────────────────
 export function CRMRequestsWorkspace() {
-  const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
+  const { employeeId: ME_ID } = useIdentity();
   const [today] = useState(todayISO);
   const [allRequests, setAllRequests] = useState<CRMRequest[]>([]);
   const [target, setTarget] = useState(3);

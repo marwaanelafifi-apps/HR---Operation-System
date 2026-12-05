@@ -107,74 +107,6 @@ function StarRating({ value, onChange, size = 16 }: { value: number; onChange?: 
   );
 }
 
-// ── identity gate ─────────────────────────────────────────────────────────────
-function IdentityGate({ onSet }: { onSet: (id: LeadsIdentity) => void }) {
-  const [empId, setEmpId] = useState("");
-  const [team, setTeam]   = useState<LeadTeam | "">("");
-  const [error, setError] = useState("");
-  const emp = employees.find(e => e.id === empId);
-  const fullAccess = emp ? isFullAccessRole(emp.role) : false;
-  const manager    = emp ? isManagerRole(emp.role) : false;
-  const marketing  = emp ? isMarketingRole(emp.role) : false;
-  const sales      = emp ? isSalesRole(emp.role) : false;
-
-  function confirm() {
-    if (!empId) { setError("Please select your name."); return; }
-    if (marketing && !team) { setError("Please select your team."); return; }
-    const id: LeadsIdentity = {
-      employeeId: empId, employeeName: emp!.name, employeeRole: emp!.role,
-      team: (team || "Marketing Organic") as LeadTeam,
-      isFullAccess: fullAccess, isManager: manager, isMarketing: marketing, isSales: sales,
-    };
-    saveLeadsIdentity(id);
-    onSet(id);
-  }
-
-  return (
-    <div className="flex min-h-[70vh] items-center justify-center">
-      <div className="w-full max-w-sm overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
-        {/* brand header */}
-        <div className="bg-gradient-to-br from-[#0B4F4B] to-[#093E3B] px-6 py-8 text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-white/15 backdrop-blur">
-            <UserCircle2 className="h-7 w-7 text-white" />
-          </div>
-          <h2 className="text-xl font-bold text-white">Leads CRM</h2>
-          <p className="mt-1 text-sm text-white/60">Select your profile to continue</p>
-        </div>
-        <div className="p-6">
-          <div className="flex flex-col gap-4">
-            <div>
-              <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Your name</label>
-              <select value={empId} onChange={e => { setEmpId(e.target.value); setError(""); }}
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
-                <option value="">Select employee…</option>
-                {employees.filter(e => e.status !== "Inactive").map(e => (
-                  <option key={e.id} value={e.id}>{e.name} — {e.role}</option>
-                ))}
-              </select>
-            </div>
-            {marketing && empId && (
-              <div>
-                <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Your team</label>
-                <div className="flex gap-2">
-                  {(["Marketing Organic", "Marketing Campaigns"] as LeadTeam[]).map(t => (
-                    <button key={t} onClick={() => { setTeam(t); setError(""); }}
-                      className={cn("flex-1 rounded-xl border px-3 py-2.5 text-sm font-medium transition",
-                        team === t ? "border-[#0B4F4B] bg-[#0B4F4B] text-white" : "border-slate-200 bg-white text-slate-600 hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
-                      )}>{t}</button>
-                  ))}
-                </div>
-              </div>
-            )}
-            {error && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-600 dark:bg-rose-900/20 dark:text-rose-400">{error}</p>}
-            <Button onClick={confirm} className="w-full bg-[#0B4F4B] hover:bg-[#093E3B] py-2.5 text-sm font-semibold text-white">Continue</Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 // ── lead form modal (add + edit) ──────────────────────────────────────────────
 const EMPTY_FORM = { clientName: "", clientNumber: "", interestType: "" as LeadInterestType | "", interestDetails: "", budget: "", source: "" as LeadSource | "", leadDate: todayStr(), notes: "", project: "", unitType: "" };
 type FormState = typeof EMPTY_FORM;
@@ -1923,7 +1855,8 @@ export function LeadsWorkspace() {
     setView("detail");
   }
 
-  if (!identity) return <IdentityGate onSet={id => { setIdentity(id); refresh(id); }} />;
+  // The identity is derived in the effect above on mount; nothing to show for that first frame.
+  if (!identity) return null;
 
   // filters
   const visible = leads.filter(l => {

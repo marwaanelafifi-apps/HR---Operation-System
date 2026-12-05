@@ -124,7 +124,6 @@ function StatusPageInner() {
       didAutoSearch.current = true;
       runSearch(autoRef);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoRef]);
 
   function runSearch(q: string) {

@@ -44,8 +44,6 @@ function VoicePlayer({ src, light }: { src: string; light?: boolean }) {
 
   return (
     <div className={`mt-1 flex items-center gap-2 rounded-2xl px-3 py-2 ${light ? "bg-white/15" : "bg-slate-200/60 dark:bg-slate-700"}`}>
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-      {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
       <audio
         ref={audioRef}
         src={src}
@@ -336,7 +334,6 @@ export function ChatWorkspace() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { const unsub = onChatChanged(refresh); return unsub; }, [identity.employeeId]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!activeId) return;
     setMessages(loadMessages(activeId));

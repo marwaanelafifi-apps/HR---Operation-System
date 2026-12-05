@@ -11,7 +11,6 @@ export function getAppBaseUrl(): string {
   if (typeof window !== "undefined") {
     if (process.env.NODE_ENV === "production" && !warned) {
       warned = true;
-      // eslint-disable-next-line no-console
       console.warn("[app-base-url] NEXT_PUBLIC_APP_URL is not set — falling back to window.location.origin.");
     }
     return window.location.origin.replace(/\/+$/, "");

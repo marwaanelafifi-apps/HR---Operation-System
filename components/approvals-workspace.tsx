@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Clock3, Eye, FileText, LogIn, MapPin, Palmtree, X } from "lucide-react";
+import { AlertTriangle, Check, Clock3, Eye, LogIn, MapPin, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { approveReschedule, decide, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";

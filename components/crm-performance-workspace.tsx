@@ -13,8 +13,7 @@ import {
   addAdjustment, addExtraTask, adjustmentsForEmployeeInMonth, adjustmentsForEmployeeOnDate,
   adjustmentTotals, deductionsForEmployee, deleteAdjustment, deleteExtraTask, getDayPerformance,
   getCustomTaskCompletion, loadExtraTasks, onCRMChanged,
-  requestsForEmployeeOnDate, taskForEmployeeOnDate, tasksForEmployeeOnDate,
-  type AdjustmentKind, type AdsTaskData, type CRMAdjustment, type CRMRequest,
+  requestsForEmployeeOnDate, taskForEmployeeOnDate, tasksForEmployeeOnDate, type AdsTaskData, type CRMAdjustment, type CRMRequest,
   type KnowledgeTaskData, type CallsTaskData, type RotationTaskData, type DailyTask,
 } from "@/lib/crm-store";
 import { customTaskAppliesToDate, loadCRMTaskConfig } from "@/lib/crm-task-config";
@@ -88,8 +87,6 @@ const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide tex
 const SALES_EMPLOYEES = employees.filter(e => e.department === "Sales" && e.status !== "Inactive");
 
 // ── Deduction / bonus helpers ─────────────────────────────────────────────────
-const DAY_AMOUNTS = [0.25, 0.5, 1, 2] as const;
-
 /** "¼ day" / "½ day" / "2 days" — day units, not currency. */
 function fmtDays(n: number): string {
   if (n === 0.25) return "¼ day";
@@ -182,115 +179,6 @@ function AdjustmentsPanel({
           })}
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Add deduction / bonus modal ───────────────────────────────────────────────
-function AdjustmentModal({ emp, defaultDate, onClose }: {
-  emp: typeof SALES_EMPLOYEES[0];
-  defaultDate: string;
-  onClose: () => void;
-}) {
-  const [kind, setKind] = useState<AdjustmentKind>("deduction");
-  const [date, setDate] = useState(defaultDate);
-  const [days, setDays] = useState<number>(0.5);
-  const [note, setNote] = useState("");
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
-  const isBonus = kind === "bonus";
-
-  function handleSubmit() {
-    if (!note.trim() || days <= 0) return;
-    addAdjustment({
-      employeeId: emp.id,
-      employeeName: emp.name,
-      date,
-      kind,
-      days,
-      note: note.trim(),
-      createdBy: "Manager",
-    });
-    onClose();
-  }
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Deduction / Bonus — {emp.name}</h2>
-          <button onClick={onClose} aria-label="Close" className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
-        </div>
-
-        <div className="space-y-4 p-6">
-          <div>
-            <label className={labelCls}>Type</label>
-            <div className="flex gap-2">
-              {([
-                { k: "deduction" as const, label: "Deduction", on: "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300" },
-                { k: "bonus" as const, label: "Bonus", on: "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
-              ]).map(({ k, label, on }) => (
-                <button
-                  key={k}
-                  type="button"
-                  onClick={() => setKind(k)}
-                  className={`flex-1 rounded-xl border p-3 text-sm font-semibold transition ${kind === k ? on : "border-[#DCE9E6] text-slate-500 hover:border-[#B7D9D3] dark:border-slate-700"}`}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>Date</label>
-            <DatePicker value={date} onChange={setDate} max={todayISO()} />
-          </div>
-
-          <div>
-            <label className={labelCls}>Amount (days)</label>
-            <div className="flex gap-2">
-              {DAY_AMOUNTS.map(d => (
-                <button
-                  key={d}
-                  type="button"
-                  onClick={() => setDays(d)}
-                  className={`flex-1 rounded-xl border p-3 text-sm font-semibold transition ${days === d ? "border-[#0B4F4B] bg-[#E8F3F1] text-[#0B4F4B] dark:border-[#2E7D76] dark:bg-[#0B2927] dark:text-[#8FD4C6]" : "border-[#DCE9E6] text-slate-500 hover:border-[#B7D9D3] dark:border-slate-700"}`}
-                >
-                  {fmtDays(d)}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div>
-            <label className={labelCls}>Reason / note *</label>
-            <textarea
-              rows={3}
-              value={note}
-              onChange={e => setNote(e.target.value)}
-              dir={/[؀-ۿ]/.test(note) ? "rtl" : "ltr"}
-              placeholder={isBonus ? "Why does this employee deserve the bonus?" : "Why is this deduction applied?"}
-              className={`${inputCls} resize-none`}
-            />
-            <p className="mt-1.5 text-xs text-slate-400">
-              {isBonus
-                ? "This bonus will appear in the finance record and attendance calendar."
-                : "This deduction will appear in the finance record and attendance calendar."}
-            </p>
-          </div>
-
-          <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
-            <Button variant="outline" onClick={onClose}>Cancel</Button>
-            <Button onClick={handleSubmit} disabled={!note.trim()}>
-              <Check className="h-4 w-4" /> Save {isBonus ? "Bonus" : "Deduction"}
-            </Button>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }
@@ -495,7 +383,7 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
 }
 
 // ── Day performance card ──────────────────────────────────────────────────────
-function DayPerfCard({ emp, date, onAssignTask, onAddAdjustment }: { emp: typeof SALES_EMPLOYEES[0]; date: string; onAssignTask: () => void; onAddAdjustment: () => void }) {
+function DayPerfCard({ emp, date, onAddAdjustment }: { emp: typeof SALES_EMPLOYEES[0]; date: string; onAddAdjustment: () => void }) {
   const cfg = loadCRMTaskConfig();
   const perf = getDayPerformance(emp.id, date, (d) => countMeetingsForEmployee(emp.name, d), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
 
@@ -695,12 +583,6 @@ function periodMonthsFor(period: SummaryPeriod, currentMonth: number): number[] 
   const q = parseInt(period.slice(1), 10);
   const start = (q - 1) * 3;
   return [start, start + 1, start + 2];
-}
-
-function periodLabelText(period: SummaryPeriod, year: number, month: number): string {
-  if (period === "month") return new Date(year, month, 1).toLocaleDateString("en-US", { month: "long", year: "numeric" });
-  if (period === "year") return `Year ${year}`;
-  return `${period} ${year}`;
 }
 
 // ── Month calendar grid ───────────────────────────────────────────────────────
@@ -1787,7 +1669,6 @@ export function CRMPerformanceWorkspace() {
         <DayPerfCard
           emp={selectedEmp}
           date={selectedDate}
-          onAssignTask={() => setShowAssignModal(true)}
           onAddAdjustment={() => setShowAssignModal(true)}
         />
       ) : (
