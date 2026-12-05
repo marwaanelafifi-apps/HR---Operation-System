@@ -10,7 +10,9 @@ import { Avatar } from "@/components/ui/avatar";
 import { onRequestsChanged, pendingCount } from "@/lib/requests-store";
 import { loadLeads, assignLead, type Lead } from "@/lib/leads-store";
 import { getActiveAsk, onLeadAsksChanged, type LeadAsk, type LeadAskResponse } from "@/lib/lead-ask-store";
-import { IdentityProvider, useIdentity, saveIdentity } from "@/components/identity-context";
+import { IdentityProvider, useIdentity, useIdentityReady, saveIdentity } from "@/components/identity-context";
+import { NoAccess } from "@/components/no-access";
+import { canAccessRoute } from "@/lib/access";
 import { loadEmployees, clearSession, type Employee } from "@/lib/employees-store";
 import { getNotifications, type AppNotification } from "@/lib/notifications";
 import { onHolidayNoticesChanged } from "@/lib/work-schedule";
@@ -24,63 +26,53 @@ import {
 } from "@/lib/chat-store";
 import { nameInitials, avatarBg } from "@/lib/format";
 
-// Role visibility — "*" = everyone with any role
-type NavItem = { href: string; label: string; icon: typeof LayoutDashboard; roles: readonly string[] | "*" };
-const ALL_SALES: readonly string[] = ["CEO / Owner", "Sales Manager", "Broker", "Marketeer"];
-const MANAGEMENT: readonly string[] = ["CEO / Owner", "Sales Manager"];
-const ADMIN_ONLY: readonly string[] = ["CEO / Owner", "Operations Admin"];
-const FINANCE_ONLY: readonly string[] = ["CEO / Owner", "Finance"];
-const HR_ROLES: readonly string[] = ["CEO / Owner", "Operations Admin"];
+// Who sees each item is decided by lib/access.ts (the same rules the route guard uses).
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
 
 const groups: { label: string; items: NavItem[] }[] = [
   {
     label: "My work",
     items: [
-      { href: "/", label: "Home", icon: LayoutDashboard, roles: "*" },
-      { href: "/chat", label: "Chats", icon: MessageSquare, roles: "*" },
+      { href: "/", label: "Home", icon: LayoutDashboard },
+      { href: "/chat", label: "Chats", icon: MessageSquare },
     ],
   },
   {
     label: "HR",
     items: [
-      { href: "/requests/excuse", label: "HR & Attendance", icon: Clock3, roles: "*" },
-      { href: "/office-supplies", label: "Office Supplies", icon: Package, roles: "*" },
-      { href: "/profile", label: "My Profile", icon: UserRound, roles: "*" },
+      { href: "/requests/excuse", label: "HR & Attendance", icon: Clock3 },
+      { href: "/office-supplies", label: "Office Supplies", icon: Package },
+      { href: "/profile", label: "My Profile", icon: UserRound },
     ],
   },
   {
     label: "CRM",
     items: [
-      { href: "/crm/tasks", label: "Daily Tasks", icon: ListChecks, roles: ALL_SALES },
-      { href: "/crm/requests", label: "Client Requests", icon: Users, roles: ALL_SALES },
-      { href: "/meetings", label: "Client Meetings", icon: CalendarDays, roles: ALL_SALES },
-      { href: "/crm/history", label: "My Tasks History", icon: History, roles: ALL_SALES },
+      { href: "/crm/tasks", label: "Daily Tasks", icon: ListChecks },
+      { href: "/crm/requests", label: "Client Requests", icon: Users },
+      { href: "/meetings", label: "Client Meetings", icon: CalendarDays },
+      { href: "/crm/history", label: "My Tasks History", icon: History },
     ],
   },
   {
     label: "Marketing",
     items: [
-      { href: "/leads", label: "Leads", icon: Megaphone, roles: ALL_SALES },
+      { href: "/leads", label: "Leads", icon: Megaphone },
     ],
   },
   {
     label: "Management",
     items: [
-      { href: "/crm/performance", label: "Team Performance", icon: BarChart3, roles: MANAGEMENT },
-      { href: "/client-lifecycle", label: "Client Lifecycle", icon: GitMerge, roles: MANAGEMENT },
-      { href: "/approvals", label: "Approvals", icon: CheckSquare, roles: MANAGEMENT },
-      { href: "/finance", label: "Finance", icon: Receipt, roles: FINANCE_ONLY },
-      { href: "/hr", label: "HR", icon: Briefcase, roles: HR_ROLES },
-      { href: "/crm/settings", label: "CRM Tasks", icon: Settings2, roles: ADMIN_ONLY },
-      { href: "/admin", label: "Admin panel", icon: Shield, roles: ADMIN_ONLY },
+      { href: "/crm/performance", label: "Team Performance", icon: BarChart3 },
+      { href: "/client-lifecycle", label: "Client Lifecycle", icon: GitMerge },
+      { href: "/approvals", label: "Approvals", icon: CheckSquare },
+      { href: "/finance", label: "Finance", icon: Receipt },
+      { href: "/hr", label: "HR", icon: Briefcase },
+      { href: "/crm/settings", label: "CRM Tasks", icon: Settings2 },
+      { href: "/admin", label: "Admin panel", icon: Shield },
     ],
   },
 ];
-
-function canAccess(item: NavItem, role: string): boolean {
-  if (item.roles === "*") return true;
-  return item.roles.includes(role);
-}
 
 const allItems = groups.flatMap((g) => g.items);
 
@@ -285,6 +277,7 @@ function UserSwitcher() {
 function AppShellInner({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const identity = useIdentity();
+  const ready = useIdentityReady();
   const [open, setOpen] = useState(false);
   const [dark, setDark] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
@@ -401,7 +394,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
         {groups
-          .map(g => ({ ...g, items: g.items.filter(it => canAccess(it, identity.employeeRole)) }))
+          .map(g => ({ ...g, items: g.items.filter(it => ready && canAccessRoute(it.href, identity.employeeRole)) }))
           .filter(g => g.items.length > 0)
           .map((group) => (
           <div key={group.label} className="mt-5 first:mt-2">
@@ -446,7 +439,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
         ))}
       </nav>
-      <p className="border-t border-[#DCE9E6] px-5 py-3 text-[11px] leading-4 text-slate-400 dark:border-slate-800">Demo data only. Nothing is saved or sent.</p>
+      <p className="border-t border-[#DCE9E6] px-5 py-3 text-[11px] leading-4 text-slate-400 dark:border-slate-800">Prototype · data is stored in this browser only</p>
     </aside>
   );
 
@@ -482,20 +475,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
         </header>
         <div className="p-4 sm:p-6">
-          {current && !canAccess(current, identity.employeeRole) ? (
-            <div className="mx-auto mt-16 max-w-md rounded-2xl border border-[#DCE9E6] bg-white p-10 text-center shadow-sm dark:border-slate-700 dark:bg-slate-900">
-              <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-50 dark:bg-rose-900/20">
-                <Shield className="h-6 w-6 text-rose-500" />
-              </div>
-              <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Access restricted</h2>
-              <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-                Your role ({identity.employeeRole}) does not have permission to view this page.
-              </p>
-              <Link href="/" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-[#0B4F4B] px-4 py-2 text-sm font-medium text-white hover:bg-[#093E3B]">
-                Back to Home
-              </Link>
-            </div>
-          ) : children}
+          {!ready ? null
+            : canAccessRoute(pathname, identity.employeeRole) ? children
+            : <NoAccess role={identity.employeeRole} />}
         </div>
       </main>
       <LeadAskPopup />

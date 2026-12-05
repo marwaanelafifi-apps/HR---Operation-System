@@ -1493,7 +1493,7 @@ function PermissionsTab() {
           <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
             {PERMISSION_DEFS.map(perm => (
               <tr key={perm.key} className="transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
-                <td className="px-6 py-3.5 font-medium text-slate-900 dark:text-white">{perm.label}</td>
+                <td className="px-6 py-3.5"><p className="font-medium text-slate-900 dark:text-white">{perm.label}</p><p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{perm.appliesTo}</p></td>
                 {roles.map(role => (
                   <td key={role} className="px-3 py-3.5 text-center">
                     <button onClick={() => toggle(role, perm.key)}
