@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Eye, ExternalLink, Radio, X, Calendar, Clock, User, Phone, Building2, MapPin, FileText, Receipt, LogIn, LogOut, Navigation } from "lucide-react";
+import { Eye, ExternalLink, Radio, X, Calendar, Clock, User, Phone, Building2, MapPin, FileText, LogIn, LogOut, Navigation } from "lucide-react";
 import { WAIcon } from "@/components/ui/wa-icon";
 import { Badge } from "@/components/ui/badge";
 import { loadRequests, type VisitRequest } from "@/lib/requests-store";
@@ -97,7 +97,7 @@ export function AllMeetingsWorkspace() {
       return true;
     });
     return [...filtered].sort((a, b) => b.date.localeCompare(a.date) || (b.time ?? "").localeCompare(a.time ?? ""));
-  }, [meetings, empFilter, statusFilter]);
+  }, [meetings, empFilter, statusFilter, salesPeople]);
 
   if (!ready) return null;
 

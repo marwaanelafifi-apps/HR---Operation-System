@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   AlertTriangle, Building2, Calendar, Check, ChevronRight, ClipboardList, Clock, ExternalLink, Flame, Lock,
   MapPin, Megaphone, Mic, MicOff, Paperclip, Phone, Plus, RotateCcw, Tag, Target,
-  CheckCircle2, TrendingUp, User, Wallet, X,
+  CheckCircle2, TrendingUp, Wallet, X,
 } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
 import { UnitTableEditor, emptyUnitRow } from "@/components/ui/unit-table-editor";

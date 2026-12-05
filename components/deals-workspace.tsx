@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import {
-  BadgeDollarSign, Building2, ChevronRight, FileText, Hash, Layers,
-  Pencil, Plus, Ruler, Trash2, Users, X, Check, Info,
+  BadgeDollarSign, Building2, FileText,
+  Pencil, Plus, Trash2, Users, X, Check, Info,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";

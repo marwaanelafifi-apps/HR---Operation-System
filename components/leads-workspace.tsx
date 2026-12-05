@@ -4,10 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { WAIcon } from "@/components/ui/wa-icon";
 
 import {
-  ArrowLeftRight, ChevronDown, ChevronLeft, Download, FileUp, Handshake,
-  MessageSquare, MoreVertical, Pencil, Phone, PhoneOff,
+  ArrowLeftRight, ChevronDown, ChevronLeft, Download, FileUp, Handshake, MoreVertical, Pencil, Phone, PhoneOff,
   Plus, Star, Trash2, Upload, UserCircle2, Users, X, Check,
-  Eye, UserPlus, Clock, Search, CalendarDays, RefreshCw, Tag,
+  Eye, UserPlus, Clock, Search, CalendarDays, RefreshCw,
   Megaphone, CheckCircle2, XCircle, Loader2,
 } from "lucide-react";
 import { CreateDealFromLead } from "@/components/deals-workspace";
@@ -18,11 +17,11 @@ import { addCRMRequest, loadCRMRequests, type CRMRequest } from "@/lib/crm-store
 import { addVisit, loadRequests, type VisitRequest } from "@/lib/requests-store";
 import {
   Lead, LeadTeam, LeadStatus, LeadSource, LeadInterestType,
-  LeadAction, LeadActionType, ActionReply, LeadNote,
+  LeadAction, LeadActionType, LeadNote,
   LeadsIdentity,
-  LEAD_SOURCES, LEAD_INTEREST_TYPES, LEAD_STATUSES, LEAD_ACTION_TYPES,
+  LEAD_SOURCES, LEAD_INTEREST_TYPES, LEAD_STATUSES,
   STATUS_COLORS, ACTION_COLORS, CSV_HEADERS,
-  addLead, loadLeads, updateLead, updateLeadStatus, assignLead, setStarRating, deleteLead, importLeads, clearLeadActions,
+  addLead, loadLeads, updateLead, updateLeadStatus, assignLead, deleteLead, importLeads, clearLeadActions,
   getVisibleLeads, getLeadActions, addAction, addReply, leadStats,
   loadLeadNotes, loadAllLeadNotes, addLeadNote, deleteLeadNote,
   loadStageChanges, checkDuplicatePhone,
@@ -49,7 +48,6 @@ import { loadEmployees } from "@/lib/employees-store";
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 const todayStr = todayISO;
-const uid = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 
 function fmtDate(d: string) {
   if (!d) return "—";
@@ -2871,7 +2869,7 @@ export function LeadsWorkspace() {
                             checked={qaSelectedLeadIds.has(l.id)}
                             onChange={ev => setQaSelectedLeadIds(prev => {
                               const next = new Set(prev);
-                              ev.target.checked ? next.add(l.id) : next.delete(l.id);
+                              if (ev.target.checked) next.add(l.id); else next.delete(l.id);
                               return next;
                             })}
                             className="accent-[#0B4F4B]"
@@ -2979,7 +2977,7 @@ export function LeadsWorkspace() {
                           onChange={ev => {
                             setAskSelectedIds(prev => {
                               const next = new Set(prev);
-                              ev.target.checked ? next.add(e.id) : next.delete(e.id);
+                              if (ev.target.checked) next.add(e.id); else next.delete(e.id);
                               return next;
                             });
                           }}
@@ -3029,7 +3027,6 @@ export function LeadsWorkspace() {
           : brokers.filter(e => (activeAsk.targetIds as string[]).includes(e.id));
         const readyIds = new Set(activeAsk.responses.filter(r => r.answer === "ready").map(r => r.employeeId));
         const notReadyIds = new Set(activeAsk.responses.filter(r => r.answer === "not_ready").map(r => r.employeeId));
-        const freshUnassigned = leads.filter(l => !l.assignedToId);
 
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
@@ -3054,7 +3051,6 @@ export function LeadsWorkspace() {
                   {targeted.map(e => {
                     const isReady    = readyIds.has(e.id);
                     const isNotReady = notReadyIds.has(e.id);
-                    const waiting    = !isReady && !isNotReady;
                     return (
                       <div key={e.id} className="flex items-center gap-3 px-5 py-3.5">
                         <div className={cn("grid h-9 w-9 shrink-0 place-items-center rounded-full text-sm font-bold",
@@ -3159,7 +3155,7 @@ export function LeadsWorkspace() {
                               onChange={ev => {
                                 setAskAssignLeadIds(prev => {
                                   const next = new Set(prev);
-                                  ev.target.checked ? next.add(l.id) : next.delete(l.id);
+                                  if (ev.target.checked) next.add(l.id); else next.delete(l.id);
                                   return next;
                                 });
                               }}

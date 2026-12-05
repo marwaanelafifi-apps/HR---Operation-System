@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import {
   AlertTriangle, BadgeCheck, Bell, Briefcase, Building2, CalendarDays,
-  Check, CheckCircle2, Download, Eye, FileText, Hash, Home, KeyRound, Lock, Mail, MapPin, Package, Paperclip, Phone, Plus, RefreshCw, RotateCcw, Trash2, User, X,
+  Check, CheckCircle2, Download, Eye, FileText, Hash, Home, KeyRound, Lock, Mail, Package, Paperclip, Phone, Plus, RefreshCw, RotateCcw, Trash2, User, X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";

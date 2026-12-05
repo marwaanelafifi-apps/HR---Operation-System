@@ -3,8 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { BarChart3, Bell, CalendarDays, Check, CheckSquare, ClipboardCheck, Clock3, ChevronDown, FileText, GitMerge, History, LayoutDashboard, ListChecks, Megaphone, Menu, MessageSquare, Mic, MicOff, Moon, Package, Paperclip, Receipt, Settings2, Shield, SmilePlus, Sun, UserRound, Users, X, Briefcase } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { BarChart3, Bell, CalendarDays, Check, CheckSquare, Clock3, ChevronDown, FileText, GitMerge, History, LayoutDashboard, ListChecks, Megaphone, Menu, MessageSquare, Mic, MicOff, Moon, Package, Paperclip, Receipt, Settings2, Shield, SmilePlus, Sun, UserRound, Users, X, Briefcase } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar } from "@/components/ui/avatar";
 import { onRequestsChanged, pendingCount } from "@/lib/requests-store";
@@ -81,35 +81,6 @@ function activeHref(pathname: string) {
   return matches.sort((a, b) => b.href.length - a.href.length)[0]?.href;
 }
 
-
-// ── Sound: Web Audio API beep (no file needed) ────────────────────────────────
-function playNotificationSound() {
-  try {
-    const ctx = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(880, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(440, ctx.currentTime + 0.15);
-    gain.gain.setValueAtTime(0.3, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.4);
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.4);
-  } catch { /* AudioContext not available */ }
-}
-
-// ── Browser notification ──────────────────────────────────────────────────────
-async function sendBrowserNotification(title: string, body: string) {
-  if (!("Notification" in window)) return;
-  if (Notification.permission === "default") {
-    await Notification.requestPermission();
-  }
-  if (Notification.permission === "granted") {
-    new Notification(title, { body, icon: "/Logo.png" });
-  }
-}
 
 // ── Notification dropdown ─────────────────────────────────────────────────────
 const TONE_DOT: Record<string, string> = {
@@ -709,7 +680,6 @@ function FloatingChat() {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onChatChanged(refresh), [identity.employeeId]);
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!activeId) return;
     const msgs = loadMessages(activeId);

@@ -8,12 +8,11 @@ import { Button } from "@/components/ui/button";
 import { distanceMetres, formatDistance, getPosition, loadOffice, loadUnlocks, type GeoFailure, type OfficeLocation } from "@/lib/office-location";
 import { addExcuse, autoDeductDelay, confirmFieldCheckIn, getTodayFieldVisits, getRemainingExcuseHours, onRequestsChanged, openVisitsForUser, type VisitRequest } from "@/lib/requests-store";
 import { localDateISO, timeLabel } from "@/lib/format";
-import { ATTENDANCE_CHANGED, loadMonthRecords, readAttendanceRecord, writeAttendanceRecord, type AttendanceStamp, type DayRecord } from "@/lib/attendance-store";
-import { calcDelayMinutes, calcEarlyMinutes, deductionForDelay, deductionLabel, getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, shiftEndHHMM, type WorkSchedule } from "@/lib/work-schedule";
+import { ATTENDANCE_CHANGED, loadMonthRecords, readAttendanceRecord, writeAttendanceRecord, type DayRecord } from "@/lib/attendance-store";
+import { calcDelayMinutes, calcEarlyMinutes, deductionForDelay, deductionLabel, getHolidayName, loadWorkSchedule, offDaysInMonth, shiftEndHHMM, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, loadDailyTasks, type CRMDeduction, type DailyTaskType } from "@/lib/crm-store";
 import { useIdentity } from "@/components/identity-context";
 
-type Stamp = AttendanceStamp;
 type Blocked =
   | { kind: "outside"; distance: number; radius: number; accuracy: number }
   | { kind: "imprecise"; accuracy: number; limit: number }

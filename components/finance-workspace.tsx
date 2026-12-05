@@ -1,18 +1,16 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronLeft, ChevronRight, Download, Package, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, Package, Users } from "lucide-react";
 import { employees } from "@/lib/mock-data";
 import { loadRequests, onSuppliesChanged, supplyExpenses } from "@/lib/office-supplies-store";
 import { calcDelayMinutes, deductionForDelay, deductionLabel, getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, type CRMDeduction } from "@/lib/crm-store";
 import { useIdentity } from "@/components/identity-context";
 import { hasPermission } from "@/lib/permissions-store";
-import { loadMonthRecords, readAttendanceRecord, type AttendanceStamp, type DayRecord } from "@/lib/attendance-store";
+import { loadMonthRecords, readAttendanceRecord, type DayRecord } from "@/lib/attendance-store";
 
-type FinanceTab = "attendance";
 
-type Stamp = AttendanceStamp;
 
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];

@@ -5,8 +5,7 @@ import { ResetLinkDialog } from "@/components/reset-link-dialog";
 import { useEffect, useState } from "react";
 import { getPosition, isShortMapsLink, loadOffice, parseCoordinates, loadUnlocks, saveOffice, saveUnlocks, type GeoFailure } from "@/lib/office-location";
 import { loadAssessmentLocks, unlockAssessment, loadDailyTasks, onCRMChanged, type AssessmentLock, type KnowledgeTaskData, type DailyTask } from "@/lib/crm-store";
-import { deleteVisit, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
-import { loadWorkSchedule, saveWorkSchedule, addHoliday, removeHoliday, resetHolidays, DEFAULT_SCHEDULE, DAY_NAMES_FULL, formatDayHours, loadHolidayNotices, sendHolidayNotice, deleteHolidayNotice, canShiftToThursday, nextThursdayFrom, shiftHolidayToThursday, shiftHolidayToDate, type WorkSchedule, type DaySchedule, type DeductionRule, type SaturdayOffRule, type PublicHoliday, type HolidayNotice } from "@/lib/work-schedule";
+import { loadWorkSchedule, saveWorkSchedule, addHoliday, removeHoliday, resetHolidays, DEFAULT_SCHEDULE, DAY_NAMES_FULL, formatDayHours, loadHolidayNotices, sendHolidayNotice, deleteHolidayNotice, canShiftToThursday, nextThursdayFrom, shiftHolidayToDate, type WorkSchedule, type DaySchedule, type DeductionRule, type SaturdayOffRule, type PublicHoliday, type HolidayNotice } from "@/lib/work-schedule";
 import { postAnnouncement, deleteAnnouncement, loadAnnouncements } from "@/lib/announcements-store";
 import { useIdentity } from "@/components/identity-context";
 import { readAttendanceRecord } from "@/lib/attendance-store";
@@ -16,13 +15,11 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { DatePicker } from "@/components/ui/date-picker";
 import { zones as defaultZones, attendanceUnlocks as defaultUnlocks } from "@/lib/mock-data";
-import { loadEmployees, saveEmployees, addEmployee, updateEmployee, deleteEmployee, generateWelcomeToken, setEmployeePassword, hasLoginCredential, ROLES_LIST, DEPARTMENTS_LIST, STATUS_LIST, type Employee } from "@/lib/employees-store";
+import { loadEmployees, addEmployee, updateEmployee, deleteEmployee, generateWelcomeToken, setEmployeePassword, hasLoginCredential, ROLES_LIST, DEPARTMENTS_LIST, STATUS_LIST, type Employee } from "@/lib/employees-store";
 import { scorePassword, describeIssue, MIN_LENGTH } from "@/lib/password-policy";
 import { logAuthEvent } from "@/lib/auth-audit";
 import { logAuditEvent, loadAuditLog, type AuditEntry, type AuditCategory } from "@/lib/audit-log";
-import { HRRequestsHistory } from "@/components/hr-requests-history";
 import { addDepartment, deleteDepartment, loadDepartments, onDepartmentsChanged, saveDepartment, type Department } from "@/lib/departments-store";
-import { AnnouncementsWorkspace } from "@/components/announcements-workspace";
 import { PERMISSION_DEFS, DEFAULT_PERMISSIONS, hasPermission, loadPermissions, savePermissions, loadRoles, saveRoles } from "@/lib/permissions-store";
 import { EmployeeProfile } from "@/components/employee-profile";
 
@@ -544,14 +541,14 @@ function LocksTab() {
           </button>
         ))}
       </div>
-      {lockType === "attendance" && <AttendanceTab embedded />}
-      {lockType === "assessment" && <AssessmentLocksTab embedded />}
+      {lockType === "attendance" && <AttendanceTab />}
+      {lockType === "assessment" && <AssessmentLocksTab />}
     </div>
   );
 }
 
 /* ── Assessment Locks ── */
-function AssessmentLocksTab({ embedded }: { embedded?: boolean }) {
+function AssessmentLocksTab() {
   const [locks, setLocks] = useState<AssessmentLock[]>([]);
 
   function refresh() { setLocks(loadAssessmentLocks()); }
@@ -784,83 +781,6 @@ function KnowledgeSubmissionsTab() {
   );
 }
 
-function MeetingsTab() {
-  const [visits, setVisits] = useState<VisitRequest[]>([]);
-  const [confirmId, setConfirmId] = useState<string | null>(null);
-
-  function refresh() { setVisits(loadRequests().visits); }
-
-  useEffect(() => {
-    refresh();
-    return onRequestsChanged(refresh);
-  }, []);
-
-  function handleDelete(id: string) {
-    deleteVisit(id);
-    setConfirmId(null);
-  }
-
-  function fmtDate(iso: string) {
-    const d = new Date(`${iso}T00:00`);
-    return isNaN(d.getTime()) ? iso : d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
-  }
-
-  const sorted = [...visits].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">All Meetings</h2>
-          <p className="mt-1 text-sm text-slate-500">View and delete submitted meeting records across all employees.</p>
-        </div>
-        <button onClick={refresh} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#DCE9E6] px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:text-slate-300">
-          <RefreshCw className="h-3 w-3" /> Refresh
-        </button>
-      </div>
-
-      {sorted.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DCE9E6] py-10 text-center dark:border-slate-700">
-          <p className="text-sm font-medium text-slate-500">No meetings recorded yet</p>
-        </div>
-      ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
-          {sorted.map((v, idx) => (
-            <div key={v.id}
-              className={`flex items-start gap-4 px-5 py-4 ${idx < sorted.length - 1 ? "border-b border-[#DCE9E6] dark:border-slate-800" : ""}`}>
-              <div className="flex-1 min-w-0">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{v.clientName}</p>
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${v.status === "approved" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : v.status === "rejected" ? "bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300" : "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300"}`}>
-                    {v.status === "approved" ? "Approved" : v.status === "rejected" ? "Rejected" : "Pending"}
-                  </span>
-                </div>
-                <p className="text-xs text-slate-500">{v.projectName}{v.meetingLocation ? ` · ${v.meetingLocation}` : ""}</p>
-                <p className="mt-0.5 text-xs text-slate-400">{v.employeeName} · {fmtDate(v.date ?? "")} {v.time ? `· ${v.time}` : ""}</p>
-                {v.notes && <p className="mt-1 text-xs text-slate-400 italic">{v.notes}</p>}
-              </div>
-              {confirmId === v.id ? (
-                <div className="flex shrink-0 items-center gap-2">
-                  <span className="text-xs text-slate-500">Delete?</span>
-                  <button onClick={() => handleDelete(v.id)} className="rounded-lg bg-rose-500 px-2.5 py-1 text-xs font-semibold text-white hover:bg-rose-600">Yes</button>
-                  <button onClick={() => setConfirmId(null)} className="rounded-lg border border-[#DCE9E6] px-2.5 py-1 text-xs font-semibold text-slate-600 hover:border-slate-400 dark:border-slate-700 dark:text-slate-300">No</button>
-                </div>
-              ) : (
-                <button
-                  onClick={() => setConfirmId(v.id)}
-                  className="shrink-0 rounded-xl border border-[#DCE9E6] p-1.5 text-slate-400 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-500 dark:border-slate-700 dark:hover:border-rose-700 dark:hover:bg-rose-950/40 dark:hover:text-rose-400"
-                >
-                  <Trash2 className="h-3.5 w-3.5" />
-                </button>
-              )}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 /* ── Office location ── */
 const inputClass = "w-full rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700";
 
@@ -1081,7 +1001,7 @@ function ZonesTab() {
 /* ── Attendance locks ── */
 // Prototype: attendance is stored per browser, not per employee, so today's real record can only
 // be attributed to the active identity. Other rows show no time rather than invented ones.
-function AttendanceTab({ embedded }: { embedded?: boolean }) {
+function AttendanceTab() {
   const { employeeId: activeId } = useIdentity();
   const [unlocks, setUnlocks] = useState(defaultUnlocks);
   const [todayRecord, setTodayRecord] = useState<{ checkIn?: { at: string }; checkOut?: { at: string } }>({});
@@ -1704,7 +1624,6 @@ export function HRProfilesTab() {
       const ds = m.loadDepartments();
       setDepts(ds.length > 0 ? ds.map((d: { name: string }) => d.name) : [...DEPARTMENTS_LIST]);
     });
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function openAdd() {
@@ -1950,7 +1869,6 @@ function UsersTab() {
   useEffect(() => {
     refresh();
     return onDepartmentsChanged(() => setDepts(loadDepartments()));
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Honor ?linkEmployee=<id> — open the Add modal with that employee pre-selected so the full-access user
@@ -1967,7 +1885,6 @@ function UsersTab() {
     setShowNameDrop(false);
     setShowPw(false);
     setModal("add");
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function openAdd() {
