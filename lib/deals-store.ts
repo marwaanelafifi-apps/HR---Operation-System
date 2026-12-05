@@ -1,6 +1,7 @@
 // Deals — post-Won deal records with flexible commission splits
 
 import { employees } from "@/lib/mock-data";
+import { loadEmployees, type Employee } from "@/lib/employees-store";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export type DealStatus = "Reservation" | "Contract" | "Paid" | "Cancelled";
@@ -129,8 +130,14 @@ export function isOrganicLead(channel: string, source: string): boolean {
   return channel === "Marketing Organic" || ORGANIC_SOURCES.has(source);
 }
 
-/** All sales employees for the party picker */
+/** Static seed list of sales employees. Kept for the Home dashboard, which must not change;
+ *  new screens should use getSalesEmployees() so new hires appear. */
 export const SALES_EMPLOYEES = employees.filter(e => e.department === "Sales");
+
+/** Active sales employees from the live employee store (includes people added in HR). */
+export function getSalesEmployees(): Employee[] {
+  return loadEmployees().filter(e => e.department === "Sales" && e.status !== "Inactive");
+}
 
 // ── Sales targets ─────────────────────────────────────────────────────────────
 /** Monthly sales volume target per salesperson (EGP). Quarterly target = 3× this. */
@@ -201,7 +208,9 @@ export function salesProgressForPeriod(
   deals: Deal[],
   period: SalesPeriod | "month",
   year: number,
-  monthForMonthly?: number
+  monthForMonthly?: number,
+  /** Who to report on. Defaults to the static seed list (Home dashboard). */
+  people: ReadonlyArray<{ id: string; name: string }> = SALES_EMPLOYEES,
 ): SalesPeriodProgress[] {
   const isMonthly = period === "month";
   const target = isMonthly ? MONTHLY_SALES_TARGET_EGP : periodTarget(period);
@@ -209,7 +218,7 @@ export function salesProgressForPeriod(
     ? [monthForMonthly ?? new Date().getMonth()]
     : periodMonths(period);
 
-  return SALES_EMPLOYEES.map(emp => {
+  return people.map(emp => {
     let value = 0;
     for (const d of deals) {
       if (d.dealStatus === "Cancelled") continue;

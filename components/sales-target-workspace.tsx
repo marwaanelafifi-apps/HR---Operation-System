@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils";
 import {
   loadDeals, salesProgressForPeriod, onDealsChanged,
   QUARTERLY_SALES_TARGET_EGP, MONTHLY_SALES_TARGET_EGP, YEARLY_SALES_TARGET_EGP,
-  SALES_EMPLOYEES,
+  getSalesEmployees,
   type SalesPeriod,
 } from "@/lib/deals-store";
 import { fmtEGP } from "@/lib/format";
@@ -60,18 +60,19 @@ export function SalesTargetWorkspace() {
   const [year, setYear]     = useState(now.getFullYear());
   const [month, setMonth]   = useState(now.getMonth());
   const [empFilter, setEmpFilter] = useState("all");
+  const [salesPeople] = useState(getSalesEmployees);
 
   useEffect(() => onDealsChanged(() => setDeals(loadDeals())), []);
 
   const periodData = useMemo(
-    () => salesProgressForPeriod(deals, period, year, period === "month" ? month : undefined),
-    [deals, period, year, month],
+    () => salesProgressForPeriod(deals, period, year, period === "month" ? month : undefined, salesPeople),
+    [deals, period, year, month, salesPeople],
   );
 
   const visible = empFilter === "all" ? periodData : periodData.filter(t => t.employeeId === empFilter);
 
   const totalAchieved = periodData.reduce((s, t) => s + t.value, 0);
-  const teamTarget    = targetFor(period) * SALES_EMPLOYEES.length;
+  const teamTarget    = targetFor(period) * salesPeople.length;
   const teamPct       = Math.min(100, Math.round((totalAchieved / teamTarget) * 100));
   const avgPct        = Math.round(periodData.reduce((s, t) => s + t.pct, 0) / Math.max(1, periodData.length));
   const topPerformer  = [...periodData].sort((a, b) => b.value - a.value)[0];
@@ -81,7 +82,7 @@ export function SalesTargetWorkspace() {
     if (empFilter === "all") return null;
     if (period === "year") {
       return (["Q1","Q2","Q3","Q4"] as SalesPeriod[]).map(q => {
-        const row = salesProgressForPeriod(deals, q, year).find(d => d.employeeId === empFilter);
+        const row = salesProgressForPeriod(deals, q, year, undefined, salesPeople).find(d => d.employeeId === empFilter);
         return { label: q, value: row?.value ?? 0, target: QUARTERLY_SALES_TARGET_EGP };
       });
     }
@@ -90,12 +91,12 @@ export function SalesTargetWorkspace() {
       const start = (q - 1) * 3;
       return [0, 1, 2].map(i => {
         const m = start + i;
-        const row = salesProgressForPeriod(deals, "month", year, m).find(d => d.employeeId === empFilter);
+        const row = salesProgressForPeriod(deals, "month", year, m, salesPeople).find(d => d.employeeId === empFilter);
         return { label: MONTH_SHORT[m], value: row?.value ?? 0, target: MONTHLY_SALES_TARGET_EGP };
       });
     }
     return null;
-  }, [empFilter, period, year, deals]);
+  }, [empFilter, period, year, deals, salesPeople]);
 
   const displayLabel = periodDisplayLabel(period, year, month);
 
@@ -149,7 +150,7 @@ export function SalesTargetWorkspace() {
         <select value={empFilter} onChange={e => setEmpFilter(e.target.value)}
           className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
           <option value="all">All Salespeople</option>
-          {SALES_EMPLOYEES.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
+          {salesPeople.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
 
         <span className="ml-auto text-sm font-semibold text-slate-400">{displayLabel}</span>

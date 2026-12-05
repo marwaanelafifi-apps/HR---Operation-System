@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import {
   addDeal, updateDeal, deleteDeal, loadDeals, getDealByLeadId,
   computeCommissionAmount, computePartyAmount, computeCompanyNet,
-  totalAllocatedPct, isOrganicLead, SALES_EMPLOYEES,
+  totalAllocatedPct, isOrganicLead, getSalesEmployees,
   dealStats,
   type Deal, type CommissionParty, type CommissionRole, type DealStatus,
 } from "@/lib/deals-store";
@@ -63,6 +63,7 @@ interface DealFormProps {
 
 function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }: DealFormProps) {
   const isEdit = !!editDeal;
+  const [salesPeople] = useState(getSalesEmployees);
   const src = editDeal ?? prefill;
 
   // Property fields
@@ -83,7 +84,7 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
     if (editDeal) return editDeal.parties;
     // Default: Sales rep always present
     const salesId   = src?.parties?.find(p => p.role === "Sales")?.employeeId   ?? defaultSales?.id ?? "";
-    const salesName = SALES_EMPLOYEES.find(e => e.id === salesId)?.name          ?? defaultSales?.name ?? "";
+    const salesName = salesPeople.find(e => e.id === salesId)?.name          ?? defaultSales?.name ?? "";
     const initial: CommissionParty[] = [
       { role: "Sales", employeeId: salesId, employeeName: salesName, pct: 0, amount: 0 },
     ];
@@ -108,7 +109,7 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
         updated.amount = computePartyAmount(devCommission, Number(value));
       }
       if (field === "employeeId") {
-        const emp = SALES_EMPLOYEES.find(e => e.id === value);
+        const emp = salesPeople.find(e => e.id === value);
         updated.employeeName = emp?.name ?? "";
       }
       return updated;
@@ -296,7 +297,7 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
                         <label className={labelCls}>Employee</label>
                         <select value={party.employeeId} onChange={e => updateParty(idx, "employeeId", e.target.value)} className={inputCls}>
                           <option value="">Select…</option>
-                          {SALES_EMPLOYEES.map(e => <option key={e.id} value={e.id}>{e.name} — {e.role}</option>)}
+                          {salesPeople.map(e => <option key={e.id} value={e.id}>{e.name} — {e.role}</option>)}
                         </select>
                       </div>
                       <div>

@@ -5,9 +5,8 @@ import { Eye, ExternalLink, Radio, X, Calendar, Clock, User, Phone, Building2, M
 import { WAIcon } from "@/components/ui/wa-icon";
 import { Badge } from "@/components/ui/badge";
 import { loadRequests, type VisitRequest } from "@/lib/requests-store";
-import { employees } from "@/lib/mock-data";
+import { getSalesEmployees } from "@/lib/deals-store";
 
-const SALES_EMPLOYEES = employees.filter(e => e.department === "Sales");
 
 function fmtDate(iso: string) {
   return new Date(`${iso}T00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
@@ -69,6 +68,7 @@ function statusLabel(s: string): string {
 export function AllMeetingsWorkspace() {
   const [meetings, setMeetings] = useState<VisitRequest[]>([]);
   const [empFilter, setEmpFilter] = useState("all");
+  const [salesPeople] = useState(getSalesEmployees);
   const [statusFilter, setStatusFilter] = useState("all");
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState<VisitRequest | null>(null);
@@ -87,7 +87,7 @@ export function AllMeetingsWorkspace() {
     const filtered = meetings.filter(m => {
       if (ef !== "all") {
         const empName = String(m.employeeName ?? "").trim();
-        const emp = SALES_EMPLOYEES.find(e => e.name.trim() === empName);
+        const emp = salesPeople.find(e => e.name.trim() === empName);
         if (!emp || emp.id !== ef) return false;
       }
       if (sf !== "all") {
@@ -120,7 +120,7 @@ export function AllMeetingsWorkspace() {
             className="appearance-none rounded-xl border border-[#DCE9E6] bg-white py-2 pl-8 pr-8 text-sm text-slate-700 shadow-sm focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="all">All Sales</option>
-            {SALES_EMPLOYEES.map(e => (
+            {salesPeople.map(e => (
               <option key={e.id} value={e.id}>{e.name}</option>
             ))}
           </select>
