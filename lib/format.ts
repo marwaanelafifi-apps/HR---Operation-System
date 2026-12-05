@@ -99,3 +99,15 @@ export function avatarBg(name: string): string {
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return AVATAR_COLORS[h % AVATAR_COLORS.length];
 }
+
+/** Normalises a phone number for wa.me / api.whatsapp.com (Egyptian local numbers get the 20 prefix).
+ *  Returns null when there are no digits. */
+export function toWhatsAppNumber(phone: string | undefined | null): string | null {
+  if (!phone) return null;
+  const digits = phone.replace(/\D/g, "");
+  if (!digits) return null;
+  if (digits.startsWith("00")) return digits.slice(2);
+  if (digits.length === 11 && digits.startsWith("0")) return "20" + digits.slice(1);
+  if (digits.length === 10 && digits.startsWith("1")) return "20" + digits;
+  return digits;
+}

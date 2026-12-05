@@ -1,6 +1,7 @@
 "use client";
 
 import { todayISO } from "@/lib/format";
+import { ResetLinkDialog } from "@/components/reset-link-dialog";
 import { useEffect, useState } from "react";
 import { getPosition, isShortMapsLink, loadOffice, parseCoordinates, loadUnlocks, saveOffice, saveUnlocks, type GeoFailure } from "@/lib/office-location";
 import { loadAssessmentLocks, unlockAssessment, loadDailyTasks, onCRMChanged, type AssessmentLock, type KnowledgeTaskData, type DailyTask } from "@/lib/crm-store";
@@ -1920,6 +1921,7 @@ function UsersTab() {
   const [depts, setDepts] = useState<Department[]>([]);
   const [modal, setModal] = useState<null | "add" | Employee>(null);
   const [groupsEmp, setGroupsEmp] = useState<Employee | null>(null);
+  const [resetEmp, setResetEmp] = useState<Employee | null>(null);
   const [confirmDel, setConfirmDel] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
@@ -2228,8 +2230,8 @@ function UsersTab() {
                           className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Manage Groups">
                           <Users className="h-3.5 w-3.5" />
                         </button>
-                        <button onClick={() => alert("Password reset link sent. (Prototype — no email sent)")}
-                          className="rounded p-1.5 text-slate-400 hover:text-violet-500 hover:bg-violet-50 dark:hover:bg-violet-950/40 transition" title="Reset Password">
+                        <button onClick={() => setResetEmp(emp)}
+                          className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-[#E8F3F1] dark:hover:bg-slate-800 transition" title="Generate reset link" aria-label={`Generate password reset link for ${emp.name}`}>
                           <KeyRound className="h-3.5 w-3.5" />
                         </button>
                         <button onClick={() => { updateEmployee(emp.id, { status: emp.status === "Inactive" ? "Active" : "Inactive" }); refresh(); }}
@@ -2258,6 +2260,8 @@ function UsersTab() {
           </tbody>
         </table>
       </div>
+
+      {resetEmp && <ResetLinkDialog employee={resetEmp} onClose={() => setResetEmp(null)} />}
 
       {/* Add / Edit user modal */}
       {modal !== null && (

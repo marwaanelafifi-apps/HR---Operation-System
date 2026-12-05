@@ -12,7 +12,8 @@ export type AuthAction =
   | "login_success"
   | "login_failed"
   | "session_expired"
-  | "forced_change_required";
+  | "forced_change_required"
+  | "reset_link_issued";
 
 export type AuthEvent = {
   id: string;
@@ -67,5 +68,6 @@ export function describeAction(action: AuthAction): string {
     case "login_failed":           return "Failed sign-in";
     case "session_expired":        return "Session expired";
     case "forced_change_required": return "Forced password change required";
+    case "reset_link_issued":      return "Password reset link issued";
   }
 }

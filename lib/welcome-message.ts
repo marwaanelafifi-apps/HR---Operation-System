@@ -59,3 +59,40 @@ export function buildWelcomeMessage({ firstName, jobTitle, welcomeLink, lang = "
     `*The ${COMPANY} HR Team*`,
   ].join("\n");
 }
+
+export interface ResetMessageInput {
+  firstName: string;
+  resetLink: string;
+  /** Human-readable expiry, e.g. "Friday, 12 December". */
+  expiresOn: string;
+  lang?: WelcomeLang;
+}
+
+/** WhatsApp message for an admin-issued password reset link. Never includes a password. */
+export function buildResetMessage({ firstName, resetLink, expiresOn, lang = "en" }: ResetMessageInput): string {
+  const first = (firstName || "").trim().split(/\s+/)[0] || "there";
+  if (lang === "ar") {
+    return [
+      `مرحبًا *${first}*،`,
+      "",
+      `هذا رابط إعادة تعيين كلمة المرور لحسابك على OpsHub في ${COMPANY}:`,
+      resetLink,
+      "",
+      `يعمل الرابط مرة واحدة فقط وينتهي يوم ${expiresOn}.`,
+      "🔒 _لا تشارك هذا الرابط مع أي شخص._ إذا لم تطلب إعادة التعيين، ردّ على هذه الرسالة.",
+      "",
+      `*فريق الموارد البشرية — ${COMPANY}*`,
+    ].join("\n");
+  }
+  return [
+    `Hi *${first}*,`,
+    "",
+    `Here is your OpsHub password reset link for ${COMPANY}:`,
+    resetLink,
+    "",
+    `The link works once and expires on ${expiresOn}.`,
+    "🔒 _Don't share this link with anyone._ If you didn't ask for a reset, reply to this message.",
+    "",
+    `*The ${COMPANY} HR Team*`,
+  ].join("\n");
+}
