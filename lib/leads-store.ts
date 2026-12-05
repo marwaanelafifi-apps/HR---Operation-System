@@ -638,14 +638,9 @@ export function importLeads(leads: Omit<Lead, "id" | "createdAt" | "status" | "s
 // ── Lead visibility ───────────────────────────────────────────────────────────
 export function getVisibleLeads(identity: LeadsIdentity): Lead[] {
   const all = loadLeads();
+  // Full access: CEO / Owner, Sales Manager, Operations Admin, Finance (decision 3; Finance sees
+  // masked phone numbers in the UI). Both manager roles are full access, so no manager branch.
   if (identity.isFullAccess) return all;
-  if (identity.isManager) {
-    return all.filter(l =>
-      l.assignedToId === identity.employeeId ||
-      l.assignedById === identity.employeeId ||
-      l.submittedById === identity.employeeId
-    );
-  }
   if (identity.isMarketing) {
     // marketing sees only their own imported leads (with sales feedback visible on detail)
     return all.filter(l => l.submittedById === identity.employeeId);
