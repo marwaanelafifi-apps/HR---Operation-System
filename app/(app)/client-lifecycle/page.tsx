@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { DealsWorkspace } from "@/components/deals-workspace";
 import { AllRequestsWorkspace } from "@/components/all-requests-workspace";
 import { AllMeetingsWorkspace } from "@/components/all-meetings-workspace";
@@ -17,6 +17,12 @@ const TABS: { key: Tab; label: string }[] = [
 
 export default function ClientLifecyclePage() {
   const [tab, setTab] = useState<Tab>("requests");
+
+  // Deep-link support (?tab=requests|meetings|deals|targets), used by legacy-route redirects.
+  useEffect(() => {
+    const q = new URLSearchParams(window.location.search).get("tab");
+    if (q && TABS.some(t => t.key === q)) setTab(q as Tab);
+  }, []);
 
   return (
     <div className="space-y-6">

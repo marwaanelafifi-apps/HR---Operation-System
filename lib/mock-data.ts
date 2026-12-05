@@ -118,23 +118,3 @@ export const attendanceUnlocks = [
   { employeeId: "nour-adel", employeeName: "Nour Adel", unlocked: true, reason: "Temporary — remote project site Nov 14–16", updatedAt: "Nov 14" },
   { employeeId: "omar-nasser", employeeName: "Omar Nasser", unlocked: false, reason: "", updatedAt: "" },
 ];
-
-export const meetings = [
-  { id: "m-1042", title: "Unit viewing — Midtown East Tower", customer: "Mohammed Al-Rashidy", agent: "Ahmed Khalil", time: "Today · 10:00 AM", duration: "60 min", status: "Confirmed", location: "New Capital" },
-  { id: "m-1043", title: "Second visit — Gardenia Heights", customer: "Fatima Nour", agent: "Nour Adel", time: "Tomorrow · 2:00 PM", duration: "90 min", status: "Scheduled", location: "Fifth Settlement" },
-  { id: "m-1044", title: "Contract signing — Palm Hills", customer: "Tarek Hussain", agent: "Nour Adel", time: "Nov 17 · 11:00 AM", duration: "60 min", status: "Scheduled", location: "Mostakbal City" },
-];
-
-export const activity = [
-  ["Ahmed Khalil", "submitted an outside meeting request for New Capital", "9 min ago"],
-  ["Nour Adel", "had outside meeting request approved by Sara El-Sayed", "1 hr ago"],
-  ["Nour Adel", "submitted an excuse request (morning slot)", "2 hrs ago"],
-  ["Omar Nasser", "checked in at 6th of October HQ", "3 hrs ago"],
-] as const;
-
-export const customers = [
-  { id: "al-rashidy", name: "Mohammed Al-Rashidy", contact: "Mohamed Al-Rashidy", segment: "High Net Worth", stage: "Negotiation", value: "EGP 4,200,000", next: "Today, 10:00 AM" },
-  { id: "fatima-nour", name: "Fatima Nour", contact: "Fatima Nour", segment: "Individual", stage: "Proposal", value: "EGP 2,800,000", next: "Tomorrow, 2:00 PM" },
-  { id: "tarek-hussain", name: "Tarek Hussain", contact: "Tarek Hussain", segment: "Investor", stage: "Closing", value: "EGP 6,500,000", next: "Nov 17, 11:00 AM" },
-  { id: "amira-fahmy", name: "Amira Fahmy", contact: "Amira Fahmy", segment: "Individual", stage: "Discovery", value: "EGP 1,900,000", next: "Nov 20, 3:00 PM" },
-];

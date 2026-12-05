@@ -33,7 +33,12 @@ export type AccessRule =
   | { roles: readonly string[] | "*" }
   | { permission: PermissionKey };
 
-/** Every route under app/(app). Matching is by path prefix; the most specific entry wins. */
+/** Every page under app/(app). Matching is by path prefix; the most specific entry wins.
+ *  Redirect-only legacy routes are not listed: they redirect on the server before any guard runs —
+ *  /settings → /hr?tab=office-schedule, /employees(/[id]) → /hr?tab=employees, /bookings → /meetings,
+ *  /field-agents and /management/meetings → /client-lifecycle?tab=meetings,
+ *  /management/requests → /client-lifecycle?tab=requests, /crm → /crm/tasks, /meetings/[id] → /meetings,
+ *  /meetings/request → /meetings, /job-applications → /hr?tab=recruitment. */
 export const ROUTE_ACCESS: ReadonlyArray<{ path: string; rule: AccessRule }> = [
   // Everyone signed in
   { path: "/",                     rule: { roles: "*" } },
@@ -46,31 +51,24 @@ export const ROUTE_ACCESS: ReadonlyArray<{ path: string; rule: AccessRule }> = [
   { path: "/announcements",        rule: { roles: "*" } },
 
   // Sales
-  { path: "/crm",                  rule: { roles: ALL_SALES } },
   { path: "/crm/tasks",            rule: { roles: ALL_SALES } },
   { path: "/crm/requests",         rule: { roles: ALL_SALES } },
   { path: "/crm/history",          rule: { roles: ALL_SALES } },
   { path: "/meetings",             rule: { roles: ALL_SALES } },
-  { path: "/bookings",             rule: { roles: ALL_SALES } },
   { path: "/leads",                rule: { roles: LEADS_ROLES } },
   { path: "/deals",                rule: { roles: DEALS_ROLES } },
 
   // Sales management
   { path: "/crm/performance",      rule: { roles: MANAGEMENT } },
   { path: "/client-lifecycle",     rule: { roles: MANAGEMENT } },
-  { path: "/management",           rule: { roles: MANAGEMENT } },
-  { path: "/field-agents",         rule: { roles: MANAGEMENT } },
   { path: "/approvals",            rule: { permission: "approve_outside_meeting" } },
   { path: "/sales-target",         rule: { roles: SALES_TARGET_ROLES } },
 
   // People & operations
   { path: "/hr",                   rule: { roles: HR_ROLES } },
-  { path: "/job-applications",     rule: { roles: HR_ROLES } },
-  { path: "/employees",            rule: { roles: HR_ROLES } },
   { path: "/finance",              rule: { roles: FINANCE_ROLES } },
   { path: "/admin",                rule: { roles: ADMIN_ROLES } },
   { path: "/crm/settings",         rule: { roles: ADMIN_ROLES } },
-  { path: "/settings",             rule: { roles: ADMIN_ROLES } }, // redirects to HR › Office & Schedule
 ];
 
 function matches(pathname: string, path: string): boolean {

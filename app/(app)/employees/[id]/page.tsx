@@ -1,2 +1,6 @@
-import { DetailPage } from "@/components/page-kit";
-export default async function Page({ params }: { params: Promise<{ id: string }> }) { return <DetailPage kind="employee" id={(await params).id} />; }
+import { redirect } from "next/navigation";
+
+// Legacy route (fake demo detail page). Employee records live in HR › Employees.
+export default function Page() {
+  redirect("/hr?tab=employees");
+}

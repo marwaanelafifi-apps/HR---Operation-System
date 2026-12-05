@@ -28,8 +28,8 @@ describe("canAccessRoute", () => {
     expect(canAccessRoute("/leads", ROLE.BROKER)).toBe(true);
   });
 
-  it("uses the most specific rule (/crm/settings is stricter than /crm)", () => {
-    expect(canAccessRoute("/crm", ROLE.SALES_MANAGER)).toBe(true);
+  it("uses the most specific rule (/crm/settings is stricter than /crm/tasks)", () => {
+    expect(canAccessRoute("/crm/tasks", ROLE.SALES_MANAGER)).toBe(true);
     expect(canAccessRoute("/crm/settings", ROLE.SALES_MANAGER)).toBe(false);
     expect(canAccessRoute("/crm/settings", ROLE.OPS_ADMIN)).toBe(true);
   });
