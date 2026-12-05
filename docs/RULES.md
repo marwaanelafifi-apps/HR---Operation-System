@@ -54,3 +54,12 @@ Approved as proposed in AUDIT.md §9. Home stays first; the notifications bell l
 
 ### 8. Tests
 Vitest, with tests for the Phase 1 fixes: token helper, local-date helper, deals visibility, phone masking, password migration.
+
+## Decisions (approved after Phase 1)
+
+1. **Deal creation** stays limited to CEO / Owner, Sales Manager and Finance. Backlog (Phase 5): a Broker "Submit deal" form that creates a "Pending approval" deal without commission fields; a Sales Manager completes the split and approves it.
+2. **Default permission changes** from Phase 1 are approved.
+3. **Marketeers** losing "New client meeting" is approved.
+4. **Leads access:** Operations Admin keeps read access to all leads with full numbers and CSV export. **Finance has no Leads access at all** (route rule, sidebar, notifications, links); Finance works from Deals only. `maskPhone` and its tests stay.
+5. **Operations Admin is read-only in Leads:** no status changes, actions, notes or assignment. Read plus export only.
+6. **Identity switcher:** shown only when `NEXT_PUBLIC_DEMO_MODE=true` (default false, documented in `.env.example`). When shown, only CEO / Owner may use it. When off, identity always comes from the logged-in session. Covered by tests.

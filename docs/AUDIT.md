@@ -282,6 +282,10 @@ Every phase ends with typecheck, lint and build passing, plus a summary, and the
 
 ---
 
+### Backlog — Phase 5 (Sales surfaces)
+
+- **Broker "Submit deal" form** (decision after Phase 1). Brokers cannot create deals directly (only CEO / Owner, Sales Manager and Finance can). Add a "Submit deal" form for Brokers with client, project, unit, price, reservation date and notes, and **no commission fields**. It creates a deal with status **"Pending approval"**. A Sales Manager then completes the commission split and approves it. Needs a new `DealStatus` value, so it is a store-shape change to approve when Phase 5 starts.
+
 ## 11. Decisions I need from you
 
 1. **Phase 1 logic fixes (🔒):** approve all of them, or name the ones to exclude.
