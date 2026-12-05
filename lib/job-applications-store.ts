@@ -1,6 +1,8 @@
 // Job Applications — public form + internal management pipeline
 // All data persisted to localStorage (prototype)
 
+import { secureToken } from "@/lib/ids";
+
 const APPS_KEY = "opshub_job_applications_v1";
 const LINKS_KEY = "opshub_job_app_links_v1";
 const EVENT = "opshub_job_applications_changed";
@@ -203,7 +205,7 @@ export function createLink(
   expiresAt: string | null,
   maxSubmissions: number | null,
 ): ApplicationLink {
-  const token = `app-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const token = secureToken("app");
   const link: ApplicationLink = {
     token,
     jobTitle,
@@ -483,7 +485,7 @@ export function logCandidateComm(appId: string, entry: Omit<CommLogEntry, "id">)
 }
 
 export function addExam(appId: string, exam: Omit<Exam, "id" | "token">, byName?: string): Exam {
-  const token = `exam-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  const token = secureToken("exam");
   const ex: Exam = { ...exam, id: `ex-${Date.now()}-${Math.random().toString(36).slice(2, 4)}`, token };
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {

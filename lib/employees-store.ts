@@ -2,6 +2,7 @@
 
 import { employees as SEED_EMPLOYEES } from "@/lib/mock-data";
 import { hashPassword, verifyPassword, type PasswordDigest } from "@/lib/password";
+import { secureToken } from "@/lib/ids";
 
 const EMPLOYEES_KEY = "opshub_employees";
 
@@ -150,11 +151,9 @@ export async function setEmployeePassword(id: string, plaintext: string): Promis
 
 // ── Welcome / first-login handshake ──────────────────────────────────────────
 
+/** Single-use welcome / reset token from the Web Crypto CSPRNG (see lib/ids.ts). */
 function randomWelcomeToken(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // no 0/O/1/I to avoid confusion
-  let out = "welcome-";
-  for (let i = 0; i < 20; i++) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
+  return secureToken("welcome", 24);
 }
 
 /** Creates a fresh single-use welcome token for an employee and returns it. Invalidates any prior token.
