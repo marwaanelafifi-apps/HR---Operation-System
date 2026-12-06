@@ -1,12 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Menu, Search } from "lucide-react";
+import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NotificationBell } from "./notification-bell";
 
-/** Page title / breadcrumbs, global search and the notifications bell. */
-export function Topbar({ crumbs, onOpenMenu, onOpenSearch }: {
+const ICON_BUTTON = "grid h-9 w-9 shrink-0 place-items-center rounded-lg text-secondary transition-colors duration-fast hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/[0.07] dark:hover:text-white";
+
+/** Sidebar toggle (menu on phones, collapse on md+), breadcrumbs, global search and the bell. */
+export function Topbar({ crumbs, collapsed, onToggleCollapsed, onOpenMenu, onOpenSearch }: {
   crumbs: string[];
+  collapsed: boolean;
+  onToggleCollapsed: () => void;
   onOpenMenu: () => void;
   onOpenSearch: () => void;
 }) {
@@ -17,15 +22,24 @@ export function Topbar({ crumbs, onOpenMenu, onOpenSearch }: {
   const parents = crumbs.slice(0, -1);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-surface-card px-4 sm:gap-3 sm:px-6 lg:px-8">
-      <button
-        type="button"
-        onClick={onOpenMenu}
-        aria-label="Open menu"
-        className="-ml-1.5 grid h-9 w-9 place-items-center rounded-lg text-secondary hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/[0.07] dark:hover:text-white md:hidden"
-      >
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-surface-card px-4 dark:bg-surface-page sm:gap-3 sm:px-6 lg:px-8">
+      <button type="button" onClick={onOpenMenu} aria-label="Open menu" className={`${ICON_BUTTON} -ml-1.5 md:hidden`}>
         <Menu aria-hidden className="h-5 w-5" />
       </button>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <button
+            type="button"
+            onClick={onToggleCollapsed}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            aria-pressed={collapsed}
+            className={`${ICON_BUTTON} -ml-2 hidden md:grid`}
+          >
+            {collapsed ? <PanelLeftOpen aria-hidden className="h-[18px] w-[18px]" /> : <PanelLeftClose aria-hidden className="h-[18px] w-[18px]" />}
+          </button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">{collapsed ? "Expand sidebar" : "Collapse sidebar"}</TooltipContent>
+      </Tooltip>
 
       <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
         <ol className="flex min-w-0 items-center gap-1.5 text-sm">

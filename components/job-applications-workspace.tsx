@@ -803,7 +803,7 @@ function DetailHeader({ app, onBack, actions, deleteItem }: {
         onClose={closePhoto}
       />
     )}
-    <header className={`${CARD} sticky top-0 z-30 p-4 sm:p-5`}>
+    <header className={`${CARD} sticky top-16 z-20 p-4 sm:p-5`}>
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-start">
         <div className="order-1 min-w-0">
         <div className="flex min-w-0 items-start gap-3 sm:gap-4">

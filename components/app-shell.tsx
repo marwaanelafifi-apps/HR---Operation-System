@@ -107,19 +107,22 @@ function AppShellInner({ children }: { children: ReactNode }) {
             collapsed ? "w-[72px]" : "w-64",
           )}
         >
-          <Sidebar {...sidebarProps} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} />
+          <Sidebar {...sidebarProps} collapsed={collapsed} />
         </aside>
 
         {/* Phones: the same sidebar in a sheet */}
         <MobileSidebarSheet open={mobileOpen} onOpenChange={setMobileOpen} onNavigated={focusMain} sidebar={sidebarProps} />
 
-        <div className={cn("flex min-h-screen flex-col transition-[padding] duration-normal", collapsed ? "md:pl-[72px]" : "md:pl-64")}>
-          <Topbar crumbs={crumbs} onOpenMenu={() => setMobileOpen(true)} onOpenSearch={() => ready && setPaletteOpen(true)} />
+        <div className={cn("flex min-h-screen min-w-0 flex-col transition-[padding] duration-normal", collapsed ? "md:pl-[72px]" : "md:pl-64")}>
+          <Topbar crumbs={crumbs} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} onOpenMenu={() => setMobileOpen(true)} onOpenSearch={() => ready && setPaletteOpen(true)} />
 
           <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 focus:outline-none">
             <div
               className={cn(
                 "mx-auto w-full max-w-[1440px] px-4 pt-5 sm:px-6 sm:pt-6 lg:px-8",
+                // On phones a page body wider than the screen scrolls sideways inside this
+                // container instead of widening the page, so the top bar, dock and bottom nav stay put.
+                "max-md:overflow-x-auto",
                 // Keeps the last row of every page clear of the floating dock (and bottom nav).
                 hasBottomNav ? "pb-40 md:pb-24" : "pb-24",
               )}

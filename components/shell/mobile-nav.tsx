@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRef } from "react";
 import { Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { badgeText, type NavBadge } from "@/lib/nav-badges";
@@ -15,12 +16,14 @@ export function MobileSidebarSheet({ open, onOpenChange, onNavigated, sidebar }:
   onOpenChange: (open: boolean) => void;
   /** Called after a link in the sheet was followed: focus moves to the page, not back to the menu button. */
   onNavigated: () => void;
-  sidebar: Omit<SidebarProps, "collapsed" | "onToggleCollapsed" | "onNavigate">;
+  sidebar: Omit<SidebarProps, "collapsed" | "onNavigate">;
 }) {
+  const navigated = useRef(false);
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="left"
+        onCloseAutoFocus={e => { if (navigated.current) { e.preventDefault(); navigated.current = false; onNavigated(); } }}
         className="w-[min(18rem,85vw)] border-0 p-0 text-brand-100 md:hidden [&>button]:text-brand-100 [&>button]:focus:ring-brand-300 [&>button]:focus:ring-offset-0"
       >
         <SheetTitle className="sr-only">Menu</SheetTitle>
@@ -28,7 +31,7 @@ export function MobileSidebarSheet({ open, onOpenChange, onNavigated, sidebar }:
         <Sidebar
           {...sidebar}
           collapsed={false}
-          onNavigate={() => { onOpenChange(false); onNavigated(); }}
+          onNavigate={() => { navigated.current = true; onOpenChange(false); }}
         />
       </SheetContent>
     </Sheet>

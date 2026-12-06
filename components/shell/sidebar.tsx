@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { type KeyboardEvent, type ReactNode } from "react";
-import { Info, LogOut, Moon, PanelLeftClose, PanelLeftOpen, Sun } from "lucide-react";
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { Info, LogOut, Moon, Sun } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PRODUCT_NAME } from "@/lib/brand";
 import type { NavBadge } from "@/lib/nav-badges";
@@ -60,8 +60,6 @@ export type SidebarProps = {
   badges: Record<string, NavBadge>;
   ready: boolean;
   collapsed: boolean;
-  /** Absent in the mobile sheet, where the sidebar is always full width. */
-  onToggleCollapsed?: () => void;
   dark: boolean;
   onToggleDark: () => void;
   onSignOut: () => void;
@@ -69,8 +67,14 @@ export type SidebarProps = {
 };
 
 export function Sidebar({
-  groups, activeHref, badges, ready, collapsed, onToggleCollapsed, dark, onToggleDark, onSignOut, onNavigate,
+  groups, activeHref, badges, ready, collapsed, dark, onToggleDark, onSignOut, onNavigate,
 }: SidebarProps) {
+  const navRef = useRef<HTMLElement>(null);
+  // Long menus scroll: keep the current page's item in view.
+  useEffect(() => {
+    navRef.current?.querySelector('[aria-current="page"]')?.scrollIntoView({ block: "nearest" });
+  }, [activeHref, ready, collapsed]);
+
   return (
     <div className="flex h-full flex-col bg-surface-sidebar text-brand-100">
       {/* Brand */}
@@ -93,7 +97,7 @@ export function Sidebar({
       </div>
 
       {/* Navigation */}
-      <nav aria-label="Main" onKeyDown={onNavKeyDown} className={cn("flex-1 overflow-y-auto overflow-x-hidden pb-4 pt-2", collapsed ? "px-3" : "px-3")}>
+      <nav ref={navRef} aria-label="Main" onKeyDown={onNavKeyDown} className="flex-1 overflow-y-auto overflow-x-hidden px-3 pb-4 pt-2">
         {!ready ? (
           <div aria-hidden className="space-y-2 px-1 pt-1">
             {Array.from({ length: 7 }, (_, i) => <div key={i} className="h-8 rounded-lg bg-white/[0.06]" />)}
@@ -114,12 +118,6 @@ export function Sidebar({
 
       {/* Footer */}
       <div className="shrink-0 space-y-1 border-t border-white/10 p-3">
-        {onToggleCollapsed && (
-          <FooterButton collapsed={collapsed} label={collapsed ? "Expand sidebar" : "Collapse sidebar"} onClick={onToggleCollapsed}>
-            {collapsed ? <PanelLeftOpen aria-hidden className="h-4 w-4" /> : <PanelLeftClose aria-hidden className="h-4 w-4" />}
-          </FooterButton>
-        )}
-
         {ready && <UserMenu collapsed={collapsed} onSignOut={onSignOut} />}
 
         <div className={cn("flex gap-1", collapsed && "flex-col")}>
