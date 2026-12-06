@@ -640,7 +640,14 @@ export function importLeads(leads: Omit<Lead, "id" | "createdAt" | "status" | "s
 
 // ── Lead visibility ───────────────────────────────────────────────────────────
 export function getVisibleLeads(identity: LeadsIdentity): Lead[] {
-  const all = loadLeads();
+  return filterVisibleLeads(loadLeads(), identity);
+}
+
+/** The visibility rule behind getVisibleLeads, applied to a given list (pure; also used by the command palette). */
+export function filterVisibleLeads<T extends { submittedById: string; assignedToId?: string | null }>(
+  all: T[],
+  identity: Pick<LeadsIdentity, "employeeId" | "isFullAccess" | "isMarketing" | "isSales">,
+): T[] {
   // Full access: CEO / Owner, Sales Manager, Operations Admin, Finance (decision 3; Finance sees
   // masked phone numbers in the UI). Both manager roles are full access, so no manager branch.
   if (identity.isFullAccess) return all;
