@@ -1633,7 +1633,7 @@ function InterviewsTab({ app }: { app: JobApplication; employeeName: string }) {
           </div>
           <div className="flex items-center gap-2 justify-end">
             <button onClick={() => setShowNextIv(null)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-white">Cancel</button>
-            <button onClick={() => handleScheduleNext(lastIv.round)} disabled={!nextInterviewerId || !nextDate || !nextTime} className="rounded-lg bg-purple-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-purple-700 disabled:opacity-50">
+            <button onClick={() => handleScheduleNext(lastIv.round)} disabled={!nextInterviewerId || !nextDate || !nextTime} className="rounded-lg bg-brand-600 px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-50">
               Schedule
             </button>
           </div>

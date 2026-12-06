@@ -45,6 +45,83 @@ Sales users can access their own Workplace/HR information and the CRM in separat
 
 Use `public/Logo.png` as the brand asset. The visual system is formal and modern, informed by the logo's deep evergreen/teal and near-black palette. Avoid the previous purple SaaS visual language.
 
+Product name constant: `PRODUCT_NAME` from `lib/brand.ts` → `"B Investment OpsHub"`.
+
+## Design tokens (`app/globals.css`, `tailwind.config.ts`)
+
+All colors, radii, shadows, and motion durations are defined as CSS custom properties and mapped to Tailwind utilities. **Never use hardcoded hex values** — use the token classes instead.
+
+### Brand scale (teal)
+`brand-25` through `brand-950` — 12-step scale from near-white to near-black. Primary interactive: `brand-700`. Hover: `brand-800`. Link text: `brand-700` (hover `brand-600`). `brand-500` and below are non-text accents only (fail AA for text on white).
+
+### Semantic colors
+- **Success**: green (`success-50/500/700`) — not teal
+- **Warning**: amber (`warning-50/500/700`)
+- **Danger**: rose (`danger-50/500/700`)
+- **Info**: blue (`info-50/500/700`) — not sky or teal
+
+### Surfaces & text
+`surface-page`, `surface-card`, `surface-raised` — light and dark mode. `text-primary`, `text-secondary`, `text-muted` (#5B6B80, AA-compliant on all brand surfaces), `text-on-brand`, `text-link`, `text-link-hover`.
+
+### Other tokens
+- Borders: `border-default`, `border-subtle`, `border-focus` (brand-600)
+- Radius: `radius-sm` (4px), `radius-md` (6px), `radius-lg` (10px), `radius-xl` (14px)
+- Shadows: `shadow-sm`, `shadow-md`, `shadow-lg`
+- Motion: `duration-fast` (120ms), `duration-normal` (200ms), `duration-slow` (350ms) — `prefers-reduced-motion` zeroes all
+
+### Focus ring
+Every interactive element: `focus-visible:ring-2 ring-brand-600 ring-offset-2`. Verified ≥ 3:1 contrast.
+
+### Dark mode
+Single card surface (neutral-900 with brand accents). Override variables in `.dark` block of `globals.css`.
+
+### Contrast guarantees (`lib/contrast.test.ts`)
+26 tests verify WCAG AA compliance: text-primary/secondary/muted on white/brand-25/brand-50 (light) and slate-800/brand-950 (dark); brand-700 on light surfaces ≥ 4.5:1; white on brand-700 ≥ 4.5:1; focus ring ≥ 3:1; semantic pill text (700 on 50) ≥ 4.5:1.
+
+## Typography
+
+- **Inter** (Latin): `var(--font-inter)`, loaded via `next/font/google` in `app/layout.tsx`.
+- **IBM Plex Sans Arabic** (Arabic): `var(--font-plex-arabic)`, weights 400/500/600/700.
+- Tailwind `fontFamily.sans` resolves to Inter → Plex Arabic → system fallbacks.
+- Money and tabular data: `font-variant-numeric: tabular-nums` (Tailwind: `tabular-nums`).
+- Mobile inputs: ≥ 16px to prevent iOS zoom.
+
+## UI primitives (`components/ui/`)
+
+Radix-based primitive library. Import these instead of building ad-hoc UI.
+
+| Component | File | Radix? | Purpose |
+|---|---|---|---|
+| `Button` | `button.tsx` | Slot | Primary action, 6 variants (default/secondary/outline/ghost/destructive/link) |
+| `Badge` | `badge.tsx` | — | Inline label, 6 tones (default/success/warning/danger/info/brand) |
+| `StatusPill` | `status-pill.tsx` | — | Auto-mapped status → tone badge (all app statuses covered) |
+| `Input` | `input.tsx` | — | Text input with token styling |
+| `Textarea` | `textarea.tsx` | — | Multiline input |
+| `FormField` | `form-field.tsx` | Label | Label + input + error wrapper |
+| `Select` | `select.tsx` | Select | Full Radix Select with trigger/content/item |
+| `Checkbox` | `checkbox.tsx` | Checkbox | Accessible checkbox |
+| `Switch` | `switch.tsx` | Switch | Toggle switch |
+| `Dialog` | `dialog.tsx` | Dialog | Modal dialog with overlay |
+| `Sheet` | `sheet.tsx` | Dialog | Side panel (top/right/bottom/left) |
+| `ConfirmDialog` | `confirm-dialog.tsx` | Dialog | Destructive action confirmation |
+| `Tabs` | `tabs.tsx` | Tabs | Tabbed navigation |
+| `Tooltip` | `tooltip.tsx` | Tooltip | Hover tooltip |
+| `DropdownMenu` | `dropdown-menu.tsx` | DropdownMenu | Context/action menu |
+| `Combobox` | `combobox.tsx` | Popover | Searchable select |
+| `Toast` | `toast.tsx` | Toast | Notification toast with provider |
+| `Table` | `table.tsx` | — | Styled table with sticky header |
+| `StatTile` | `stat-tile.tsx` | — | Metric card (value + label + optional delta) |
+| `PageHeader` | `page-header.tsx` | — | Page title + subtitle + actions |
+| `Section` | `section.tsx` | — | Content section with heading |
+| `EmptyState` | `empty-state.tsx` | — | Empty data placeholder |
+| `Skeleton` | `skeleton.tsx` | — | Loading placeholder |
+| `Pagination` | `pagination.tsx` | — | Page navigation |
+| `Timeline` | `timeline.tsx` | — | Vertical event timeline |
+| `Toolbar` | `toolbar.tsx` | — | Toolbar with search + filter slots |
+
+### Dev showcase
+`/dev/ui` — renders every primitive in light and dark mode. **Production-blocked** (`redirect("/")` when `NODE_ENV === "production"`).
+
 ## Technology
 
 - Next.js App Router, React, TypeScript, Tailwind CSS, shadcn-style components
