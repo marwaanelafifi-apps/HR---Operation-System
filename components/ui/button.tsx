@@ -3,9 +3,16 @@ import { Slot } from "@radix-ui/react-slot";
 import { type ButtonHTMLAttributes, forwardRef } from "react";
 import { cn } from "@/lib/utils";
 
-const buttonVariants = cva("inline-flex items-center justify-center gap-2 rounded-xl text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#2E7D76] disabled:pointer-events-none disabled:opacity-50", {
+const buttonVariants = cva("inline-flex items-center justify-center gap-2 rounded-md text-sm font-semibold transition-colors duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 disabled:pointer-events-none disabled:opacity-50", {
   variants: {
-    variant: { default: "bg-[#0B4F4B] text-white shadow-sm hover:bg-[#063C39]", secondary: "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100", outline: "border border-slate-200 bg-transparent text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-100 dark:hover:bg-slate-800", ghost: "text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800", destructive: "bg-rose-600 text-white hover:bg-rose-700" },
+    variant: {
+      default: "bg-brand-700 text-on-brand shadow-sm hover:bg-brand-800",
+      secondary: "bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100",
+      outline: "border border-border bg-transparent text-primary hover:bg-brand-50 dark:hover:bg-brand-950",
+      ghost: "text-secondary hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800",
+      destructive: "bg-danger-500 text-white hover:bg-danger-700",
+      link: "text-link underline-offset-4 hover:underline hover:text-link-hover",
+    },
     size: { default: "h-10 px-4", sm: "h-8 px-3 text-xs", lg: "h-11 px-5", icon: "h-10 w-10" },
   }, defaultVariants: { variant: "default", size: "default" },
 });
