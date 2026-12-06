@@ -84,7 +84,8 @@
     --surface-page:    var(--brand-950);
     --surface-card:    #1E293B;
     --surface-raised:  #1E293B;
-    --surface-sidebar: var(--brand-950);
+    /* One step lighter than the page so the active nav tab (page colour) still reads as a tab. */
+    --surface-sidebar: var(--brand-900);
     --surface-overlay: rgba(0, 0, 0, 0.6);
 
     --text-primary:   #F1F5F9;
