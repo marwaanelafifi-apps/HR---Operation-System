@@ -1783,6 +1783,22 @@ export function LeadsWorkspace() {
     setView(derived.isFullAccess || derived.isManager ? "dashboard" : "list");
   }, [globalIdentity.employeeId]);
 
+  // Deep link (command palette): /leads?lead=<id> opens that lead once, if this identity can see
+  // it. A broker with an unopened urgent lead still has to open that one first.
+  const deepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (!identity || deepLinkHandled.current) return;
+    const id = new URLSearchParams(window.location.search).get("lead");
+    if (!id) return;
+    deepLinkHandled.current = true;
+    const mine = getVisibleLeads(identity);
+    const target = mine.find(l => l.id === id);
+    if (!target) return;
+    const urgentForMe = (l: Lead) => identity.isSales && l.assignedToId === identity.employeeId && !!l.assignmentUrgent;
+    const blocked = mine.some(l => urgentForMe(l) && !l.assignmentViewed) && !urgentForMe(target);
+    if (!blocked) openDetail(target);
+  }, [identity]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
       if (repDropRef.current && !repDropRef.current.contains(e.target as Node)) {

@@ -69,6 +69,16 @@ export function JobApplicationsWorkspace() {
 
   useEffect(() => { reload(); return onApplicationsChanged(reload); }, [reload]);
 
+  // Deep link (command palette): /hr?tab=recruitment&application=<id> opens that application once.
+  const deepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandled.current || apps.length === 0) return;
+    const id = new URLSearchParams(window.location.search).get("application");
+    deepLinkHandled.current = true;
+    const target = id ? apps.find(a => a.id === id) : undefined;
+    if (target) setSelectedApp(target);
+  }, [apps]);
+
   // Keep selected app in sync
   useEffect(() => {
     if (selectedApp) {
