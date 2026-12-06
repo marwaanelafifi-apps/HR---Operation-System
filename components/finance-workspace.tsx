@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, Package, Users } from "lucide-react";
-import { employees } from "@/lib/mock-data";
 import { loadRequests, onSuppliesChanged, supplyExpenses } from "@/lib/office-supplies-store";
 import { calcDelayMinutes, deductionForDelay, deductionLabel, getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, type CRMDeduction } from "@/lib/crm-store";
@@ -13,6 +12,7 @@ import { loadMonthRecords, readAttendanceRecord, type DayRecord } from "@/lib/at
 
 
 import { localDateISO } from "@/lib/format";
+import { loadEmployees } from "@/lib/employees-store";
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -76,7 +76,9 @@ const CSV_HEADER = ["Employee", "Date", "Day", "Check-In", "Check-Out", "Hours W
 // ── Attendance section ────────────────────────────────────────────────────────
 function AttendanceSection() {
   const today = new Date();
-  const [selectedEmp, setSelectedEmp] = useState(employees[0].name);
+  // Live employee store (includes people added in HR), not the static seed list.
+  const [employees] = useState(() => loadEmployees());
+  const [selectedEmp, setSelectedEmp] = useState(employees[0]?.name ?? "");
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [monthRecords, setMonthRecords] = useState<Record<number, DayRecord>>({});
@@ -91,7 +93,7 @@ function AttendanceSection() {
     const emp = employees.find(e => e.name === selectedEmp);
     setCrmDeductions(emp ? deductionsForEmployeeInMonth(emp.id, viewYear, viewMonth) : []);
     setReady(true);
-  }, [viewYear, viewMonth, selectedEmp]);
+  }, [viewYear, viewMonth, selectedEmp, employees]);
 
   function prevMonth() {
     if (viewMonth === 0) { setViewYear(y => y - 1); setViewMonth(11); }

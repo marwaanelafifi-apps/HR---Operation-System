@@ -19,9 +19,8 @@ import {
 import { customTaskAppliesToDate, loadCRMTaskConfig } from "@/lib/crm-task-config";
 import { loadRequests, type VisitRequest } from "@/lib/requests-store";
 import { DetailsDialog } from "@/components/meetings-workspace";
-import { employees } from "@/lib/mock-data";
 import { loadLeads } from "@/lib/leads-store";
-import { loadDeals, salesProgressForPeriod, MONTHLY_SALES_TARGET_EGP, QUARTERLY_SALES_TARGET_EGP, YEARLY_SALES_TARGET_EGP } from "@/lib/deals-store";
+import { loadDeals, salesProgressForPeriod, MONTHLY_SALES_TARGET_EGP, QUARTERLY_SALES_TARGET_EGP, YEARLY_SALES_TARGET_EGP, getSalesEmployees } from "@/lib/deals-store";
 import { useIdentity } from "@/components/identity-context";
 import { todayISO, isoDate, daysInMonth, fmtWeekdayDate } from "@/lib/format";
 import {
@@ -30,6 +29,7 @@ import {
   setCompetitionMetric,
   type CompetitionDuration, type CompetitionMetric,
 } from "@/lib/competition-config";
+import { type Employee } from "@/lib/employees-store";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
@@ -80,7 +80,17 @@ const inputCls = "w-full rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 // ── Sales employees list ──────────────────────────────────────────────────────
-const SALES_EMPLOYEES = employees.filter(e => e.department === "Sales" && e.status !== "Inactive");
+/** Active Sales employees from the live store (includes people added or changed in HR). */
+function useSalesEmployees(): Employee[] {
+  const [list] = useState<Employee[]>(() => getSalesEmployees());
+  return list;
+}
+
+type ProgressArgs = Parameters<typeof salesProgressForPeriod>;
+/** Sales-target progress for the live Sales team (not the static seed list). */
+function liveSalesProgress(deals: ProgressArgs[0], period: ProgressArgs[1], year: number, month?: number) {
+  return salesProgressForPeriod(deals, period, year, month, getSalesEmployees());
+}
 
 // ── Deduction / bonus helpers ─────────────────────────────────────────────────
 /** "¼ day" / "½ day" / "2 days" — day units, not currency. */
@@ -379,7 +389,7 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
 }
 
 // ── Day performance card ──────────────────────────────────────────────────────
-function DayPerfCard({ emp, date, onAddAdjustment }: { emp: typeof SALES_EMPLOYEES[0]; date: string; onAddAdjustment: () => void }) {
+function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; date: string; onAddAdjustment: () => void }) {
   const cfg = loadCRMTaskConfig();
   const perf = getDayPerformance(emp.id, date, (d) => countMeetingsForEmployee(emp.name, d), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
 
@@ -582,7 +592,7 @@ function periodMonthsFor(period: SummaryPeriod, currentMonth: number): number[] 
 }
 
 // ── Month calendar grid ───────────────────────────────────────────────────────
-function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddAdjustment }: { emp: typeof SALES_EMPLOYEES[0]; year: number; month: number; period: SummaryPeriod; onDayClick: (date: string) => void; onAddAdjustment: () => void }) {
+function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddAdjustment }: { emp: Employee; year: number; month: number; period: SummaryPeriod; onDayClick: (date: string) => void; onAddAdjustment: () => void }) {
   const today = todayISO();
   const dim = daysInMonth(year, month);
   const firstDow = new Date(year, month, 1).getDay();
@@ -826,7 +836,7 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
 }
 
 // ── Extra tasks list ──────────────────────────────────────────────────────────
-function ExtraTasksList({ emp, monthPrefix }: { emp: typeof SALES_EMPLOYEES[0]; monthPrefix?: string }) {
+function ExtraTasksList({ emp, monthPrefix }: { emp: Employee; monthPrefix?: string }) {
   const extras = loadExtraTasks().filter(t =>
     t.targetEmployeeId === emp.id &&
     (!monthPrefix || t.assignedDate.startsWith(monthPrefix))
@@ -861,7 +871,7 @@ function ExtraTasksList({ emp, monthPrefix }: { emp: typeof SALES_EMPLOYEES[0]; 
 }
 
 // ── Assign extra task modal ───────────────────────────────────────────────────
-function AssignTaskModal({ emp, defaultDate, onClose }: { emp: typeof SALES_EMPLOYEES[0]; defaultDate: string; onClose: () => void }) {
+function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; defaultDate: string; onClose: () => void }) {
   const [date, setDate] = useState(defaultDate);
   const [task, setTask] = useState("");
   const [reason, setReason] = useState("");
@@ -1014,6 +1024,7 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: typeof SALES_EMPL
 
 // ── All-employees month summary table ─────────────────────────────────────────
 function AllMonthView({ year, month, tick, period, onEmpClick }: { year: number; month: number; tick: number; period: SummaryPeriod; onEmpClick: (empId: string) => void }) {
+  const SALES_EMPLOYEES = useSalesEmployees();
   const today = todayISO();
   const cfg = loadCRMTaskConfig();
 
@@ -1030,7 +1041,7 @@ function AllMonthView({ year, month, tick, period, onEmpClick }: { year: number;
 
   const periodTargetFn = period === "year" ? "year" : period === "month" ? "month" : period;
   const salesProgress = useMemo(
-    () => salesProgressForPeriod(loadDeals(), periodTargetFn, year, month),
+    () => liveSalesProgress(loadDeals(), periodTargetFn, year, month),
     [year, month, periodTargetFn],
   );
   const dealsList = useMemo(() => loadDeals(), [tick]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -1173,11 +1184,12 @@ function AllMonthView({ year, month, tick, period, onEmpClick }: { year: number;
 
 // ── All-employees day summary ──────────────────────────────────────────────────
 function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (empId: string) => void }) {
+  const SALES_EMPLOYEES = useSalesEmployees();
   const cfg = loadCRMTaskConfig();
   // Month-to-date sales target progress for the month that contains `date`
   const d = new Date(`${date}T00:00`);
   const salesProgress = useMemo(
-    () => salesProgressForPeriod(loadDeals(), "month", d.getFullYear(), d.getMonth()),
+    () => liveSalesProgress(loadDeals(), "month", d.getFullYear(), d.getMonth()),
     [date], // eslint-disable-line react-hooks/exhaustive-deps
   );
   const dealsList = useMemo(() => loadDeals(), []);
@@ -1403,6 +1415,7 @@ function BestBoard({ title, entries, metric, enabled, daysLeft, forever, onEnabl
 }
 
 function CompetitionSection({ year, month, period }: { year: number; month: number; period: SummaryPeriod }) {
+  const SALES_EMPLOYEES = useSalesEmployees();
   const cfg = loadCRMTaskConfig();
   const today = todayISO();
   const { employeeRole } = useIdentity();
@@ -1473,7 +1486,7 @@ function CompetitionSection({ year, month, period }: { year: number; month: numb
 
       return { emp, requests, meetings, projects, calls, cleanDays, leadsWon, tasks, dealsCount };
     });
-  }, [year, month, period, cfg, today]);
+  }, [year, month, period, cfg, today, SALES_EMPLOYEES]);
 
   const toEntries = (field: (m: typeof metrics[0]) => number) =>
     metrics.map(m => ({ id: m.emp.id, name: m.emp.name, score: field(m) }));
@@ -1525,6 +1538,7 @@ function CompetitionSection({ year, month, period }: { year: number; month: numb
 type ViewMode = "day" | "month";
 
 export function CRMPerformanceWorkspace() {
+  const SALES_EMPLOYEES = useSalesEmployees();
   const { employeeId: ME_ID } = useIdentity();
   const today = todayISO();
   const todayDate = new Date();
@@ -1708,8 +1722,8 @@ function DayPerfSalesTarget({ empId, date }: { empId: string; date: string }) {
   const [historyYear, setHistoryYear] = useState(year);
   const [showHistory, setShowHistory] = useState(false);
 
-  const month = useMemo(() => salesProgressForPeriod(deals, "month", year, monthIdx).find(x => x.employeeId === empId), [deals, year, monthIdx, empId]);
-  const quarter = useMemo(() => salesProgressForPeriod(deals, qLabel, year).find(x => x.employeeId === empId), [deals, qLabel, year, empId]);
+  const month = useMemo(() => liveSalesProgress(deals, "month", year, monthIdx).find(x => x.employeeId === empId), [deals, year, monthIdx, empId]);
+  const quarter = useMemo(() => liveSalesProgress(deals, qLabel, year).find(x => x.employeeId === empId), [deals, qLabel, year, empId]);
 
   if (!month || !quarter) return null;
 
@@ -1760,13 +1774,13 @@ function PerfSalesTargets({ selectedEmpId, onSelectEmp, period, year, month }: {
     if (period === "month") {
       return {
         kind: "month" as const,
-        month: salesProgressForPeriod(deals, "month", year, month),
-        quarter: salesProgressForPeriod(deals, (`Q${Math.floor(month / 3) + 1}`) as "Q1" | "Q2" | "Q3" | "Q4", year),
+        month: liveSalesProgress(deals, "month", year, month),
+        quarter: liveSalesProgress(deals, (`Q${Math.floor(month / 3) + 1}`) as "Q1" | "Q2" | "Q3" | "Q4", year),
       };
     }
     return {
       kind: period,
-      data: salesProgressForPeriod(deals, period, year),
+      data: liveSalesProgress(deals, period, year),
     };
   }, [deals, period, year, month]);
 
@@ -1867,14 +1881,14 @@ function PerfTargetHistory({
   onYearChange: (y: number) => void;
   currentYear: number;
 }) {
-  const yearProg = salesProgressForPeriod(deals, "year", year).find(x => x.employeeId === employeeId);
+  const yearProg = liveSalesProgress(deals, "year", year).find(x => x.employeeId === employeeId);
   const quarters = (["Q1", "Q2", "Q3", "Q4"] as const).map(q => ({
     label: q,
-    data: salesProgressForPeriod(deals, q, year).find(x => x.employeeId === employeeId),
+    data: liveSalesProgress(deals, q, year).find(x => x.employeeId === employeeId),
   }));
   const months = MONTH_LABELS_SHORT.map((label, i) => ({
     label,
-    data: salesProgressForPeriod(deals, "month", year, i).find(x => x.employeeId === employeeId),
+    data: liveSalesProgress(deals, "month", year, i).find(x => x.employeeId === employeeId),
   }));
 
   if (!yearProg) return null;
