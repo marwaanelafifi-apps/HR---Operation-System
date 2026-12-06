@@ -1,6 +1,6 @@
 "use client";
 
-import { todayISO } from "@/lib/format";
+import { todayISO, fmtTime, fmtWeekdayDateYear, lastSeenAgo, nameInitials } from "@/lib/format";
 import { ResetLinkDialog } from "@/components/reset-link-dialog";
 import { useEffect, useState } from "react";
 import { getPosition, isShortMapsLink, loadOffice, parseCoordinates, loadUnlocks, saveOffice, saveUnlocks, type GeoFailure } from "@/lib/office-location";
@@ -567,12 +567,6 @@ function AssessmentLocksTab() {
     return d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit", hour12: true });
   }
 
-  function formatDate(iso: string) {
-    const d = new Date(`${iso}T00:00`);
-    if (isNaN(d.getTime())) return iso;
-    return d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-  }
-
   const sorted = [...locks].sort((a, b) => (b.lockedAt ?? "").localeCompare(a.lockedAt ?? ""));
 
   return (
@@ -606,7 +600,7 @@ function AssessmentLocksTab() {
                   {lock.employeeName || lock.employeeId}
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {lock.taskLabel || lock.taskId} · {formatDate(lock.date)}
+                  {lock.taskLabel || lock.taskId} · {fmtWeekdayDateYear(lock.date)}
                 </p>
                 <p className="text-xs text-rose-500">
                   Left screen at {formatLockedAt(lock.lockedAt)}
@@ -642,15 +636,6 @@ function KnowledgeSubmissionsTab() {
     refresh();
     return onCRMChanged(refresh);
   }, []);
-
-  function fmtDate(iso: string) {
-    const d = new Date(`${iso}T00:00`);
-    return isNaN(d.getTime()) ? iso : d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
-  }
-
-  function fmtTime(iso: string) {
-    return new Date(iso).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
-  }
 
   const empNames = Array.from(new Set(tasks.map(t => t.employeeName))).sort();
   const filtered = tasks.filter(t => {
@@ -742,7 +727,7 @@ function KnowledgeSubmissionsTab() {
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-3 text-xs text-slate-400">
                       <span>{task.employeeName}</span>
-                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{fmtDate(task.date)} · {fmtTime(task.completedAt)}</span>
+                      <span className="flex items-center gap-1"><Clock className="h-3 w-3" />{fmtWeekdayDateYear(task.date)} · {fmtTime(task.completedAt)}</span>
                       {isVoice && <span className="rounded-full bg-blue-100 px-2 py-0.5 font-semibold text-blue-600 dark:bg-blue-950 dark:text-blue-300">Voice</span>}
                     </div>
                   </div>
@@ -1627,10 +1612,8 @@ export function HRProfilesTab() {
   }, []);
 
   function openAdd() {
-    const today = new Date();
-    const todayISO = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
     import("@/lib/employees-store").then(({ generateEmployeeCode }) => {
-      setForm({ ...EMPTY_PROFILE, employeeCode: generateEmployeeCode(), joined: todayISO });
+      setForm({ ...EMPTY_PROFILE, employeeCode: generateEmployeeCode(), joined: todayISO() });
     });
     setAddModal(true);
   }
@@ -1689,7 +1672,7 @@ export function HRProfilesTab() {
           <div className="flex-1 overflow-y-auto divide-y divide-[#DCE9E6] dark:divide-slate-800">
             {visible.map(emp => {
               const isActive = selected?.id === emp.id;
-              const initials = emp.name.split(" ").slice(0, 2).map((w: string) => w[0]).join("");
+              const initials = nameInitials(emp.name);
               return (
                 <button key={emp.id} onClick={() => setSelected(emp)}
                   className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${isActive ? "bg-[#E8F3F1] dark:bg-[#133E3C]" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}`}>
@@ -1820,18 +1803,6 @@ export function HRProfilesTab() {
 }
 
 // ── Users Tab ─────────────────────────────────────────────────────────────────
-
-function formatLastSeen(iso?: string): string {
-  if (!iso) return "Never";
-  const diff = Date.now() - new Date(iso).getTime();
-  const mins = Math.floor(diff / 60000);
-  if (mins < 1) return "Just now";
-  if (mins < 60) return `${mins}m ago`;
-  const hrs = Math.floor(mins / 60);
-  if (hrs < 24) return `${hrs}h ago`;
-  const days = Math.floor(hrs / 24);
-  return `${days}d ago`;
-}
 
 function formatCreatedAt(iso?: string): string {
   if (!iso) return "—";
@@ -2132,7 +2103,7 @@ function UsersTab() {
                   <td className="px-4 py-3">
                     {sCfg.sessionLabel
                       ? <span className={`flex items-center gap-1.5 text-sm font-medium ${sCfg.sessionClass}`}><span className={`h-2 w-2 rounded-full ${sCfg.dot}`} />{sCfg.sessionLabel}</span>
-                      : <span className="text-sm text-slate-400">Last seen {formatLastSeen(emp.lastSeen)}</span>}
+                      : <span className="text-sm text-slate-400">Last seen {lastSeenAgo(emp.lastSeen)}</span>}
                   </td>
                   <td className="px-4 py-3 text-sm text-slate-400 whitespace-nowrap">{formatCreatedAt(emp.createdAt)}</td>
                   <td className="px-4 py-3">

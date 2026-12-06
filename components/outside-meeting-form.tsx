@@ -39,7 +39,6 @@ function validateMapsLink(url: string): string | null {
 
 // Earliest bookable date for an outside meeting. Same-day requests are currently allowed.
 // To require one day's notice again, return addDaysISO(1) (from lib/format) instead.
-const todayDate = () => todayISO();
 
 // ─── Custom time picker ───────────────────────────────────────────────────────
 function TimePicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
@@ -161,7 +160,7 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
   const [form, setForm] = useState({
     clientName: "",
     clientNumber: "",
-    date: todayDate(),
+    date: todayISO(),
     time: "10:00",
     zone: "",
     projectName: "",
@@ -204,7 +203,7 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
 
   const resetForm = () => {
     setState("idle");
-    setForm({ clientName: "", clientNumber: "", date: todayDate(), time: "10:00", zone: "", projectName: "", meetingLocation: "", notes: "", checkInPreference: "office" });
+    setForm({ clientName: "", clientNumber: "", date: todayISO(), time: "10:00", zone: "", projectName: "", meetingLocation: "", notes: "", checkInPreference: "office" });
     setPhoneError(null);
     setMapsError(null);
   };
@@ -271,7 +270,7 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
           <SectionLabel className="mt-7">Schedule</SectionLabel>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
             <IconField label="Date" icon={<Calendar className="h-4 w-4" />} required hint="Today or later">
-              <DatePicker required value={form.date} min={todayDate()} onChange={v => setForm({ ...form, date: v })} />
+              <DatePicker required value={form.date} min={todayISO()} onChange={v => setForm({ ...form, date: v })} />
             </IconField>
             <div className="space-y-1.5">
               <label className="text-sm font-medium text-slate-700 dark:text-slate-300">Time <span className="text-rose-500">*</span></label>

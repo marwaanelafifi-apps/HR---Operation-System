@@ -7,14 +7,7 @@ import { loadCRMRequests, onCRMChanged, type CRMRequest } from "@/lib/crm-store"
 import { WAIcon } from "@/components/ui/wa-icon";
 import { getSalesEmployees } from "@/lib/deals-store";
 
-function fmtDate(iso: string) {
-  return new Date(`${iso}T00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
-
-function fmtTime(iso: string) {
-  try { return new Date(iso).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" }); } catch { return iso; }
-}
-
+import { fmtDatePadded, fmtTime } from "@/lib/format";
 export function AllRequestsWorkspace() {
   const [requests, setRequests] = useState<CRMRequest[]>([]);
   const [empFilter, setEmpFilter] = useState("all");
@@ -91,7 +84,7 @@ export function AllRequestsWorkspace() {
                   onClick={() => setSelected(r)}
                   className={`cursor-pointer border-b border-[#DCE9E6] transition last:border-0 hover:bg-[#F5F8F7] dark:border-slate-700 dark:hover:bg-slate-800/60 ${i % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-[#FAFCFB] dark:bg-slate-900/60"}`}
                 >
-                  <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">{fmtDate(r.date)}</td>
+                  <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">{fmtDatePadded(r.date)}</td>
                   <td className="px-4 py-3 text-slate-700 dark:text-slate-200 whitespace-nowrap">{r.employeeName}</td>
                   <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">{r.clientName}</td>
                   <td className="px-4 py-3 whitespace-nowrap" onClick={e => e.stopPropagation()}>
@@ -156,7 +149,7 @@ function RequestDetailsModal({ req, onClose }: { req: CRMRequest; onClose: () =>
         </div>
         <div className="flex-1 overflow-y-auto p-5">
           <dl className="grid grid-cols-2 gap-4 text-sm">
-            <Field icon={Calendar} label="Date">{fmtDate(req.date)}</Field>
+            <Field icon={Calendar} label="Date">{fmtDatePadded(req.date)}</Field>
             <Field icon={User} label="Agent">{req.employeeName}</Field>
             <Field icon={Phone} label="Phone">{req.clientNumber || "—"}</Field>
             <Field icon={Tag} label="Lead Source">{req.leadSource}</Field>

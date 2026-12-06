@@ -8,10 +8,7 @@ import { loadRequests, type VisitRequest } from "@/lib/requests-store";
 import { getSalesEmployees } from "@/lib/deals-store";
 
 
-function fmtDate(iso: string) {
-  return new Date(`${iso}T00:00`).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
-}
-
+import { fmtDatePadded, fmtTime } from "@/lib/format";
 function isGoogleMapsUrl(url: string): boolean {
   try {
     const h = new URL(url).hostname.replace(/^www\./, "");
@@ -178,7 +175,7 @@ export function AllMeetingsWorkspace() {
                   className={`cursor-pointer border-b border-[#DCE9E6] transition last:border-0 hover:bg-[#F5F8F7] dark:border-slate-700 dark:hover:bg-slate-800/60 ${i % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-[#FAFCFB] dark:bg-slate-900/60"}`}
                 >
                   <td className="px-4 py-3 whitespace-nowrap">
-                    <span className="font-medium text-slate-700 dark:text-slate-200">{fmtDate(m.date)}</span>
+                    <span className="font-medium text-slate-700 dark:text-slate-200">{fmtDatePadded(m.date)}</span>
                     {m.time && <span className="mt-0.5 block text-xs text-slate-400">{m.time}</span>}
                   </td>
                   <td className="px-4 py-3 text-slate-700 dark:text-slate-200 whitespace-nowrap">{m.employeeName}</td>
@@ -268,10 +265,6 @@ function GpsLink({ lat, lng, accuracy }: { lat: number; lng: number; accuracy?: 
   );
 }
 
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit", hour12: true });
-}
-
 function calcDuration(startIso: string, endIso?: string) {
   const start = new Date(startIso).getTime();
   const end = endIso ? new Date(endIso).getTime() : Date.now();
@@ -336,7 +329,7 @@ function MeetingDetailsModal({ meeting, onClose }: { meeting: VisitRequest; onCl
           {/* ── Meeting Info ── */}
           <Section title="Meeting Info" />
           <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-            <Field icon={Calendar} label="Date">{fmtDate(meeting.date)}</Field>
+            <Field icon={Calendar} label="Date">{fmtDatePadded(meeting.date)}</Field>
             <Field icon={Clock} label="Scheduled time">{meeting.time || "—"}</Field>
             <Field icon={User} label="Sales agent">{meeting.employeeName}</Field>
             <Field icon={Phone} label="Client phone">{meeting.clientNumber || "—"}</Field>

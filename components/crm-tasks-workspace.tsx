@@ -31,18 +31,10 @@ import { loadWorkSchedule } from "@/lib/work-schedule";
 import { loadLeads, loadActions } from "@/lib/leads-store";
 import { loadEmployees } from "@/lib/employees-store";
 import { useIdentity } from "@/components/identity-context";
-import { todayISO } from "@/lib/format";
+import { todayISO, fmtLongDate, fmtTimeShort, nameInitials } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function friendlyDate(iso: string) {
-  return new Date(`${iso}T00:00`).toLocaleDateString("en", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
-}
-
-function completedAt(iso: string) {
-  return new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit", hour12: true });
-}
 
 function countMeetingsToday(date: string, meName: string): number {
   const visits = loadRequests().visits;
@@ -1538,7 +1530,7 @@ export function CRMTasksWorkspace() {
     },
     // Extra tasks assigned by admin — appear as full task cards
     ...extraTasks.map((et, i) => {
-      const assignedTime = completedAt(et.createdAt);
+      const assignedTime = fmtTimeShort(et.createdAt);
       const deductionNote = "";
       return {
         key: `extra-${et.id}` as ModalType,
@@ -1579,7 +1571,7 @@ export function CRMTasksWorkspace() {
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">CRM</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Daily Tasks</h1>
-            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{friendlyDate(today)}</p>
+            <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{fmtLongDate(today)}</p>
           </div>
           {/* Progress summary */}
           <div className="flex flex-col items-end gap-2">
@@ -1683,7 +1675,7 @@ export function CRMTasksWorkspace() {
                   )}
                 </div>
                 <p className="text-xs text-slate-400">
-                  {task.key !== "knowledge" && task.done && task.completedAt ? `Completed at ${completedAt(task.completedAt)}` : task.desc}
+                  {task.key !== "knowledge" && task.done && task.completedAt ? `Completed at ${fmtTimeShort(task.completedAt)}` : task.desc}
                 </p>
               </div>
               <div className="shrink-0 flex items-center gap-2">
@@ -1749,7 +1741,7 @@ export function CRMTasksWorkspace() {
             {adjustments.map(a => {
               const isBonus = a.kind === "bonus";
               const label = `${a.days}d`;
-              const aTime = completedAt(a.createdAt);
+              const aTime = fmtTimeShort(a.createdAt);
               return (
                 <div
                   key={a.id}
@@ -1796,7 +1788,7 @@ export function CRMTasksWorkspace() {
         ) : (
           <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
             {requests.map((req, idx) => {
-              const initials = req.clientName.split(" ").map(s => s[0]).slice(0, 2).join("").toUpperCase();
+              const initials = nameInitials(req.clientName);
               return (
                 <div key={req.id} className="group relative overflow-hidden rounded-xl border border-[#DCE9E6] bg-white p-4 shadow-sm transition hover:border-[#0B4F4B] hover:shadow-md dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-[#8FD4C6]">
                   {/* Accent stripe */}
@@ -1824,7 +1816,7 @@ export function CRMTasksWorkspace() {
                           </div>
                           <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-slate-400">
                             <Clock className="h-2.5 w-2.5" />
-                            {completedAt(req.submittedAt)}
+                            {fmtTimeShort(req.submittedAt)}
                           </div>
                         </div>
                       </div>
@@ -1869,7 +1861,7 @@ export function CRMTasksWorkspace() {
         ) : (
           <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
             {todayVisits.map((v, idx) => {
-              const initials = v.clientName.split(" ").map(s => s[0]).slice(0, 2).join("").toUpperCase();
+              const initials = nameInitials(v.clientName);
               const statusCfg = v.status === "approved"
                 ? { bg: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300", stripe: "from-emerald-500 to-emerald-300", icon: CheckCircle2, label: "Approved" }
                 : v.status === "rejected"

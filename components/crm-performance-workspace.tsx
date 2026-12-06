@@ -23,7 +23,7 @@ import { employees } from "@/lib/mock-data";
 import { loadLeads } from "@/lib/leads-store";
 import { loadDeals, salesProgressForPeriod, MONTHLY_SALES_TARGET_EGP, QUARTERLY_SALES_TARGET_EGP, YEARLY_SALES_TARGET_EGP } from "@/lib/deals-store";
 import { useIdentity } from "@/components/identity-context";
-import { todayISO, isoDate, daysInMonth } from "@/lib/format";
+import { todayISO, isoDate, daysInMonth, fmtWeekdayDate } from "@/lib/format";
 import {
   COMPETITION_LABELS, DURATION_OPTIONS, competitionEnabledMap, daysRemaining,
   isForever, loadCompetitionConfig, onCompetitionConfigChanged,
@@ -61,10 +61,6 @@ function meetingsForEmployee(employeeName: string, date: string): VisitRequest[]
 
 function countMeetingsForEmployee(employeeName: string, date: string): number {
   return meetingsForEmployee(employeeName, date).length;
-}
-
-function friendlyDate(iso: string) {
-  return new Date(`${iso}T00:00`).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
 }
 
 function fmtDuration(seconds?: number): string | null {
@@ -162,7 +158,7 @@ function AdjustmentsPanel({
                     <span className={`text-sm font-semibold ${isBonus ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                       {isBonus ? "Bonus" : "Deduction"} · {fmtDays(a.days)}
                     </span>
-                    <span className="text-xs text-slate-400">{friendlyDate(a.date)}</span>
+                    <span className="text-xs text-slate-400">{fmtWeekdayDate(a.date)}</span>
                   </div>
                   <p className="mt-0.5 text-sm leading-6 text-slate-700 dark:text-slate-200" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}>{a.note}</p>
                   <p className="mt-0.5 text-xs text-slate-400">By {a.createdBy} · {new Date(a.createdAt).toLocaleDateString()}</p>
@@ -440,7 +436,7 @@ function DayPerfCard({ emp, date, onAddAdjustment }: { emp: typeof SALES_EMPLOYE
     <div className="space-y-4">
     <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4">
-        <p className="font-semibold text-slate-900 dark:text-white">{friendlyDate(date)}</p>
+        <p className="font-semibold text-slate-900 dark:text-white">{fmtWeekdayDate(date)}</p>
         <p className="text-xs text-slate-400">{emp.name} · {emp.role}</p>
       </div>
 
@@ -567,7 +563,7 @@ function DayPerfCard({ emp, date, onAddAdjustment }: { emp: typeof SALES_EMPLOYE
 
       <AdjustmentsPanel
         items={adjustments}
-        title={`Deductions & Bonuses — ${friendlyDate(date)}`}
+        title={`Deductions & Bonuses — ${fmtWeekdayDate(date)}`}
         onAdd={onAddAdjustment}
         emptyHint="Nothing recorded for this day."
       />
@@ -847,7 +843,7 @@ function ExtraTasksList({ emp, monthPrefix }: { emp: typeof SALES_EMPLOYEES[0]; 
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-500" />
             <div className="flex-1 min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">{friendlyDate(et.assignedDate)}</span>
+                <span className="text-sm font-semibold text-amber-800 dark:text-amber-200">{fmtWeekdayDate(et.assignedDate)}</span>
                 {et.deductionDays > 0 && <Badge tone="danger">{et.deductionDays}d deduction</Badge>}
                 {et.acknowledged && <Badge tone="success">Acknowledged</Badge>}
               </div>

@@ -13,7 +13,7 @@ import { useIdentity } from "@/components/identity-context";
 import { getAppBaseUrl } from "@/lib/app-base-url";
 import { buildWelcomeMessage } from "@/lib/welcome-message";
 import Link from "next/link";
-import { nameInitials, avatarBg, fmtEGPFull } from "@/lib/format";
+import { nameInitials, avatarBg, fmtEGPFull, fmtDateGB, toWhatsAppNumber } from "@/lib/format";
 import { loadEmployees, updateEmployee, generateEmployeeCode, isWelcomeTokenExpired, resendWelcomeToken, hasLoginCredential, type Employee } from "@/lib/employees-store";
 import {
   loadEmployeeDocs, requestDoc, employeeSubmitWithAttachment,
@@ -22,6 +22,7 @@ import {
   type EmployeeDocument, type DocStatus,
 } from "@/lib/employee-documents-store";
 
+import { uid } from "@/lib/ids";
 interface Props {
   employeeId: string;
   /** "admin" can request, receive, edit — "employee" can only submit requested docs */
@@ -47,26 +48,10 @@ const ROLE_PILL: Record<string, string> = {
   "Marketeer":        "bg-pink-100 text-pink-700",
 };
 
-function fmtDate(iso?: string) {
-  if (!iso) return null;
-  return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
-
-/** Normalize a local Egyptian phone to the international form wa.me expects. */
-function waNumber(phone: string | undefined): string | null {
-  if (!phone) return null;
-  const digits = phone.replace(/\D/g, "");
-  if (!digits) return null;
-  if (digits.startsWith("00")) return digits.slice(2);
-  if (digits.length === 11 && digits.startsWith("0")) return "20" + digits.slice(1);
-  if (digits.length === 10 && digits.startsWith("1")) return "20" + digits;
-  return digits;
-}
-
 /** Opens WhatsApp with the welcome link only. The password is never included. */
 function sendWelcomeWhatsApp(emp: Employee) {
   if (!emp.welcomeToken) return;
-  const phone = waNumber(emp.phone);
+  const phone = toWhatsAppNumber(emp.phone);
   if (!phone) {
     alert("This employee has no phone number set — add one in Edit profile first.");
     return;
@@ -563,18 +548,18 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   )}
                   {doc.status === "requested" && (
                     <p className="mt-0.5 text-[11px] text-amber-600 dark:text-amber-400">
-                      Requested by {doc.requestedBy} · {fmtDate(doc.requestedAt)}
+                      Requested by {doc.requestedBy} · {fmtDateGB(doc.requestedAt, "")}
                     </p>
                   )}
                   {doc.status === "employee_submitted" && (
                     <p className="mt-0.5 text-[11px] text-sky-600 dark:text-sky-400">
-                      Submitted by employee · {fmtDate(doc.submittedAt)} · awaiting admin review
+                      Submitted by employee · {fmtDateGB(doc.submittedAt, "")} · awaiting admin review
                     </p>
                   )}
                   {doc.status === "received" && (
                     <p className="mt-0.5 text-[11px] text-emerald-600 dark:text-emerald-400">
-                      Received by {doc.receivedBy} · {fmtDate(doc.receivedAt)}
-                      {doc.expiresAt && ` · Expires ${fmtDate(doc.expiresAt + "T00:00")}`}
+                      Received by {doc.receivedBy} · {fmtDateGB(doc.receivedAt, "")}
+                      {doc.expiresAt && ` · Expires ${fmtDateGB(doc.expiresAt + "T00:00", "")}`}
                     </p>
                   )}
                   {doc.notes && <p className="mt-0.5 text-[11px] text-slate-400 italic">{doc.notes}</p>}
@@ -758,7 +743,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                     <p className="text-sm font-medium text-slate-800 dark:text-slate-200">{item.name}</p>
                     <p className="text-[11px] text-slate-400">
                       {item.serialOrCode && <span className="font-mono">{item.serialOrCode} · </span>}
-                      Assigned {fmtDate(item.assignedAt)} by {item.assignedBy}
+                      Assigned {fmtDateGB(item.assignedAt, "")} by {item.assignedBy}
                     </p>
                   </div>
                 </div>
@@ -1004,7 +989,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 onClick={() => {
                   if (!newEquip.name.trim()) return;
                   addEquipmentItem({
-                    id: `eq-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+                    id: uid("eq"),
                     employeeId,
                     name: newEquip.name.trim(),
                     serialOrCode: newEquip.serialOrCode.trim() || undefined,

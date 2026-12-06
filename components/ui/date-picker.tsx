@@ -4,9 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { todayISO } from "@/lib/format";
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-function todayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; }
 
 function parseISO(iso: string): Date | null {
   if (!iso) return null;

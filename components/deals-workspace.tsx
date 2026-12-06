@@ -18,14 +18,9 @@ import {
 import { loadLeads, type Lead } from "@/lib/leads-store";
 import { useIdentity } from "@/components/identity-context";
 import { dealsAccessFor, visibleDealsFor, type DealView } from "@/lib/deals-access";
-import { fmtEGPFull as fmtEGP, todayISO as todayStr } from "@/lib/format";
+import { fmtEGPFull as fmtEGP, todayISO as todayStr, fmtDateGB } from "@/lib/format";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
-
-function fmtDate(iso: string) {
-  if (!iso) return "—";
-  return new Date(`${iso}T00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
 
 const STATUS_COLORS: Record<DealStatus, string> = {
   Reservation: "bg-amber-100 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300",
@@ -449,8 +444,8 @@ function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: () => v
 
       {/* Dates + notes */}
       <div className="flex flex-wrap items-center gap-4 text-xs text-slate-400">
-        {deal.reservationDate && <span>Reservation: {fmtDate(deal.reservationDate)}</span>}
-        {deal.contractDate    && <span>Contract: {fmtDate(deal.contractDate)}</span>}
+        {deal.reservationDate && <span>Reservation: {fmtDateGB(deal.reservationDate)}</span>}
+        {deal.contractDate    && <span>Contract: {fmtDateGB(deal.contractDate)}</span>}
         {deal.notes && <span className="truncate max-w-xs italic">&quot;{deal.notes}&quot;</span>}
       </div>
     </div>

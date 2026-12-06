@@ -13,17 +13,7 @@ import {
 import { loadCRMTaskConfig } from "@/lib/crm-task-config";
 import { useIdentity } from "@/components/identity-context";
 import { WAIcon } from "@/components/ui/wa-icon";
-import { todayISO } from "@/lib/format";
-
-function fmtDate(iso: string) {
-  return new Date(`${iso}T00:00`).toLocaleDateString("en", {
-    weekday: "short", month: "short", day: "numeric",
-  });
-}
-
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
-}
+import { todayISO, fmtTimeShort, fmtWeekdayDate } from "@/lib/format";
 
 const inputCls = "w-full rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
@@ -139,7 +129,7 @@ function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
               <p className="text-sm font-semibold text-slate-900 dark:text-white">{req.clientName}</p>
               <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">#{index + 1}</span>
             </div>
-            <p className="text-xs text-slate-500">{req.leadSource} · {req.budget} · {fmtTime(req.submittedAt)}</p>
+            <p className="text-xs text-slate-500">{req.leadSource} · {req.budget} · {fmtTimeShort(req.submittedAt)}</p>
           </div>
         </button>
         {req.clientNumber && (
@@ -175,7 +165,7 @@ function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Submitted</dt>
-              <dd className="mt-0.5 text-sm text-slate-700 dark:text-slate-200">{fmtTime(req.submittedAt)}</dd>
+              <dd className="mt-0.5 text-sm text-slate-700 dark:text-slate-200">{fmtTimeShort(req.submittedAt)}</dd>
             </div>
           </dl>
           {req.feedback && (
@@ -333,7 +323,7 @@ export function CRMRequestsWorkspace() {
             {pastDates.map(date => (
               <div key={date}>
                 <div className="mb-2 flex items-center gap-3">
-                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{fmtDate(date)}</span>
+                  <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">{fmtWeekdayDate(date)}</span>
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     {byDate[date].length} request{byDate[date].length !== 1 ? "s" : ""}
                   </span>

@@ -6,6 +6,7 @@ import { ArrowLeft, MapPin, Radio, Navigation } from "lucide-react";
 import { loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
 import { fetchLiveLocation, type RemoteLive } from "@/lib/live-location";
 
+import { elapsedAgo } from "@/lib/format";
 // WhatsApp-style live location tracking.
 // Reads the meeting's liveLocation from localStorage and moves a map marker in
 // near-real time. Same-device only (prototype uses browser localStorage).
@@ -22,15 +23,6 @@ type LeafletPolyline = { setLatLngs: (c: [number, number][]) => void; addTo: (m:
 /* eslint-disable @typescript-eslint/no-explicit-any */
 declare global {
   interface Window { L?: any }
-}
-
-function timeAgo(iso: string): string {
-  const secs = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
-  if (secs < 5) return "just now";
-  if (secs < 60) return `${secs}s ago`;
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins}m ${secs % 60}s ago`;
-  return `${Math.floor(mins / 60)}h ${mins % 60}m ago`;
 }
 
 export default function TrackingPage({ params }: { params: Promise<{ id: string }> }) {
@@ -243,7 +235,7 @@ export default function TrackingPage({ params }: { params: Promise<{ id: string 
                   {typeof loc.accuracy === "number" && ` · ±${Math.round(loc.accuracy)}m`}
                 </p>
                 <p className="text-[10px] sm:text-xs font-medium text-emerald-600 dark:text-emerald-400">
-                  Updated {timeAgo(loc.updatedAt)}
+                  Updated {elapsedAgo(loc.updatedAt)}
                 </p>
               </div>
               <a

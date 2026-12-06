@@ -45,8 +45,7 @@ export function AttendanceWorkspace() {
 
   function refreshPendingTasks() {
     if (!requiresCRMTasks) { setPendingTasks([]); return; }
-    const today = new Date();
-    const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,"0")}-${String(today.getDate()).padStart(2,"0")}`;
+    const todayStr = localDateISO();
     const myTasks = loadDailyTasks().filter(t => t.employeeId === EMPLOYEE_ID && t.date === todayStr);
     const doneTypes = new Set(myTasks.map(t => t.taskType));
     const required: DailyTaskType[] = ["ads", "knowledge", "calls", "rotation"];
@@ -362,7 +361,7 @@ export function AttendanceWorkspace() {
         <aside className="space-y-4">
           {(() => {
             const now = new Date();
-            const todayISO = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
+            const todayISO = localDateISO(now);
             const todayAllAdj = deductionsForEmployeeInMonth(EMPLOYEE_ID, now.getFullYear(), now.getMonth()).filter(d => d.date === todayISO);
             const todayCRMDeductions = todayAllAdj.filter(d => (d.kind ?? "deduction") === "deduction");
             const todayCRMBonuses = todayAllAdj.filter(d => d.kind === "bonus");

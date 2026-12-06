@@ -15,20 +15,13 @@ import { loadActions, loadLeads, type LeadAction } from "@/lib/leads-store";
 import { loadCRMTaskConfig } from "@/lib/crm-task-config";
 import { UnitTableView, unitRowHasContent } from "@/components/ui/unit-table-editor";
 import { useIdentity } from "@/components/identity-context";
-import { todayISO } from "@/lib/format";
+import { todayISO, addDaysISO, fmtLongDate, fmtTime } from "@/lib/format";
 
-function friendlyDate(iso: string) {
-  const d = new Date(`${iso}T00:00`);
-  const today = todayISO();
-  const yd = new Date(); yd.setDate(yd.getDate() - 1);
-  const yesterday = `${yd.getFullYear()}-${String(yd.getMonth()+1).padStart(2,"0")}-${String(yd.getDate()).padStart(2,"0")}`;
-  if (iso === today) return "Today";
-  if (iso === yesterday) return "Yesterday";
-  return d.toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" });
-}
-
-function fmtTime(iso: string) {
-  return new Date(iso).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+/** "Today" / "Yesterday" / "Saturday, December 5, 2026" — the day headings of the history list. */
+function historyDayLabel(iso: string) {
+  if (iso === todayISO()) return "Today";
+  if (iso === addDaysISO(-1)) return "Yesterday";
+  return fmtLongDate(iso);
 }
 
 function fmtDuration(seconds?: number): string | null {
@@ -498,7 +491,7 @@ export function CRMHistoryWorkspace() {
         sortedDates.map(date => (
           <div key={date}>
             <div className="mb-3 flex items-center gap-3">
-              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{friendlyDate(date)}</p>
+              <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{historyDayLabel(date)}</p>
               <div className="flex-1 border-t border-[#DCE9E6] dark:border-slate-700" />
               <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-xs font-semibold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">
                 {byDate[date].length} entr{byDate[date].length !== 1 ? "ies" : "y"}

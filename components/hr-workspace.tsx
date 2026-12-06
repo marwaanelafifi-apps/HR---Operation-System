@@ -16,6 +16,7 @@ import { logAuditEvent } from "@/lib/audit-log";
 import { useIdentity } from "@/components/identity-context";
 import { hasPermission } from "@/lib/permissions-store";
 
+import { fmtWeekdayDate } from "@/lib/format";
 type HRTab = "employees" | "office-schedule" | "holidays" | "announcements" | "recruitment" | "approvals";
 
 const TABS: { key: HRTab; label: string; icon: typeof Users }[] = [
@@ -187,11 +188,6 @@ function fmtTs(iso: string) {
   try { return new Date(iso).toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
   catch { return iso; }
 }
-function fmtDate(iso: string) {
-  try { return new Date(iso + "T00:00").toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" }); }
-  catch { return iso; }
-}
-
 // ── Detail popup ─────────────────────────────────────────────────────────────
 function DetailModal({ item, onClose }: { item: Item; onClose: () => void }) {
   useEffect(() => {
@@ -211,8 +207,8 @@ function DetailModal({ item, onClose }: { item: Item; onClose: () => void }) {
   if (item.kind === "vacation") {
     const v = item.data as VacationRequest;
     rows.push(["Leave type", v.leaveType]);
-    rows.push(["From", fmtDate(v.fromDate)]);
-    rows.push(["To", fmtDate(v.toDate)]);
+    rows.push(["From", fmtWeekdayDate(v.fromDate)]);
+    rows.push(["To", fmtWeekdayDate(v.toDate)]);
     rows.push(["Days", String(v.days)]);
     rows.push(["Reason", v.reason]);
     rows.push(["Submitted", fmtTs(v.submittedAt)]);
@@ -229,7 +225,7 @@ function DetailModal({ item, onClose }: { item: Item; onClose: () => void }) {
     if (l.letterType) rows.push(["Letter type", l.letterType]);
     rows.push(["Purpose", l.purpose]);
     rows.push(["Addressed to", l.addressedTo]);
-    if (l.neededBy) rows.push(["Needed by", fmtDate(l.neededBy)]);
+    if (l.neededBy) rows.push(["Needed by", fmtWeekdayDate(l.neededBy)]);
     rows.push(["Submitted", fmtTs(l.submittedAt)]);
   }
 
@@ -289,7 +285,7 @@ function ApprovalRow({ item, onDecide, canDecide }: {
   if (item.kind === "vacation") {
     const v = item.data as VacationRequest;
     details = `${v.leaveType ?? "Leave"} · ${v.reason}`;
-    dateStr = v.fromDate === v.toDate ? fmtDate(v.fromDate) : `${fmtDate(v.fromDate)} → ${fmtDate(v.toDate)}`;
+    dateStr = v.fromDate === v.toDate ? fmtWeekdayDate(v.fromDate) : `${fmtWeekdayDate(v.fromDate)} → ${fmtWeekdayDate(v.toDate)}`;
   } else if (item.kind === "excuse") {
     const e = item.data as ExcuseRequest;
     details = `${e.slot} slot · ${e.reason}`;

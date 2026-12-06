@@ -6,7 +6,7 @@ import { loadLeads, loadActions } from "./leads-store";
 import { loadAdjustments, loadExtraTasks } from "./crm-store";
 import { loadWorkSchedule, loadHolidayNotices } from "./work-schedule";
 import { loadEmployees, hasLoginCredential, WELCOME_TOKEN_TTL_DAYS } from "./employees-store";
-import { todayISO } from "./format";
+import { todayISO, relTime } from "./format";
 import { loadApplications, loadLinks } from "./job-applications-store";
 import type { GlobalIdentity } from "./identity-store";
 import { canAccessRoute } from "./access";
@@ -21,22 +21,6 @@ export type AppNotification = {
   tone?: "default" | "success" | "warning" | "danger";
   _ts?: number; // internal sort key (ms since epoch), not displayed
 };
-
-function relTime(iso: string | undefined): string {
-  if (!iso) return "recent";
-  try {
-    const d = new Date(iso);
-    const diff = Date.now() - d.getTime();
-    const m = Math.floor(diff / 60000);
-    if (m < 1) return "now";
-    if (m < 60) return `${m}m ago`;
-    const h = Math.floor(m / 60);
-    if (h < 24) return `${h}h ago`;
-    const days = Math.floor(h / 24);
-    if (days < 7) return `${days}d ago`;
-    return d.toLocaleDateString("en", { month: "short", day: "numeric" });
-  } catch { return "recent"; }
-}
 
 const MANAGEMENT_ROLES = new Set(["CEO / Owner", "Sales Manager"]);
 

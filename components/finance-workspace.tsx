@@ -12,6 +12,7 @@ import { loadMonthRecords, readAttendanceRecord, type DayRecord } from "@/lib/at
 
 
 
+import { localDateISO } from "@/lib/format";
 const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
@@ -486,7 +487,7 @@ function SuppliesExpenseSection() {
   const m = now.getMonth();
 
   // Day range
-  const todayISO = `${y}-${String(m + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  const todayISO = localDateISO(now);
   // Month range
   const monthStart = `${y}-${String(m + 1).padStart(2, "0")}-01`;
   const monthEnd = `${y}-${String(m + 1).padStart(2, "0")}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, "0")}`;
