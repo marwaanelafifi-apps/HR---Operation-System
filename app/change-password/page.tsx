@@ -104,7 +104,7 @@ export default function ChangePasswordPage() {
           <p className="mt-1 text-sm text-slate-500">Use your new password every time you sign in from now on.</p>
           <button
             onClick={handleContinue}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-semibold text-white hover:bg-[#0B4F4B]/90"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-700/90"
           >
             Continue to dashboard
           </button>
@@ -112,7 +112,7 @@ export default function ChangePasswordPage() {
       ) : (
         <form onSubmit={handleSubmit} className={CARD}>
           <div className="mb-5 flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B4F4B]/10 text-[#0B4F4B]">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-700/10 text-brand-700">
               <ShieldCheck className="h-5 w-5" />
             </div>
             <div>
@@ -132,7 +132,7 @@ export default function ChangePasswordPage() {
             <PwInput id="confirm" label="Confirm new password" value={confirm} onChange={setConfirm} show={showPw} />
 
             <label className="flex items-center gap-2 pt-1 text-xs text-slate-600">
-              <input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-[#0B4F4B] focus:ring-[#0B4F4B]" />
+              <input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-brand-700 focus:ring-brand-700" />
               Show passwords while I type
             </label>
           </div>
@@ -142,7 +142,7 @@ export default function ChangePasswordPage() {
           <button
             type="submit"
             disabled={saving}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-semibold text-white hover:bg-[#0B4F4B]/90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-700/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <Lock className="h-4 w-4" /> {saving ? "Saving…" : "Update password"}
           </button>
@@ -166,7 +166,7 @@ function PwInput({ id, label, value, onChange, show, autoFocus }: { id: string; 
         value={value}
         onChange={e => onChange(e.target.value)}
         autoFocus={autoFocus}
-        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0B4F4B]"
+        className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-700"
         autoComplete={id === "current" ? "current-password" : "new-password"}
       />
     </div>

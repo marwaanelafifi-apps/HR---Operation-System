@@ -63,7 +63,7 @@ function TimePicker({ value, onChange }: { value: string; onChange: (v: string) 
   };
 
   return (
-    <div className="flex items-center gap-1.5 rounded-xl border border-[#DCE9E6] px-3 py-2.5 focus-within:border-[#0B4F4B] focus-within:ring-1 focus-within:ring-[#0B4F4B]/20 dark:border-slate-700">
+    <div className="flex items-center gap-1.5 rounded-xl border border-brand-100 px-3 py-2.5 focus-within:border-brand-700 focus-within:ring-1 focus-within:ring-brand-700/20 dark:border-slate-700">
       <input
         type="text" inputMode="numeric" maxLength={2}
         value={raw.h}
@@ -90,11 +90,11 @@ function TimePicker({ value, onChange }: { value: string; onChange: (v: string) 
         className="w-7 bg-transparent text-center text-sm font-semibold text-slate-900 outline-none dark:text-white"
         placeholder="00"
       />
-      <div className="ml-1 flex overflow-hidden rounded-lg border border-[#DCE9E6] dark:border-slate-700">
+      <div className="ml-1 flex overflow-hidden rounded-lg border border-brand-100 dark:border-slate-700">
         <button type="button" onClick={() => { setRaw(r => ({ ...r, pm: false })); emit(raw.h, raw.m, false); }}
-          className={`px-2 py-0.5 text-xs font-semibold transition ${!raw.pm ? "bg-[#0B4F4B] text-white" : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"}`}>AM</button>
+          className={`px-2 py-0.5 text-xs font-semibold transition ${!raw.pm ? "bg-brand-700 text-white" : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"}`}>AM</button>
         <button type="button" onClick={() => { setRaw(r => ({ ...r, pm: true })); emit(raw.h, raw.m, true); }}
-          className={`px-2 py-0.5 text-xs font-semibold transition ${raw.pm ? "bg-[#0B4F4B] text-white" : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"}`}>PM</button>
+          className={`px-2 py-0.5 text-xs font-semibold transition ${raw.pm ? "bg-brand-700 text-white" : "text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"}`}>PM</button>
       </div>
     </div>
   );
@@ -124,23 +124,23 @@ function CustomSelect({ value, onChange, placeholder, options }: {
       <button
         type="button"
         onClick={() => setOpen(o => !o)}
-        className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm transition focus:outline-none ${open ? "border-[#0B4F4B] ring-1 ring-[#0B4F4B]/20" : "border-[#DCE9E6] dark:border-slate-700"} ${value ? "text-slate-900 dark:text-white" : "text-slate-400"} bg-transparent`}
+        className={`flex w-full items-center justify-between rounded-xl border px-3.5 py-2.5 text-sm transition focus:outline-none ${open ? "border-brand-700 ring-1 ring-brand-700/20" : "border-brand-100 dark:border-slate-700"} ${value ? "text-slate-900 dark:text-white" : "text-slate-400"} bg-transparent`}
       >
         <span>{value || placeholder}</span>
         <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 transition-transform ${open ? "rotate-180" : ""}`} />
       </button>
 
       {open && (
-        <div className="absolute left-0 top-full z-50 mt-1.5 w-full overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="absolute left-0 top-full z-50 mt-1.5 w-full overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
           <div className="max-h-56 overflow-y-auto py-1">
             {options.map(opt => (
               <button
                 key={opt}
                 type="button"
                 onClick={() => { onChange(opt); setOpen(false); }}
-                className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-[#E8F3F1] dark:hover:bg-slate-800 ${opt === value ? "bg-[#E8F3F1] font-semibold text-[#0B4F4B] dark:bg-slate-800 dark:text-[#8FD4C6]" : "text-slate-700 dark:text-slate-200"}`}
+                className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition hover:bg-brand-50 dark:hover:bg-slate-800 ${opt === value ? "bg-brand-50 font-semibold text-brand-700 dark:bg-slate-800 dark:text-brand-300" : "text-slate-700 dark:text-slate-200"}`}
               >
-                {opt === value && <Check className="h-3.5 w-3.5 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />}
+                {opt === value && <Check className="h-3.5 w-3.5 shrink-0 text-brand-700 dark:text-brand-300" />}
                 {opt !== value && <span className="h-3.5 w-3.5 shrink-0" />}
                 {opt}
               </button>
@@ -211,14 +211,14 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
   if (state === "submitted") {
     return (
       <div className="p-8 text-center">
-        <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-[#E8F3F1] dark:bg-[#133E3C]">
-          <Check className="h-8 w-8 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+        <div className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-brand-50 dark:bg-brand-800">
+          <Check className="h-8 w-8 text-brand-700 dark:text-brand-300" />
         </div>
         <h2 className="mt-5 text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">Request submitted</h2>
         <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-slate-500 dark:text-slate-400">
           Pending <span className="font-semibold text-slate-700 dark:text-slate-200">CEO / GM approval</span>. The meeting check-in location activates only after approval.
         </p>
-        <div className="mx-auto mt-6 max-w-xs rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] p-4 text-left dark:border-slate-800 dark:bg-slate-800">
+        <div className="mx-auto mt-6 max-w-xs rounded-2xl border border-brand-100 bg-brand-25 p-4 text-left dark:border-slate-800 dark:bg-slate-800">
           <p className="mb-3 text-[10px] font-bold uppercase tracking-widest text-slate-400">Summary</p>
           <div className="space-y-2">
             <Row label="Client" value={form.clientName} />
@@ -229,7 +229,7 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
         </div>
         <div className="mt-6 flex justify-center gap-2">
           <Button variant="outline" onClick={resetForm}>Submit another</Button>
-          {onDone && <Button className="bg-[#0B4F4B] text-white hover:bg-[#063C39]" onClick={onDone}>Done</Button>}
+          {onDone && <Button className="bg-brand-700 text-white hover:bg-brand-800" onClick={onDone}>Done</Button>}
         </div>
       </div>
     );
@@ -321,24 +321,24 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
                   <button
                     type="button"
                     onClick={() => setForm(f => ({ ...f, checkInPreference: "office" }))}
-                    className={`flex flex-col gap-1 rounded-xl border-2 p-3 text-left transition ${form.checkInPreference === "office" ? "border-[#0B4F4B] bg-[#E8F3F1] dark:bg-[#133E3C]/30" : "border-[#DCE9E6] bg-white hover:border-[#0B4F4B]/50 dark:border-slate-700 dark:bg-slate-900"}`}
+                    className={`flex flex-col gap-1 rounded-xl border-2 p-3 text-left transition ${form.checkInPreference === "office" ? "border-brand-700 bg-brand-50 dark:bg-brand-800/30" : "border-brand-100 bg-white hover:border-brand-700/50 dark:border-slate-700 dark:bg-slate-900"}`}
                   >
                     <span className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-white">
-                      <Building2 className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                      <Building2 className="h-4 w-4 text-brand-700 dark:text-brand-300" />
                       From the office
-                      {form.checkInPreference === "office" && <Check className="ml-auto h-4 w-4 text-[#0B4F4B]" />}
+                      {form.checkInPreference === "office" && <Check className="ml-auto h-4 w-4 text-brand-700" />}
                     </span>
                     <span className="text-xs text-slate-500">Normal attendance — GPS check at office radius.</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setForm(f => ({ ...f, checkInPreference: "field" }))}
-                    className={`flex flex-col gap-1 rounded-xl border-2 p-3 text-left transition ${form.checkInPreference === "field" ? "border-[#0B4F4B] bg-[#E8F3F1] dark:bg-[#133E3C]/30" : "border-[#DCE9E6] bg-white hover:border-[#0B4F4B]/50 dark:border-slate-700 dark:bg-slate-900"}`}
+                    className={`flex flex-col gap-1 rounded-xl border-2 p-3 text-left transition ${form.checkInPreference === "field" ? "border-brand-700 bg-brand-50 dark:bg-brand-800/30" : "border-brand-100 bg-white hover:border-brand-700/50 dark:border-slate-700 dark:bg-slate-900"}`}
                   >
                     <span className="flex items-center gap-2 text-sm font-semibold text-slate-800 dark:text-white">
-                      <MapPin className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                      <MapPin className="h-4 w-4 text-brand-700 dark:text-brand-300" />
                       From meeting location
-                      {form.checkInPreference === "field" && <Check className="ml-auto h-4 w-4 text-[#0B4F4B]" />}
+                      {form.checkInPreference === "field" && <Check className="ml-auto h-4 w-4 text-brand-700" />}
                     </span>
                     <span className="text-xs text-slate-500">Check in directly from the client site on that day.</span>
                   </button>
@@ -363,7 +363,7 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
 
           {/* Submit */}
           <div className="mt-6 flex justify-end">
-            <Button type="submit" disabled={state === "submitting"} className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-60">
+            <Button type="submit" disabled={state === "submitting"} className="bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-60">
               {state === "submitting" ? "Submitting…" : "Submit for approval"}
               <ArrowRight className="h-4 w-4" />
             </Button>
@@ -392,7 +392,7 @@ function IconField({ label, icon, required, hint, children }: { label: string; i
         <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 [.textarea-wrap_&]:top-3 [.textarea-wrap_&]:translate-y-0">
           {icon}
         </span>
-        <span className="block [&>input]:w-full [&>input]:rounded-xl [&>input]:border [&>input]:border-[#DCE9E6] [&>input]:bg-transparent [&>input]:py-2.5 [&>input]:pl-10 [&>input]:pr-3.5 [&>input]:text-sm [&>input]:text-slate-900 [&>input]:outline-none [&>input]:transition [&>input]:placeholder:text-slate-400 [&>input]:focus:border-[#0B4F4B] [&>input]:focus:ring-1 [&>input]:focus:ring-[#0B4F4B]/20 [&>textarea]:w-full [&>textarea]:rounded-xl [&>textarea]:border [&>textarea]:border-[#DCE9E6] [&>textarea]:bg-transparent [&>textarea]:py-2.5 [&>textarea]:pl-10 [&>textarea]:pr-3.5 [&>textarea]:text-sm [&>textarea]:text-slate-900 [&>textarea]:outline-none [&>textarea]:transition [&>textarea]:placeholder:text-slate-400 [&>textarea]:focus:border-[#0B4F4B] [&>textarea]:focus:ring-1 [&>textarea]:focus:ring-[#0B4F4B]/20 dark:[&>input]:border-slate-700 dark:[&>input]:text-white dark:[&>textarea]:border-slate-700 dark:[&>textarea]:text-white">
+        <span className="block [&>input]:w-full [&>input]:rounded-xl [&>input]:border [&>input]:border-brand-100 [&>input]:bg-transparent [&>input]:py-2.5 [&>input]:pl-10 [&>input]:pr-3.5 [&>input]:text-sm [&>input]:text-slate-900 [&>input]:outline-none [&>input]:transition [&>input]:placeholder:text-slate-400 [&>input]:focus:border-brand-700 [&>input]:focus:ring-1 [&>input]:focus:ring-brand-700/20 [&>textarea]:w-full [&>textarea]:rounded-xl [&>textarea]:border [&>textarea]:border-brand-100 [&>textarea]:bg-transparent [&>textarea]:py-2.5 [&>textarea]:pl-10 [&>textarea]:pr-3.5 [&>textarea]:text-sm [&>textarea]:text-slate-900 [&>textarea]:outline-none [&>textarea]:transition [&>textarea]:placeholder:text-slate-400 [&>textarea]:focus:border-brand-700 [&>textarea]:focus:ring-1 [&>textarea]:focus:ring-brand-700/20 dark:[&>input]:border-slate-700 dark:[&>input]:text-white dark:[&>textarea]:border-slate-700 dark:[&>textarea]:text-white">
           {children}
         </span>
       </span>

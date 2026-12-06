@@ -55,7 +55,7 @@ function VoicePlayer({ src, light }: { src: string; light?: boolean }) {
       <button
         onClick={toggle}
         className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full transition ${
-          light ? "bg-white/20 hover:bg-white/30 text-white" : "bg-[#0B4F4B] hover:bg-[#063C39] text-white"
+          light ? "bg-white/20 hover:bg-white/30 text-white" : "bg-brand-700 hover:bg-brand-800 text-white"
         }`}
       >
         {playing ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5 translate-x-0.5" />}
@@ -72,7 +72,7 @@ function VoicePlayer({ src, light }: { src: string; light?: boolean }) {
           }}
           style={{ cursor: "pointer" }}
         >
-          <div className={`h-full rounded-full transition-all ${light ? "bg-white/80" : "bg-[#0B4F4B] dark:bg-[#8FD4C6]"}`} style={{ width: `${pct}%` }} />
+          <div className={`h-full rounded-full transition-all ${light ? "bg-white/80" : "bg-brand-700 dark:bg-brand-300"}`} style={{ width: `${pct}%` }} />
         </div>
         <span className={`text-[10px] tabular-nums ${light ? "text-white/60" : "text-slate-400"}`}>
           {playing || current > 0 ? fmtDur(current) : fmtDur(duration)}
@@ -98,7 +98,7 @@ function AttachmentBubble({ att, light }: { att: ChatAttachment; light?: boolean
   return (
     <a href={att.data} download={att.name}
       className={`mt-1 flex items-center gap-2 rounded-xl px-3 py-2 transition ${light ? "bg-white/15 hover:bg-white/25" : "bg-slate-200/70 dark:bg-slate-700 hover:bg-slate-200 dark:hover:bg-slate-600"}`}>
-      <FileText className={`h-5 w-5 shrink-0 ${light ? "text-white" : "text-[#0B4F4B] dark:text-[#8FD4C6]"}`} />
+      <FileText className={`h-5 w-5 shrink-0 ${light ? "text-white" : "text-brand-700 dark:text-brand-300"}`} />
       <div className="min-w-0">
         <p className={`truncate text-xs font-semibold ${light ? "text-white" : "text-slate-800 dark:text-slate-100"}`}>{att.name}</p>
         <p className={`text-[10px] ${light ? "text-white/60" : "text-slate-400"}`}>{fmtBytes(att.size)}</p>
@@ -137,7 +137,7 @@ function MiniAvatar({ name, size = "sm" }: { name: string; size?: "xs" | "sm" | 
 function GroupAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
   const sz = size === "sm" ? "h-8 w-8" : "h-10 w-10";
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-full bg-[#0B4F4B]/10 text-[#0B4F4B] dark:bg-[#8FD4C6]/10 dark:text-[#8FD4C6] ${sz}`}>
+    <span className={`inline-flex shrink-0 items-center justify-center rounded-full bg-brand-700/10 text-brand-700 dark:bg-brand-300/10 dark:text-brand-300 ${sz}`}>
       <Hash className="h-4 w-4" />
     </span>
   );
@@ -172,8 +172,8 @@ function GroupModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] dark:border-slate-700 px-5 py-4">
+      <div className="w-full max-w-md rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-brand-100 dark:border-slate-700 px-5 py-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">{initial ? "Edit Group" : "New Group"}</h3>
           <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
         </div>
@@ -183,7 +183,7 @@ function GroupModal({
             <input
               autoFocus value={name} onChange={e => setName(e.target.value)}
               placeholder="e.g. Sales Team, Marketing Crew…"
-              className="w-full rounded-xl border border-[#DCE9E6] bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
           </div>
           <div>
@@ -191,20 +191,20 @@ function GroupModal({
             <div className="relative mb-2">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
               <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search employees…"
-                className="w-full rounded-xl border border-[#DCE9E6] bg-white pl-8 pr-3 py-2 text-sm placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                className="w-full rounded-xl border border-brand-100 bg-white pl-8 pr-3 py-2 text-sm placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
             </div>
-            <div className="max-h-52 overflow-y-auto space-y-1 rounded-xl border border-[#DCE9E6] dark:border-slate-700 p-1">
+            <div className="max-h-52 overflow-y-auto space-y-1 rounded-xl border border-brand-100 dark:border-slate-700 p-1">
               {filtered.map(e => {
                 const sel = selected.some(m => m.id === e.id);
                 return (
                   <button key={e.id} onClick={() => toggle(e)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${sel ? "bg-[#0B4F4B]/8 dark:bg-[#8FD4C6]/8" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}>
+                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${sel ? "bg-brand-700/8 dark:bg-brand-300/8" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}>
                     <MiniAvatar name={e.name} size="xs" />
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{e.name}</p>
                       <p className="text-[10px] text-slate-400 truncate">{e.role}</p>
                     </div>
-                    {sel && <Check className="h-3.5 w-3.5 text-[#0B4F4B] dark:text-[#8FD4C6] shrink-0" />}
+                    {sel && <Check className="h-3.5 w-3.5 text-brand-700 dark:text-brand-300 shrink-0" />}
                   </button>
                 );
               })}
@@ -212,12 +212,12 @@ function GroupModal({
             </div>
           </div>
         </div>
-        <div className="flex gap-2 border-t border-[#DCE9E6] dark:border-slate-700 px-5 py-4">
-          <button onClick={onClose} className="flex-1 rounded-xl border border-[#DCE9E6] dark:border-slate-700 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
+        <div className="flex gap-2 border-t border-brand-100 dark:border-slate-700 px-5 py-4">
+          <button onClick={onClose} className="flex-1 rounded-xl border border-brand-100 dark:border-slate-700 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
           <button
             disabled={!name.trim() || selected.length === 0}
             onClick={() => { if (name.trim() && selected.length > 0) onConfirm(name.trim(), selected); }}
-            className="flex-1 rounded-xl bg-[#0B4F4B] py-2 text-sm font-semibold text-white hover:bg-[#063C39] transition disabled:opacity-40">
+            className="flex-1 rounded-xl bg-brand-700 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition disabled:opacity-40">
             {initial ? "Save changes" : "Create group"}
           </button>
         </div>
@@ -241,8 +241,8 @@ function NewDMModal({ onSelect, onClose }: { onSelect: (member: ChatMember) => v
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-2xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] dark:border-slate-700 px-5 py-4">
+      <div className="w-full max-w-sm rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-brand-100 dark:border-slate-700 px-5 py-4">
           <h3 className="text-base font-bold text-slate-900 dark:text-white">New Direct Message</h3>
           <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
         </div>
@@ -250,7 +250,7 @@ function NewDMModal({ onSelect, onClose }: { onSelect: (member: ChatMember) => v
           <div className="relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
             <input autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Search employees…"
-              className="w-full rounded-xl border border-[#DCE9E6] bg-white pl-8 pr-3 py-2 text-sm placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              className="w-full rounded-xl border border-brand-100 bg-white pl-8 pr-3 py-2 text-sm placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
           </div>
           <div className="max-h-72 overflow-y-auto space-y-0.5">
             {filtered.map(e => (
@@ -280,11 +280,11 @@ function ConfirmDeleteModal({ label, onConfirm, onClose }: { label: string; onCo
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-2xl border border-[#DCE9E6] bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+      <div className="w-full max-w-sm rounded-2xl border border-brand-100 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
         <div className="mb-1 flex items-center gap-2 text-rose-600"><Trash2 className="h-4 w-4" /><h3 className="font-bold">Delete conversation?</h3></div>
         <p className="mt-2 text-sm text-slate-500">&ldquo;{label}&rdquo; and all its messages will be permanently removed.</p>
         <div className="mt-5 flex gap-2">
-          <button onClick={onClose} className="flex-1 rounded-xl border border-[#DCE9E6] dark:border-slate-700 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
+          <button onClick={onClose} className="flex-1 rounded-xl border border-brand-100 dark:border-slate-700 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
           <button onClick={onConfirm} className="flex-1 rounded-xl bg-rose-600 py-2 text-sm font-semibold text-white hover:bg-rose-700 transition">Delete</button>
         </div>
       </div>
@@ -456,18 +456,18 @@ export function ChatWorkspace() {
 
   // ── Sidebar ────────────────────────────────────────────────────────────────
   const sidebar = (
-    <div className="flex h-full flex-col border-r border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-900">
+    <div className="flex h-full flex-col border-r border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900">
       {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#DCE9E6] dark:border-slate-700 px-4 py-3">
+      <div className="flex items-center justify-between gap-2 border-b border-brand-100 dark:border-slate-700 px-4 py-3">
         <h2 className="text-sm font-bold text-slate-900 dark:text-white">Chats</h2>
         <div className="flex items-center gap-1">
           <button onClick={() => setShowNewDM(true)} title="New direct message"
-            className="rounded-lg p-1.5 text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6] hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            className="rounded-lg p-1.5 text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <UserPlus className="h-4 w-4" />
           </button>
           {canCreateGroup && (
             <button onClick={() => setShowNewGroup(true)} title="New group"
-              className="rounded-lg p-1.5 text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6] hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+              className="rounded-lg p-1.5 text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
               <Users className="h-4 w-4" />
             </button>
           )}
@@ -478,7 +478,7 @@ export function ChatWorkspace() {
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
           <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search…"
-            className="w-full rounded-xl border border-[#DCE9E6] bg-slate-50 pl-7 pr-3 py-1.5 text-xs placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+            className="w-full rounded-xl border border-brand-100 bg-slate-50 pl-7 pr-3 py-1.5 text-xs placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
         </div>
       </div>
       {/* List */}
@@ -495,7 +495,7 @@ export function ChatWorkspace() {
           const isActive = c.id === activeId;
           return (
             <button key={c.id} onClick={() => openConv(c.id)}
-              className={`group relative flex w-full items-center gap-3 px-3 py-3 text-left transition ${isActive ? "bg-[#0B4F4B]/8 dark:bg-[#8FD4C6]/8" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}`}>
+              className={`group relative flex w-full items-center gap-3 px-3 py-3 text-left transition ${isActive ? "bg-brand-700/8 dark:bg-brand-300/8" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}`}>
               {c.kind === "direct" ? <MiniAvatar name={name} /> : <GroupAvatar />}
               <div className="min-w-0 flex-1">
                 <div className="flex items-baseline justify-between gap-1">
@@ -507,7 +507,7 @@ export function ChatWorkspace() {
                 </p>
               </div>
               {unread > 0 && (
-                <span className="shrink-0 rounded-full bg-[#0B4F4B] dark:bg-[#8FD4C6] text-white dark:text-slate-900 text-[10px] font-bold px-1.5 py-0.5 min-w-[18px] text-center">
+                <span className="shrink-0 rounded-full bg-brand-700 dark:bg-brand-300 text-white dark:text-slate-900 text-[10px] font-bold px-1.5 py-0.5 min-w-[18px] text-center">
                   {unread > 9 ? "9+" : unread}
                 </span>
               )}
@@ -522,7 +522,7 @@ export function ChatWorkspace() {
   const chatPanel = activeConv ? (
     <div className="flex h-full flex-col bg-white dark:bg-slate-900">
       {/* Header */}
-      <div className="flex items-center gap-3 border-b border-[#DCE9E6] dark:border-slate-700 px-4 py-3">
+      <div className="flex items-center gap-3 border-b border-brand-100 dark:border-slate-700 px-4 py-3">
         <button className="lg:hidden rounded-lg p-1.5 text-slate-400 hover:text-slate-600" onClick={() => setSidebarOpen(true)}>
           <ChevronDown className="h-4 w-4 rotate-90" />
         </button>
@@ -542,7 +542,7 @@ export function ChatWorkspace() {
           {activeConv.kind === "group" && (
             <>
               <button onClick={() => setShowMembers(v => !v)} title="Members"
-                className={`rounded-lg p-1.5 transition ${showMembers ? "bg-[#0B4F4B]/10 text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
+                className={`rounded-lg p-1.5 transition ${showMembers ? "bg-brand-700/10 text-brand-700 dark:text-brand-300" : "text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
                 <Users className="h-4 w-4" />
               </button>
               <button onClick={() => setEditGroup(activeConv)} title="Edit group"
@@ -587,7 +587,7 @@ export function ChatWorkspace() {
                   )}
                   <div className={`group relative rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
                     isMe
-                      ? "rounded-tr-sm bg-[#0B4F4B] text-white"
+                      ? "rounded-tr-sm bg-brand-700 text-white"
                       : "rounded-tl-sm bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
                   }`}>
                     {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
@@ -612,14 +612,14 @@ export function ChatWorkspace() {
 
         {/* Members panel */}
         {showMembers && activeConv.kind === "group" && (
-          <div className="w-52 shrink-0 border-l border-[#DCE9E6] dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 overflow-y-auto p-3 space-y-1">
+          <div className="w-52 shrink-0 border-l border-brand-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 overflow-y-auto p-3 space-y-1">
             <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Members · {activeConv.members.length}</p>
             {activeConv.members.map(m => (
               <div key={m.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5">
                 <MiniAvatar name={m.name} size="xs" />
                 <div className="min-w-0">
                   <p className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{m.name}</p>
-                  {m.id === activeConv.createdById && <p className="text-[9px] text-[#0B4F4B] dark:text-[#8FD4C6] font-semibold">Admin</p>}
+                  {m.id === activeConv.createdById && <p className="text-[9px] text-brand-700 dark:text-brand-300 font-semibold">Admin</p>}
                 </div>
               </div>
             ))}
@@ -628,16 +628,16 @@ export function ChatWorkspace() {
       </div>
 
       {/* Input — Teams / Google Chat style */}
-      <div className="border-t border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-900">
+      <div className="border-t border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900">
         {/* Pending attachment chip */}
         {pendingAttach && !recording && (
-          <div className="flex items-center gap-2 border-b border-[#DCE9E6] dark:border-slate-700 px-4 py-2">
+          <div className="flex items-center gap-2 border-b border-brand-100 dark:border-slate-700 px-4 py-2">
             {pendingAttach.type.startsWith("audio/")
-              ? <Mic className="h-4 w-4 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+              ? <Mic className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" />
               : pendingAttach.type.startsWith("image/")
                 // eslint-disable-next-line @next/next/no-img-element
                 ? <img src={pendingAttach.data} alt={pendingAttach.name} className="h-9 w-9 rounded-lg object-cover shrink-0" />
-                : <FileText className="h-4 w-4 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                : <FileText className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" />
             }
             <div className="flex-1 min-w-0">
               <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200">{pendingAttach.name}</p>
@@ -649,7 +649,7 @@ export function ChatWorkspace() {
         {attachErr && <p className="text-xs text-rose-500 px-4 pt-1.5">{attachErr}</p>}
         {/* Emoji picker */}
         {showEmoji && !recording && (
-          <div className="border-b border-[#DCE9E6] dark:border-slate-700 px-3 py-2 flex flex-wrap gap-0.5 max-h-28 overflow-y-auto">
+          <div className="border-b border-brand-100 dark:border-slate-700 px-3 py-2 flex flex-wrap gap-0.5 max-h-28 overflow-y-auto">
             {["😀","😂","😊","🥰","😎","🤔","😅","😭","🤗","🤩","🫡","😤","😮","🤣","😇","🥳","👍","👎","👋","🙌","👏","💪","🤝","❤️","🔥","✅","⚠️","🎯","💡","📎","🗂️","📊","✏️","🚀","🎉","💬","📧","⏰","🔔","💰"].map(em => (
               <button key={em} onClick={() => { setDraft(d => d + em); setShowEmoji(false); inputRef.current?.focus(); }}
                 className="rounded p-1 text-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition leading-none">{em}</button>
@@ -678,25 +678,25 @@ export function ChatWorkspace() {
           )}
           {recording ? (
             <button onClick={stopRecording}
-              className="shrink-0 flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#063C39] transition">
+              className="shrink-0 flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition">
               <Check className="h-4 w-4" /> Done
             </button>
           ) : (
             <button onClick={handleSend} disabled={!draft.trim() && !pendingAttach}
-              className="shrink-0 rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#063C39] transition disabled:opacity-30">
+              className="shrink-0 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition disabled:opacity-30">
               Send
             </button>
           )}
         </div>
         {/* Toolbar row */}
-        <div className="flex items-center gap-1 border-t border-[#DCE9E6]/60 dark:border-slate-700/60 px-3 py-1.5">
+        <div className="flex items-center gap-1 border-t border-brand-100/60 dark:border-slate-700/60 px-3 py-1.5">
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
           <button onClick={() => setShowEmoji(v => !v)} title="Emoji"
-            className={`rounded-lg p-1.5 transition ${showEmoji ? "bg-[#0B4F4B]/10 text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6] hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
+            className={`rounded-lg p-1.5 transition ${showEmoji ? "bg-brand-700/10 text-brand-700 dark:text-brand-300" : "text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
             <SmilePlus className="h-4 w-4" />
           </button>
           <button onClick={() => fileInputRef.current?.click()} title="Attach file"
-            className="rounded-lg p-1.5 text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6] hover:bg-slate-100 dark:hover:bg-slate-800 transition">
+            className="rounded-lg p-1.5 text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
             <Paperclip className="h-4 w-4" />
           </button>
           <button onClick={recording ? stopRecording : startRecording} title={recording ? "Stop recording" : "Voice note"}
@@ -708,8 +708,8 @@ export function ChatWorkspace() {
     </div>
   ) : (
     <div className="flex h-full flex-col items-center justify-center gap-4 bg-slate-50 dark:bg-slate-900/50">
-      <div className="rounded-full bg-[#0B4F4B]/8 dark:bg-[#8FD4C6]/8 p-6">
-        <MessageSquare className="h-10 w-10 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+      <div className="rounded-full bg-brand-700/8 dark:bg-brand-300/8 p-6">
+        <MessageSquare className="h-10 w-10 text-brand-700 dark:text-brand-300" />
       </div>
       <div className="text-center">
         <p className="font-semibold text-slate-700 dark:text-slate-200">Welcome to Chats</p>
@@ -717,12 +717,12 @@ export function ChatWorkspace() {
       </div>
       <div className="flex gap-2">
         <button onClick={() => { setShowNewDM(true); setSidebarOpen(true); }}
-          className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#063C39] transition">
+          className="flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition">
           <UserPlus className="h-4 w-4" /> New Message
         </button>
         {canCreateGroup && (
           <button onClick={() => { setShowNewGroup(true); setSidebarOpen(true); }}
-            className="flex items-center gap-2 rounded-xl border border-[#DCE9E6] dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition">
+            className="flex items-center gap-2 rounded-xl border border-brand-100 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition">
             <Users className="h-4 w-4" /> New Group
           </button>
         )}
@@ -731,7 +731,7 @@ export function ChatWorkspace() {
   );
 
   return (
-    <div className="flex h-[calc(100vh-9rem)] overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-700 shadow-sm">
+    <div className="flex h-[calc(100vh-9rem)] overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-700 shadow-sm">
       {/* Sidebar — always visible on lg, toggle on mobile */}
       <div className={`${sidebarOpen ? "flex" : "hidden"} lg:flex w-full lg:w-72 xl:w-80 shrink-0 flex-col`}>
         {sidebar}

@@ -31,15 +31,15 @@ export default function ClientLifecyclePage() {
         <p className="mt-1 text-sm text-slate-500">Deals, requests, meetings, and sales targets.</p>
       </div>
 
-      <div className="flex gap-1 w-fit rounded-xl border border-[#DCE9E6] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex gap-1 w-fit rounded-xl border border-brand-100 bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900">
         {TABS.map(t => (
           <button
             key={t.key}
             onClick={() => setTab(t.key)}
             className={`rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
               tab === t.key
-                ? "bg-[#0B4F4B] text-white shadow-sm"
-                : "text-slate-600 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:text-slate-400 dark:hover:bg-[#133E3C]"
+                ? "bg-brand-700 text-white shadow-sm"
+                : "text-slate-600 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-400 dark:hover:bg-brand-800"
             }`}
           >
             {t.label}

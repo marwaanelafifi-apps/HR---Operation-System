@@ -36,7 +36,7 @@ export default function HRRequestsPage() {
   return (
     <div className="pb-8">
       <header className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">HR</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">HR</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">HR & Attendance</h1>
         <p className="mt-1.5 text-sm text-slate-500">Check in, submit requests, and track your HR history in one place.</p>
       </header>
@@ -50,13 +50,13 @@ export default function HRRequestsPage() {
             <button
               key={t.key}
               onClick={() => setTab(t.key)}
-              className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${isActive ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/60 dark:bg-[#133E3C]" : "border-[#DCE9E6] bg-white hover:border-[#0B4F4B]/40 dark:border-slate-800 dark:bg-slate-900"}`}
+              className={`flex items-start gap-3 rounded-2xl border p-4 text-left transition ${isActive ? "border-brand-700 bg-brand-50 dark:border-brand-300/60 dark:bg-brand-800" : "border-brand-100 bg-white hover:border-brand-700/40 dark:border-slate-800 dark:bg-slate-900"}`}
             >
-              <div className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${isActive ? "bg-[#0B4F4B]" : "bg-[#F5F8F7] dark:bg-slate-800"}`}>
-                <Icon className={`h-4 w-4 ${isActive ? "text-white" : "text-[#0B4F4B] dark:text-[#8FD4C6]"}`} />
+              <div className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${isActive ? "bg-brand-700" : "bg-brand-25 dark:bg-slate-800"}`}>
+                <Icon className={`h-4 w-4 ${isActive ? "text-white" : "text-brand-700 dark:text-brand-300"}`} />
               </div>
               <div className="min-w-0">
-                <p className={`text-sm font-semibold ${isActive ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-900 dark:text-white"}`}>{t.label}</p>
+                <p className={`text-sm font-semibold ${isActive ? "text-brand-700 dark:text-brand-300" : "text-slate-900 dark:text-white"}`}>{t.label}</p>
                 <p className="mt-0.5 text-xs leading-4 text-slate-500">{t.description}</p>
               </div>
             </button>
@@ -65,7 +65,7 @@ export default function HRRequestsPage() {
       </div>
 
       {tab !== "history" && tab !== "attendance" && (
-        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+        <div className="mb-6 flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-25 px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
           <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" />
           <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
             <b className="text-slate-700 dark:text-slate-300">Prototype mode.</b> Requests are saved in this browser only. HR approval status is demo data.

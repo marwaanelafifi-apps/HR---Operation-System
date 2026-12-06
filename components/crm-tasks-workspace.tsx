@@ -42,7 +42,7 @@ function countMeetingsToday(date: string, meName: string): number {
 }
 
 // ── Shared input style ────────────────────────────────────────────────────────
-const inputCls = "w-full rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+const inputCls = "w-full rounded-xl border border-brand-100 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 // ── Modal shell ───────────────────────────────────────────────────────────────
@@ -54,8 +54,8 @@ function Modal({ title, onClose, children }: { title: string; onClose: () => voi
   }, [onClose]);
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4">
-      <div className="my-auto w-full max-w-4xl rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
+      <div className="my-auto w-full max-w-4xl rounded-2xl border border-brand-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-brand-100 px-6 py-4 dark:border-slate-700">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h2>
           <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
         </div>
@@ -108,7 +108,7 @@ function AdsTaskForm({ date, onDone, linkCount = 3 }: { date: string; onDone: ()
         const ok = linkOk[i];
         const hasError = !!urls[i] && (!valids[i] || isDuplicate[i]);
         return (
-          <div key={i} className={`rounded-2xl border p-4 transition ${ok ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40" : hasError ? "border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40" : "border-[#DCE9E6] bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-800"}`}>
+          <div key={i} className={`rounded-2xl border p-4 transition ${ok ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40" : hasError ? "border-rose-200 bg-rose-50 dark:border-rose-900 dark:bg-rose-950/40" : "border-brand-100 bg-brand-25 dark:border-slate-700 dark:bg-slate-800"}`}>
             <div className="mb-3 flex items-center justify-between">
               <p className={labelCls + " mb-0"}>Link {i + 1}</p>
               {ok && (
@@ -133,7 +133,7 @@ function AdsTaskForm({ date, onDone, linkCount = 3 }: { date: string; onDone: ()
           </div>
         );
       })}
-      <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+      <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onDone}>Cancel</Button>
         <Button onClick={handleSubmit} disabled={!canSubmit}>
           <Check className="h-4 w-4" /> Mark Complete
@@ -190,7 +190,7 @@ function ProjectTypeSelector({ onSelect }: { onSelect: (t: ProjectType) => void 
           <button
             key={type}
             onClick={() => onSelect(type)}
-            className="flex flex-col items-start gap-2 rounded-2xl border border-[#DCE9E6] bg-white p-4 text-left transition hover:border-[#0B4F4B] hover:bg-[#F5F8F7] active:scale-[0.98] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-[#8FD4C6] dark:hover:bg-slate-800"
+            className="flex flex-col items-start gap-2 rounded-2xl border border-brand-100 bg-white p-4 text-left transition hover:border-brand-700 hover:bg-brand-25 active:scale-[0.98] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-brand-300 dark:hover:bg-slate-800"
           >
             <span className="text-2xl leading-none">{icon}</span>
             <div>
@@ -236,7 +236,7 @@ function KnowledgeField({ label, k, placeholder, fieldType, options, required: i
             className={`flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold transition ${
               isRecording
                 ? "animate-pulse bg-rose-100 text-rose-600 hover:bg-rose-200 dark:bg-rose-950 dark:text-rose-300"
-                : "bg-[#E8F3F1] text-[#0B4F4B] hover:bg-[#D0EDE9] dark:bg-[#0B2927] dark:text-[#8FD4C6]"
+                : "bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-900 dark:text-brand-300"
             }`}
           >
             {isRecording
@@ -406,14 +406,14 @@ function KnowledgeTaskForm({ date, onDone, fieldCfg, projectType }: { date: stri
     <div className="space-y-5">
       {/* Voice language toggle — shown only when speech recognition is available */}
       {voiceSupported && (
-        <div className="flex items-center gap-4 rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800">
-          <Mic className="h-3.5 w-3.5 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+        <div className="flex items-center gap-4 rounded-xl border border-brand-100 bg-brand-25 px-4 py-2.5 dark:border-slate-700 dark:bg-slate-800">
+          <Mic className="h-3.5 w-3.5 shrink-0 text-brand-700 dark:text-brand-300" />
           <span className="text-xs text-slate-500 dark:text-slate-400">Voice language</span>
           {(["ar", "en"] as const).map(l => (
             <label key={l} className="flex cursor-pointer items-center gap-1.5 text-xs font-medium text-slate-600 dark:text-slate-300">
               <input type="radio" name="voiceLang" value={l} checked={voiceLang === l}
                 onChange={() => { if (!recordingField) setVoiceLang(l); }}
-                className="accent-[#0B4F4B]" />
+                className="accent-brand-700" />
               {l === "ar" ? "العربية" : "English"}
             </label>
           ))}
@@ -427,15 +427,15 @@ function KnowledgeTaskForm({ date, onDone, fieldCfg, projectType }: { date: stri
 
       <div className="space-y-3">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wide text-[#0B4F4B] dark:text-[#8FD4C6]">Project Assessment</p>
-          <span className="rounded-full bg-[#E8F3F1] px-3 py-0.5 text-xs font-semibold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">{projectType}</span>
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">Project Assessment</p>
+          <span className="rounded-full bg-brand-50 px-3 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">{projectType}</span>
         </div>
         <div className="grid items-start gap-3 sm:grid-cols-2">
           {renderGrid()}
         </div>
       </div>
 
-      <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+      <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onDone}>Cancel</Button>
         <Button onClick={handleSubmit}>
           <Check className="h-4 w-4" /> Mark Complete
@@ -562,19 +562,19 @@ function CallsTaskForm({ date, onDone }: { date: string; onDone: () => void }) {
           { label: "Old Calls", val: old, setter: setOld, desc: "Previous leads followed up" },
           { label: "Delay Calls", val: delay, setter: setDelay, desc: "Overdue follow-ups" },
         ].map(({ label, val, setter, desc }) => (
-          <div key={label} className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] p-4 dark:border-slate-700 dark:bg-slate-800">
+          <div key={label} className="rounded-2xl border border-brand-100 bg-brand-25 p-4 dark:border-slate-700 dark:bg-slate-800">
             <label className={labelCls}>{label} *</label>
             <input type="number" min="0" value={val} onChange={e => setter(e.target.value)} placeholder="0" className={inputCls} />
             <p className="mt-1.5 text-xs text-slate-400">{desc}</p>
           </div>
         ))}
       </div>
-      <div className="flex items-center gap-2 rounded-xl border border-[#DCE9E6] bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
-        <Phone className="h-4 w-4 text-[#0B4F4B]" />
+      <div className="flex items-center gap-2 rounded-xl border border-brand-100 bg-white px-4 py-3 dark:border-slate-700 dark:bg-slate-900">
+        <Phone className="h-4 w-4 text-brand-700" />
         <span className="text-sm text-slate-600 dark:text-slate-300">Total calls today:</span>
         <span className="ml-auto text-lg font-semibold text-slate-900 dark:text-white">{total}</span>
       </div>
-      <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+      <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onDone}>Cancel</Button>
         <Button onClick={handleSubmit} disabled={!canSubmit}>
           <Check className="h-4 w-4" /> Mark Complete
@@ -679,11 +679,11 @@ function RotationTaskForm({ date, onDone }: { date: string; onDone: () => void }
       )}
 
       {/* "No rotations today" toggle */}
-      <div className="rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
+      <div className="rounded-xl border border-brand-100 bg-brand-25 px-4 py-3 dark:border-slate-700 dark:bg-slate-800/50">
         <label className="flex cursor-pointer items-start gap-3">
           <input type="checkbox" checked={noRotations}
             onChange={e => { setNoRotations(e.target.checked); if (e.target.checked) setSelected([]); }}
-            className="mt-0.5 h-4 w-4 rounded accent-[#0B4F4B]" />
+            className="mt-0.5 h-4 w-4 rounded accent-brand-700" />
           <div>
             <p className="text-sm font-medium text-slate-900 dark:text-slate-100">No rotations today</p>
             <p className="text-xs text-slate-500 dark:text-slate-400">Mark the task done with a reason — no deduction.</p>
@@ -696,7 +696,7 @@ function RotationTaskForm({ date, onDone }: { date: string; onDone: () => void }
                 <input type="radio" name="no-rot-reason" value={r}
                   checked={noRotationsReason === r || (r === "Other (specify below)" && noRotationsReason.length > 0 && !NO_ROTATION_REASONS.slice(0, -1).includes(noRotationsReason))}
                   onChange={() => setNoRotationsReason(r === "Other (specify below)" ? "" : r)}
-                  className="accent-[#0B4F4B]" />
+                  className="accent-brand-700" />
                 {r}
               </label>
             ))}
@@ -714,8 +714,8 @@ function RotationTaskForm({ date, onDone }: { date: string; onDone: () => void }
             <p className={labelCls}>Rotated with</p>
             <div className="mt-2 grid gap-2 sm:grid-cols-2">
               {salesTeam.map(emp => (
-                <label key={emp.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${selected.includes(emp.id) ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#2E7D76] dark:bg-[#0B2927]" : "border-[#DCE9E6] bg-white hover:border-[#B7D9D3] dark:border-slate-700 dark:bg-slate-900"}`}>
-                  <input type="checkbox" checked={selected.includes(emp.id)} onChange={() => toggle(emp.id)} className="h-4 w-4 rounded accent-[#0B4F4B]" />
+                <label key={emp.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${selected.includes(emp.id) ? "border-brand-700 bg-brand-50 dark:border-brand-600 dark:bg-brand-900" : "border-brand-100 bg-white hover:border-brand-200 dark:border-slate-700 dark:bg-slate-900"}`}>
+                  <input type="checkbox" checked={selected.includes(emp.id)} onChange={() => toggle(emp.id)} className="h-4 w-4 rounded accent-brand-700" />
                   <div>
                     <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{emp.name}</p>
                     <p className="text-xs text-slate-400">{emp.role}</p>
@@ -733,7 +733,7 @@ function RotationTaskForm({ date, onDone }: { date: string; onDone: () => void }
         </>
       )}
 
-      <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+      <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onDone}>Cancel</Button>
         <Button onClick={handleSubmit} disabled={!canSubmit}>
           <Check className="h-4 w-4" /> Mark Complete
@@ -812,7 +812,7 @@ function RequestForm({ date, onDone, onCancel }: { date: string; onDone: () => v
         <label className={labelCls}>Feedback *</label>
         <textarea rows={3} value={form.feedback} onChange={e => set("feedback", e.target.value)} placeholder="Client interest, notes, outcome…" className={`${inputCls} resize-none`} />
       </div>
-      <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+      <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button onClick={handleSubmit} disabled={!canSubmit || submitting}>
           <Check className="h-4 w-4" /> Submit Request
@@ -914,7 +914,7 @@ function MeetingForm({ date, onDone, onCancel }: { date: string; onDone: () => v
         <textarea rows={3} value={form.notes} onChange={e => set("notes", e.target.value)} placeholder="Client interest, outcome, follow-up…" className={`${inputCls} resize-none`} />
       </div>
       <p className="text-xs text-slate-400">Time logged automatically as {timeStr}. Requires manager approval.</p>
-      <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+      <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onCancel}>Cancel</Button>
         <Button onClick={handleSubmit} disabled={!canSubmit}>
           <Check className="h-4 w-4" /> Log Meeting
@@ -980,9 +980,9 @@ function VoiceRecorderPanel({
 
   if (!supported) {
     return (
-      <div className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] p-6 text-center dark:border-slate-700 dark:bg-slate-800">
+      <div className="rounded-2xl border border-brand-100 bg-brand-25 p-6 text-center dark:border-slate-700 dark:bg-slate-800">
         <p className="text-sm text-slate-500">Voice recording requires Chrome or Edge.</p>
-        <button onClick={onCancel} className="mt-3 text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">← Use text instead</button>
+        <button onClick={onCancel} className="mt-3 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">← Use text instead</button>
       </div>
     );
   }
@@ -990,8 +990,8 @@ function VoiceRecorderPanel({
   if (voiceStep === "review") {
     return (
       <div className="space-y-4">
-        <button onClick={() => setVoiceStep("record")} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6]">← Re-record</button>
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+        <button onClick={() => setVoiceStep("record")} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-brand-700 dark:hover:text-brand-300">← Re-record</button>
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
           <p className={`mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400 ${isAr ? "text-right" : ""}`}>
             {isAr ? "النص المسجل — يمكنك التعديل قبل الحفظ" : "Your transcript — edit before saving"}
           </p>
@@ -1000,13 +1000,13 @@ function VoiceRecorderPanel({
             value={transcript}
             onChange={e => setTranscript(e.target.value)}
             dir={isAr ? "rtl" : "ltr"}
-            className={`w-full resize-none rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-3 py-2.5 text-sm leading-7 text-slate-800 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 ${isAr ? "text-right" : ""}`}
+            className={`w-full resize-none rounded-xl border border-brand-100 bg-brand-25 px-3 py-2.5 text-sm leading-7 text-slate-800 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 ${isAr ? "text-right" : ""}`}
           />
           <button onClick={() => { setTranscript(""); setVoiceStep("record"); }} className="mt-2 text-xs text-slate-400 hover:text-rose-500">
             {isAr ? "إعادة التسجيل" : "Clear & re-record"}
           </button>
         </div>
-        <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+        <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
           <Button variant="outline" onClick={onCancel}>← Text mode</Button>
           <Button onClick={() => { stopRecording(); onTranscript(transcript.trim(), voiceLang); }} disabled={!transcript.trim() || !canSave}>
             <Check className="h-4 w-4" /> {isAr ? "حفظ وإتمام" : "Save & Submit"}
@@ -1018,13 +1018,13 @@ function VoiceRecorderPanel({
 
   return (
     <div className="space-y-4">
-      <button onClick={onCancel} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6]">← Text mode</button>
-      <div className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] p-5 dark:border-slate-700 dark:bg-slate-800">
+      <button onClick={onCancel} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-brand-700 dark:hover:text-brand-300">← Text mode</button>
+      <div className="rounded-2xl border border-brand-100 bg-brand-25 p-5 dark:border-slate-700 dark:bg-slate-800">
         <div className="mb-4 flex items-center gap-4">
           <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">Language</span>
           {(["ar", "en"] as const).map(l => (
             <label key={l} className="flex cursor-pointer items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-300">
-              <input type="radio" name="vcLang" value={l} checked={voiceLang === l} onChange={() => { if (!isRecording) setVoiceLang(l); }} className="accent-[#0B4F4B]" />
+              <input type="radio" name="vcLang" value={l} checked={voiceLang === l} onChange={() => { if (!isRecording) setVoiceLang(l); }} className="accent-brand-700" />
               {l === "ar" ? "العربية" : "English"}
             </label>
           ))}
@@ -1032,7 +1032,7 @@ function VoiceRecorderPanel({
         <div className="flex items-center gap-3">
           <button
             onClick={isRecording ? stopRecording : startRecording}
-            className={`flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition ${isRecording ? "bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-950 dark:text-rose-300" : "bg-[#0B4F4B] text-white hover:bg-[#063C39]"}`}
+            className={`flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition ${isRecording ? "bg-rose-100 text-rose-700 hover:bg-rose-200 dark:bg-rose-950 dark:text-rose-300" : "bg-brand-700 text-white hover:bg-brand-800"}`}
           >
             {isRecording ? <><MicOff className="h-4 w-4" /> Stop</> : <><Mic className="h-4 w-4" /> Start Recording</>}
           </button>
@@ -1041,16 +1041,16 @@ function VoiceRecorderPanel({
         </div>
       </div>
       {transcript ? (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
           <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Transcript</p>
           <p className={`text-sm leading-7 text-slate-800 dark:text-slate-100 ${isAr ? "text-right" : ""}`} dir={isAr ? "rtl" : "ltr"}>{transcript}</p>
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-[#DCE9E6] bg-white p-6 text-center text-sm text-slate-400 dark:border-slate-700 dark:bg-slate-900">
+        <div className="rounded-2xl border border-dashed border-brand-100 bg-white p-6 text-center text-sm text-slate-400 dark:border-slate-700 dark:bg-slate-900">
           {isAr ? "النص سيظهر هنا أثناء الكلام" : "Transcript will appear here as you speak"}
         </div>
       )}
-      <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+      <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onCancel}>← Text mode</Button>
         <Button onClick={() => setVoiceStep("review")} disabled={!transcript.trim() || isRecording}>
           {isAr ? "مراجعة قبل الحفظ" : "Review & Save"} →
@@ -1077,7 +1077,7 @@ function TaskResources({ task, onItemOpened }: { task: CustomTask; onItemOpened?
   const allOpened = opened.size >= total;
 
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] p-4 dark:border-slate-700 dark:bg-slate-800">
+    <div className="rounded-2xl border border-brand-100 bg-brand-25 p-4 dark:border-slate-700 dark:bg-slate-800">
       <div className="mb-3 flex items-center justify-between">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Reference material</p>
         {!allOpened && (
@@ -1101,7 +1101,7 @@ function TaskResources({ task, onItemOpened }: { task: CustomTask; onItemOpened?
               target="_blank"
               rel="noopener noreferrer"
               onClick={() => markOpened(lnk.id)}
-              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${done ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-[#DCE9E6] bg-white text-[#0B4F4B] hover:border-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6] dark:hover:border-[#2E7D76] dark:hover:bg-[#0B2927]"}`}
+              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${done ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-300" : "border-brand-100 bg-white text-brand-700 hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300 dark:hover:border-brand-600 dark:hover:bg-brand-900"}`}
             >
               {done ? <Check className="h-4 w-4 shrink-0 text-emerald-500" /> : <ExternalLink className="h-4 w-4 shrink-0" />}
               <span className="flex-1 truncate font-medium">{lnk.label || lnk.url}</span>
@@ -1116,7 +1116,7 @@ function TaskResources({ task, onItemOpened }: { task: CustomTask; onItemOpened?
               href={att.dataUrl}
               download={att.name}
               onClick={() => markOpened(att.id)}
-              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${done ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40" : "border-[#DCE9E6] bg-white hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900"}`}
+              className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${done ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40" : "border-brand-100 bg-white hover:border-brand-700 dark:border-slate-700 dark:bg-slate-900"}`}
             >
               {done ? <Check className="h-4 w-4 shrink-0 text-emerald-500" /> : <Paperclip className="h-4 w-4 shrink-0 text-slate-400" />}
               <span className="flex-1 truncate text-slate-700 dark:text-slate-200">{att.name}</span>
@@ -1163,14 +1163,14 @@ function CustomTaskAckModal({ task, date, onDone }: { task: CustomTask; date: st
         {!allItemsOpened && <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Open all reference materials above before continuing.</p>}
         <p className="text-sm text-slate-500 dark:text-slate-400">How would you like to complete this task?</p>
         <div className="grid gap-4 sm:grid-cols-2">
-          <button onClick={() => setMode("text")} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#DCE9E6] bg-white p-6 text-center transition hover:border-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-[#2E7D76] dark:hover:bg-[#0B2927]">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E8F3F1] dark:bg-[#0B2927]">
-              <svg className="h-6 w-6 text-[#0B4F4B] dark:text-[#8FD4C6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+          <button onClick={() => setMode("text")} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-brand-100 bg-white p-6 text-center transition hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-brand-600 dark:hover:bg-brand-900">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-900">
+              <svg className="h-6 w-6 text-brand-700 dark:text-brand-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
             </span>
             <div><p className="font-semibold text-slate-900 dark:text-white">Type</p><p className="mt-1 text-xs text-slate-400">Write a completion note</p></div>
           </button>
-          <button onClick={() => setMode("voice")} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#DCE9E6] bg-white p-6 text-center transition hover:border-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-[#2E7D76] dark:hover:bg-[#0B2927]">
-            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E8F3F1] dark:bg-[#0B2927]"><Mic className="h-6 w-6 text-[#0B4F4B] dark:text-[#8FD4C6]" /></span>
+          <button onClick={() => setMode("voice")} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-brand-100 bg-white p-6 text-center transition hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-brand-600 dark:hover:bg-brand-900">
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-900"><Mic className="h-6 w-6 text-brand-700 dark:text-brand-300" /></span>
             <div><p className="font-semibold text-slate-900 dark:text-white">Voice Note</p><p className="mt-1 text-xs text-slate-400">Record in Arabic or English</p></div>
           </button>
         </div>
@@ -1196,7 +1196,7 @@ function CustomTaskAckModal({ task, date, onDone }: { task: CustomTask; date: st
       {task.description && <p className="text-sm text-slate-500 dark:text-slate-400">{task.description}</p>}
       <TaskResources task={task} onItemOpened={() => setOpenedCount(c => c + 1)} />
       {task.allowVoice && (
-        <button onClick={() => setMode(null)} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6]">← Change method</button>
+        <button onClick={() => setMode(null)} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-brand-700 dark:hover:text-brand-300">← Change method</button>
       )}
       <div>
         <label className={labelCls}>Completion note *</label>
@@ -1206,7 +1206,7 @@ function CustomTaskAckModal({ task, date, onDone }: { task: CustomTask; date: st
       {!allItemsOpened && totalItems > 0 && (
         <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Open all reference materials ({openedCount}/{totalItems}) before submitting.</p>
       )}
-      <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+      <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
         <Button variant="outline" onClick={onDone}>Cancel</Button>
         <Button onClick={handleTextSubmit} disabled={!canSubmit}><Check className="h-4 w-4" /> Mark Complete</Button>
       </div>
@@ -1300,7 +1300,7 @@ function PriorityAssessmentModal({ task, date, onDone }: { task: CustomTask; dat
           </div>
 
           {task.description && (
-            <div className="mb-4 rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-5 py-4 dark:border-slate-700 dark:bg-slate-900">
+            <div className="mb-4 rounded-2xl border border-brand-100 bg-brand-25 px-5 py-4 dark:border-slate-700 dark:bg-slate-900">
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Instructions</p>
               <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{task.description}</p>
             </div>
@@ -1330,14 +1330,14 @@ function PriorityAssessmentModal({ task, date, onDone }: { task: CustomTask; dat
             <div className="space-y-4">
               <p className="text-sm text-slate-500 dark:text-slate-400">How would you like to complete this assessment?</p>
               <div className="grid gap-4 sm:grid-cols-2">
-                <button onClick={() => setMode("text")} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#DCE9E6] bg-white p-6 text-center transition hover:border-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-[#2E7D76] dark:hover:bg-[#0B2927]">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E8F3F1] dark:bg-[#0B2927]">
-                    <svg className="h-6 w-6 text-[#0B4F4B] dark:text-[#8FD4C6]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                <button onClick={() => setMode("text")} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-brand-100 bg-white p-6 text-center transition hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-brand-600 dark:hover:bg-brand-900">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-900">
+                    <svg className="h-6 w-6 text-brand-700 dark:text-brand-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
                   </span>
                   <div><p className="font-semibold text-slate-900 dark:text-white">Type answer</p><p className="mt-1 text-xs text-slate-400">Write your response</p></div>
                 </button>
-                <button onClick={() => setMode("voice")} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-[#DCE9E6] bg-white p-6 text-center transition hover:border-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:bg-slate-900 dark:hover:border-[#2E7D76] dark:hover:bg-[#0B2927]">
-                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#E8F3F1] dark:bg-[#0B2927]"><Mic className="h-6 w-6 text-[#0B4F4B] dark:text-[#8FD4C6]" /></span>
+                <button onClick={() => setMode("voice")} className="flex flex-col items-center gap-3 rounded-2xl border-2 border-brand-100 bg-white p-6 text-center transition hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:hover:border-brand-600 dark:hover:bg-brand-900">
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 dark:bg-brand-900"><Mic className="h-6 w-6 text-brand-700 dark:text-brand-300" /></span>
                   <div><p className="font-semibold text-slate-900 dark:text-white">Voice Note</p><p className="mt-1 text-xs text-slate-400">Record in Arabic or English</p></div>
                 </button>
               </div>
@@ -1354,7 +1354,7 @@ function PriorityAssessmentModal({ task, date, onDone }: { task: CustomTask; dat
           ) : (
             <div className="space-y-4">
               {task.allowVoice && (
-                <button onClick={() => setMode(null)} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6]">← Change method</button>
+                <button onClick={() => setMode(null)} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-brand-700 dark:hover:text-brand-300">← Change method</button>
               )}
               <div>
                 <label className={labelCls}>Your answer / completion note *</label>
@@ -1569,7 +1569,7 @@ export function CRMTasksWorkspace() {
       <header className="mb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">CRM</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">CRM</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Daily Tasks</h1>
             <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">{fmtLongDate(today)}</p>
           </div>
@@ -1577,12 +1577,12 @@ export function CRMTasksWorkspace() {
           <div className="flex flex-col items-end gap-2">
             <div className="flex items-center gap-3">
               <span className="text-2xl font-bold text-slate-900 dark:text-white">{doneCount}<span className="text-base font-normal text-slate-400">/{totalTasks}</span></span>
-              <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${pct === 100 ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400" : "border-[#DCE9E6] bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}>
+              <span className={`rounded-full border px-3 py-1 text-xs font-semibold ${pct === 100 ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-400" : "border-brand-100 bg-white text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}>
                 {pct}% complete
               </span>
             </div>
-            <div className="w-48 h-1.5 overflow-hidden rounded-full bg-[#E8F3F1] dark:bg-slate-800">
-              <div className="h-full rounded-full bg-[#0B4F4B] transition-all duration-700" style={{ width: `${pct}%` }} />
+            <div className="w-48 h-1.5 overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800">
+              <div className="h-full rounded-full bg-brand-700 transition-all duration-700" style={{ width: `${pct}%` }} />
             </div>
           </div>
         </div>
@@ -1596,7 +1596,7 @@ export function CRMTasksWorkspace() {
       {/* Summary cards */}
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {/* Requests card */}
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Requests today</p>
           <p className="mt-2 text-3xl font-semibold text-slate-950 dark:text-white">
             {requests.length}<span className="text-lg font-normal text-slate-400">/{cfg.requestsTarget}</span>
@@ -1605,14 +1605,14 @@ export function CRMTasksWorkspace() {
             <Badge tone={requests.length >= cfg.requestsTarget ? "success" : requests.length > 0 ? "warning" : "default"}>
               {requests.length >= cfg.requestsTarget ? "On target" : requests.length > 0 ? "In progress" : "Not started"}
             </Badge>
-            <Link href="#requests-section" className="flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-[#0B4F4B] hover:underline dark:hover:text-[#8FD4C6]">
+            <Link href="#requests-section" className="flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-brand-700 hover:underline dark:hover:text-brand-300">
               View all <ChevronRight className="h-3 w-3" />
             </Link>
           </div>
         </div>
 
         {/* Meetings card */}
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Meetings today</p>
           <p className="mt-2 text-3xl font-semibold text-slate-950 dark:text-white">
             {meetingsToday}<span className="text-lg font-normal text-slate-400">/{cfg.meetingsTarget}</span>
@@ -1621,14 +1621,14 @@ export function CRMTasksWorkspace() {
             <Badge tone={meetingsToday >= cfg.meetingsTarget ? "success" : meetingsToday > 0 ? "warning" : "default"}>
               {meetingsToday >= cfg.meetingsTarget ? "On target" : meetingsToday > 0 ? "In progress" : "Not started"}
             </Badge>
-            <Link href="#meetings-section" className="flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-[#0B4F4B] hover:underline dark:hover:text-[#8FD4C6]">
+            <Link href="#meetings-section" className="flex items-center gap-1 text-xs font-semibold text-slate-400 transition hover:text-brand-700 hover:underline dark:hover:text-brand-300">
               View all <ChevronRight className="h-3 w-3" />
             </Link>
           </div>
         </div>
 
         {/* Tasks progress */}
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:col-span-2">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:col-span-2">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Daily tasks</p>
           <p className="mt-2 text-3xl font-semibold text-slate-950 dark:text-white">
             {doneCount}<span className="text-lg font-normal text-slate-400">/4</span>
@@ -1639,7 +1639,7 @@ export function CRMTasksWorkspace() {
               <span>{Math.round((doneCount / 4) * 100)}%</span>
             </div>
             <div className="h-2 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-              <div className="h-full rounded-full bg-[#0B4F4B] transition-all" style={{ width: `${(doneCount / 4) * 100}%` }} />
+              <div className="h-full rounded-full bg-brand-700 transition-all" style={{ width: `${(doneCount / 4) * 100}%` }} />
             </div>
           </div>
         </div>
@@ -1648,16 +1648,16 @@ export function CRMTasksWorkspace() {
       {/* Task list */}
       <div className="mb-8">
         <h2 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">Today&apos;s Tasks</h2>
-        <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="overflow-hidden rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
           {tasks.map((task, idx) => {
             const isExtra = !!task.extraId;
             const iconKey = isExtra ? "extra" : (task.key as string);
             const TaskIcon = TASK_ICONS[iconKey] ?? AlertTriangle;
             return (
-            <div key={task.key} className={`flex items-center gap-4 px-5 py-4 ${task.priority && !task.done ? "bg-amber-50 dark:bg-amber-950/20" : ""} ${idx < tasks.length - 1 ? "border-b border-[#DCE9E6] dark:border-slate-800" : ""}`}>
+            <div key={task.key} className={`flex items-center gap-4 px-5 py-4 ${task.priority && !task.done ? "bg-amber-50 dark:bg-amber-950/20" : ""} ${idx < tasks.length - 1 ? "border-b border-brand-100 dark:border-slate-800" : ""}`}>
               {/* Icon + status */}
               <div className="relative shrink-0">
-                <div className={`grid h-10 w-10 place-items-center rounded-xl ${task.done ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" : task.priority ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]"}`}>
+                <div className={`grid h-10 w-10 place-items-center rounded-xl ${task.done ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" : task.priority ? "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300" : "bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300"}`}>
                   {task.done ? <Check className="h-5 w-5" /> : <TaskIcon className="h-5 w-5" />}
                 </div>
                 <span className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${task.done ? "bg-emerald-500 text-white" : task.priority ? "bg-amber-500 text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>
@@ -1735,7 +1735,7 @@ export function CRMTasksWorkspace() {
 
       {/* Performance evaluations from management — bonuses/deductions only */}
       {adjustments.length > 0 && (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
           <p className="mb-2.5 text-[10px] font-bold uppercase tracking-widest text-slate-400 dark:text-slate-500">Performance evaluation</p>
           <div className="flex flex-wrap gap-2">
             {adjustments.map(a => {
@@ -1765,17 +1765,17 @@ export function CRMTasksWorkspace() {
       )}
 
       {/* Requests & Meetings unified card */}
-      <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="overflow-hidden rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
 
         {/* ── Requests section ── */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
           <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
             Today&apos;s Requests
-            <span className="ml-2 rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[10px] font-bold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">
+            <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 dark:bg-brand-900 dark:text-brand-300">
               {requests.length}/{cfg.requestsTarget}
             </span>
           </h2>
-          <button onClick={() => setModal("request")} className="flex items-center gap-1 text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+          <button onClick={() => setModal("request")} className="flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
             <Plus className="h-3 w-3" /> New
           </button>
         </div>
@@ -1790,18 +1790,18 @@ export function CRMTasksWorkspace() {
             {requests.map((req, idx) => {
               const initials = nameInitials(req.clientName);
               return (
-                <div key={req.id} className="group relative overflow-hidden rounded-xl border border-[#DCE9E6] bg-white p-4 shadow-sm transition hover:border-[#0B4F4B] hover:shadow-md dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-[#8FD4C6]">
+                <div key={req.id} className="group relative overflow-hidden rounded-xl border border-brand-100 bg-white p-4 shadow-sm transition hover:border-brand-700 hover:shadow-md dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-300">
                   {/* Accent stripe */}
-                  <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-[#0B4F4B] to-[#8FD4C6]" />
+                  <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-brand-700 to-brand-300" />
                   <div className="flex items-start gap-3 pl-1">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0B4F4B] to-[#093E3B] text-xs font-bold text-white shadow-sm">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-xs font-bold text-white shadow-sm">
                       {initials}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded-full bg-[#E8F3F1] px-1.5 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">#{idx + 1}</span>
+                            <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">#{idx + 1}</span>
                             <p className="truncate font-semibold text-slate-900 dark:text-white">{req.clientName}</p>
                           </div>
                           <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -1810,7 +1810,7 @@ export function CRMTasksWorkspace() {
                           </div>
                         </div>
                         <div className="shrink-0 text-right">
-                          <div className="flex items-center justify-end gap-1 text-xs font-bold text-[#0B4F4B] dark:text-[#8FD4C6]">
+                          <div className="flex items-center justify-end gap-1 text-xs font-bold text-brand-700 dark:text-brand-300">
                             <Wallet className="h-3 w-3" />
                             {req.budget}
                           </div>
@@ -1825,7 +1825,7 @@ export function CRMTasksWorkspace() {
                         {req.leadSource}
                       </div>
                       {req.feedback && (
-                        <p className="mt-2 line-clamp-2 border-t border-[#DCE9E6]/60 pt-2 text-xs italic text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                        <p className="mt-2 line-clamp-2 border-t border-brand-100/60 pt-2 text-xs italic text-slate-500 dark:border-slate-700 dark:text-slate-400">
                           &ldquo;{req.feedback}&rdquo;
                         </p>
                       )}
@@ -1838,17 +1838,17 @@ export function CRMTasksWorkspace() {
         )}
 
         {/* ── Divider ── */}
-        <div className="border-t border-[#DCE9E6] dark:border-slate-700" />
+        <div className="border-t border-brand-100 dark:border-slate-700" />
 
         {/* ── Meetings section ── */}
         <div className="flex items-center justify-between px-5 pt-4 pb-3">
           <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
             Today&apos;s Meetings
-            <span className="ml-2 rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[10px] font-bold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">
+            <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 dark:bg-brand-900 dark:text-brand-300">
               {todayVisits.length}/{cfg.meetingsTarget}
             </span>
           </h2>
-          <button onClick={() => setModal("meeting")} className="flex items-center gap-1 text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+          <button onClick={() => setModal("meeting")} className="flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
             <Plus className="h-3 w-3" /> New
           </button>
         </div>
@@ -1869,17 +1869,17 @@ export function CRMTasksWorkspace() {
                 : { bg: "bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300", stripe: "from-amber-500 to-amber-300", icon: Clock, label: "Pending" };
               const StatusIcon = statusCfg.icon;
               return (
-                <div key={v.id} className="group relative overflow-hidden rounded-xl border border-[#DCE9E6] bg-white p-4 shadow-sm transition hover:border-[#0B4F4B] hover:shadow-md dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-[#8FD4C6]">
+                <div key={v.id} className="group relative overflow-hidden rounded-xl border border-brand-100 bg-white p-4 shadow-sm transition hover:border-brand-700 hover:shadow-md dark:border-slate-700 dark:bg-slate-800/60 dark:hover:border-brand-300">
                   <span className={cn("absolute left-0 top-0 h-full w-1 bg-gradient-to-b", statusCfg.stripe)} />
                   <div className="flex items-start gap-3 pl-1">
-                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#0B4F4B] to-[#093E3B] text-xs font-bold text-white shadow-sm">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-700 to-brand-800 text-xs font-bold text-white shadow-sm">
                       {initials}
                     </div>
                     <div className="min-w-0 flex-1">
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-1.5">
-                            <span className="rounded-full bg-[#E8F3F1] px-1.5 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">#{idx + 1}</span>
+                            <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">#{idx + 1}</span>
                             <p className="truncate font-semibold text-slate-900 dark:text-white">{v.clientName}</p>
                           </div>
                           <div className="mt-1 flex items-center gap-1.5 text-xs text-slate-500 dark:text-slate-400">
@@ -1893,7 +1893,7 @@ export function CRMTasksWorkspace() {
                         </span>
                       </div>
                       {v.projectName && (
-                        <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">
+                        <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-medium text-brand-700 dark:bg-brand-900/40 dark:text-brand-300">
                           <Building2 className="h-2.5 w-2.5" />
                           {v.projectName}
                         </div>
@@ -1905,7 +1905,7 @@ export function CRMTasksWorkspace() {
                         </div>
                       )}
                       {v.notes && (
-                        <p className="mt-2 line-clamp-2 border-t border-[#DCE9E6]/60 pt-2 text-xs italic text-slate-500 dark:border-slate-700 dark:text-slate-400">
+                        <p className="mt-2 line-clamp-2 border-t border-brand-100/60 pt-2 text-xs italic text-slate-500 dark:border-slate-700 dark:text-slate-400">
                           &ldquo;{v.notes}&rdquo;
                         </p>
                       )}

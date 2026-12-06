@@ -148,7 +148,7 @@ function AttendanceSection() {
   return (
     <div className="space-y-6">
       {/* Demo notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-25 px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
         <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" />
         <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
           <b className="text-slate-700 dark:text-slate-300">Prototype mode.</b> Attendance records are stored per-browser. Demo data exists for Ahmed Khalil. All other employees will show empty records until real check-ins are recorded.
@@ -163,30 +163,30 @@ function AttendanceSection() {
             <select
               value={selectedEmp}
               onChange={e => setSelectedEmp(e.target.value)}
-              className="rounded-xl border border-[#DCE9E6] bg-white px-4 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900"
+              className="rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900"
             >
               {employees.map(emp => (
                 <option key={emp.id} value={emp.name}>{emp.name} — {emp.role}</option>
               ))}
             </select>
           </div>
-          <div className="flex items-center gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-            <button onClick={prevMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800" aria-label="Previous month">
+          <div className="flex items-center gap-1 rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+            <button onClick={prevMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800" aria-label="Previous month">
               <ChevronLeft className="h-4 w-4" />
             </button>
             <span className="min-w-36 text-center text-sm font-semibold text-slate-900 dark:text-white">{MONTH_NAMES[viewMonth]} {viewYear}</span>
-            <button onClick={nextMonth} disabled={isCurrentMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] disabled:opacity-30 dark:hover:bg-slate-800" aria-label="Next month">
+            <button onClick={nextMonth} disabled={isCurrentMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 disabled:opacity-30 dark:hover:bg-slate-800" aria-label="Next month">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>
         </div>
         <div className="flex gap-2">
           <button onClick={handleExportSingle}
-            className="inline-flex items-center gap-2 rounded-xl border border-[#DCE9E6] bg-white px-4 py-2 text-sm font-semibold text-[#0B4F4B] transition hover:bg-[#E8F3F1] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6]">
+            className="inline-flex items-center gap-2 rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300">
             <Download className="h-4 w-4" />Export this employee
           </button>
           <button onClick={handleExportAll}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white transition hover:bg-[#063C39]">
+            className="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-800">
             <Download className="h-4 w-4" />Export all employees
           </button>
         </div>
@@ -208,7 +208,7 @@ function AttendanceSection() {
                 { label: "Days Absent", value: String(stats.absent), color: "text-rose-600", sub: "no record" },
                 { label: "Total Hours", value: stats.hoursTotal.toFixed(1), color: "text-slate-950 dark:text-white", sub: "hours worked" },
               ].map(({ label, value, color, sub }) => (
-                <div key={label} className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+                <div key={label} className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                   <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
                   <p className={`mt-2 text-2xl font-semibold ${color}`}>{value}</p>
                   <p className="text-xs text-slate-400">{sub}</p>
@@ -217,7 +217,7 @@ function AttendanceSection() {
             </div>
             {/* Row 2 — payroll adjustments */}
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className={`rounded-2xl border p-5 ${rawDeduct > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : "border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
+              <div className={`rounded-2xl border p-5 ${rawDeduct > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Deductions</p>
                 <p className={`mt-2 text-2xl font-semibold ${rawDeduct > 0 ? "text-rose-600" : "text-slate-400"}`}>
                   {rawDeduct > 0 ? `−${rawDeduct}d` : "—"}
@@ -229,14 +229,14 @@ function AttendanceSection() {
                   {rawDeduct === 0 && "none this month"}
                 </p>
               </div>
-              <div className={`rounded-2xl border p-5 ${crmBonusTotal > 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
+              <div className={`rounded-2xl border p-5 ${crmBonusTotal > 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bonuses</p>
                 <p className={`mt-2 text-2xl font-semibold ${crmBonusTotal > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>
                   {crmBonusTotal > 0 ? `+${crmBonusTotal}d` : "—"}
                 </p>
                 <p className="text-xs text-slate-400">{crmBonusTotal > 0 ? "this month" : "none this month"}</p>
               </div>
-              <div className={`rounded-2xl border p-5 ${net > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : net < 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
+              <div className={`rounded-2xl border p-5 ${net > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : net < 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Net balance</p>
                 <p className={`mt-2 text-2xl font-semibold ${net > 0 ? "text-rose-600" : net < 0 ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>
                   {net > 0 ? `−${net}d` : net < 0 ? `+${Math.abs(net)}d` : "0"}
@@ -255,7 +255,7 @@ function AttendanceSection() {
 
       {/* Calendar */}
       {ready && (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-lg font-semibold text-slate-950 dark:text-white">{selectedEmp}</h2>
             <div className="flex gap-3 text-xs text-slate-500">
@@ -315,8 +315,8 @@ function AttendanceSection() {
               return (
                 <div key={dayNum}
                   onClick={() => hasDetail && setSelectedDay(dayNum)}
-                  className={`${bg} rounded-xl border ${isToday ? "border-[#0B4F4B] dark:border-[#8FD4C6]" : "border-[#DCE9E6] dark:border-slate-700"} p-2 min-h-[90px] flex flex-col gap-0.5 ${hasDetail ? "cursor-pointer hover:ring-2 hover:ring-[#0B4F4B]/40 transition" : ""}`}>
-                  <span className={`text-xs font-semibold ${numColor} ${isToday ? "flex h-5 w-5 items-center justify-center rounded-full bg-[#0B4F4B] text-white dark:bg-[#8FD4C6] dark:text-slate-900" : ""}`}>
+                  className={`${bg} rounded-xl border ${isToday ? "border-brand-700 dark:border-brand-300" : "border-brand-100 dark:border-slate-700"} p-2 min-h-[90px] flex flex-col gap-0.5 ${hasDetail ? "cursor-pointer hover:ring-2 hover:ring-brand-700/40 transition" : ""}`}>
+                  <span className={`text-xs font-semibold ${numColor} ${isToday ? "flex h-5 w-5 items-center justify-center rounded-full bg-brand-700 text-white dark:bg-brand-300 dark:text-slate-900" : ""}`}>
                     {dayNum}
                   </span>
                   {holidayName && (
@@ -417,21 +417,21 @@ function AttendanceSection() {
       })()}
 
       {/* Summary table of all employees */}
-      <div className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
+      <div className="rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-b border-brand-100 px-6 py-4 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">All employees — {MONTH_NAMES[viewMonth]} {viewYear}</h2>
           <p className="text-xs text-slate-500 mt-0.5">Summary per employee for the selected month.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#DCE9E6] dark:border-slate-800">
+              <tr className="border-b border-brand-100 dark:border-slate-800">
                 {["Employee", "Role", "Present", "Late", "Absent", "Hours", "Bonus", "Net balance"].map(h => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
               {employees.map(emp => {
                 const empRecords = loadMonthRecords(viewYear, viewMonth);
                 const empCRMDeductions = deductionsForEmployeeInMonth(emp.id, viewYear, viewMonth);
@@ -455,7 +455,7 @@ function AttendanceSection() {
                 const isSelected = emp.name === selectedEmp;
                 return (
                   <tr key={emp.id}
-                    className={`cursor-pointer transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/60 ${isSelected ? "bg-[#E8F3F1] dark:bg-[#133E3C]/30" : ""}`}
+                    className={`cursor-pointer transition hover:bg-brand-25 dark:hover:bg-slate-800/60 ${isSelected ? "bg-brand-50 dark:bg-brand-800/30" : ""}`}
                     onClick={() => setSelectedEmp(emp.name)}>
                     <td className="px-5 py-3 font-medium text-slate-900 dark:text-white">{emp.name}</td>
                     <td className="px-5 py-3 text-slate-500">{emp.role}</td>
@@ -512,12 +512,12 @@ function SuppliesExpenseSection() {
   const recentDone = loadRequests().filter(r => r.status === "Done" && r.cost != null).slice(0, 5);
 
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+    <div className="rounded-2xl border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
       <div className="p-5 space-y-5">
         {/* Period tiles */}
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           {tiles.map(({ label, value }) => (
-            <div key={label} className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-4 py-3">
+            <div key={label} className="rounded-xl border border-brand-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-4 py-3">
               <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">{label}</p>
               <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
                 {value > 0 ? value.toLocaleString() : "—"}
@@ -530,7 +530,7 @@ function SuppliesExpenseSection() {
         {recentDone.length > 0 && (
           <div>
             <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Recent fulfilled requests</p>
-            <div className="divide-y divide-[#DCE9E6] dark:divide-slate-700 rounded-xl border border-[#DCE9E6] dark:border-slate-700 overflow-hidden">
+            <div className="divide-y divide-brand-100 dark:divide-slate-700 rounded-xl border border-brand-100 dark:border-slate-700 overflow-hidden">
               {recentDone.map(r => (
                 <div key={r.id} className="flex items-center justify-between px-4 py-2.5 bg-white dark:bg-slate-900">
                   <div>
@@ -575,8 +575,8 @@ export function FinanceWorkspace() {
           <button key={key} onClick={() => setTab(key)}
             className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
               tab === key
-                ? "bg-[#0B4F4B] text-white shadow-sm"
-                : "border border-[#DCE9E6] text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:text-slate-400"
+                ? "bg-brand-700 text-white shadow-sm"
+                : "border border-brand-100 text-slate-500 hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:text-slate-400"
             }`}>
             <Icon className="h-4 w-4" />
             {label}

@@ -176,7 +176,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
   }, [token, exam, answers]);
 
   const cardClass = "mx-auto w-full max-w-2xl rounded-2xl bg-white p-6 shadow-sm sm:p-8";
-  const inputClass = "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B]/20";
+  const inputClass = "w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20";
 
   const lockOn = exam ? examLockEnabled(exam) : true;
   const allowed = exam ? examAllowedExits(exam) : 1;
@@ -186,7 +186,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
   if (stage === "loading") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <Loader2 className="h-8 w-8 animate-spin text-[#0B4F4B]" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand-700" />
       </div>
     );
   }
@@ -217,7 +217,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
       <div className="mx-auto mb-6 flex max-w-[720px] items-center justify-between gap-4 border-b border-slate-200 pb-4">
         <div className="flex items-center gap-3">
           {logoError ? (
-            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#0B4F4B] text-sm font-bold text-white" aria-label="OpsHub">OH</div>
+            <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-700 text-sm font-bold text-white" aria-label="OpsHub">OH</div>
           ) : (
             <Image src="/Logo.png" alt="OpsHub" width={44} height={44} className="rounded-lg" onError={() => setLogoError(true)} />
           )}
@@ -237,8 +237,8 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
       {stage === "verify" && (
         <div className={cardClass}>
           <div className="mb-6 text-center">
-            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-[#0B4F4B]/10">
-              <Lock className="h-7 w-7 text-[#0B4F4B]" />
+            <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand-700/10">
+              <Lock className="h-7 w-7 text-brand-700" />
             </div>
             <h2 className="mb-1 text-xl font-bold text-slate-800">Identity Verification</h2>
             <p className="text-sm text-slate-500">Please verify your identity to access the exam.</p>
@@ -270,7 +270,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
             </div>
             <button
               onClick={handleVerify}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-3 text-sm font-semibold text-white transition hover:bg-[#0B4F4B]/90"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-3 text-sm font-semibold text-white transition hover:bg-brand-700/90"
             >
               <CheckCircle2 className="h-4 w-4" /> Verify
             </button>
@@ -286,7 +286,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
         <div className="mx-auto max-w-[720px] space-y-5">
           {/* Exam summary card */}
           <section className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0B4F4B]">Examination</p>
+            <p className="text-xs font-semibold uppercase tracking-wider text-brand-700">Examination</p>
             <h2 className="mt-1 text-2xl font-semibold leading-tight text-slate-900">{exam.title}</h2>
             <p className="mt-1 text-[15px] text-slate-500">Please review the information below before beginning.</p>
 
@@ -352,7 +352,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
                 type="checkbox"
                 checked={acknowledged}
                 onChange={e => setAcknowledged(e.target.checked)}
-                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B] focus:ring-offset-0"
+                className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-brand-700 focus:ring-2 focus:ring-brand-700 focus:ring-offset-0"
               />
               <span className="text-[14px] leading-6 text-slate-700">
                 I have read and agree to the examination rules, and I understand that my activity during the exam is monitored.
@@ -363,7 +363,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
               onClick={handleStart}
               disabled={!acknowledged}
               aria-disabled={!acknowledged}
-              className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-[#0B4F4B] py-3 text-sm font-semibold text-white transition hover:bg-[#0B4F4B]/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B4F4B] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
+              className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg bg-brand-700 py-3 text-sm font-semibold text-white transition hover:bg-brand-700/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-700 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
             >
               <PlayCircle className="h-4 w-4" aria-hidden="true" /> Start Exam
             </button>
@@ -373,7 +373,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
           {/* Footer */}
           <footer className="px-1 pt-2 pb-6 text-center text-[12px] leading-5 text-slate-500">
             {/* TODO: replace support email with a value from config once available */}
-            <p>Having technical issues? Contact <a href="mailto:support@opshub.local" className="font-medium text-[#0B4F4B] hover:underline">support@opshub.local</a>.</p>
+            <p>Having technical issues? Contact <a href="mailto:support@opshub.local" className="font-medium text-brand-700 hover:underline">support@opshub.local</a>.</p>
             <p className="mt-1">Activity during this session is recorded for assessment integrity only.</p>
           </footer>
         </div>
@@ -382,7 +382,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
       {stage === "exam" && exam && (
         <div className="mx-auto max-w-2xl space-y-5 select-none">
           {/* Proctoring banner */}
-          <div className={`sticky top-2 z-20 flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs font-medium shadow-sm ${lockOn && remaining === 0 ? "bg-rose-600 text-white" : "bg-[#0B4F4B] text-white"}`}>
+          <div className={`sticky top-2 z-20 flex items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs font-medium shadow-sm ${lockOn && remaining === 0 ? "bg-rose-600 text-white" : "bg-brand-700 text-white"}`}>
             <span className="flex items-center gap-2">
               <ShieldCheck className="h-4 w-4 shrink-0" />
               {lockOn
@@ -401,8 +401,8 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
           {/* Exam info card */}
           <div className={cardClass}>
             <div className="flex items-start gap-3">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#0B4F4B]/10">
-                <FileText className="h-5 w-5 text-[#0B4F4B]" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-700/10">
+                <FileText className="h-5 w-5 text-brand-700" />
               </div>
               <div className="flex-1">
                 <h2 className="text-lg font-bold text-slate-800">{exam.title}</h2>
@@ -425,7 +425,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
           {exam.questions.map((q, i) => (
             <div key={i} className={cardClass}>
               <div className="mb-3 flex items-baseline gap-2">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">{i + 1}</span>
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-brand-700 text-xs font-bold text-white">{i + 1}</span>
                 <p className="text-sm font-semibold text-slate-800">{q.question}</p>
               </div>
               <textarea
@@ -450,7 +450,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
             <button
               onClick={handleSubmit}
               disabled={submitting}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-3.5 text-sm font-semibold text-white transition hover:bg-[#0B4F4B]/90 disabled:opacity-50"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-3.5 text-sm font-semibold text-white transition hover:bg-brand-700/90 disabled:opacity-50"
             >
               {submitting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
               Submit Exam
@@ -484,7 +484,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
             <button
               autoFocus
               onClick={() => { setWarningOpen(false); enterFullscreen(); }}
-              className="mt-5 w-full rounded-xl bg-[#0B4F4B] py-3 text-sm font-semibold text-white hover:bg-[#0B4F4B]/90"
+              className="mt-5 w-full rounded-xl bg-brand-700 py-3 text-sm font-semibold text-white hover:bg-brand-700/90"
             >
               Return to the exam
             </button>
@@ -499,7 +499,7 @@ function SummaryItem({ icon, label, value }: { icon: ReactNode; label: string; v
   return (
     <div>
       <dt className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-        <span className="text-[#0B4F4B]">{icon}</span>
+        <span className="text-brand-700">{icon}</span>
         {label}
       </dt>
       <dd className="mt-1 text-[14px] font-medium text-slate-900">{value}</dd>
@@ -510,7 +510,7 @@ function SummaryItem({ icon, label, value }: { icon: ReactNode; label: string; v
 function RuleGroup({ label, items }: { label: string; items: ReactNode[] }) {
   return (
     <div>
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#0B4F4B]">{label}</p>
+      <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">{label}</p>
       <ol className="mt-2 space-y-2 text-[14px] leading-6 text-slate-700">
         {items.map((item, i) => (
           <li key={i} className="flex gap-3">

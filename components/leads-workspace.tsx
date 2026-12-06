@@ -157,7 +157,7 @@ function LeadForm({ identity, editLead, onSave, onClose }: { identity: LeadsIden
         {label}{required && <span className="ml-0.5 text-rose-500">*</span>}
       </label>
       <input type={type} value={form[key] as string} onChange={e => set(key, e.target.value)}
-        className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:bg-slate-800 dark:text-slate-100",
+        className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:bg-slate-800 dark:text-slate-100",
           errors[key] ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
       {errors[key] && <p className="mt-0.5 text-xs text-rose-500">{errors[key]}</p>}
     </div>
@@ -184,7 +184,7 @@ function LeadForm({ identity, editLead, onSave, onClose }: { identity: LeadsIden
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Interest Type<span className="ml-0.5 text-rose-500">*</span></label>
             <select value={form.interestType} onChange={e => set("interestType", e.target.value)}
-              className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:bg-slate-800 dark:text-slate-100", errors.interestType ? "border-rose-400" : "border-slate-200 dark:border-slate-700")}>
+              className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:bg-slate-800 dark:text-slate-100", errors.interestType ? "border-rose-400" : "border-slate-200 dark:border-slate-700")}>
               <option value="">Select…</option>
               {LEAD_INTEREST_TYPES.map(t => <option key={t} value={t}>{t}</option>)}
             </select>
@@ -193,7 +193,7 @@ function LeadForm({ identity, editLead, onSave, onClose }: { identity: LeadsIden
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Source</label>
             <select value={form.source} onChange={e => set("source", e.target.value)}
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
               <option value="">Select…</option>
               {LEAD_SOURCES.map(s => <option key={s} value={s}>{s}</option>)}
             </select>
@@ -201,7 +201,7 @@ function LeadForm({ identity, editLead, onSave, onClose }: { identity: LeadsIden
           <div className="col-span-2">
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Interest Details</label>
             <textarea rows={2} value={form.interestDetails} onChange={e => set("interestDetails", e.target.value)}
-              className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
           {inp("Project", "project")}
           {inp("Unit Type", "unitType")}
@@ -210,20 +210,20 @@ function LeadForm({ identity, editLead, onSave, onClose }: { identity: LeadsIden
           <div className="col-span-2">
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Notes</label>
             <textarea rows={2} value={form.notes} onChange={e => set("notes", e.target.value)}
-              className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
         </div>
         {!isEdit && (
           <div className="border-t border-slate-100 px-5 py-3 dark:border-slate-700">
             <p className="text-xs text-slate-400">
               Submitting as <span className="font-medium text-slate-600 dark:text-slate-300">{identity.employeeName}</span>
-              {" · "}<span className="font-medium text-[#0B4F4B] dark:text-[#8FD4C6]">{identity.team}</span>
+              {" · "}<span className="font-medium text-brand-700 dark:text-brand-300">{identity.team}</span>
             </p>
           </div>
         )}
         <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">{isEdit ? "Save Changes" : "Save Lead"}</Button>
+          <Button onClick={save} className="bg-brand-700 hover:bg-brand-800 text-white">{isEdit ? "Save Changes" : "Save Lead"}</Button>
         </div>
       </div>
     </div>
@@ -315,7 +315,7 @@ function CsvImportModal({ identity, onDone, onClose }: { identity: LeadsIdentity
                   </div>
                 </div>
               )}
-              <Button onClick={() => { onDone(); onClose(); }} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">Done</Button>
+              <Button onClick={() => { onDone(); onClose(); }} className="bg-brand-700 hover:bg-brand-800 text-white">Done</Button>
             </div>
           ) : (
             <>
@@ -323,7 +323,7 @@ function CsvImportModal({ identity, onDone, onClose }: { identity: LeadsIdentity
                 <button onClick={downloadCsvTemplate} className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300">
                   <Download className="h-4 w-4" /> Download template
                 </button>
-                <button onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 rounded-lg bg-[#0B4F4B] px-3 py-2 text-sm text-white hover:bg-[#093E3B]">
+                <button onClick={() => fileRef.current?.click()} className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-2 text-sm text-white hover:bg-brand-800">
                   <Upload className="h-4 w-4" /> Choose CSV file
                 </button>
                 <input ref={fileRef} type="file" accept=".csv" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); }} />
@@ -357,7 +357,7 @@ function CsvImportModal({ identity, onDone, onClose }: { identity: LeadsIdentity
         {!result && rows.length > 0 && (
           <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
-            <Button onClick={confirmImport} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">Import {rows.length} leads</Button>
+            <Button onClick={confirmImport} className="bg-brand-700 hover:bg-brand-800 text-white">Import {rows.length} leads</Button>
           </div>
         )}
       </div>
@@ -367,7 +367,7 @@ function CsvImportModal({ identity, onDone, onClose }: { identity: LeadsIdentity
 
 // ── assign modal ──────────────────────────────────────────────────────────────
 function avatarColor(name: string) {
-  const palette = ["bg-teal-600","bg-sky-600","bg-violet-600","bg-amber-600","bg-rose-600","bg-emerald-600","bg-cyan-600","bg-indigo-600"];
+  const palette = ["bg-teal-600","bg-sky-600","bg-brand-600","bg-amber-600","bg-rose-600","bg-emerald-600","bg-cyan-600","bg-blue-600"];
   return palette[(name.charCodeAt(0) + (name.charCodeAt(1) || 0)) % palette.length];
 }
 function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity: LeadsIdentity; onDone: () => void; onClose: () => void }) {
@@ -400,8 +400,8 @@ function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity
 
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-slate-100 px-5 py-4 dark:border-slate-700">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#F5F8F7] dark:bg-[#0B2927]">
-            <UserPlus className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-25 dark:bg-brand-900">
+            <UserPlus className="h-4 w-4 text-brand-700 dark:text-brand-300" />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{isReassign ? "Re-Assign Lead" : "Assign Lead"}</p>
@@ -417,7 +417,7 @@ function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity
           <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-500 dark:text-slate-400">Filter By Role</label>
             <select value={roleFilter} onChange={e => setRoleFilter(e.target.value)}
-              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30">
+              className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-700/30">
               {roles.map(r => <option key={r}>{r}</option>)}
             </select>
           </div>
@@ -427,7 +427,7 @@ function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity
               <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input value={searchQ} onChange={e => setSearchQ(e.target.value)}
                 placeholder="Search in team members"
-                className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30" />
+                className="w-full rounded-xl border border-slate-200 bg-white pl-9 pr-3 py-2 text-sm text-slate-700 placeholder-slate-400 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-700/30" />
             </div>
           </div>
         </div>
@@ -439,16 +439,16 @@ function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity
           ) : pool.map(emp => (
             <button key={emp.id} onClick={() => setToId(emp.id)}
               className={cn("flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors",
-                toId === emp.id ? "bg-[#F5F8F7] dark:bg-[#0B2927]/50" : "hover:bg-slate-50 dark:hover:bg-slate-800/50")}>
+                toId === emp.id ? "bg-brand-25 dark:bg-brand-900/50" : "hover:bg-slate-50 dark:hover:bg-slate-800/50")}>
               <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white", avatarColor(emp.name))}>
                 {nameInitials(emp.name)}
               </div>
               <div className="min-w-0 flex-1">
                 <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{emp.name}</p>
-                <p className="text-xs font-medium text-[#0B4F4B] dark:text-[#8FD4C6]">{emp.role}</p>
+                <p className="text-xs font-medium text-brand-700 dark:text-brand-300">{emp.role}</p>
               </div>
               <div className={cn("h-4 w-4 shrink-0 rounded-full border-2 transition-all",
-                toId === emp.id ? "border-[#0B4F4B] bg-[#0B4F4B] dark:border-[#8FD4C6] dark:bg-[#8FD4C6]" : "border-slate-200 dark:border-slate-600")} />
+                toId === emp.id ? "border-brand-700 bg-brand-700 dark:border-brand-300 dark:bg-brand-300" : "border-slate-200 dark:border-slate-600")} />
             </button>
           ))}
         </div>
@@ -459,23 +459,23 @@ function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity
             <p className="mb-2 text-xs font-semibold text-slate-500 dark:text-slate-400">Assign With</p>
             <div className="grid grid-cols-2 gap-2">
               <button onClick={() => setAssignMode("fresh")}
-                className={cn("rounded-xl px-4 py-2 text-sm font-semibold transition", assignMode === "fresh" ? "bg-[#0B4F4B] text-white shadow-sm" : "border border-slate-200 text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:text-slate-400")}>
+                className={cn("rounded-xl px-4 py-2 text-sm font-semibold transition", assignMode === "fresh" ? "bg-brand-700 text-white shadow-sm" : "border border-slate-200 text-slate-500 hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:text-slate-400")}>
                 Fresh
               </button>
               <button onClick={() => setAssignMode("same")}
-                className={cn("rounded-xl px-4 py-2 text-sm font-semibold transition", assignMode === "same" ? "bg-[#0B4F4B] text-white shadow-sm" : "border border-slate-200 text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:text-slate-400")}>
+                className={cn("rounded-xl px-4 py-2 text-sm font-semibold transition", assignMode === "same" ? "bg-brand-700 text-white shadow-sm" : "border border-slate-200 text-slate-500 hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:text-slate-400")}>
                 Same Stage
               </button>
             </div>
           </div>
           <label className="flex cursor-pointer items-center gap-2 text-xs font-medium text-slate-600 dark:text-slate-300">
             <input type="checkbox" checked={doClearHistory} onChange={e => setDoClearHistory(e.target.checked)}
-              className="h-3.5 w-3.5 rounded accent-[#0B4F4B]" />
+              className="h-3.5 w-3.5 rounded accent-brand-700" />
             Clear History
           </label>
           <div className="flex justify-end gap-2 pt-1">
             <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-            <Button size="sm" disabled={!toId} onClick={handleAssign} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+            <Button size="sm" disabled={!toId} onClick={handleAssign} className="bg-brand-700 hover:bg-brand-800 text-white">
               {isReassign ? "Re-Assign" : "Assign"}
             </Button>
           </div>
@@ -511,7 +511,7 @@ function BulkAssignModal({ leadIds, identity, onDone, onClose }: { leadIds: stri
               onDone();
               onClose();
             }
-          }} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+          }} className="bg-brand-700 hover:bg-brand-800 text-white">
             Assign {leadIds.length} lead{leadIds.length !== 1 ? "s" : ""}
           </Button>
         </div>
@@ -661,15 +661,15 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
                       className={cn(
                         "flex items-center gap-3 rounded-xl border p-3 text-left transition-all",
                         sel
-                          ? "border-[#0B4F4B] bg-[#F5F8F7] shadow-sm dark:border-[#8FD4C6] dark:bg-[#0B2927]/50"
-                          : "border-slate-200 hover:border-[#DCE9E6] hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+                          ? "border-brand-700 bg-brand-25 shadow-sm dark:border-brand-300 dark:bg-brand-900/50"
+                          : "border-slate-200 hover:border-brand-100 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                       )}>
                       <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors",
-                        sel ? "bg-[#0B4F4B] dark:bg-[#8FD4C6]" : "bg-slate-100 dark:bg-slate-700")}>
-                        <meta.Icon className={cn("h-4 w-4", sel ? "text-white dark:text-[#0B2927]" : "text-slate-500 dark:text-slate-300")} />
+                        sel ? "bg-brand-700 dark:bg-brand-300" : "bg-slate-100 dark:bg-slate-700")}>
+                        <meta.Icon className={cn("h-4 w-4", sel ? "text-white dark:text-brand-900" : "text-slate-500 dark:text-slate-300")} />
                       </div>
                       <div className="min-w-0">
-                        <p className={cn("text-xs font-semibold leading-tight", sel ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-700 dark:text-slate-200")}>{type}</p>
+                        <p className={cn("text-xs font-semibold leading-tight", sel ? "text-brand-700 dark:text-brand-300" : "text-slate-700 dark:text-slate-200")}>{type}</p>
                         <p className="mt-0.5 text-[10px] text-slate-400 leading-tight">{meta.desc}</p>
                       </div>
                     </button>
@@ -687,7 +687,7 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
                   <p className="text-[10px] text-slate-400">{answered ? "Yes — client responded" : "No — no response received"}</p>
                 </div>
                 <button onClick={() => setAnswered(!answered)}
-                  className={cn("relative h-6 w-11 rounded-full transition-colors", answered ? "bg-[#0B4F4B]" : "bg-slate-300 dark:bg-slate-600")}>
+                  className={cn("relative h-6 w-11 rounded-full transition-colors", answered ? "bg-brand-700" : "bg-slate-300 dark:bg-slate-600")}>
                   <span className={cn("absolute left-0.5 top-0.5 h-5 w-5 rounded-full bg-white shadow transition-transform", answered && "translate-x-5")} />
                 </button>
               </div>
@@ -695,27 +695,27 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
 
             {/* Meeting fields — shown only when Meeting is selected */}
             {isMeeting && (
-              <div className="flex flex-col gap-4 rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] p-4 dark:border-slate-700 dark:bg-slate-800/50">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#0B4F4B] dark:text-[#8FD4C6]">Meeting Details</p>
+              <div className="flex flex-col gap-4 rounded-xl border border-brand-100 bg-brand-25 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">Meeting Details</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Date <span className="text-rose-500">*</span></label>
                     <input type="date" value={mtgDate} onChange={e => { setMtgDate(e.target.value); setErrors(p => ({ ...p, mtgDate: "" })); }}
-                      className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:bg-slate-800 dark:text-slate-100",
+                      className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100",
                         errors.mtgDate ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
                     {errors.mtgDate && <p className="mt-1 text-[11px] text-rose-500">{errors.mtgDate}</p>}
                   </div>
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Time</label>
                     <input type="time" value={mtgTime} onChange={e => setMtgTime(e.target.value)}
-                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                      className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
                   </div>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Zone / Area <span className="text-rose-500">*</span></label>
                   <input value={mtgZone} onChange={e => { setMtgZone(e.target.value); setErrors(p => ({ ...p, mtgZone: "" })); }}
                     placeholder="e.g. New Cairo, 6th of October"
-                    className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:bg-slate-800 dark:text-slate-100",
+                    className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100",
                       errors.mtgZone ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
                   {errors.mtgZone && <p className="mt-1 text-[11px] text-rose-500">{errors.mtgZone}</p>}
                 </div>
@@ -723,7 +723,7 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
                   <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Meeting Location <span className="text-rose-500">*</span></label>
                   <input value={mtgLocation} onChange={e => { setMtgLocation(e.target.value); setErrors(p => ({ ...p, mtgLocation: "" })); }}
                     placeholder="Exact address or landmark"
-                    className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:bg-slate-800 dark:text-slate-100",
+                    className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100",
                       errors.mtgLocation ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
                   {errors.mtgLocation && <p className="mt-1 text-[11px] text-rose-500">{errors.mtgLocation}</p>}
                 </div>
@@ -731,20 +731,20 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
                   <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Project</label>
                   <input value={mtgProject} onChange={e => setMtgProject(e.target.value)}
                     placeholder="Project shown to client"
-                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                    className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
                 </div>
               </div>
             )}
 
             {/* Rotation target — shown when Rotation Fresh Leads is selected */}
             {isRotation && (
-              <div className="flex flex-col gap-3 rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] p-4 dark:border-slate-700 dark:bg-slate-800/50">
-                <p className="text-xs font-semibold uppercase tracking-wide text-[#0B4F4B] dark:text-[#8FD4C6]">Rotate To</p>
+              <div className="flex flex-col gap-3 rounded-xl border border-brand-100 bg-brand-25 p-4 dark:border-slate-700 dark:bg-slate-800/50">
+                <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">Rotate To</p>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Team member <span className="text-rose-500">*</span></label>
                   <select value={rotateToId}
                     onChange={e => { setRotateToId(e.target.value); setErrors(p => ({ ...p, rotateTo: "" })); }}
-                    className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:bg-slate-800 dark:text-slate-100",
+                    className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100",
                       errors.rotateTo ? "border-rose-400" : "border-slate-200 dark:border-slate-700")}>
                     <option value="">Select team member…</option>
                     {rotationTargets.map(r => (
@@ -770,13 +770,13 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
                 </label>
                 <input type="datetime-local" value={stageDate}
                   onChange={e => { setStageDate(e.target.value); setErrors(p => ({ ...p, stageDate: "" })); }}
-                  className={cn("w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:bg-slate-800 dark:text-slate-100",
+                  className={cn("w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100",
                     errors.stageDate ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
                 {errors.stageDate && <p className="mt-1 text-xs text-rose-500">{errors.stageDate}</p>}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {([["In 1 hour", 1, false], ["In 2 hours", 2, false], ["Tomorrow 9am", 1, true], ["Next week", 7, true]] as [string, number, boolean][]).map(([l, h, nine]) => (
                     <button key={l} onClick={() => quickDate(h, nine)}
-                      className="rounded-full border border-[#DCE9E6] bg-[#F5F8F7] px-3 py-1 text-xs font-medium text-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:bg-slate-800 dark:text-[#8FD4C6] dark:hover:bg-slate-700">{l}</button>
+                      className="rounded-full border border-brand-100 bg-brand-25 px-3 py-1 text-xs font-medium text-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-800 dark:text-brand-300 dark:hover:bg-slate-700">{l}</button>
                   ))}
                 </div>
               </div>
@@ -791,7 +791,7 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
                 <textarea rows={3} value={comment}
                   onChange={e => { setComment(e.target.value); setErrors(p => ({ ...p, comment: "" })); }}
                   placeholder={isMeeting ? "e.g. client interested, showed unit A3, follow-up call scheduled…" : (selectedMeta ? `e.g. ${selectedMeta.desc.toLowerCase()}…` : "Write your comment…")}
-                  className={cn("w-full resize-none rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500",
+                  className={cn("w-full resize-none rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500",
                     errors.comment ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
                 {errors.comment && <p className="mt-1 text-xs text-rose-500">{errors.comment}</p>}
               </div>
@@ -802,7 +802,7 @@ function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { le
 
         <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={save} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+          <Button onClick={save} className="bg-brand-700 hover:bg-brand-800 text-white">
             {actionType ? `Log ${actionType}` : "Save Action"}
           </Button>
         </div>
@@ -840,22 +840,22 @@ function LogRequestModal({ lead, identity, onDone, onClose }: { lead: Lead; iden
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Lead Source *</label>
             <input value={form.leadSource} onChange={e => set("leadSource", e.target.value)} placeholder="e.g. Facebook Ad"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Budget *</label>
             <input value={form.budget} onChange={e => set("budget", e.target.value)} placeholder="e.g. 3,500,000 EGP"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Feedback / Notes *</label>
             <textarea rows={3} value={form.feedback} onChange={e => set("feedback", e.target.value)} placeholder="Client requirements, unit preferences…"
-              className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
           <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-          <Button size="sm" disabled={!canSubmit} onClick={save} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">Log Request</Button>
+          <Button size="sm" disabled={!canSubmit} onClick={save} className="bg-brand-700 hover:bg-brand-800 text-white">Log Request</Button>
         </div>
       </div>
     </div>
@@ -893,38 +893,38 @@ function LogMeetingModal({ lead, identity, onDone, onClose }: { lead: Lead; iden
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Date *</label>
               <input type="date" value={form.date} onChange={e => set("date", e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Time</label>
               <input type="time" value={form.time} onChange={e => set("time", e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
             </div>
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Zone / Area *</label>
             <input value={form.zone} onChange={e => set("zone", e.target.value)} placeholder="e.g. New Cairo, 6th of October"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Meeting Location *</label>
             <input value={form.meetingLocation} onChange={e => set("meetingLocation", e.target.value)} placeholder="Exact address or landmark"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Project</label>
             <input value={form.projectName} onChange={e => set("projectName", e.target.value)} placeholder="Project name"
-              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Notes</label>
             <textarea rows={2} value={form.notes} onChange={e => set("notes", e.target.value)}
-              className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              className="w-full resize-none rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
           </div>
         </div>
         <div className="flex justify-end gap-2 border-t border-slate-100 px-5 py-4 dark:border-slate-700">
           <Button variant="outline" size="sm" onClick={onClose}>Cancel</Button>
-          <Button size="sm" disabled={!canSubmit} onClick={save} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">Schedule</Button>
+          <Button size="sm" disabled={!canSubmit} onClick={save} className="bg-brand-700 hover:bg-brand-800 text-white">Schedule</Button>
         </div>
       </div>
     </div>
@@ -1053,7 +1053,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
   return (
     <div>
       {/* header */}
-      <div className="mb-4 rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+      <div className="mb-4 rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
         {/* top row: back + client info + status + three-dots */}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="flex items-center gap-3">
@@ -1064,7 +1064,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-lg font-bold text-slate-800 dark:text-slate-100">{lead.clientName || "Unknown"}</h2>
                 <a href={`tel:${lead.clientNumber}`} onClick={e => e.stopPropagation()}
-                  className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 hover:bg-[#E8F5F0] hover:text-[#0B4F4B] dark:bg-slate-700 dark:text-slate-300">
+                  className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600 hover:bg-brand-50 hover:text-brand-700 dark:bg-slate-700 dark:text-slate-300">
                   <Phone className="h-3 w-3" />{lead.clientNumber}
                 </a>
                 <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
@@ -1090,7 +1090,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                       <div className="absolute left-0 top-full z-20 mt-1 w-36 rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
                         {LEAD_STATUSES.map(s => (
                           <button key={s} onClick={() => { updateLeadStatus(lead.id, s, identity.employeeId, identity.employeeName); onRefresh(); setStatusOpen(false); }}
-                            className={cn("w-full px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-700", s === lead.status && "font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]")}>
+                            className={cn("w-full px-3 py-2 text-left text-xs hover:bg-slate-50 dark:hover:bg-slate-700", s === lead.status && "font-semibold text-brand-700 dark:text-brand-300")}>
                             {s}
                           </button>
                         ))}
@@ -1123,7 +1123,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                   </button>
                 )}
                 <button onClick={() => setShowAction(true)}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#0B4F4B] px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-[#093E3B]">
+                  className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">
                   <Plus className="h-4 w-4" /> Add Action
                 </button>
               </>
@@ -1132,7 +1132,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           {/* three dots menu */}
           <div className="relative">
             <button onClick={() => setMenuOpen(!menuOpen)}
-              className={cn("rounded-lg p-2 transition", menuOpen ? "bg-[#0B4F4B] text-white" : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700")}>
+              className={cn("rounded-lg p-2 transition", menuOpen ? "bg-brand-700 text-white" : "text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700")}>
               <MoreVertical className="h-4 w-4" />
             </button>
             {menuOpen && (
@@ -1197,7 +1197,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
             <div key={f.label} onClick={f.clickable ? () => setTab("feedback") : undefined}
               className={f.clickable ? "cursor-pointer group" : ""}>
               <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-slate-500">{f.label}</p>
-              <p className={cn("mt-0.5 truncate text-xs font-medium text-slate-700 dark:text-slate-200", f.clickable && "group-hover:text-[#0B4F4B] group-hover:underline dark:group-hover:text-[#8FD4C6]")}>
+              <p className={cn("mt-0.5 truncate text-xs font-medium text-slate-700 dark:text-slate-200", f.clickable && "group-hover:text-brand-700 group-hover:underline dark:group-hover:text-brand-300")}>
                 {f.value}
                 {f.clickable && <span className="ml-1 text-amber-500">·</span>}
               </p>
@@ -1208,12 +1208,12 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
         {/* rating nudge — shown when actions exist and current user hasn't rated */}
         {actions.length > 0 && !hasCurrentUserRated && (
           <button onClick={() => setTab("feedback")}
-            className="mt-3 flex w-full items-center justify-between rounded-lg border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-2.5 text-left transition hover:border-[#0B4F4B]/40 hover:bg-[#EAF4F1] dark:border-slate-700 dark:bg-slate-800/50 dark:hover:bg-slate-800">
+            className="mt-3 flex w-full items-center justify-between rounded-lg border border-brand-100 bg-brand-25 px-4 py-2.5 text-left transition hover:border-brand-700/40 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-800/50 dark:hover:bg-slate-800">
             <span className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
               <Star className="h-3.5 w-3.5 text-amber-400" />
               Your rating helps marketing improve lead quality — one rating per salesperson
             </span>
-            <span className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">Rate now →</span>
+            <span className="text-xs font-semibold text-brand-700 dark:text-brand-300">Rate now →</span>
           </button>
         )}
 
@@ -1225,7 +1225,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           <button key={t.key} onClick={() => setTab(t.key)}
             className={cn("relative shrink-0 border-b-2 px-4 py-2.5 text-sm font-medium transition",
               tab === t.key
-                ? "border-[#0B4F4B] text-[#0B4F4B] dark:border-[#8FD4C6] dark:text-[#8FD4C6]"
+                ? "border-brand-700 text-brand-700 dark:border-brand-300 dark:text-brand-300"
                 : "border-transparent text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-300")}>
             {t.label}
             {t.alert && <span className="absolute right-1.5 top-2 h-1.5 w-1.5 rounded-full bg-amber-400" />}
@@ -1235,7 +1235,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
 
       {/* tab content */}
       {tab === "info" && (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
           <h3 className="mb-4 text-sm font-semibold text-slate-800 dark:text-slate-100">Lead Details</h3>
           {/* Assignment banner — shown whenever lead has been assigned */}
           {lead.assignedToName && lead.assignedAt && (
@@ -1298,7 +1298,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
         }
         return (
           <div className="space-y-4">
-            <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+            <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
               {hasCurrentUserRated && (
                 <div className="mb-4 flex items-center gap-2 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 dark:border-emerald-700/50 dark:bg-emerald-900/20">
                   <Check className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
@@ -1332,24 +1332,24 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                 <textarea rows={3} value={ratingNote}
                   onChange={e => { setRatingNote(e.target.value); setRatingError(""); }}
                   placeholder="e.g. Lead had incorrect budget, real requirement was different from initial info…"
-                  className={cn("w-full resize-none rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500",
+                  className={cn("w-full resize-none rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500",
                     ratingError ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
                 {ratingError && <p className="mt-1 text-xs text-rose-500">{ratingError}</p>}
               </div>
               <div className="mt-3 flex justify-end">
                 <button onClick={submitRating} disabled={readOnly}
-                  className="rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#093E3B]">
+                  className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800">
                   {hasCurrentUserRated ? "Update Rating" : "Submit Rating"}
                 </button>
               </div>
             </div>
             {/* past ratings */}
             {ratingNotes.length > 0 && (
-              <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+              <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
                 <h3 className="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-100">Rating History</h3>
                 <div className="flex flex-col gap-3">
                   {ratingNotes.map(note => (
-                    <div key={note.id} className="group flex items-start gap-3 rounded-xl bg-[#F5F8F7] p-4 dark:bg-slate-800/50">
+                    <div key={note.id} className="group flex items-start gap-3 rounded-xl bg-brand-25 p-4 dark:bg-slate-800/50">
                       <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white", avatarColor(note.createdByName))}>
                         {nameInitials(note.createdByName)}
                       </div>
@@ -1374,7 +1374,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
       })()}
 
       {tab === "comments" && (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
           <h3 className="mb-4 text-sm font-semibold text-slate-800 dark:text-slate-100">
             {`${actions.length + notes.filter(n => !isLRNote(n.comment)).length} ${actions.length + notes.filter(n => !isLRNote(n.comment)).length === 1 ? "entry" : "entries"}`}
           </h3>
@@ -1392,12 +1392,12 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                   onKeyDown={e => { if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) submitNote(); }}
                   rows={2}
                   placeholder="Add a comment… (Ctrl+Enter to post)"
-                  className="w-full resize-none rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-3 py-2 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500"
+                  className="w-full resize-none rounded-xl border border-brand-100 bg-brand-25 px-3 py-2 text-sm text-slate-700 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:placeholder-slate-500"
                 />
                 {noteText.trim() && (
                   <div className="mt-1.5 flex justify-end gap-2">
                     <button onClick={() => setNoteText("")} className="rounded-lg px-3 py-1 text-xs text-slate-400 hover:text-slate-600">Cancel</button>
-                    <Button size="sm" onClick={submitNote} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">Post</Button>
+                    <Button size="sm" onClick={submitNote} className="bg-brand-700 hover:bg-brand-800 text-white">Post</Button>
                   </div>
                 )}
               </div>
@@ -1408,7 +1408,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           {tab === "comments" && notes.filter(n => !isLRNote(n.comment)).length > 0 && (
             <div className="mb-4 flex flex-col gap-3">
               {notes.filter(n => !isLRNote(n.comment)).map(note => (
-                <div key={note.id} className="group flex items-start gap-3 rounded-xl border border-[#DCE9E6] bg-white p-4 transition-colors hover:bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800/50">
+                <div key={note.id} className="group flex items-start gap-3 rounded-xl border border-brand-100 bg-white p-4 transition-colors hover:bg-brand-25 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800/50">
                   <div className={cn("flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white", avatarColor(note.createdByName))}>
                     {nameInitials(note.createdByName)}
                   </div>
@@ -1434,9 +1434,9 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           {/* Divider between notes and action entries */}
           {tab === "comments" && notes.filter(n => !isLRNote(n.comment)).length > 0 && actions.length > 0 && (
             <div className="mb-4 flex items-center gap-3">
-              <div className="flex-1 border-t border-[#DCE9E6] dark:border-slate-700" />
+              <div className="flex-1 border-t border-brand-100 dark:border-slate-700" />
               <span className="text-[11px] font-medium text-slate-400">Actions</span>
-              <div className="flex-1 border-t border-[#DCE9E6] dark:border-slate-700" />
+              <div className="flex-1 border-t border-brand-100 dark:border-slate-700" />
             </div>
           )}
 
@@ -1445,7 +1445,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
           ) : actions.length === 0 && tab === "comments" ? null : (
             <div className="flex flex-col gap-3">
               {actions.map(action => (
-                <div key={action.id} className="rounded-xl border border-[#DCE9E6] bg-white p-4 transition-colors hover:bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800/50">
+                <div key={action.id} className="rounded-xl border border-brand-100 bg-white p-4 transition-colors hover:bg-brand-25 dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800/50">
                   <div className="flex items-start gap-3">
                     <div className={cn("flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white", avatarColor(action.createdByName))}>
                       {nameInitials(action.createdByName)}
@@ -1483,9 +1483,9 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
 
                   {/* replies */}
                   {action.replies.length > 0 && (
-                    <div className="ml-12 mt-3 flex flex-col gap-2 border-l-2 border-[#DCE9E6] pl-4 dark:border-slate-700">
+                    <div className="ml-12 mt-3 flex flex-col gap-2 border-l-2 border-brand-100 pl-4 dark:border-slate-700">
                       {action.replies.map(r => (
-                        <div key={r.id} className="flex items-start gap-2.5 rounded-xl bg-[#F5F8F7] p-3 dark:bg-slate-800/50">
+                        <div key={r.id} className="flex items-start gap-2.5 rounded-xl bg-brand-25 p-3 dark:bg-slate-800/50">
                           <div className={cn("flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white", avatarColor(r.createdByName))}>
                             {nameInitials(r.createdByName)}
                           </div>
@@ -1507,8 +1507,8 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                     <div className="ml-12 mt-3 flex gap-2">
                       <input value={replyText} onChange={e => setReplyText(e.target.value)}
                         placeholder="Write a reply…" onKeyDown={e => { if (e.key === "Enter") submitReply(action.id); }}
-                        className="flex-1 rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
-                      <Button size="sm" onClick={() => submitReply(action.id)} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">Reply</Button>
+                        className="flex-1 rounded-xl border border-brand-100 bg-brand-25 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                      <Button size="sm" onClick={() => submitReply(action.id)} className="bg-brand-700 hover:bg-brand-800 text-white">Reply</Button>
                     </div>
                   )}
                 </div>
@@ -1533,13 +1533,13 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
         ] as TEvent[]).sort((x, y) => x.ts.localeCompare(y.ts));
 
         return (
-          <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+          <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
             <h3 className="mb-4 text-sm font-semibold text-slate-800 dark:text-slate-100">Timeline Log · {events.length} events</h3>
             <div className="relative border-l-2 border-slate-200 pl-6 dark:border-slate-700">
               {events.map((ev, idx) => {
                 if (ev.kind === "created") return (
                   <TimelineItem key={`cr-${idx}`} date={ev.ts} label="Lead created"
-                    desc={`by ${lead.submittedByName} · ${lead.channel}`} color="bg-indigo-500" />
+                    desc={`by ${lead.submittedByName} · ${lead.channel}`} color="bg-brand-500" />
                 );
                 if (ev.kind === "assigned") return (
                   <TimelineItem key={`as-${idx}`} date={ev.ts} label="Lead assigned"
@@ -1548,7 +1548,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                 if (ev.kind === "stage") return (
                   <TimelineItem key={ev.sc.id} date={ev.ts}
                     label={`Status: ${ev.sc.fromStatus} → ${ev.sc.toStatus}`}
-                    desc={`changed by ${ev.sc.changedByName}`} color="bg-violet-500" />
+                    desc={`changed by ${ev.sc.changedByName}`} color="bg-brand-500" />
                 );
                 return (
                   <TimelineItem key={ev.a.id} date={ev.ts} label={ev.a.actionType}
@@ -1563,14 +1563,14 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
 
       {/* requests & meetings tab */}
       {tab === "linked" && (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
           {/* Client Requests */}
           <div className="mb-6">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Client Requests ({linkedReqs.length})</h3>
               {!readOnly && (
               <button onClick={() => setShowLogRequest(true)}
-                className="flex items-center gap-1 rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#093E3B]">
+                className="flex items-center gap-1 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-800">
                 <Plus className="h-3.5 w-3.5" /> Log Request
               </button>)}
             </div>
@@ -1601,7 +1601,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
               <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">Meetings ({linkedMtgs.length})</h3>
               {!readOnly && (
               <button onClick={() => setShowLogMeeting(true)}
-                className="flex items-center gap-1 rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#093E3B]">
+                className="flex items-center gap-1 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-800">
                 <Plus className="h-3.5 w-3.5" /> Schedule Meeting
               </button>)}
             </div>
@@ -1660,7 +1660,7 @@ function StatTile({ label, value, sub, accent }: { label: string; value: string 
     emerald: "bg-emerald-500", amber: "bg-amber-400", rose: "bg-rose-400", sky: "bg-sky-400",
   };
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
       {accent && <div className={cn("mb-3 h-1 w-8 rounded-full", bar[accent])} />}
       <p className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-slate-500">{label}</p>
       <p className="mt-1.5 text-3xl font-bold text-slate-800 dark:text-slate-100">{value}</p>
@@ -2006,7 +2006,7 @@ export function LeadsWorkspace() {
   // ── detail view ─────
   if (view === "detail" && selectedLead) {
     return (
-      <div className="min-h-screen bg-[#F5F8F7] p-6 dark:bg-slate-950">
+      <div className="min-h-screen bg-brand-25 p-6 dark:bg-slate-950">
         <LeadDetail
           lead={selectedLead}
           identity={identity}
@@ -2018,10 +2018,10 @@ export function LeadsWorkspace() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F5F8F7] dark:bg-slate-950">
+    <div className="min-h-screen bg-brand-25 dark:bg-slate-950">
       {/* header — management gets full dashboard banner, others get a simple header */}
       {canSeeDashboard ? (
-        <div className="bg-gradient-to-r from-[#0B4F4B] to-[#0A3D3A] px-6 py-6">
+        <div className="bg-gradient-to-r from-brand-700 to-brand-800 px-6 py-6">
           <div className="flex flex-wrap items-start justify-between gap-4">
             <div>
               <p className="text-sm text-white/50">Welcome back,</p>
@@ -2091,7 +2091,7 @@ export function LeadsWorkspace() {
                       {!repSearch && (
                         <button onClick={() => { setFilterRep("All"); setShowRepDrop(false); }}
                           className={cn("flex w-full items-center gap-2 px-3 py-2 text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800",
-                            filterRep === "All" ? "font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-700 dark:text-slate-200")}>
+                            filterRep === "All" ? "font-semibold text-brand-700 dark:text-brand-300" : "text-slate-700 dark:text-slate-200")}>
                           {filterRep === "All" && <Check className="h-3.5 w-3.5" />}
                           {filterRep !== "All" && <span className="h-3.5 w-3.5" />}
                           All Users
@@ -2100,7 +2100,7 @@ export function LeadsWorkspace() {
                       {filteredRepOptions.map(([id, name]) => (
                         <button key={id} onClick={() => { setFilterRep(id); setShowRepDrop(false); setRepSearch(""); }}
                           className={cn("flex w-full items-center gap-2 px-3 py-2 text-sm transition hover:bg-slate-50 dark:hover:bg-slate-800",
-                            filterRep === id ? "font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-700 dark:text-slate-200")}>
+                            filterRep === id ? "font-semibold text-brand-700 dark:text-brand-300" : "text-slate-700 dark:text-slate-200")}>
                           {filterRep === id ? <Check className="h-3.5 w-3.5" /> : <span className="h-3.5 w-3.5" />}
                           {name}
                         </button>
@@ -2114,7 +2114,7 @@ export function LeadsWorkspace() {
           </div>
         </div>
       ) : (
-        <div className="border-b border-[#DCE9E6] bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900">
+        <div className="border-b border-brand-100 bg-white px-6 py-4 dark:border-slate-700 dark:bg-slate-900">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <h1 className="text-lg font-bold text-slate-800 dark:text-slate-100">
@@ -2122,7 +2122,7 @@ export function LeadsWorkspace() {
               </h1>
               <p className="mt-0.5 text-sm text-slate-500">
                 {identity.employeeName}
-                {identity.isMarketing && <> · <span className="font-medium text-[#0B4F4B] dark:text-[#8FD4C6]">{identity.team}</span></>}
+                {identity.isMarketing && <> · <span className="font-medium text-brand-700 dark:text-brand-300">{identity.team}</span></>}
               </p>
             </div>
             <div className="flex gap-2">
@@ -2133,7 +2133,7 @@ export function LeadsWorkspace() {
                 </button>
               )}
               {canAddLead && (
-                <Button onClick={() => setShowForm(true)} className="flex items-center gap-1.5 bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+                <Button onClick={() => setShowForm(true)} className="flex items-center gap-1.5 bg-brand-700 hover:bg-brand-800 text-white">
                   <Plus className="h-4 w-4" /> Add Lead
                 </Button>
               )}
@@ -2177,10 +2177,10 @@ export function LeadsWorkspace() {
             <div className="flex gap-1 rounded-lg border border-slate-200 p-0.5 dark:border-slate-700">
               <button onClick={() => setView("dashboard")}
                 className={cn("rounded-md px-3 py-1.5 text-sm font-medium transition",
-                  view === "dashboard" ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-slate-700")}>Dashboard</button>
+                  view === "dashboard" ? "bg-brand-700 text-white" : "text-slate-500 hover:text-slate-700")}>Dashboard</button>
               <button onClick={() => setView("list")}
                 className={cn("rounded-md px-3 py-1.5 text-sm font-medium transition",
-                  view === "list" ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-slate-700")}>All Leads</button>
+                  view === "list" ? "bg-brand-700 text-white" : "text-slate-500 hover:text-slate-700")}>All Leads</button>
             </div>
           )}
           {canSeeDashboard && (
@@ -2199,7 +2199,7 @@ export function LeadsWorkspace() {
                 </button>
               )}
               {canAddLead && (
-                <Button onClick={() => setShowForm(true)} className="flex items-center gap-1.5 bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+                <Button onClick={() => setShowForm(true)} className="flex items-center gap-1.5 bg-brand-700 hover:bg-brand-800 text-white">
                   <Plus className="h-4 w-4" /> Add Lead
                 </Button>
               )}
@@ -2230,13 +2230,13 @@ export function LeadsWorkspace() {
             {/* row 1: Activity + The Best */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               {/* activity */}
-              <div className="lg:col-span-2 rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+              <div className="lg:col-span-2 rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
                 <h3 className="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-100">Activity</h3>
                 {/* date tabs — horizontally scrollable, no wrapping */}
                 <div className="mb-3 flex gap-2 overflow-x-auto border-b border-slate-100 pb-3 dark:border-slate-700 [scrollbar-width:none] [-webkit-overflow-scrolling:touch]">
                   <button onClick={() => setActivityDate("")}
                     className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium transition",
-                      activityDate === "" ? "bg-[#0B4F4B] text-white" : "text-slate-400 hover:text-slate-600")}>
+                      activityDate === "" ? "bg-brand-700 text-white" : "text-slate-400 hover:text-slate-600")}>
                     Fresh Leads <span className="ml-1 opacity-70">{stats.fresh}</span>
                   </button>
                   {activityDates.map(d => {
@@ -2245,7 +2245,7 @@ export function LeadsWorkspace() {
                     return (
                       <button key={d} onClick={() => setActivityDate(d)}
                         className={cn("shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition",
-                          activityDate === d ? "bg-[#0B4F4B] text-white" : isToday ? "font-semibold text-[#0B4F4B]" : "text-slate-400 hover:text-slate-600")}>
+                          activityDate === d ? "bg-brand-700 text-white" : isToday ? "font-semibold text-brand-700" : "text-slate-400 hover:text-slate-600")}>
                         {new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", month: "short", day: "numeric" })}
                         {" "}<span className={cn("ml-0.5 rounded-full px-1.5 py-0.5 text-[10px]",
                           activityDate === d ? "bg-white/20" : "bg-slate-100 dark:bg-slate-700")}>{count}</span>
@@ -2264,7 +2264,7 @@ export function LeadsWorkspace() {
                       ] as [string, number][]).map(([label, count]) => (
                         <button key={label} onClick={() => setActivityActionTab(label as typeof activityActionTab)}
                           className={cn("border-b-2 pb-1.5 text-xs font-medium transition",
-                            activityActionTab === label ? "border-[#0B4F4B] text-[#0B4F4B]" : "border-transparent text-slate-400 hover:text-slate-600")}>
+                            activityActionTab === label ? "border-brand-700 text-brand-700" : "border-transparent text-slate-400 hover:text-slate-600")}>
                           {label} <span className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] dark:bg-slate-700">{count}</span>
                         </button>
                       ))}
@@ -2291,7 +2291,7 @@ export function LeadsWorkspace() {
                                 <td className="py-2 text-slate-500 max-w-[200px] truncate">{a.actionType} {a.comment.slice(0, 30)}…</td>
                                 <td className="py-2">
                                   {lead && <button onClick={() => openDetail(lead)}
-                                    className="rounded-lg border border-[#0B4F4B] px-2.5 py-0.5 text-xs font-medium text-[#0B4F4B] hover:bg-[#0B4F4B] hover:text-white transition">Preview</button>}
+                                    className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition">Preview</button>}
                                 </td>
                               </tr>
                             );
@@ -2324,7 +2324,7 @@ export function LeadsWorkspace() {
                             <td className="py-2 text-slate-400">{fmtDateGB(l.leadDate)}</td>
                             <td className="py-2">
                               <button onClick={() => openDetail(l)}
-                                className="rounded-lg border border-[#0B4F4B] px-2.5 py-0.5 text-xs font-medium text-[#0B4F4B] hover:bg-[#0B4F4B] hover:text-white transition">
+                                className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition">
                                 Contact
                               </button>
                             </td>
@@ -2337,7 +2337,7 @@ export function LeadsWorkspace() {
               </div>
 
               {/* the best */}
-              <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+              <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
                 <div className="mb-3 flex items-center justify-between">
                   <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">The Best</h3>
                   <select value={bestPeriod} onChange={e => setBestPeriod(e.target.value as typeof bestPeriod)}
@@ -2373,7 +2373,7 @@ export function LeadsWorkspace() {
             {/* row 2: Delay List + Last Comments */}
             <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
               {/* delay list */}
-              <div className="lg:col-span-2 rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+              <div className="lg:col-span-2 rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
                 <h3 className="mb-3 text-sm font-semibold text-slate-800 dark:text-slate-100">Delay List</h3>
                 <div className="mb-3 flex gap-3 overflow-x-auto border-b border-slate-100 dark:border-slate-700 [scrollbar-width:none]">
                   {([
@@ -2384,7 +2384,7 @@ export function LeadsWorkspace() {
                   ] as [string, number][]).map(([label, count]) => (
                     <button key={label} onClick={() => setDelayTab(label as typeof delayTab)}
                       className={cn("shrink-0 whitespace-nowrap border-b-2 pb-2 text-xs font-medium transition",
-                        delayTab === label ? "border-[#0B4F4B] text-[#0B4F4B]" : "border-transparent text-slate-400 hover:text-slate-600")}>
+                        delayTab === label ? "border-brand-700 text-brand-700" : "border-transparent text-slate-400 hover:text-slate-600")}>
                       {label} <span className="ml-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] dark:bg-slate-700">{count}</span>
                     </button>
                   ))}
@@ -2412,7 +2412,7 @@ export function LeadsWorkspace() {
                             <td className="py-2 text-slate-500 max-w-[200px] truncate">{lastAct ? `${lastAct.actionType} ${lastAct.comment.slice(0, 30)}…` : "—"}</td>
                             <td className="py-2">
                               <button onClick={() => openDetail(l)}
-                                className="rounded-lg border border-[#0B4F4B] px-2.5 py-0.5 text-xs font-medium text-[#0B4F4B] hover:bg-[#0B4F4B] hover:text-white transition">Preview</button>
+                                className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition">Preview</button>
                             </td>
                           </tr>
                         );
@@ -2423,7 +2423,7 @@ export function LeadsWorkspace() {
               </div>
 
               {/* last comments */}
-              <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
+              <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-700 dark:bg-slate-900">
                 <h3 className="mb-4 text-sm font-semibold text-slate-800 dark:text-slate-100">Last Comments</h3>
                 {lastComments.length === 0 ? (
                   <p className="py-6 text-center text-sm text-slate-400">No comments yet.</p>
@@ -2444,7 +2444,7 @@ export function LeadsWorkspace() {
                             </div>
                             <div className="flex-1 min-w-0">
                               <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{a.createdByName}</p>
-                              <p className="text-xs font-medium text-[#0B4F4B] dark:text-[#8FD4C6]">{lead?.clientName || "Unknown"}</p>
+                              <p className="text-xs font-medium text-brand-700 dark:text-brand-300">{lead?.clientName || "Unknown"}</p>
                               <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-300">
                                 <span className={cn("font-medium", a.answered ? "text-emerald-500" : "text-rose-500")}>
                                   {a.answered ? "Answered" : "No Answer"}
@@ -2479,7 +2479,7 @@ export function LeadsWorkspace() {
               <div className="relative flex-1 max-w-xs">
                 <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input value={searchQ} onChange={e => setSearchQ(e.target.value)} placeholder="Search by name or number…"
-                  className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+                  className="w-full rounded-lg border border-slate-200 bg-white pl-9 pr-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
               </div>
               {identity.isFullAccess && (
                 <select value={filterTeam} onChange={e => setFilterTeam(e.target.value as typeof filterTeam)}
@@ -2519,7 +2519,7 @@ export function LeadsWorkspace() {
                 <p className="text-slate-400">No leads found.</p>
               </div>
             ) : (
-              <div className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-700 dark:bg-slate-900 overflow-hidden">
+              <div className="rounded-2xl border border-brand-100 bg-white dark:border-slate-700 dark:bg-slate-900 overflow-hidden">
                 <div>
                   <table className="w-full text-sm">
                     <thead>
@@ -2532,7 +2532,7 @@ export function LeadsWorkspace() {
                                 if (e.target.checked) setSelectedIds(new Set(visible.map(l => l.id)));
                                 else setSelectedIds(new Set());
                               }}
-                              className="h-4 w-4 rounded border-slate-300 accent-[#0B4F4B] cursor-pointer"
+                              className="h-4 w-4 rounded border-slate-300 accent-brand-700 cursor-pointer"
                             />
                           </th>
                         )}
@@ -2563,7 +2563,7 @@ export function LeadsWorkspace() {
                                 ? "cursor-not-allowed opacity-40 select-none"
                                 : "cursor-pointer",
                               isSelected
-                                ? "bg-[#F5F8F7] dark:bg-[#0B2927]/30"
+                                ? "bg-brand-25 dark:bg-brand-900/30"
                                 : isNew
                                 ? "border-amber-200 bg-amber-50/60 hover:bg-amber-50 dark:border-amber-700/30 dark:bg-amber-900/10 dark:hover:bg-amber-900/20"
                                 : overdue && !isLocked
@@ -2581,7 +2581,7 @@ export function LeadsWorkspace() {
                                     if (e.target.checked) next.add(lead.id); else next.delete(lead.id);
                                     setSelectedIds(next);
                                   }}
-                                  className="h-4 w-4 rounded border-slate-300 accent-[#0B4F4B] cursor-pointer"
+                                  className="h-4 w-4 rounded border-slate-300 accent-brand-700 cursor-pointer"
                                 />
                               </td>
                             )}
@@ -2597,7 +2597,7 @@ export function LeadsWorkspace() {
                                 <div className="mt-0.5 flex items-center gap-1" onClick={e => e.stopPropagation()}>
                                   <span className="text-xs text-slate-400">{lead.clientNumber}</span>
                                   <a href={`tel:${lead.clientNumber}`} aria-label="Call"
-                                    className="grid h-5 w-5 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+                                    className="grid h-5 w-5 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-800 dark:text-brand-300">
                                     <Phone className="h-2.5 w-2.5" />
                                   </a>
                                   <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" aria-label="Open WhatsApp chat"
@@ -2678,10 +2678,10 @@ export function LeadsWorkspace() {
                                   <div className="flex items-center justify-end gap-0.5">
                                     <button onClick={() => openDetail(lead)}
                                       title="View details"
-                                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-[#0B4F4B] dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-[#8FD4C6]"><Eye className="h-3.5 w-3.5" /></button>
+                                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-brand-300"><Eye className="h-3.5 w-3.5" /></button>
                                     <button onClick={() => setEditLead(lead)}
                                       title="Edit"
-                                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-[#0B4F4B] dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-[#8FD4C6]"><Pencil className="h-3.5 w-3.5" /></button>
+                                      className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-brand-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-brand-300"><Pencil className="h-3.5 w-3.5" /></button>
                                     <button onClick={() => setDeleteId(lead.id)}
                                       title="Delete"
                                       className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 dark:text-slate-500 dark:hover:bg-rose-900/20"><Trash2 className="h-3.5 w-3.5" /></button>
@@ -2723,12 +2723,12 @@ export function LeadsWorkspace() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
               {/* Header */}
-              <div className="bg-gradient-to-br from-[#0B4F4B] to-[#063C39] px-6 py-5 flex items-center gap-3 shrink-0">
+              <div className="bg-gradient-to-br from-brand-700 to-brand-800 px-6 py-5 flex items-center gap-3 shrink-0">
                 <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15">
                   {isReassign ? <ArrowLeftRight className="h-5 w-5 text-white" /> : <UserPlus className="h-5 w-5 text-white" />}
                 </div>
                 <div>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-[#8FD4C6]">{isReassign ? "Reassign" : "Assign"} Leads</p>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-brand-300">{isReassign ? "Reassign" : "Assign"} Leads</p>
                   <h2 className="text-lg font-bold text-white">
                     {isReassign ? `${leadPool.length} assigned lead${leadPool.length !== 1 ? "s" : ""}` : `${leadPool.length} unassigned lead${leadPool.length !== 1 ? "s" : ""}`}
                   </h2>
@@ -2749,10 +2749,10 @@ export function LeadsWorkspace() {
                       <button key={e.id} onClick={() => { setQaAgentId(e.id); setQaSelectedLeadIds(new Set()); }}
                         className={cn("flex items-center gap-2 rounded-xl border px-3 py-2.5 text-left text-sm transition",
                           qaAgentId === e.id
-                            ? "border-[#0B4F4B] bg-[#0B4F4B] text-white"
+                            ? "border-brand-700 bg-brand-700 text-white"
                             : readyAgentIds.has(e.id)
                               ? "border-emerald-400 bg-emerald-50 text-emerald-800 dark:bg-emerald-900/20 dark:text-emerald-300 hover:border-emerald-500"
-                              : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#0B4F4B]"
+                              : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-700"
                         )}>
                         {qaAgentId === e.id ? <Check className="h-3.5 w-3.5 shrink-0" /> : readyAgentIds.has(e.id) ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" /> : null}
                         <span className="truncate font-medium">{e.name}</span>
@@ -2778,7 +2778,7 @@ export function LeadsWorkspace() {
                     </div>
                     <span className="text-xs text-slate-400 shrink-0">{qaFiltered.length}</span>
                     <button onClick={() => setQaSelectedLeadIds(allSel ? new Set() : new Set(qaFiltered.map(l => l.id)))}
-                      className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6] hover:underline whitespace-nowrap">
+                      className="text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline whitespace-nowrap">
                       {allSel ? "Deselect all" : "Select all"}
                     </button>
                   </div>
@@ -2789,9 +2789,9 @@ export function LeadsWorkspace() {
                         : "No leads match your search."}
                     </p>
                   ) : (
-                    <div className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 divide-y divide-[#DCE9E6] dark:divide-slate-700 max-h-56 overflow-y-auto">
+                    <div className="rounded-xl border border-brand-100 dark:border-slate-700 divide-y divide-brand-100 dark:divide-slate-700 max-h-56 overflow-y-auto">
                       {qaFiltered.map(l => (
-                        <label key={l.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]">
+                        <label key={l.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-800">
                           <input type="checkbox"
                             checked={qaSelectedLeadIds.has(l.id)}
                             onChange={ev => setQaSelectedLeadIds(prev => {
@@ -2799,7 +2799,7 @@ export function LeadsWorkspace() {
                               if (ev.target.checked) next.add(l.id); else next.delete(l.id);
                               return next;
                             })}
-                            className="accent-[#0B4F4B]"
+                            className="accent-brand-700"
                           />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{l.clientName}</p>
@@ -2814,7 +2814,7 @@ export function LeadsWorkspace() {
                   )}
                 </div>}
               </div>
-              <div className="border-t border-[#DCE9E6] dark:border-slate-800 px-6 py-4 flex justify-between items-center shrink-0">
+              <div className="border-t border-brand-100 dark:border-slate-800 px-6 py-4 flex justify-between items-center shrink-0">
                 <p className="text-xs text-slate-400">{qaSelectedLeadIds.size} lead{qaSelectedLeadIds.size !== 1 ? "s" : ""} selected</p>
                 <div className="flex gap-2">
                   <button onClick={() => setShowQuickAssign(false)}
@@ -2830,7 +2830,7 @@ export function LeadsWorkspace() {
                       refresh();
                       setShowQuickAssign(false);
                     }}
-                    className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#063C39] disabled:opacity-50 disabled:cursor-not-allowed transition"
+                    className="flex items-center gap-2 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed transition"
                   >
                     {isReassign ? <ArrowLeftRight className="h-4 w-4" /> : <UserPlus className="h-4 w-4" />}
                     {isReassign ? "Reassign" : "Assign"} {qaSelectedLeadIds.size > 0 ? qaSelectedLeadIds.size : ""} lead{qaSelectedLeadIds.size !== 1 ? "s" : ""}
@@ -2851,12 +2851,12 @@ export function LeadsWorkspace() {
       {showAskDialog && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
           <div className="w-full max-w-md rounded-3xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden">
-            <div className="bg-gradient-to-br from-[#0B4F4B] to-[#063C39] px-6 py-6 flex items-center gap-3">
+            <div className="bg-gradient-to-br from-brand-700 to-brand-800 px-6 py-6 flex items-center gap-3">
               <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15">
                 <Megaphone className="h-5 w-5 text-white" />
               </div>
               <div>
-                <p className="text-xs font-semibold uppercase tracking-widest text-[#8FD4C6]">Lead Ask</p>
+                <p className="text-xs font-semibold uppercase tracking-widest text-brand-300">Lead Ask</p>
                 <h2 className="text-lg font-bold text-white">Ask Sales Team</h2>
               </div>
               <button onClick={() => setShowAskDialog(false)} className="ml-auto text-white/60 hover:text-white">
@@ -2874,7 +2874,7 @@ export function LeadsWorkspace() {
                   value={askMessage}
                   onChange={e => setAskMessage(e.target.value)}
                   placeholder="e.g. We have 5 urgent fresh leads. Who is ready to take them now?"
-                  className="w-full resize-none rounded-xl border border-[#DCE9E6] dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B]/20"
+                  className="w-full resize-none rounded-xl border border-brand-100 dark:border-slate-700 bg-transparent px-3.5 py-2.5 text-sm text-slate-900 dark:text-white outline-none transition focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
                 />
               </div>
 
@@ -2888,17 +2888,17 @@ export function LeadsWorkspace() {
                     <button key={m} onClick={() => setAskTargetMode(m)}
                       className={cn("flex-1 rounded-xl border py-2 text-sm font-medium transition",
                         askTargetMode === m
-                          ? "border-[#0B4F4B] bg-[#0B4F4B] text-white"
-                          : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-[#0B4F4B]"
+                          ? "border-brand-700 bg-brand-700 text-white"
+                          : "border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:border-brand-700"
                       )}>
                       {m === "all" ? "All Sales Agents" : "Select Specific"}
                     </button>
                   ))}
                 </div>
                 {askTargetMode === "select" && (
-                  <div className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 divide-y divide-[#DCE9E6] dark:divide-slate-700 max-h-48 overflow-y-auto">
+                  <div className="rounded-xl border border-brand-100 dark:border-slate-700 divide-y divide-brand-100 dark:divide-slate-700 max-h-48 overflow-y-auto">
                     {loadEmployees().filter(e => e.role === "Broker" && e.status !== "Inactive").map(e => (
-                      <label key={e.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]">
+                      <label key={e.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-800">
                         <input type="checkbox"
                           checked={askSelectedIds.has(e.id)}
                           onChange={ev => {
@@ -2908,7 +2908,7 @@ export function LeadsWorkspace() {
                               return next;
                             });
                           }}
-                          className="accent-[#0B4F4B]"
+                          className="accent-brand-700"
                         />
                         <span className="text-sm text-slate-700 dark:text-slate-200">{e.name}</span>
                         <span className="ml-auto text-xs text-slate-400">{e.role}</span>
@@ -2936,7 +2936,7 @@ export function LeadsWorkspace() {
                     setAskMessage(""); setAskSelectedIds(new Set());
                     setShowAskDialog(false); setShowAskResponses(true);
                   }}
-                  className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#063C39] disabled:opacity-50 disabled:cursor-not-allowed transition"
+                  className="flex items-center gap-2 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed transition"
                 >
                   <Megaphone className="h-4 w-4" /> Send Ask
                 </button>
@@ -2959,12 +2959,12 @@ export function LeadsWorkspace() {
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
             <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-slate-900 shadow-2xl overflow-hidden max-h-[90vh] flex flex-col">
               {/* header */}
-              <div className="bg-gradient-to-br from-[#0B4F4B] to-[#063C39] px-6 py-5 flex items-start gap-3 shrink-0">
+              <div className="bg-gradient-to-br from-brand-700 to-brand-800 px-6 py-5 flex items-start gap-3 shrink-0">
                 <div className="grid h-10 w-10 place-items-center rounded-xl bg-white/15 shrink-0">
                   <Megaphone className="h-5 w-5 text-white" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-[#8FD4C6]">Lead Ask · Responses</p>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-brand-300">Lead Ask · Responses</p>
                   <p className="mt-0.5 text-sm text-white/80 truncate">{activeAsk.message}</p>
                 </div>
                 <button onClick={() => setShowAskResponses(false)} className="text-white/60 hover:text-white shrink-0">
@@ -2974,7 +2974,7 @@ export function LeadsWorkspace() {
 
               {/* response list */}
               <div className="overflow-y-auto flex-1">
-                <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+                <div className="divide-y divide-brand-100 dark:divide-slate-800">
                   {targeted.map(e => {
                     const isReady    = readyIds.has(e.id);
                     const isNotReady = notReadyIds.has(e.id);
@@ -3002,7 +3002,7 @@ export function LeadsWorkspace() {
                         {isReady && (
                           <button
                             onClick={() => { setAskAssignAgent({ id: e.id, name: e.name }); setAskAssignLeadIds(new Set()); }}
-                            className="flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#063C39] transition shrink-0"
+                            className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 transition shrink-0"
                           >
                             <UserPlus className="h-3.5 w-3.5" /> Assign leads
                           </button>
@@ -3014,7 +3014,7 @@ export function LeadsWorkspace() {
               </div>
 
               {/* footer */}
-              <div className="border-t border-[#DCE9E6] dark:border-slate-800 px-5 py-3.5 flex justify-between items-center shrink-0">
+              <div className="border-t border-brand-100 dark:border-slate-800 px-5 py-3.5 flex justify-between items-center shrink-0">
                 <p className="text-xs text-slate-400">
                   {readyIds.size} ready · {notReadyIds.size} not ready · {targeted.length - readyIds.size - notReadyIds.size} waiting
                 </p>
@@ -3040,17 +3040,17 @@ export function LeadsWorkspace() {
                 const unassignedCount = allLeads.filter(l => !l.assignedToId).length;
                 const allSel = askFiltered.length > 0 && askFiltered.every(l => askAssignLeadIds.has(l.id));
                 return (
-                  <div className="border-t border-[#DCE9E6] dark:border-slate-800 bg-[#F5F8F7] dark:bg-slate-950 p-5">
+                  <div className="border-t border-brand-100 dark:border-slate-800 bg-brand-25 dark:bg-slate-950 p-5">
                     <div className="mb-3 flex items-center justify-between">
                       <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                        Assign leads → <span className="text-[#0B4F4B] dark:text-[#8FD4C6]">{askAssignAgent.name}</span>
+                        Assign leads → <span className="text-brand-700 dark:text-brand-300">{askAssignAgent.name}</span>
                       </p>
                       <button onClick={() => { setAskAssignAgent(null); setAskAssignLeadIds(new Set()); setAskLeadSearch(""); }} className="text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
                     </div>
                     {/* Toggle pills */}
                     <div className="mb-2 flex gap-1.5">
                       <button onClick={() => { setAskLeadFilter("all"); setAskAssignLeadIds(new Set()); }}
-                        className={cn("rounded-full px-3 py-1 text-[11px] font-semibold transition", askLeadFilter === "all" ? "bg-[#0B4F4B] text-white" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400")}>
+                        className={cn("rounded-full px-3 py-1 text-[11px] font-semibold transition", askLeadFilter === "all" ? "bg-brand-700 text-white" : "bg-white text-slate-500 border border-slate-200 hover:bg-slate-50 dark:bg-slate-800 dark:border-slate-700 dark:text-slate-400")}>
                         All leads ({allLeads.length})
                       </button>
                       <button onClick={() => { setAskLeadFilter("unassigned"); setAskAssignLeadIds(new Set()); }}
@@ -3067,16 +3067,16 @@ export function LeadsWorkspace() {
                           className="flex-1 bg-transparent text-xs text-slate-700 dark:text-slate-200 placeholder:text-slate-400 outline-none" />
                       </div>
                       <button onClick={() => setAskAssignLeadIds(allSel ? new Set() : new Set(askFiltered.map(l => l.id)))}
-                        className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6] hover:underline whitespace-nowrap">
+                        className="text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline whitespace-nowrap">
                         {allSel ? "Deselect all" : "Select all"}
                       </button>
                     </div>
                     {askFiltered.length === 0 ? (
                       <p className="text-xs text-slate-400 py-2 text-center">No leads match.</p>
                     ) : (
-                      <div className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 divide-y divide-[#DCE9E6] dark:divide-slate-700 max-h-44 overflow-y-auto bg-white dark:bg-slate-900">
+                      <div className="rounded-xl border border-brand-100 dark:border-slate-700 divide-y divide-brand-100 dark:divide-slate-700 max-h-44 overflow-y-auto bg-white dark:bg-slate-900">
                         {askFiltered.map(l => (
-                          <label key={l.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]">
+                          <label key={l.id} className="flex items-center gap-3 px-4 py-2.5 cursor-pointer hover:bg-brand-50 dark:hover:bg-brand-800">
                             <input type="checkbox"
                               checked={askAssignLeadIds.has(l.id)}
                               onChange={ev => {
@@ -3086,7 +3086,7 @@ export function LeadsWorkspace() {
                                   return next;
                                 });
                               }}
-                              className="accent-[#0B4F4B]"
+                              className="accent-brand-700"
                             />
                             <div className="min-w-0 flex-1">
                               <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{l.clientName}</p>
@@ -3111,7 +3111,7 @@ export function LeadsWorkspace() {
                           setAskAssignLeadIds(new Set());
                           setAskLeadSearch("");
                         }}
-                        className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#063C39] disabled:opacity-50 disabled:cursor-not-allowed transition"
+                        className="flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed transition"
                       >
                         <UserPlus className="h-4 w-4" />
                         Assign {askAssignLeadIds.size > 0 ? askAssignLeadIds.size : ""} lead{askAssignLeadIds.size !== 1 ? "s" : ""}
@@ -3127,10 +3127,10 @@ export function LeadsWorkspace() {
 
       {/* Floating bulk action bar */}
       {selectedIds.size > 0 && canManageLeads && (
-        <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-[#DCE9E6] bg-white px-5 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-brand-100 bg-white px-5 py-3 shadow-xl dark:border-slate-700 dark:bg-slate-900">
           <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{selectedIds.size} selected</span>
           <Button variant="outline" size="sm" onClick={() => setSelectedIds(new Set())}>Clear</Button>
-          <Button size="sm" onClick={() => setShowBulkAssign(true)} className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+          <Button size="sm" onClick={() => setShowBulkAssign(true)} className="bg-brand-700 hover:bg-brand-800 text-white">
             <UserPlus className="mr-1.5 h-3.5 w-3.5" /> Assign
           </Button>
         </div>

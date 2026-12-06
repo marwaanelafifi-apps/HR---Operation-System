@@ -20,13 +20,13 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F8F7] px-4">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-brand-25 px-4">
       <div className="w-full max-w-sm rounded-3xl bg-white shadow-2xl shadow-slate-200 overflow-hidden">
         {/* Header band */}
-        <div className="bg-[#0B4F4B] px-8 py-8 flex flex-col items-center gap-4">
+        <div className="bg-brand-700 px-8 py-8 flex flex-col items-center gap-4">
           <Image src="/Logo.png" alt="Logo" width={48} height={48} className="rounded-2xl" />
           <div className="text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8FD4C6]">OpsHub</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-300">OpsHub</p>
             <h1 className="mt-0.5 text-lg font-bold text-white">Reset your password</h1>
           </div>
         </div>
@@ -45,13 +45,13 @@ export default function ForgotPasswordPage() {
                   onChange={e => setEmail(e.target.value)}
                   required
                   placeholder="name@company.com"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B]/20"
+                  className="w-full rounded-xl border border-brand-100 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
                 />
               </div>
               <button
                 type="submit"
                 disabled={!email.trim()}
-                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-[#093E3B] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 <KeyRound className="h-4 w-4" /> Continue
               </button>
@@ -61,14 +61,14 @@ export default function ForgotPasswordPage() {
             </form>
           ) : (
             <div className="space-y-5 text-center" role="status">
-              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-[#E8F3F1]">
-                <ShieldCheck className="h-6 w-6 text-[#0B4F4B]" />
+              <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-brand-50">
+                <ShieldCheck className="h-6 w-6 text-brand-700" />
               </div>
               <p className="text-sm leading-6 text-slate-600">
                 If this email is registered, contact HR to reset your password.
                 HR will send you a personal reset link.
               </p>
-              <Link href="/login" className="flex items-center justify-center gap-1.5 text-sm font-semibold text-[#0B4F4B] hover:underline">
+              <Link href="/login" className="flex items-center justify-center gap-1.5 text-sm font-semibold text-brand-700 hover:underline">
                 <ArrowLeft className="h-3.5 w-3.5" /> Back to sign in
               </Link>
             </div>

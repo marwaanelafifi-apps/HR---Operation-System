@@ -41,7 +41,7 @@ const STATUS_CFG: Record<DocStatus, { label: string; pill: string; dot: string }
 
 const ROLE_PILL: Record<string, string> = {
   "CEO / Owner":      "bg-amber-100 text-amber-700",
-  "Sales Manager":    "bg-violet-100 text-violet-700",
+  "Sales Manager":    "bg-brand-100 text-brand-700",
   "Finance":          "bg-blue-100 text-blue-700",
   "Broker":           "bg-sky-100 text-sky-700",
   "Operations Admin": "bg-teal-100 text-teal-700",
@@ -251,7 +251,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
     <div className="space-y-5">
 
       {/* ── Header card ── */}
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-col gap-5 p-6 sm:flex-row sm:items-start sm:gap-6">
           {emp.photoData ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -277,7 +277,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <span className={`h-1.5 w-1.5 rounded-full ${["Active","In field"].includes(emp.status) ? "bg-emerald-500" : "bg-slate-400"}`} />
                 {emp.status}
               </span>
-              <span className="rounded-full bg-[#E8F3F1] px-2.5 py-0.5 text-xs font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">{emp.department}</span>
+              <span className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-800 dark:text-brand-300">{emp.department}</span>
               {emp.probationEndDate && !emp.probationOutcome && (() => {
                 const endMs = new Date(emp.probationEndDate + "T00:00:00").getTime();
                 const diffDays = Math.round((endMs - Date.now()) / 86400000);
@@ -301,7 +301,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
             {!hasLoginCredential(emp) && isFullAccess && (
               <Link
                 href={`/admin?tab=users&linkEmployee=${encodeURIComponent(emp.id)}`}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-3 py-1.5 text-sm font-semibold text-white hover:bg-[#0B4F4B]/90"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-sm font-semibold text-white hover:bg-brand-700/90"
                 title="Create the login credentials for this employee"
               >
                 <KeyRound className="h-4 w-4" /> Create login account
@@ -353,7 +353,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
             })()}
             {isAdmin && (
               <Button onClick={() => { setInfoForm({ name: emp.name, title: emp.title, employeeCode: emp.employeeCode, salary: emp.salary, showSalaryToEmployee: emp.showSalaryToEmployee ?? false, phone: emp.phone, address: emp.address ?? "", manager: emp.manager ?? "", email: emp.email, joined: emp.joined }); setEditInfo(true); }}
-                variant="outline" className="border-[#DCE9E6] text-sm">
+                variant="outline" className="border-brand-100 text-sm">
                 Edit profile
               </Button>
             )}
@@ -361,7 +361,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
         </div>
 
         {/* Info grid */}
-        <div className="grid grid-cols-2 gap-px border-t border-[#DCE9E6] bg-[#DCE9E6] dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-px border-t border-brand-100 bg-brand-100 dark:border-slate-800 dark:bg-slate-800 sm:grid-cols-3 lg:grid-cols-4">
           {[
             { icon: Hash,         label: "Employee Code",   value: emp.employeeCode || "—" },
             { icon: Briefcase,    label: "Title",           value: emp.title || "—" },
@@ -404,7 +404,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
             }] : []),
           ].map(({ icon: Icon, label, value }) => (
             <div key={label} className="flex items-start gap-3 bg-white px-5 py-4 dark:bg-slate-900">
-              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-[#6C807C]" />
+              <Icon className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
               <div className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
                 <p className="mt-0.5 truncate text-sm font-medium text-slate-800 dark:text-slate-200">{value}</p>
@@ -421,7 +421,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
         if (!isPast) return null;
         if (emp.probationOutcome) {
           return (
-            <div className="rounded-3xl border border-[#DCE9E6] bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+            <div className="rounded-3xl border border-brand-100 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center gap-3">
                 <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-500" />
                 <div>
@@ -460,7 +460,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
               <>
                 <input
                   type="text"
-                  className="mb-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+                  className="mb-2 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
                   placeholder="Notes (optional)"
                   value={probationNotes}
                   onChange={e => setProbationNotes(e.target.value)}
@@ -477,7 +477,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                     setProbationNotes("");
                     refresh();
                   }}
-                  className="w-full rounded-xl bg-[#0B4F4B] py-2.5 text-xs font-bold text-white hover:bg-[#063C39] transition"
+                  className="w-full rounded-xl bg-brand-700 py-2.5 text-xs font-bold text-white hover:bg-brand-800 transition"
                 >
                   Record outcome: {probationDecision}
                 </button>
@@ -488,8 +488,8 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
       })()}
 
       {/* ── Documents ── */}
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
+      <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-brand-100 px-6 py-4 dark:border-slate-800">
           <div>
             <h3 className="text-sm font-semibold text-slate-950 dark:text-white">HR Documents</h3>
             <p className="mt-0.5 text-xs text-slate-400">
@@ -511,7 +511,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   <Bell className="h-3.5 w-3.5 mr-1" /> Request all pending
                 </Button>
               )}
-              <Button onClick={() => setAddDocModal(true)} variant="outline" className="border-[#DCE9E6] text-xs">
+              <Button onClick={() => setAddDocModal(true)} variant="outline" className="border-brand-100 text-xs">
                 <Plus className="h-3.5 w-3.5 mr-1" /> Add document
               </Button>
             </div>
@@ -521,7 +521,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
         {/* Progress */}
         <div className="px-6 pt-4 pb-2 space-y-2">
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
-            <div className="h-1.5 rounded-full bg-[#0B4F4B] transition-all"
+            <div className="h-1.5 rounded-full bg-brand-700 transition-all"
               style={{ width: `${docs.length > 0 ? (receivedCount / docs.length) * 100 : 0}%` }} />
           </div>
           {attachError && (
@@ -532,7 +532,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
           )}
         </div>
 
-        <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+        <div className="divide-y divide-brand-100 dark:divide-slate-800">
           {docs.map(doc => {
             const cfg = STATUS_CFG[doc.status];
             return (
@@ -583,7 +583,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   {doc.attachment && (
                     <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                       {/* File name + size */}
-                      <span className="flex items-center gap-1.5 rounded-lg border border-[#DCE9E6] bg-[#F5F8F7] px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
+                      <span className="flex items-center gap-1.5 rounded-lg border border-brand-100 bg-brand-25 px-2.5 py-1 text-[11px] font-medium text-slate-600 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300">
                         <Paperclip className="h-3 w-3 shrink-0 text-slate-400" />
                         <span className="max-w-[180px] truncate">{doc.attachment.fileName}</span>
                         <span className="text-slate-400">({(doc.attachment.fileSizeBytes / 1024).toFixed(0)} KB)</span>
@@ -599,7 +599,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                       {/* Download button */}
                       <button
                         onClick={() => downloadAttachment(doc.attachment!.dataUrl, doc.attachment!.fileType, doc.attachment!.fileName)}
-                        className="flex items-center gap-1 rounded-lg border border-[#DCE9E6] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+                        className="flex items-center gap-1 rounded-lg border border-brand-100 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
                         title="Download file"
                       >
                         <Download className="h-3 w-3" /> Download
@@ -635,7 +635,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                         <button
                           onClick={() => { setReceiveModal(doc); setReceiveForm({ expiresAt: "", notes: "" }); }}
                           title="Mark as received"
-                          className="flex items-center gap-1 rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-2.5 py-1 text-[11px] font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] transition dark:border-slate-700 dark:bg-slate-800 dark:text-[#8FD4C6]"
+                          className="flex items-center gap-1 rounded-xl border border-brand-100 bg-brand-25 px-2.5 py-1 text-[11px] font-semibold text-brand-700 hover:bg-brand-50 transition dark:border-slate-700 dark:bg-slate-800 dark:text-brand-300"
                         >
                           <Check className="h-3 w-3" /> Receive
                         </button>
@@ -643,7 +643,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                       {/* Attach file button */}
                       <label
                         title="Attach file"
-                        className={`flex cursor-pointer items-center gap-1 rounded-xl border border-[#DCE9E6] bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${attachingDocId === doc.id ? "opacity-50 pointer-events-none" : ""}`}
+                        className={`flex cursor-pointer items-center gap-1 rounded-xl border border-brand-100 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-50 transition dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 ${attachingDocId === doc.id ? "opacity-50 pointer-events-none" : ""}`}
                       >
                         <Paperclip className="h-3 w-3" />
                         {attachingDocId === doc.id ? "Attaching…" : "Attach"}
@@ -716,8 +716,8 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
       </div>
 
       {/* ── Equipment ── */}
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
+      <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-brand-100 px-6 py-4 dark:border-slate-800">
           <div>
             <h3 className="text-sm font-semibold text-slate-950 dark:text-white">Equipment &amp; Assets</h3>
             <p className="mt-0.5 text-xs text-slate-400">
@@ -725,7 +725,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
             </p>
           </div>
           {isAdmin && (
-            <Button onClick={() => setAddEquipModal(true)} variant="outline" className="border-[#DCE9E6] text-xs">
+            <Button onClick={() => setAddEquipModal(true)} variant="outline" className="border-brand-100 text-xs">
               <Plus className="h-3.5 w-3.5 mr-1" /> Assign item
             </Button>
           )}
@@ -736,7 +736,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
             <p className="text-sm text-slate-400">No equipment assigned yet.</p>
           </div>
         ) : (
-          <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+          <div className="divide-y divide-brand-100 dark:divide-slate-800">
             {equipment.map(item => (
               <div key={item.id} className="flex items-center justify-between gap-4 px-6 py-3.5">
                 <div className="flex items-center gap-3 min-w-0">
@@ -786,10 +786,10 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   <input value={infoForm.employeeCode ?? ""}
                     onChange={e => setInfoForm(p => ({ ...p, employeeCode: e.target.value }))}
                     placeholder="EMP-001"
-                    className="min-w-0 flex-1 rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                    className="min-w-0 flex-1 rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
                   <button type="button"
                     onClick={() => setInfoForm(p => ({ ...p, employeeCode: generateEmployeeCode() }))}
-                    className="shrink-0 rounded-xl border border-[#DCE9E6] px-2.5 py-2 text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] transition dark:border-slate-700 dark:hover:border-[#8FD4C6] dark:hover:text-[#8FD4C6]"
+                    className="shrink-0 rounded-xl border border-brand-100 px-2.5 py-2 text-slate-500 hover:border-brand-700 hover:text-brand-700 transition dark:border-slate-700 dark:hover:border-brand-300 dark:hover:text-brand-300"
                     title="Auto-generate code">
                     <RefreshCw className="h-3.5 w-3.5" />
                   </button>
@@ -801,7 +801,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Employee Name</label>
                 <input value={infoForm.name ?? emp.name}
                   onChange={e => setInfoForm(p => ({ ...p, name: e.target.value }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
 
               {/* Title */}
@@ -810,7 +810,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <input value={infoForm.title ?? ""}
                   onChange={e => setInfoForm(p => ({ ...p, title: e.target.value }))}
                   placeholder="e.g. Senior Broker"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
 
               {/* Direct Manager */}
@@ -818,7 +818,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Direct Manager</label>
                 <select value={infoForm.manager ?? ""}
                   onChange={e => setInfoForm(p => ({ ...p, manager: e.target.value }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                   <option value="">— None —</option>
                   {loadEmployees().filter(e => e.id !== employeeId).map(e => (
                     <option key={e.id} value={e.name}>{e.name} ({e.role})</option>
@@ -831,7 +831,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Email Address</label>
                 <input type="email" value={infoForm.email ?? ""}
                   onChange={e => setInfoForm(p => ({ ...p, email: e.target.value }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
 
               {/* Phone */}
@@ -839,7 +839,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Phone Number</label>
                 <input value={infoForm.phone ?? ""}
                   onChange={e => setInfoForm(p => ({ ...p, phone: e.target.value }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
 
               {/* Address — full width */}
@@ -848,7 +848,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <input value={infoForm.address ?? ""}
                   onChange={e => setInfoForm(p => ({ ...p, address: e.target.value }))}
                   placeholder="Residential or work address"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
 
               {/* Hiring Date */}
@@ -871,16 +871,16 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Monthly Salary (EGP)</label>
                 <input type="number" value={infoForm.salary ?? ""}
                   onChange={e => setInfoForm(p => ({ ...p, salary: e.target.value ? Number(e.target.value) : undefined }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
 
               {/* Salary visibility toggle — full width */}
               <div className="col-span-2">
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-[#DCE9E6] p-3 dark:border-slate-700">
+                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-brand-100 p-3 dark:border-slate-700">
                   <input type="checkbox"
                     checked={infoForm.showSalaryToEmployee ?? false}
                     onChange={e => setInfoForm(p => ({ ...p, showSalaryToEmployee: e.target.checked }))}
-                    className="mt-0.5 accent-[#0B4F4B]" />
+                    className="mt-0.5 accent-brand-700" />
                   <div>
                     <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Show salary to employee</p>
                     <p className="text-xs text-slate-400">When enabled, the employee can see their monthly salary on their own profile page.</p>
@@ -891,7 +891,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
 
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setEditInfo(false)}>Cancel</Button>
-              <Button onClick={saveInfo} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">Save changes</Button>
+              <Button onClick={saveInfo} className="bg-brand-700 text-white hover:bg-brand-800">Save changes</Button>
             </div>
           </div>
         </div>
@@ -911,19 +911,19 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <label className="mb-1 block text-xs font-semibold text-slate-500 uppercase tracking-wide">Expiry date (optional)</label>
                 <input type="date" value={receiveForm.expiresAt}
                   onChange={e => setReceiveForm(p => ({ ...p, expiresAt: e.target.value }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-500 uppercase tracking-wide">Notes (optional)</label>
                 <input value={receiveForm.notes}
                   onChange={e => setReceiveForm(p => ({ ...p, notes: e.target.value }))}
                   placeholder="e.g. Original + copy on file"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setReceiveModal(null)}>Cancel</Button>
-              <Button onClick={handleMarkReceived} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+              <Button onClick={handleMarkReceived} className="bg-brand-700 text-white hover:bg-brand-800">
                 <Check className="h-4 w-4 mr-1" /> Confirm received
               </Button>
             </div>
@@ -944,22 +944,22 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <label className="mb-1 block text-xs font-semibold text-slate-500 uppercase tracking-wide">Document name *</label>
                 <input value={newDoc.name} onChange={e => setNewDoc(p => ({ ...p, name: e.target.value }))}
                   placeholder="e.g. Work Permit"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-500 uppercase tracking-wide">Arabic name</label>
                 <input value={newDoc.nameAr} onChange={e => setNewDoc(p => ({ ...p, nameAr: e.target.value }))}
                   placeholder="اسم المستند بالعربية" dir="rtl"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
               <label className="flex items-center gap-2 cursor-pointer select-none">
-                <input type="checkbox" checked={newDoc.required} onChange={e => setNewDoc(p => ({ ...p, required: e.target.checked }))} className="accent-[#0B4F4B]" />
+                <input type="checkbox" checked={newDoc.required} onChange={e => setNewDoc(p => ({ ...p, required: e.target.checked }))} className="accent-brand-700" />
                 <span className="text-sm text-slate-700 dark:text-slate-300">Mark as required</span>
               </label>
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setAddDocModal(false)}>Cancel</Button>
-              <Button onClick={handleAddDoc} disabled={!newDoc.name.trim()} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">Add</Button>
+              <Button onClick={handleAddDoc} disabled={!newDoc.name.trim()} className="bg-brand-700 text-white hover:bg-brand-800">Add</Button>
             </div>
           </div>
         </div>
@@ -978,13 +978,13 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 <label className="mb-1 block text-xs font-semibold text-slate-500 uppercase tracking-wide">Item name *</label>
                 <input value={newEquip.name} onChange={e => setNewEquip(p => ({ ...p, name: e.target.value }))}
                   placeholder="e.g. MacBook Pro 14, iPhone 14, Access card"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-500 uppercase tracking-wide">Serial / Code (optional)</label>
                 <input value={newEquip.serialOrCode} onChange={e => setNewEquip(p => ({ ...p, serialOrCode: e.target.value }))}
                   placeholder="e.g. SN-12345 or CARD-007"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
@@ -1004,7 +1004,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   setAddEquipModal(false);
                 }}
                 disabled={!newEquip.name.trim()}
-                className="bg-[#0B4F4B] text-white hover:bg-[#063C39]"
+                className="bg-brand-700 text-white hover:bg-brand-800"
               >
                 Assign
               </Button>
@@ -1024,10 +1024,10 @@ function InlineIdPreview({ label, src, name }: { label: string; src: string; nam
     a.click();
   }
   return (
-    <figure className="overflow-hidden rounded-xl border border-[#DCE9E6] bg-white dark:border-slate-700 dark:bg-slate-900">
+    <figure className="overflow-hidden rounded-xl border border-brand-100 bg-white dark:border-slate-700 dark:bg-slate-900">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={`National ID ${label}`} className="h-28 w-full object-cover" />
-      <figcaption className="flex items-center justify-between gap-2 border-t border-[#DCE9E6] bg-[#F5F8F7] px-2 py-1 dark:border-slate-700 dark:bg-slate-800">
+      <figcaption className="flex items-center justify-between gap-2 border-t border-brand-100 bg-brand-25 px-2 py-1 dark:border-slate-700 dark:bg-slate-800">
         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{label}</span>
         <div className="flex items-center gap-1">
           <a href={src} target="_blank" rel="noreferrer" className="rounded px-1.5 py-0.5 text-[11px] font-semibold text-sky-700 hover:bg-sky-50 dark:text-sky-300 dark:hover:bg-sky-950/30">View</a>

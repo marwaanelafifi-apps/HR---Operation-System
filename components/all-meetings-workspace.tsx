@@ -102,7 +102,7 @@ export function AllMeetingsWorkspace() {
     <div className="space-y-6 px-4 py-8">
       {/* Header */}
       <div className="flex flex-col gap-1">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#0B4F4B]">Management</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-brand-700">Management</p>
         <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">All Client Meetings</h1>
         <p className="text-sm text-slate-500">Every client meeting submitted across all sales agents.</p>
       </div>
@@ -110,11 +110,11 @@ export function AllMeetingsWorkspace() {
       {/* Filters */}
       <div className="flex flex-wrap items-center gap-3">
         <div className="relative">
-          <User className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0B4F4B]" />
+          <User className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-700" />
           <select
             value={empFilter}
             onChange={e => setEmpFilter(e.target.value)}
-            className="appearance-none rounded-xl border border-[#DCE9E6] bg-white py-2 pl-8 pr-8 text-sm text-slate-700 shadow-sm focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="appearance-none rounded-xl border border-brand-100 bg-white py-2 pl-8 pr-8 text-sm text-slate-700 shadow-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="all">All Sales</option>
             {salesPeople.map(e => (
@@ -124,11 +124,11 @@ export function AllMeetingsWorkspace() {
           <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">▾</span>
         </div>
         <div className="relative">
-          <FileText className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#0B4F4B]" />
+          <FileText className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-brand-700" />
           <select
             value={statusFilter}
             onChange={e => setStatusFilter(e.target.value)}
-            className="appearance-none rounded-xl border border-[#DCE9E6] bg-white py-2 pl-8 pr-8 text-sm text-slate-700 shadow-sm focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="appearance-none rounded-xl border border-brand-100 bg-white py-2 pl-8 pr-8 text-sm text-slate-700 shadow-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="all">All Statuses</option>
             <option value="pending">Pending</option>
@@ -140,21 +140,21 @@ export function AllMeetingsWorkspace() {
           </select>
           <span className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400">▾</span>
         </div>
-        <span className="ml-auto rounded-full bg-[#E8F3F1] px-3 py-1 text-xs font-semibold text-[#0B4F4B] dark:bg-slate-800 dark:text-[#8FD4C6]">
+        <span className="ml-auto rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700 dark:bg-slate-800 dark:text-brand-300">
           {sorted.length} record{sorted.length !== 1 ? "s" : ""}
         </span>
       </div>
 
       {/* Table */}
       {sorted.length === 0 ? (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800">
+        <div className="rounded-2xl border border-brand-100 bg-brand-25 px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800">
           <p className="text-slate-500">No client meetings found.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#DCE9E6] dark:border-slate-700">
+        <div className="overflow-x-auto rounded-2xl border border-brand-100 dark:border-slate-700">
           <table className="w-full min-w-[800px] text-sm">
             <thead>
-              <tr className="border-b border-[#DCE9E6] bg-[#F5F8F7] text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+              <tr className="border-b border-brand-100 bg-brand-25 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                 <th className="px-4 py-3 text-left">Date / Time</th>
                 <th className="px-4 py-3 text-left">Sales</th>
                 <th className="px-4 py-3 text-left">Client</th>
@@ -172,7 +172,7 @@ export function AllMeetingsWorkspace() {
                 <tr
                   key={m.id}
                   onClick={() => setSelected(m)}
-                  className={`cursor-pointer border-b border-[#DCE9E6] transition last:border-0 hover:bg-[#F5F8F7] dark:border-slate-700 dark:hover:bg-slate-800/60 ${i % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-[#FAFCFB] dark:bg-slate-900/60"}`}
+                  className={`cursor-pointer border-b border-brand-100 transition last:border-0 hover:bg-brand-25 dark:border-slate-700 dark:hover:bg-slate-800/60 ${i % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-brand-25 dark:bg-slate-900/60"}`}
                 >
                   <td className="px-4 py-3 whitespace-nowrap">
                     <span className="font-medium text-slate-700 dark:text-slate-200">{fmtDatePadded(m.date)}</span>
@@ -185,7 +185,7 @@ export function AllMeetingsWorkspace() {
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs text-slate-500 dark:text-slate-400">{m.clientNumber}</span>
                         <a href={`tel:${m.clientNumber}`}
-                          className="grid h-6 w-6 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+                          className="grid h-6 w-6 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-800 dark:text-brand-300">
                           <Phone className="h-3 w-3" />
                         </a>
                         <a href={`https://wa.me/${m.clientNumber.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
@@ -196,13 +196,13 @@ export function AllMeetingsWorkspace() {
                     ) : <span className="text-slate-300">—</span>}
                   </td>
                   <td className="px-4 py-3 text-slate-700 dark:text-slate-200">{m.projectName || "—"}</td>
-                  <td className="px-4 py-3 text-[#0B4F4B] dark:text-[#8FD4C6] whitespace-nowrap">{m.zone || "—"}</td>
+                  <td className="px-4 py-3 text-brand-700 dark:text-brand-300 whitespace-nowrap">{m.zone || "—"}</td>
                   <td className="px-4 py-3 text-slate-500 dark:text-slate-400 max-w-[180px]">
                     {m.meetingLocation ? (
                       isGoogleMapsUrl(m.meetingLocation) ? (
                         <a href={m.meetingLocation} target="_blank" rel="noopener noreferrer"
                           onClick={e => e.stopPropagation()}
-                          className="inline-flex items-center gap-1 text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+                          className="inline-flex items-center gap-1 text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300">
                           <MapPin className="h-3.5 w-3.5 shrink-0" />{extractPlaceName(m.meetingLocation)}
                         </a>
                       ) : (
@@ -228,7 +228,7 @@ export function AllMeetingsWorkspace() {
                         </a>
                       )}
                       <button onClick={() => setSelected(m)} title="View details"
-                        className="rounded p-1.5 text-slate-400 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-[#8FD4C6]">
+                        className="rounded p-1.5 text-slate-400 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-brand-300">
                         <Eye className="h-4 w-4" />
                       </button>
                     </div>
@@ -248,8 +248,8 @@ export function AllMeetingsWorkspace() {
 function Section({ title }: { title: string }) {
   return (
     <div className="mb-3 mt-5 first:mt-0 flex items-center gap-2">
-      <span className="text-[10px] font-bold uppercase tracking-widest text-[#0B4F4B] dark:text-[#8FD4C6]">{title}</span>
-      <div className="h-px flex-1 bg-[#DCE9E6] dark:bg-slate-700" />
+      <span className="text-[10px] font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">{title}</span>
+      <div className="h-px flex-1 bg-brand-100 dark:bg-slate-700" />
     </div>
   );
 }
@@ -257,7 +257,7 @@ function Section({ title }: { title: string }) {
 function GpsLink({ lat, lng, accuracy }: { lat: number; lng: number; accuracy?: number }) {
   return (
     <a href={`https://www.google.com/maps?q=${lat},${lng}`} target="_blank" rel="noopener noreferrer"
-      className="inline-flex items-center gap-1 text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+      className="inline-flex items-center gap-1 text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300">
       <MapPin className="h-3.5 w-3.5 shrink-0" />
       {lat.toFixed(6)}, {lng.toFixed(6)}
       {typeof accuracy === "number" && <span className="ml-1 text-slate-400 no-underline">±{Math.round(accuracy)}m</span>}
@@ -287,13 +287,13 @@ function MeetingDetailsModal({ meeting, onClose }: { meeting: VisitRequest; onCl
         onClick={e => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="relative flex items-start justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-700">
+        <div className="relative flex items-start justify-between border-b border-brand-100 px-5 py-4 dark:border-slate-700">
           <div className="flex items-start gap-3">
-            <div className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E8F3F1] dark:bg-[#133E3C]">
-              <User className="h-5 w-5 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+            <div className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 dark:bg-brand-800">
+              <User className="h-5 w-5 text-brand-700 dark:text-brand-300" />
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-[#0B4F4B] dark:text-[#8FD4C6]">Meeting Details</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">Meeting Details</p>
               <h2 className="text-base font-bold text-slate-900 dark:text-white leading-tight">{meeting.clientName}</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">{meeting.clientNumber || "No phone on file"}</p>
             </div>
@@ -344,7 +344,7 @@ function MeetingDetailsModal({ meeting, onClose }: { meeting: VisitRequest; onCl
               {meeting.meetingLocation ? (
                 isGoogleMapsUrl(meeting.meetingLocation) ? (
                   <a href={meeting.meetingLocation} target="_blank" rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+                    className="inline-flex items-center gap-1 text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300">
                     <ExternalLink className="h-3.5 w-3.5" />{extractPlaceName(meeting.meetingLocation)} ↗
                   </a>
                 ) : meeting.meetingLocation

@@ -81,9 +81,9 @@ export function VacationRequestForm() {
 
   if (state === "submitted") {
     return (
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#E8F3F1] dark:bg-[#133E3C]">
-          <Check className="h-7 w-7 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+      <div className="rounded-3xl border border-brand-100 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-50 dark:bg-brand-800">
+          <Check className="h-7 w-7 text-brand-700 dark:text-brand-300" />
         </div>
         <h2 className="mt-4 text-xl font-semibold text-slate-950 dark:text-white">Leave request submitted</h2>
         <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
@@ -91,7 +91,7 @@ export function VacationRequestForm() {
           ({form.fromDate} → {form.toDate}) is pending approval.
         </p>
         <Button
-          className="mt-6 bg-[#0B4F4B] text-white hover:bg-[#063C39]"
+          className="mt-6 bg-brand-700 text-white hover:bg-brand-800"
           onClick={() => { setState("idle"); setForm({ leaveType: "", fromDate: MIN_DATE, toDate: MIN_DATE, reason: "" }); }}
         >
           Submit another
@@ -103,8 +103,8 @@ export function VacationRequestForm() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       {/* Form */}
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+      <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-b border-brand-100 px-6 py-5 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">New leave request</h2>
           <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
             Requests must be submitted at least <b>{ADVANCE_NOTICE_DAYS} days</b> in advance.
@@ -126,8 +126,8 @@ export function VacationRequestForm() {
                     key={t.key}
                     className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
                       active
-                        ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/60 dark:bg-[#133E3C]"
-                        : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"
+                        ? "border-brand-700 bg-brand-50 dark:border-brand-300/60 dark:bg-brand-800"
+                        : "border-brand-100 hover:border-brand-700/40 dark:border-slate-700"
                     }`}
                   >
                     <input
@@ -140,23 +140,23 @@ export function VacationRequestForm() {
                         const max = maxEndDate(form.fromDate, t.maxDays);
                         setForm(f => ({ ...f, leaveType: t.key, toDate: f.toDate > max ? max : f.toDate }));
                       }}
-                      className="mt-1 accent-[#0B4F4B]"
+                      className="mt-1 accent-brand-700"
                     />
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <p className={`text-sm font-semibold ${active ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-900 dark:text-white"}`}>
+                        <p className={`text-sm font-semibold ${active ? "text-brand-700 dark:text-brand-300" : "text-slate-900 dark:text-white"}`}>
                           {t.labelEn}
                         </p>
                         <span className="text-xs text-slate-400">{t.labelAr}</span>
                         {t.fromBalance && (
-                          <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+                          <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-800 dark:text-brand-300">
                             From balance
                           </span>
                         )}
                       </div>
                       <p className="mt-1 text-xs leading-4 text-slate-500 dark:text-slate-400">{t.description}</p>
                       {t.key === "Annual" && (
-                        <p className={`mt-1.5 text-[11px] font-medium ${active ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400"}`}>
+                        <p className={`mt-1.5 text-[11px] font-medium ${active ? "text-brand-700 dark:text-brand-300" : "text-slate-400"}`}>
                           Your entitlement: {entitlement} days / year ({entitlementLabel})
                         </p>
                       )}
@@ -199,7 +199,7 @@ export function VacationRequestForm() {
             <div className={`flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-medium ${
               days > typeMaxDays
                 ? "bg-rose-50 text-rose-700 dark:bg-rose-950/30 dark:text-rose-300"
-                : "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]"
+                : "bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300"
             }`}>
               {days > typeMaxDays ? (
                 <AlertTriangle className="h-4 w-4 shrink-0" />
@@ -235,8 +235,8 @@ export function VacationRequestForm() {
           </FormField>
 
           {/* Info note */}
-          <div className="flex items-start gap-3 rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
-            <Info className="mt-0.5 h-4 w-4 shrink-0 text-[#6C807C]" />
+          <div className="flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-25 px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
+            <Info className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
             <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
               Per <b>Egyptian Labor Law No. 12/2003</b>: Annual leave — 15 days (year 1), 21 days (years 1–9), 30 days (10+ years or age ≥ 50). Casual leave — max 6 consecutive days, 15 days/year, deducted from annual balance. All requests must be submitted at least {ADVANCE_NOTICE_DAYS} days in advance.
             </p>
@@ -246,7 +246,7 @@ export function VacationRequestForm() {
             <Button
               type="submit"
               disabled={days < 1 || days > typeMaxDays || !form.leaveType}
-              className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-50"
+              className="bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50"
             >
               Submit request <ArrowRight className="h-4 w-4" />
             </Button>
@@ -257,18 +257,18 @@ export function VacationRequestForm() {
       {/* Sidebar */}
       <div className="space-y-4">
         {/* Annual balance card */}
-        <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
+        <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-brand-100 px-5 py-4 dark:border-slate-800">
             <h3 className="text-sm font-semibold text-slate-950 dark:text-white">Annual leave balance {year}</h3>
           </div>
           <div className="px-5 py-5">
             <div className="flex items-end justify-between">
-              <span className="text-3xl font-bold text-[#0B4F4B] dark:text-[#8FD4C6]">{remaining}</span>
+              <span className="text-3xl font-bold text-brand-700 dark:text-brand-300">{remaining}</span>
               <span className="mb-1 text-sm text-slate-400">/ {entitlement} days</span>
             </div>
-            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-[#E8F3F1] dark:bg-slate-800">
+            <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800">
               <div
-                className={`h-2 rounded-full transition-all ${remaining <= 5 ? "bg-rose-500" : "bg-[#0B4F4B]"}`}
+                className={`h-2 rounded-full transition-all ${remaining <= 5 ? "bg-rose-500" : "bg-brand-700"}`}
                 style={{ width: `${Math.max(0, Math.min(100, (remaining / entitlement) * 100))}%` }}
               />
             </div>
@@ -280,11 +280,11 @@ export function VacationRequestForm() {
         </div>
 
         {/* Request history */}
-        <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
+        <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-brand-100 px-5 py-4 dark:border-slate-800">
             <h3 className="text-sm font-semibold text-slate-950 dark:text-white">My leave history</h3>
           </div>
-          <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+          <div className="divide-y divide-brand-100 dark:divide-slate-800">
             {records.length === 0 ? (
               <p className="px-5 py-6 text-center text-sm text-slate-400">No requests yet.</p>
             ) : (
@@ -293,8 +293,8 @@ export function VacationRequestForm() {
                 const d = r.days ?? countDays(r.fromDate, r.toDate);
                 return (
                   <div key={r.id} className="flex items-start gap-3 px-5 py-4">
-                    <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#E8F3F1] dark:bg-[#133E3C]">
-                      <Palmtree className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                    <div className="mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand-50 dark:bg-brand-800">
+                      <Palmtree className="h-4 w-4 text-brand-700 dark:text-brand-300" />
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -323,7 +323,7 @@ function FormField({ label, required, children }: { label: string; required?: bo
       <p className="text-sm font-medium text-slate-700 dark:text-slate-300">
         {label}{required && <span className="ml-0.5 text-rose-500">*</span>}
       </p>
-      <div className="[&>input]:w-full [&>input]:rounded-xl [&>input]:border [&>input]:border-[#DCE9E6] [&>input]:bg-transparent [&>input]:px-3.5 [&>input]:py-2.5 [&>input]:text-sm [&>input]:outline-none [&>input]:transition [&>input]:focus:border-[#0B4F4B] [&>textarea]:w-full [&>textarea]:rounded-xl [&>textarea]:border [&>textarea]:border-[#DCE9E6] [&>textarea]:bg-transparent [&>textarea]:px-3.5 [&>textarea]:py-2.5 [&>textarea]:text-sm [&>textarea]:outline-none [&>textarea]:transition [&>textarea]:focus:border-[#0B4F4B] dark:[&>input]:border-slate-700 dark:[&>textarea]:border-slate-700">
+      <div className="[&>input]:w-full [&>input]:rounded-xl [&>input]:border [&>input]:border-brand-100 [&>input]:bg-transparent [&>input]:px-3.5 [&>input]:py-2.5 [&>input]:text-sm [&>input]:outline-none [&>input]:transition [&>input]:focus:border-brand-700 [&>textarea]:w-full [&>textarea]:rounded-xl [&>textarea]:border [&>textarea]:border-brand-100 [&>textarea]:bg-transparent [&>textarea]:px-3.5 [&>textarea]:py-2.5 [&>textarea]:text-sm [&>textarea]:outline-none [&>textarea]:transition [&>textarea]:focus:border-brand-700 dark:[&>input]:border-slate-700 dark:[&>textarea]:border-slate-700">
         {children}
       </div>
     </div>

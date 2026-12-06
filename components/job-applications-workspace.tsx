@@ -35,9 +35,9 @@ import { InlineConfirm } from "@/components/ui/inline-confirm";
 const STATUS_COLORS: Record<ApplicationStatus, string> = {
   "New": "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
   "Under Review": "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-  "Interview Scheduled": "bg-purple-100 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300",
-  "Interview Done": "bg-indigo-100 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300",
-  "Second Interview": "bg-violet-100 text-violet-700 dark:bg-violet-500/15 dark:text-violet-300",
+  "Interview Scheduled": "bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300",
+  "Interview Done": "bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300",
+  "Second Interview": "bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300",
   "Exam Scheduled": "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300",
   "Accepted": "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
   "Rejected": "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
@@ -111,8 +111,8 @@ export function JobApplicationsWorkspace() {
           ["Total", stats.total, "bg-slate-100 text-slate-700"],
           ["New", stats.new, "bg-blue-50 text-blue-700"],
           ["Review", stats.underReview, "bg-amber-50 text-amber-700"],
-          ["Interview", stats.interviewScheduled, "bg-purple-50 text-purple-700"],
-          ["IV Done", stats.interviewDone, "bg-indigo-50 text-indigo-700"],
+          ["Interview", stats.interviewScheduled, "bg-brand-50 text-brand-700"],
+          ["IV Done", stats.interviewDone, "bg-brand-50 text-brand-700"],
           ["Exam", stats.examScheduled, "bg-cyan-50 text-cyan-700"],
           ["Accepted", stats.accepted, "bg-emerald-50 text-emerald-700"],
           ["Rejected", stats.rejected, "bg-rose-50 text-rose-700"],
@@ -128,7 +128,7 @@ export function JobApplicationsWorkspace() {
       <div className="flex items-center gap-2 border-b border-slate-200">
         {(["applications", "links"] as const).map(t => (
           <button key={t} onClick={() => setTab(t)}
-            className={`px-4 py-2.5 text-sm font-semibold capitalize transition ${tab === t ? "border-b-2 border-[#0B4F4B] text-[#0B4F4B]" : "text-slate-500 hover:text-slate-700"}`}>
+            className={`px-4 py-2.5 text-sm font-semibold capitalize transition ${tab === t ? "border-b-2 border-brand-700 text-brand-700" : "text-slate-500 hover:text-slate-700"}`}>
             {t === "applications" ? `Applications (${apps.length})` : `Links (${links.length})`}
           </button>
         ))}
@@ -208,7 +208,7 @@ function ApplicationsTab({
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
           <input
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B]/20"
+            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
             placeholder="Search by name, email, phone, or job title..."
             value={search}
             onChange={e => onSearch(e.target.value)}
@@ -216,7 +216,7 @@ function ApplicationsTab({
         </div>
         {positions.length > 1 && (
           <select
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]"
+            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700"
             value={positionFilter}
             onChange={e => onPositionFilter(e.target.value)}
           >
@@ -225,7 +225,7 @@ function ApplicationsTab({
           </select>
         )}
         <select
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]"
+          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700"
           value={statusFilter}
           onChange={e => onStatusFilter(e.target.value as ApplicationStatus | "All")}
         >
@@ -286,7 +286,7 @@ function ApplicationsTab({
                   </td>
                   <td className="px-4 py-3 text-slate-500 text-xs">{friendlyDate(app.submittedAt.slice(0, 10))}</td>
                   <td className="px-4 py-3 text-center">
-                    <button onClick={e => { e.stopPropagation(); onSelect(app); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-[#0B4F4B]">
+                    <button onClick={e => { e.stopPropagation(); onSelect(app); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-700">
                       <Eye className="h-4 w-4" />
                     </button>
                   </td>
@@ -364,7 +364,7 @@ function LinksTab({ links, employeeId, employeeName, onReload }: {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <p className="text-sm text-slate-500">Create shareable links for job applicants.</p>
-        <button onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#063C39]">
+        <button onClick={() => setShowCreate(true)} className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800">
           <Plus className="h-3.5 w-3.5" /> New Link
         </button>
       </div>
@@ -380,17 +380,17 @@ function LinksTab({ links, employeeId, employeeName, onReload }: {
             <div className="space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Job Title *</label>
-                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Sales Broker" />
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Sales Broker" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Expires On <span className="text-slate-400 font-normal">(leave blank = never)</span></label>
-                <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={expiryDate} onChange={e => setExpiryDate(e.target.value)} min={todayISO()} />
+                <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={expiryDate} onChange={e => setExpiryDate(e.target.value)} min={todayISO()} />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Max Submissions</label>
-                <input type="number" min={1} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={maxSub} onChange={e => setMaxSub(e.target.value)} placeholder="Unlimited" />
+                <input type="number" min={1} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={maxSub} onChange={e => setMaxSub(e.target.value)} placeholder="Unlimited" />
               </div>
-              <button onClick={handleCreate} disabled={!title.trim()} className="w-full rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-bold text-white hover:bg-[#063C39] disabled:opacity-50">
+              <button onClick={handleCreate} disabled={!title.trim()} className="w-full rounded-xl bg-brand-700 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50">
                 Create Link
               </button>
             </div>
@@ -409,18 +409,18 @@ function LinksTab({ links, employeeId, employeeName, onReload }: {
             <div className="space-y-4">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Job Title *</label>
-                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={editTitle} onChange={e => setEditTitle(e.target.value)} />
+                <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={editTitle} onChange={e => setEditTitle(e.target.value)} />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Expires On <span className="text-slate-400 font-normal">(leave blank = never)</span></label>
-                <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={editExpiryDate} onChange={e => setEditExpiryDate(e.target.value)} min={todayISO()} />
+                <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={editExpiryDate} onChange={e => setEditExpiryDate(e.target.value)} min={todayISO()} />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Max Submissions</label>
-                <input type="number" min={1} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={editMaxSub} onChange={e => setEditMaxSub(e.target.value)} placeholder="Unlimited" />
+                <input type="number" min={1} className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={editMaxSub} onChange={e => setEditMaxSub(e.target.value)} placeholder="Unlimited" />
                 <p className="mt-1 text-[11px] text-slate-400">Leave empty for unlimited submissions</p>
               </div>
-              <button onClick={handleSaveEdit} disabled={!editTitle.trim()} className="w-full rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-bold text-white hover:bg-[#063C39] disabled:opacity-50">
+              <button onClick={handleSaveEdit} disabled={!editTitle.trim()} className="w-full rounded-xl bg-brand-700 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50">
                 Save Changes
               </button>
             </div>
@@ -461,10 +461,10 @@ function LinksTab({ links, employeeId, employeeName, onReload }: {
                     <p className="mt-1 text-xs font-medium text-slate-600">{appCount} application{appCount !== 1 ? "s" : ""} received</p>
                   </div>
                   <div className="flex items-center gap-1.5">
-                    <button onClick={() => openEdit(link)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-[#0B4F4B]" title="Edit link">
+                    <button onClick={() => openEdit(link)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-700" title="Edit link">
                       <Pencil className="h-4 w-4" />
                     </button>
-                    <button onClick={() => copyLink(link.token)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-[#0B4F4B]" title="Copy link">
+                    <button onClick={() => copyLink(link.token)} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100 hover:text-brand-700" title="Copy link">
                       {copied === link.token ? <Check className="h-4 w-4 text-emerald-500" /> : <Copy className="h-4 w-4" />}
                     </button>
                     {link.active ? (
@@ -501,11 +501,11 @@ function LinksTab({ links, employeeId, employeeName, onReload }: {
 
 // ── Shared detail-view styles ────────────────────────────────────────────────
 
-const CARD = "rounded-xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-[#0B1514]";
-const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B4F4B]/40 focus-visible:ring-offset-2 dark:focus-visible:ring-[#8FD4C6]/40 dark:focus-visible:ring-offset-[#0B1514]";
+const CARD = "rounded-xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-brand-950";
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/40 focus-visible:ring-offset-2 dark:focus-visible:ring-brand-300/40 dark:focus-visible:ring-offset-brand-950";
 const BTN = `inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition ${FOCUS}`;
 const BTN_VARIANTS = {
-  primary: "bg-[#0B4F4B] text-white hover:bg-[#063C39] dark:bg-[#8FD4C6] dark:text-[#07100F] dark:hover:bg-[#B7DDD5]",
+  primary: "bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-300 dark:text-brand-950 dark:hover:bg-brand-200",
   secondary: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800",
   success: "bg-emerald-600 text-white hover:bg-emerald-700",
   danger: "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 dark:border-rose-500/40 dark:bg-transparent dark:text-rose-300 dark:hover:bg-rose-500/10",
@@ -668,13 +668,13 @@ function ApplicationDetail({ app, onBack, employeeName }: {
               aria-selected={active}
               onClick={() => setActiveTab(t.key)}
               className={`-mb-px inline-flex items-center gap-2 whitespace-nowrap border-b-2 px-4 py-3 text-sm font-semibold transition ${FOCUS} ${active
-                ? "border-[#0B4F4B] text-[#0B4F4B] dark:border-[#8FD4C6] dark:text-[#8FD4C6]"
+                ? "border-brand-700 text-brand-700 dark:border-brand-300 dark:text-brand-300"
                 : "border-transparent text-slate-500 hover:border-slate-300 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200"}`}
             >
               {t.label}
               {t.count !== undefined && (
                 <span className={`min-w-[20px] rounded-full px-1.5 py-0.5 text-center text-[11px] font-bold leading-none ${active
-                  ? "bg-[#0B4F4B] text-white dark:bg-[#8FD4C6] dark:text-[#07100F]"
+                  ? "bg-brand-700 text-white dark:bg-brand-300 dark:text-brand-950"
                   : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                   {t.count}
                 </span>
@@ -694,7 +694,7 @@ function ApplicationDetail({ app, onBack, employeeName }: {
               <p className="mt-0.5 text-[13px] text-emerald-900/80 dark:text-emerald-200/80">Create an employee profile for {app.fullName} so they appear in HR, payroll and attendance.</p>
             </div>
           </div>
-          <button onClick={() => setShowOnboard(true)} className="flex items-center gap-2 rounded-lg bg-[#0B4F4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0B4F4B]/90">
+          <button onClick={() => setShowOnboard(true)} className="flex items-center gap-2 rounded-lg bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700/90">
             <UserPlus className="h-3.5 w-3.5" /> Create Employee Profile
           </button>
         </div>
@@ -716,7 +716,7 @@ function ApplicationDetail({ app, onBack, employeeName }: {
           <label htmlFor="manager-notes" className="mb-2 block text-sm font-semibold text-slate-800 dark:text-slate-100">Internal notes</label>
           <textarea
             id="manager-notes"
-            className="w-full min-h-[160px] resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
+            className="w-full min-h-[160px] resize-y rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
             value={notes}
             onChange={e => setNotes(e.target.value)}
             placeholder="Internal notes about this applicant..."
@@ -729,7 +729,7 @@ function ApplicationDetail({ app, onBack, employeeName }: {
       )}
 
       {/* Mobile action bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 p-3 pr-[88px] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-[#0B1514]/95">
+      <div className="fixed inset-x-0 bottom-0 z-40 flex items-center gap-2 border-t border-slate-200 bg-white/95 p-3 pr-[88px] backdrop-blur sm:hidden dark:border-slate-800 dark:bg-brand-950/95">
         {actions[0] ? (
           <button onClick={actions[0].onClick} className={`${BTN} ${BTN_VARIANTS[actions[0].variant]} flex-1`}>
             {(() => { const Icon = actions[0].icon; return <Icon className="h-4 w-4" />; })()}
@@ -866,7 +866,7 @@ function DetailHeader({ app, onBack, actions, deleteItem }: {
                 href: `mailto:${app.email}?subject=${encodeURIComponent(`Your application for ${app.jobTitle}`)}&body=${encodeURIComponent(`Dear ${app.fullName.split(" ")[0]},\n\n`)}`,
                 label: `Send email to ${app.fullName}`,
                 icon: <Send className="h-3.5 w-3.5" />,
-                className: "text-[#0B4F4B] hover:bg-[#E8F3F1] dark:text-[#8FD4C6] dark:hover:bg-[#133E3C]",
+                className: "text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-800",
               }}
             />
           )}
@@ -913,7 +913,7 @@ function ContactChip({ icon: Icon, value, href, kind, action }: { icon: typeof M
   }
   return (
     <div className="inline-flex max-w-full items-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 text-sm dark:border-slate-700 dark:bg-slate-900">
-      <a href={href} className={`flex min-w-0 items-center gap-1.5 px-2.5 py-1.5 text-slate-700 hover:text-[#0B4F4B] dark:text-slate-200 dark:hover:text-[#8FD4C6] ${FOCUS}`}>
+      <a href={href} className={`flex min-w-0 items-center gap-1.5 px-2.5 py-1.5 text-slate-700 hover:text-brand-700 dark:text-slate-200 dark:hover:text-brand-300 ${FOCUS}`}>
         <Icon className="h-3.5 w-3.5 shrink-0 text-slate-400" />
         <span className="truncate">{value}</span>
       </a>
@@ -962,7 +962,7 @@ function OverflowMenu({ items, placement }: { items: MenuItem[]; placement: "up"
         <MoreHorizontal className="h-4 w-4" />
       </button>
       {open && (
-        <div role="menu" className={`absolute right-0 z-50 min-w-[200px] overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-[#0F1E1C] ${placement === "up" ? "bottom-full mb-2" : "top-full mt-2"}`}>
+        <div role="menu" className={`absolute right-0 z-50 min-w-[200px] overflow-hidden rounded-xl border border-slate-200 bg-white py-1 shadow-lg dark:border-slate-700 dark:bg-brand-950 ${placement === "up" ? "bottom-full mb-2" : "top-full mt-2"}`}>
           {items.map(item => (
             <button
               key={item.key}
@@ -1012,7 +1012,7 @@ function SectionCard({ icon: Icon, title, children }: { icon: typeof User; title
   return (
     <section className={`${CARD} p-5 sm:p-6`}>
       <h3 className="mb-5 flex items-center gap-2.5 text-[15px] font-semibold text-slate-900 dark:text-white">
-        <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+        <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300">
           <Icon className="h-4 w-4" />
         </span>
         {title}
@@ -1029,7 +1029,7 @@ function Fact({ label, value, full, href }: { label: string; value?: React.React
       <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</dt>
       <dd className="mt-1 break-words text-sm text-slate-900 dark:text-slate-100">
         {empty ? <span className="text-slate-400 dark:text-slate-500">—</span>
-          : href ? <a href={href} className="text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">{value}</a>
+          : href ? <a href={href} className="text-brand-700 hover:underline dark:text-brand-300">{value}</a>
           : value}
       </dd>
     </div>
@@ -1109,7 +1109,7 @@ function ProfileTab({ app }: { app: JobApplication }) {
             value={hobbies.length > 0 ? (
               <span className="flex flex-wrap gap-1.5">
                 {hobbies.map(h => (
-                  <span key={h} className="rounded-full bg-[#E8F3F1] px-2.5 py-0.5 text-xs font-medium text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">{h}</span>
+                  <span key={h} className="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-800 dark:text-brand-300">{h}</span>
                 ))}
               </span>
             ) : undefined}
@@ -1123,11 +1123,11 @@ function ProfileTab({ app }: { app: JobApplication }) {
             <ol className="relative ml-1.5 space-y-6 border-l border-slate-200 pl-6 dark:border-slate-700">
               {app.workExperience.map((w, i) => (
                 <li key={i} className="relative">
-                  <span className="absolute -left-[31px] top-1 h-3 w-3 rounded-full border-2 border-[#0B4F4B] bg-white ring-4 ring-white dark:border-[#8FD4C6] dark:bg-[#0B1514] dark:ring-[#0B1514]" aria-hidden="true" />
+                  <span className="absolute -left-[31px] top-1 h-3 w-3 rounded-full border-2 border-brand-700 bg-white ring-4 ring-white dark:border-brand-300 dark:bg-brand-950 dark:ring-brand-950" aria-hidden="true" />
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <h4 className="text-sm font-semibold text-slate-900 dark:text-white">{w.jobTitle || "—"}</h4>
                     <span className="text-sm text-slate-400">at</span>
-                    <span className="text-sm font-medium text-[#0B4F4B] dark:text-[#8FD4C6]">{w.companyName || "—"}</span>
+                    <span className="text-sm font-medium text-brand-700 dark:text-brand-300">{w.companyName || "—"}</span>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                       {fmtMonth(w.from) || "?"} – {fmtMonth(w.to) || "Present"}
                     </span>
@@ -1251,7 +1251,7 @@ function SensitiveImageCard({ src, label, filename, onView }: { src?: string; la
           </div>
         )}
       </div>
-      <figcaption className="flex items-center justify-between border-t border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-[#0B1514]">
+      <figcaption className="flex items-center justify-between border-t border-slate-200 bg-white px-3 py-2 dark:border-slate-700 dark:bg-brand-950">
         <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
         {revealed && (
           <button onClick={() => setRevealed(false)} aria-label={`Hide National ID ${label.toLowerCase()}`} className={`flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs font-medium text-slate-500 hover:text-slate-800 dark:hover:text-slate-200 ${FOCUS}`}>
@@ -1491,7 +1491,7 @@ function InterviewsTab({ app }: { app: JobApplication; employeeName: string }) {
 
             {!iv.cancelled && (!iv.result || iv.result === "Pending") && feedbackFor !== iv.id && rescheduleFor !== iv.id && cancelFor !== iv.id && (
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap justify-end">
-                <button onClick={() => setFeedbackFor(iv.id)} className="rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#063C39]">
+                <button onClick={() => setFeedbackFor(iv.id)} className="rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800">
                   Complete
                 </button>
                 <button onClick={() => { setRescheduleFor(iv.id); setRsDate(todayISO()); setRsTime(iv.time); }} className="rounded-lg border border-blue-200 bg-blue-50 px-2.5 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100 transition">
@@ -1541,7 +1541,7 @@ function InterviewsTab({ app }: { app: JobApplication; employeeName: string }) {
                 </div>
               </div>
               <textarea
-                className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]"
+                className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700"
                 value={feedback}
                 onChange={e => setFeedback(e.target.value)}
                 placeholder="Interview notes..."
@@ -1557,7 +1557,7 @@ function InterviewsTab({ app }: { app: JobApplication; employeeName: string }) {
                 </label>
                 <div className="flex-1" />
                 <button onClick={() => { setFeedbackFor(null); setRating(0); setRecommendation("Hire"); }} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100">Cancel</button>
-                <button onClick={() => handleComplete(iv.id)} disabled={!feedback.trim()} className="rounded-lg bg-[#0B4F4B] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#063C39] disabled:opacity-50">
+                <button onClick={() => handleComplete(iv.id)} disabled={!feedback.trim()} className="rounded-lg bg-brand-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
                   Submit
                 </button>
               </div>
@@ -1570,11 +1570,11 @@ function InterviewsTab({ app }: { app: JobApplication; employeeName: string }) {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">New Date *</label>
-                  <input type="date" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={rsDate} onChange={e => setRsDate(e.target.value)} min={todayISO()} />
+                  <input type="date" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700" value={rsDate} onChange={e => setRsDate(e.target.value)} min={todayISO()} />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">New Time *</label>
-                  <input type="time" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={rsTime} onChange={e => setRsTime(e.target.value)} />
+                  <input type="time" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700" value={rsTime} onChange={e => setRsTime(e.target.value)} />
                 </div>
               </div>
               <div className="flex items-center gap-2 justify-end">
@@ -1605,28 +1605,28 @@ function InterviewsTab({ app }: { app: JobApplication; employeeName: string }) {
       {canAddNext && showNextIv !== lastIv.id && (
         <button
           onClick={() => { setShowNextIv(lastIv.id); setNextDate(todayISO()); setNextTime("10:00"); setNextInterviewerId(""); }}
-          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-purple-200 bg-purple-50 py-3 text-xs font-semibold text-purple-700 hover:border-purple-400 hover:bg-purple-100 transition"
+          className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand-200 bg-brand-50 py-3 text-xs font-semibold text-brand-700 hover:border-brand-400 hover:bg-brand-100 transition"
         >
           <Calendar className="h-4 w-4" /> Schedule Next Interview (Round {lastIv.round + 1})
         </button>
       )}
 
       {canAddNext && showNextIv === lastIv.id && (
-        <div className="rounded-xl bg-purple-50 p-4 space-y-3">
-          <p className="text-xs font-bold text-purple-800 uppercase tracking-wide">Schedule Interview — Round {lastIv.round + 1}</p>
+        <div className="rounded-xl bg-brand-50 p-4 space-y-3">
+          <p className="text-xs font-bold text-brand-800 uppercase tracking-wide">Schedule Interview — Round {lastIv.round + 1}</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">Date *</label>
-              <input type="date" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={nextDate} onChange={e => setNextDate(e.target.value)} min={todayISO()} />
+              <input type="date" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700" value={nextDate} onChange={e => setNextDate(e.target.value)} min={todayISO()} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">Time *</label>
-              <input type="time" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={nextTime} onChange={e => setNextTime(e.target.value)} />
+              <input type="time" className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700" value={nextTime} onChange={e => setNextTime(e.target.value)} />
             </div>
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">Interviewer *</label>
-            <select className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={nextInterviewerId} onChange={e => setNextInterviewerId(e.target.value)}>
+            <select className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700" value={nextInterviewerId} onChange={e => setNextInterviewerId(e.target.value)}>
               <option value="">Select interviewer...</option>
               {interviewers.map(e => <option key={e.id} value={e.id}>{e.name} ({e.role})</option>)}
             </select>
@@ -1690,7 +1690,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
                 ) : ex.candidateSubmittedAt ? (
                   <span className="rounded-full bg-blue-100 px-2 py-0.5 text-[10px] font-bold text-blue-700">SUBMITTED</span>
                 ) : ex.candidateStartedAt ? (
-                  <span className="rounded-full bg-purple-100 px-2 py-0.5 text-[10px] font-bold text-purple-700">IN PROGRESS</span>
+                  <span className="rounded-full bg-brand-100 px-2 py-0.5 text-[10px] font-bold text-brand-700">IN PROGRESS</span>
                 ) : (
                   <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">PENDING</span>
                 )}
@@ -1706,7 +1706,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
               {ex.token && (
                 <div className="mt-2 flex items-center gap-2">
                   <span className="text-[11px] text-slate-400">Exam Link:</span>
-                  <button onClick={() => copyExamLink(ex.token)} className="flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-[#0B4F4B] hover:bg-slate-200 transition">
+                  <button onClick={() => copyExamLink(ex.token)} className="flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-1 text-[11px] font-medium text-brand-700 hover:bg-slate-200 transition">
                     {copiedToken === ex.token ? <><Check className="h-3 w-3" /> Copied!</> : <><Copy className="h-3 w-3" /> Copy Link</>}
                   </button>
                   {app.phone && !ex.candidateSubmittedAt && (
@@ -1733,7 +1733,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
               {/* Proctoring */}
               <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
                 <span className="flex items-center gap-1">
-                  <ShieldCheck className="h-3 w-3 text-[#0B4F4B]" />
+                  <ShieldCheck className="h-3 w-3 text-brand-700" />
                   {examLockEnabled(ex)
                     ? `Anti-cheating lock on · ${examAllowedExits(ex) === 0 ? "locks on first exit" : `${examAllowedExits(ex)} warning${examAllowedExits(ex) === 1 ? "" : "s"} before lock`}`
                     : "Anti-cheating lock off · exits are logged only"}
@@ -1741,7 +1741,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
                 {!ex.completedAt && (
                   <button
                     onClick={() => setEditSettingsFor(editSettingsFor === ex.id ? null : ex.id)}
-                    className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#0B4F4B] hover:text-[#0B4F4B]"
+                    className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-brand-700 hover:text-brand-700"
                   >
                     {editSettingsFor === ex.id ? "Close" : "Edit settings"}
                   </button>
@@ -1755,7 +1755,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
                       type="checkbox"
                       checked={examLockEnabled(ex)}
                       onChange={e => updateExamSettings(app.id, ex.id, { lockEnabled: e.target.checked })}
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-[#0B4F4B] focus:ring-[#0B4F4B]"
+                      className="h-3.5 w-3.5 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
                     />
                     <span>Lock the exam when the candidate leaves beyond the allowed warnings</span>
                   </label>
@@ -1766,7 +1766,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
                       value={examAllowedExits(ex)}
                       onChange={e => updateExamSettings(app.id, ex.id, { allowedExits: Number(e.target.value) })}
                       disabled={!examLockEnabled(ex)}
-                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[12px] focus:border-[#0B4F4B] focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
+                      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-[12px] focus:border-brand-700 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
                     >
                       <option value={0}>0 — lock on first exit</option>
                       <option value={1}>1 warning</option>
@@ -1813,7 +1813,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
                   {ex.questions.map((q, qi) => (
                     <div key={qi} className="rounded-lg bg-white p-3 border border-slate-100">
                       <div className="flex items-baseline gap-1.5 mb-1">
-                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[#0B4F4B] text-[9px] font-bold text-white">{qi + 1}</span>
+                        <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-brand-700 text-[9px] font-bold text-white">{qi + 1}</span>
                         <p className="text-xs font-semibold text-slate-700">{q.question}</p>
                       </div>
                       <p className="ml-5.5 text-xs text-slate-600 whitespace-pre-wrap">{q.answer || <span className="italic text-slate-400">No answer provided</span>}</p>
@@ -1830,7 +1830,7 @@ function ExamsTab({ app }: { app: JobApplication }) {
               )}
             </div>
             {!ex.completedAt && scoreFor !== ex.id && ex.candidateSubmittedAt && (
-              <button onClick={() => setScoreFor(ex.id)} className="shrink-0 rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#063C39]">
+              <button onClick={() => setScoreFor(ex.id)} className="shrink-0 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800">
                 Record Score
               </button>
             )}
@@ -1841,18 +1841,18 @@ function ExamsTab({ app }: { app: JobApplication }) {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">Score</label>
-                  <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={score} onChange={e => setScore(e.target.value)} placeholder="e.g. 85/100" />
+                  <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={score} onChange={e => setScore(e.target.value)} placeholder="e.g. 85/100" />
                 </div>
               </div>
               <textarea
-                className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]"
+                className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700"
                 value={examNotes}
                 onChange={e => setExamNotes(e.target.value)}
                 placeholder="Exam notes..."
               />
               <div className="flex items-center gap-2 justify-end">
                 <button onClick={() => setScoreFor(null)} className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:bg-slate-100">Cancel</button>
-                <button onClick={() => handleComplete(ex.id)} disabled={!score.trim()} className="rounded-lg bg-[#0B4F4B] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#063C39] disabled:opacity-50">
+                <button onClick={() => handleComplete(ex.id)} disabled={!score.trim()} className="rounded-lg bg-brand-700 px-4 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 disabled:opacity-50">
                   Save
                 </button>
               </div>
@@ -1927,7 +1927,7 @@ function CommsTab({ app }: { app: JobApplication }) {
           {!app.contractSigned && (
             <button
               onClick={() => markContractSigned(app.id, hrName)}
-              className="flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-4 py-2 text-xs font-bold text-white hover:bg-[#063C39] transition"
+              className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-xs font-bold text-white hover:bg-brand-800 transition"
             >
               <Check className="h-3.5 w-3.5" /> Mark signed
             </button>
@@ -2054,16 +2054,16 @@ function ScheduleInterviewModal({ app, employees, onClose }: {
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">Date *</label>
-              <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={date} onChange={e => setDate(e.target.value)} min={todayISO()} />
+              <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={date} onChange={e => setDate(e.target.value)} min={todayISO()} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">Time *</label>
-              <input type="time" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={time} onChange={e => setTime(e.target.value)} />
+              <input type="time" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={time} onChange={e => setTime(e.target.value)} />
             </div>
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">Interviewer *</label>
-            <select className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={interviewerId} onChange={e => setInterviewerId(e.target.value)}>
+            <select className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={interviewerId} onChange={e => setInterviewerId(e.target.value)}>
               <option value="">Select interviewer...</option>
               {interviewers.map(e => <option key={e.id} value={e.id}>{e.name} ({e.role})</option>)}
             </select>
@@ -2071,7 +2071,7 @@ function ScheduleInterviewModal({ app, employees, onClose }: {
 
           {/* Add second interview option */}
           <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={addSecond} onChange={e => setAddSecond(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-[#0B4F4B] focus:ring-[#0B4F4B]" />
+            <input type="checkbox" checked={addSecond} onChange={e => setAddSecond(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700" />
             <span className="text-sm text-slate-700">Also schedule a second interview (Round {nextRound + 1})</span>
           </label>
 
@@ -2081,16 +2081,16 @@ function ScheduleInterviewModal({ app, employees, onClose }: {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">Date</label>
-                  <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={date2} onChange={e => setDate2(e.target.value)} min={todayISO()} />
+                  <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={date2} onChange={e => setDate2(e.target.value)} min={todayISO()} />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-600">Time</label>
-                  <input type="time" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={time2} onChange={e => setTime2(e.target.value)} />
+                  <input type="time" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={time2} onChange={e => setTime2(e.target.value)} />
                 </div>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-600">Interviewer</label>
-                <select className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={interviewerId2} onChange={e => setInterviewerId2(e.target.value)}>
+                <select className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={interviewerId2} onChange={e => setInterviewerId2(e.target.value)}>
                   <option value="">Select interviewer...</option>
                   {interviewers.map(e => <option key={e.id} value={e.id}>{e.name} ({e.role})</option>)}
                 </select>
@@ -2100,7 +2100,7 @@ function ScheduleInterviewModal({ app, employees, onClose }: {
 
           {!scheduled ? (
             <button onClick={handleSchedule} disabled={!interviewerId || !date || !time}
-              className="w-full rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-bold text-white hover:bg-[#063C39] disabled:opacity-50">
+              className="w-full rounded-xl bg-brand-700 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50">
               Schedule Interview{addSecond ? "s" : ""}
             </button>
           ) : (
@@ -2175,22 +2175,22 @@ function ScheduleExamModal({ app, onClose }: { app: JobApplication; onClose: () 
         <div className="space-y-4">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">Exam Title *</label>
-            <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Sales Assessment" />
+            <input className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={title} onChange={e => setTitle(e.target.value)} placeholder="e.g. Sales Assessment" />
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">Date *</label>
-              <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={date} onChange={e => setDate(e.target.value)} min={todayISO()} />
+              <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={date} onChange={e => setDate(e.target.value)} min={todayISO()} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-600">Time *</label>
-              <input type="time" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={time} onChange={e => setTime(e.target.value)} />
+              <input type="time" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={time} onChange={e => setTime(e.target.value)} />
             </div>
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-600">Instructions</label>
             <textarea
-              className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]"
+              className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700"
               value={instructions} onChange={e => setInstructions(e.target.value)}
               placeholder="Exam instructions for the candidate..."
             />
@@ -2201,7 +2201,7 @@ function ScheduleExamModal({ app, onClose }: { app: JobApplication; onClose: () 
               {questions.map((q, i) => (
                 <div key={i} className="flex gap-2">
                   <span className="mt-2 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-600">{i + 1}</span>
-                  <input className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]" value={q} onChange={e => setQuestions(prev => { const n = [...prev]; n[i] = e.target.value; return n; })} placeholder={`Question ${i + 1}`} />
+                  <input className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={q} onChange={e => setQuestions(prev => { const n = [...prev]; n[i] = e.target.value; return n; })} placeholder={`Question ${i + 1}`} />
                   {questions.length > 1 && (
                     <button type="button" onClick={() => setQuestions(prev => prev.filter((_, j) => j !== i))} className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-500">
                       <Trash2 className="h-3.5 w-3.5" />
@@ -2211,15 +2211,15 @@ function ScheduleExamModal({ app, onClose }: { app: JobApplication; onClose: () 
               ))}
             </div>
             <button type="button" onClick={() => setQuestions(prev => [...prev, ""])}
-              className="mt-2 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-[#0B4F4B] hover:bg-[#0B4F4B]/5 transition">
+              className="mt-2 flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-700/5 transition">
               <Plus className="h-3.5 w-3.5" /> Add Question
             </button>
           </div>
           <div className="rounded-xl border border-slate-200 p-4">
             <label className="flex cursor-pointer items-start gap-3">
-              <input type="checkbox" checked={lockEnabled} onChange={e => setLockEnabled(e.target.checked)} className="mt-0.5 h-4 w-4 accent-[#0B4F4B]" />
+              <input type="checkbox" checked={lockEnabled} onChange={e => setLockEnabled(e.target.checked)} className="mt-0.5 h-4 w-4 accent-brand-700" />
               <span>
-                <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-800"><Lock className="h-3.5 w-3.5 text-[#0B4F4B]" /> Anti-cheating lock</span>
+                <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-800"><Lock className="h-3.5 w-3.5 text-brand-700" /> Anti-cheating lock</span>
                 <span className="mt-0.5 block text-xs leading-5 text-slate-500">
                   Lock the exam and auto-submit the answers if the candidate leaves the exam page (switches app, minimizes, locks the phone, exits full screen or reloads). Every exit is logged either way.
                 </span>
@@ -2229,7 +2229,7 @@ function ScheduleExamModal({ app, onClose }: { app: JobApplication; onClose: () 
               <div className="mt-3 pl-7">
                 <label htmlFor="allowed-exits" className="mb-1 block text-xs font-semibold text-slate-600">Warnings before locking</label>
                 <select id="allowed-exits" value={allowedExits} onChange={e => setAllowedExits(Number(e.target.value))}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B]">
+                  className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700">
                   <option value={0}>None: lock on the first exit</option>
                   <option value={1}>1 warning, then lock (recommended)</option>
                   <option value={2}>2 warnings, then lock</option>
@@ -2249,7 +2249,7 @@ function ScheduleExamModal({ app, onClose }: { app: JobApplication; onClose: () 
             <button onClick={() => handleSchedule(false)} disabled={!canSchedule}
               className={`w-full rounded-xl py-2.5 text-sm font-semibold disabled:opacity-50 ${app.phone
                 ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
-                : "bg-[#0B4F4B] text-white hover:bg-[#063C39]"}`}>
+                : "bg-brand-700 text-white hover:bg-brand-800"}`}>
               {app.phone ? "Schedule only (don't send)" : "Schedule Exam"}
             </button>
             {app.phone && (
@@ -2337,7 +2337,7 @@ function DecisionModal({ type, appId, applicantName, appPhone, appStartDate, onC
     const msg = isAccept ? acceptMsg : rejectMsg;
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-[#0B1514]">
+        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-brand-950">
           <div className="mb-4 flex flex-col items-center text-center">
             <div className={`mb-3 flex h-14 w-14 items-center justify-center rounded-full ${isAccept ? "bg-emerald-100 dark:bg-emerald-900/30" : "bg-slate-100 dark:bg-slate-800"}`}>
               {isAccept
@@ -2375,7 +2375,7 @@ function DecisionModal({ type, appId, applicantName, appPhone, appStartDate, onC
           {isAccept && (
             <button
               onClick={() => { onAccepted?.(); onClose(); }}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-bold text-white hover:bg-[#063C39]"
+              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-bold text-white hover:bg-brand-800"
             >
               <UserPlus className="h-4 w-4" /> Create employee profile →
             </button>
@@ -2391,7 +2391,7 @@ function DecisionModal({ type, appId, applicantName, appPhone, appStartDate, onC
   // ── Input screen ──
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-[#0B1514]">
+      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-brand-950">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-lg font-bold text-slate-900 dark:text-white">
             {isAccept ? "Accept" : "Reject"} Application
@@ -2409,7 +2409,7 @@ function DecisionModal({ type, appId, applicantName, appPhone, appStartDate, onC
               <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Start date (first day)</label>
               <input
                 type="date"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
                 value={startDate}
                 onChange={e => setStartDate(e.target.value)}
                 min={todayISO()}
@@ -2421,7 +2421,7 @@ function DecisionModal({ type, appId, applicantName, appPhone, appStartDate, onC
               <input
                 type="number"
                 min={0}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
+                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
                 value={agreedSalary}
                 onChange={e => setAgreedSalary(e.target.value)}
                 placeholder="e.g. 12000"
@@ -2430,7 +2430,7 @@ function DecisionModal({ type, appId, applicantName, appPhone, appStartDate, onC
           </div>
         )}
         <textarea
-          className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
+          className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
           value={feedback}
           onChange={e => setFeedback(e.target.value)}
           placeholder={isAccept ? "Optional welcome note / onboarding details..." : "Reason for rejection..."}
@@ -2544,7 +2544,7 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
     })();
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-        <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl dark:bg-[#0B1514]">
+        <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl dark:bg-brand-950">
           <div className="p-7">
             <div className="mb-5 text-center">
               <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
@@ -2558,7 +2558,7 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
 
             {/* Doc summary */}
             {prefilledDocs.length > 0 && (
-              <div className="mb-3 rounded-xl border border-[#DCE9E6] bg-[#F4FAF9] p-3 dark:border-slate-700 dark:bg-slate-800/50">
+              <div className="mb-3 rounded-xl border border-brand-100 bg-brand-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
                 <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Attached from application</p>
                 <ul className="space-y-1">
                   {prefilledDocs.map(d => (
@@ -2571,7 +2571,7 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
             )}
 
             {/* Remaining docs — HR decides */}
-            <div className="mb-4 rounded-xl border border-[#DCE9E6] bg-[#F4FAF9] p-3 dark:border-slate-700 dark:bg-slate-800/50">
+            <div className="mb-4 rounded-xl border border-brand-100 bg-brand-50 p-3 dark:border-slate-700 dark:bg-slate-800/50">
               <p className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">Still needed</p>
               <ul className="mb-3 space-y-1">
                 {["Educational Certificates", "Employment Contract", "Social Insurance Form 1"].map(d => (
@@ -2598,7 +2598,7 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
                       } catch { /* storage unavailable */ }
                       setDocsAction("requested");
                     }}
-                    className="flex-1 rounded-xl bg-[#0B4F4B] py-2 text-xs font-bold text-white hover:bg-[#063C39] transition"
+                    className="flex-1 rounded-xl bg-brand-700 py-2 text-xs font-bold text-white hover:bg-brand-800 transition"
                   >
                     Request from employee
                   </button>
@@ -2649,10 +2649,10 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
   // ── Form ─────────────────────────────────────────────────────────────────────
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl dark:bg-[#0B1514]">
+      <div className="w-full max-w-2xl rounded-2xl bg-white shadow-2xl dark:bg-brand-950">
         <div className="flex items-center justify-between border-b border-slate-200 p-5 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0B4F4B]/10 text-[#0B4F4B]"><UserPlus className="h-5 w-5" /></div>
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-700/10 text-brand-700"><UserPlus className="h-5 w-5" /></div>
             <div>
               <h3 className="text-lg font-bold text-slate-900 dark:text-white">Create Employee Profile</h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">Onboarding {app.fullName} — fields are prefilled from the application.</p>
@@ -2679,7 +2679,7 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
             </div>
             <OnboardField label="Monthly salary (EGP)" type="number" value={salary} onChange={setSalary} />
             <label className="flex items-center gap-2 pt-6 text-sm text-slate-700 dark:text-slate-200">
-              <input type="checkbox" checked={showSalary} onChange={e => setShowSalary(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-[#0B4F4B] focus:ring-[#0B4F4B]" />
+              <input type="checkbox" checked={showSalary} onChange={e => setShowSalary(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700" />
               Show salary on employee&apos;s own profile
             </label>
           </div>
@@ -2692,7 +2692,7 @@ function OnboardEmployeeModal({ app, onClose }: { app: JobApplication; onClose: 
           </p>
           <div className="flex items-center justify-end gap-2">
             <button onClick={onClose} className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-            <button onClick={handleCreate} className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-5 py-2 text-xs font-bold text-white hover:bg-[#0B4F4B]/90">
+            <button onClick={handleCreate} className="flex items-center gap-2 rounded-xl bg-brand-700 px-5 py-2 text-xs font-bold text-white hover:bg-brand-700/90">
               <UserPlus className="h-3.5 w-3.5" /> Create Employee Profile
             </button>
           </div>
@@ -2706,7 +2706,7 @@ function OnboardField({ label, value, onChange, type = "text" }: { label: string
   return (
     <div>
       <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">{label}</label>
-      <input type={type} value={value} onChange={e => onChange(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-transparent dark:text-slate-100" />
+      <input type={type} value={value} onChange={e => onChange(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100" />
     </div>
   );
 }
@@ -2715,7 +2715,7 @@ function OnboardSelect({ label, value, onChange, options }: { label: string; val
   return (
     <div>
       <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">{label}</label>
-      <select value={value} onChange={e => onChange(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-transparent dark:text-slate-100">
+      <select value={value} onChange={e => onChange(e.target.value)} className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100">
         {options.map(o => <option key={o} value={o}>{o || "— none —"}</option>)}
       </select>
     </div>

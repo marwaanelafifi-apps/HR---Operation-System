@@ -234,7 +234,7 @@ export default function TrackingPage({ params }: { params: Promise<{ id: string 
         <div className="mx-auto max-w-md rounded-2xl bg-white/95 p-3 sm:p-4 shadow-xl backdrop-blur dark:bg-slate-900/95">
           {loc ? (
             <div className="flex items-center gap-2 sm:gap-3">
-              <span className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+              <span className="grid h-9 w-9 sm:h-10 sm:w-10 shrink-0 place-items-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300">
                 <MapPin className="h-4 w-4 sm:h-5 sm:w-5" />
               </span>
               <div className="min-w-0 flex-1">
@@ -253,7 +253,7 @@ export default function TrackingPage({ params }: { params: Promise<{ id: string 
                 href={`https://www.google.com/maps?q=${loc.lat},${loc.lng}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-[#0B4F4B] px-2.5 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-xs font-semibold text-white hover:bg-[#063C39]"
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-brand-700 px-2.5 py-1.5 sm:px-3 sm:py-2 text-[10px] sm:text-xs font-semibold text-white hover:bg-brand-800"
               >
                 <Navigation className="h-3 w-3 sm:h-3.5 sm:w-3.5" />Maps
               </a>
@@ -269,7 +269,7 @@ export default function TrackingPage({ params }: { params: Promise<{ id: string 
           {!followRef.current && loc && (
             <button
               onClick={() => { followRef.current = true; if (mapRef.current && loc) mapRef.current.panTo([loc.lat, loc.lng]); forceTick(n => n + 1); }}
-              className="mt-2 sm:mt-3 w-full rounded-xl border border-[#DCE9E6] py-1.5 sm:py-2 text-[10px] sm:text-xs font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:text-[#8FD4C6]"
+              className="mt-2 sm:mt-3 w-full rounded-xl border border-brand-100 py-1.5 sm:py-2 text-[10px] sm:text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:text-brand-300"
             >
               Re-center on agent
             </button>

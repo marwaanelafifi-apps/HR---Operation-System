@@ -37,9 +37,9 @@ const ROLE_LABELS: Record<CommissionRole, string> = {
 };
 
 const ROLE_COLORS: Record<CommissionRole, string> = {
-  Sales:         "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]",
+  Sales:         "bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-300",
   TeamLeader:    "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300",
-  Supervisor:    "bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300",
+  Supervisor:    "bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300",
   MarketingAgent:"bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
 };
 
@@ -166,14 +166,14 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
   const availableRoles: CommissionRole[] = ["TeamLeader", "Supervisor", "MarketingAgent"];
   const addableRoles = availableRoles.filter(r => !parties.some(p => p.role === r));
 
-  const inputCls = "w-full rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+  const inputCls = "w-full rounded-xl border border-brand-100 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
   const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" onClick={onClose}>
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
+        <div className="flex items-center justify-between border-b border-brand-100 px-6 py-4 dark:border-slate-700">
           <div>
             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{isEdit ? "Edit Deal" : "New Deal"}</h2>
             {(prefill?.clientName) && (
@@ -188,7 +188,7 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
 
             {/* Property */}
             <div>
-              <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#0B4F4B] dark:text-[#8FD4C6]">
+              <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">
                 <Building2 className="h-3.5 w-3.5" /> Property
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -234,7 +234,7 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
 
             {/* Pricing + Developer Commission */}
             <div>
-              <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#0B4F4B] dark:text-[#8FD4C6]">
+              <p className="mb-3 flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">
                 <BadgeDollarSign className="h-3.5 w-3.5" /> Pricing & Developer Commission
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
@@ -248,10 +248,10 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
                 </div>
               </div>
               {unitPrice > 0 && devPct > 0 && (
-                <div className="mt-3 flex items-center gap-2 rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-                  <BadgeDollarSign className="h-4 w-4 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-25 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+                  <BadgeDollarSign className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" />
                   <span className="text-sm text-slate-600 dark:text-slate-300">Developer commission =</span>
-                  <span className="text-sm font-bold text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGP(devCommission)}</span>
+                  <span className="text-sm font-bold text-brand-700 dark:text-brand-300">{fmtEGP(devCommission)}</span>
                 </div>
               )}
             </div>
@@ -259,14 +259,14 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
             {/* Commission splits */}
             <div>
               <div className="mb-3 flex items-center justify-between">
-                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-[#0B4F4B] dark:text-[#8FD4C6]">
+                <p className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">
                   <Users className="h-3.5 w-3.5" /> Commission Split
                 </p>
                 {addableRoles.length > 0 && (
                   <div className="flex flex-wrap gap-1.5">
                     {addableRoles.map(role => (
                       <button key={role} onClick={() => addParty(role)}
-                        className="flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-500 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-600 dark:text-slate-400">
+                        className="flex items-center gap-1 rounded-lg border border-dashed border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-500 transition hover:border-brand-700 hover:text-brand-700 dark:border-slate-600 dark:text-slate-400">
                         <Plus className="h-3 w-3" /> {ROLE_LABELS[role]}
                       </button>
                     ))}
@@ -276,7 +276,7 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
 
               <div className="space-y-3">
                 {parties.map((party, idx) => (
-                  <div key={party.role} className={cn("rounded-xl border p-4", party.role === "Sales" ? "border-[#DCE9E6] bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-800/50" : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900")}>
+                  <div key={party.role} className={cn("rounded-xl border p-4", party.role === "Sales" ? "border-brand-100 bg-brand-25 dark:border-slate-700 dark:bg-slate-800/50" : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900")}>
                     <div className="mb-2 flex items-center justify-between">
                       <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ROLE_COLORS[party.role])}>
                         {ROLE_LABELS[party.role]}
@@ -302,7 +302,7 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
                           placeholder="0"
                           className={inputCls} />
                         {party.pct > 0 && devCommission > 0 && (
-                          <p className="mt-1 text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGP(party.amount)}</p>
+                          <p className="mt-1 text-xs font-semibold text-brand-700 dark:text-brand-300">{fmtEGP(party.amount)}</p>
                         )}
                       </div>
                     </div>
@@ -312,8 +312,8 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
 
               {/* Summary row */}
               {devCommission > 0 && parties.length > 0 && (
-                <div className="mt-3 rounded-xl border border-[#DCE9E6] bg-white dark:border-slate-700 dark:bg-slate-900">
-                  <div className="grid divide-x divide-[#DCE9E6] dark:divide-slate-700" style={{ gridTemplateColumns: `repeat(${overAllocated ? 2 : 3}, 1fr)` }}>
+                <div className="mt-3 rounded-xl border border-brand-100 bg-white dark:border-slate-700 dark:bg-slate-900">
+                  <div className="grid divide-x divide-brand-100 dark:divide-slate-700" style={{ gridTemplateColumns: `repeat(${overAllocated ? 2 : 3}, 1fr)` }}>
                     <div className="px-4 py-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Allocated</p>
                       <p className={cn("text-sm font-bold", overAllocated ? "text-rose-600" : "text-slate-900 dark:text-white")}>{totalPct.toFixed(1)}%</p>
@@ -350,12 +350,12 @@ function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onClose }:
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end gap-3 border-t border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
+        <div className="flex justify-end gap-3 border-t border-brand-100 px-6 py-4 dark:border-slate-700">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
             disabled={!projectName.trim() || !developerName.trim() || overAllocated || !parties.some(p => p.role === "Sales" && p.employeeId)}
             onClick={handleSubmit}
-            className="bg-[#0B4F4B] hover:bg-[#093E3B] text-white"
+            className="bg-brand-700 hover:bg-brand-800 text-white"
           >
             <Check className="h-4 w-4" /> {isEdit ? "Save Changes" : "Create Deal"}
           </Button>
@@ -372,7 +372,7 @@ function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: () => v
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       {/* Top row */}
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
@@ -386,7 +386,7 @@ function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: () => v
         </div>
         {onEdit && onDelete && (
         <div className="flex items-center gap-1">
-          <button onClick={onEdit} aria-label="Edit deal" className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-[#0B4F4B] dark:hover:bg-slate-800"><Pencil className="h-4 w-4" /></button>
+          <button onClick={onEdit} aria-label="Edit deal" className="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-brand-700 dark:hover:bg-slate-800"><Pencil className="h-4 w-4" /></button>
           {confirmDelete ? (
             <div className="flex items-center gap-1">
               <button onClick={onDelete} className="rounded px-2 py-1 text-xs bg-rose-500 text-white hover:bg-rose-600">Delete</button>
@@ -412,7 +412,7 @@ function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: () => v
         {deal.developerCommissionAmount !== null && (
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dev. Commission ({deal.developerCommissionPct}%)</p>
-            <p className="text-sm font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGP(deal.developerCommissionAmount)}</p>
+            <p className="text-sm font-semibold text-brand-700 dark:text-brand-300">{fmtEGP(deal.developerCommissionAmount)}</p>
           </div>
         )}
         {deal.companyNet !== null && (
@@ -424,7 +424,7 @@ function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: () => v
         {deal.developerCommissionAmount === null && deal.myCommission !== null && (
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Your Commission</p>
-            <p className="text-sm font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGP(deal.myCommission)}</p>
+            <p className="text-sm font-semibold text-brand-700 dark:text-brand-300">{fmtEGP(deal.myCommission)}</p>
           </div>
         )}
       </div>
@@ -483,10 +483,10 @@ export function DealsWorkspace() {
     { label: "Active Deals", value: active.length, color: "text-slate-900 dark:text-white" },
     { label: "Reservations", value: active.filter(d => d.dealStatus === "Reservation").length, color: "text-amber-700 dark:text-amber-400" },
     ...(access.commissions === "full" ? [
-      { label: "Total Revenue", value: fmtEGP(stats.totalRevenue), color: "text-[#0B4F4B] dark:text-[#8FD4C6]" },
+      { label: "Total Revenue", value: fmtEGP(stats.totalRevenue), color: "text-brand-700 dark:text-brand-300" },
       { label: "Company Net", value: fmtEGP(stats.totalCompanyNet), color: "text-emerald-700 dark:text-emerald-400" },
     ] : access.commissions === "own-line" ? [
-      { label: "My Commission", value: fmtEGP(active.reduce((sum, d) => sum + (d.myCommission ?? 0), 0)), color: "text-[#0B4F4B] dark:text-[#8FD4C6]" },
+      { label: "My Commission", value: fmtEGP(active.reduce((sum, d) => sum + (d.myCommission ?? 0), 0)), color: "text-brand-700 dark:text-brand-300" },
     ] : [
       { label: "Paid", value: active.filter(d => d.dealStatus === "Paid").length, color: "text-emerald-700 dark:text-emerald-400" },
     ]),
@@ -496,7 +496,7 @@ export function DealsWorkspace() {
     <div className="pb-10">
       {/* Header */}
       <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">Management</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">Management</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Deals</h1>
         <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">Track won deals, commission splits, and revenue.</p>
       </header>
@@ -504,7 +504,7 @@ export function DealsWorkspace() {
       {/* Stat tiles */}
       <div className={cn("mb-6 grid grid-cols-2 gap-3", tiles.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
         {tiles.map(({ label, value, color }) => (
-          <div key={label} className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div key={label} className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
             <p className={cn("mt-1.5 text-xl font-bold", color)}>{value}</p>
           </div>
@@ -515,9 +515,9 @@ export function DealsWorkspace() {
       <div className="mb-5 flex flex-wrap items-center gap-3">
         <input value={searchQ} onChange={e => setSearchQ(e.target.value)}
           placeholder="Search client, project, developer…"
-          className="flex-1 max-w-xs rounded-xl border border-[#DCE9E6] bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
+          className="flex-1 max-w-xs rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
         <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as typeof filterStatus)}
-          className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+          className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
           <option value="All">All statuses</option>
           <option value="Reservation">Reservation</option>
           <option value="Contract">Contract</option>
@@ -525,7 +525,7 @@ export function DealsWorkspace() {
           <option value="Cancelled">Cancelled</option>
         </select>
         <select value={filterEmp} onChange={e => setFilterEmp(e.target.value)}
-          className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+          className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
           <option value="all">All People</option>
           {/* unique parties across all roles */}
           {Array.from(
@@ -534,7 +534,7 @@ export function DealsWorkspace() {
         </select>
         <span className="text-sm text-slate-400">{visible.length} deal{visible.length !== 1 && "s"}</span>
         {access.canManage && (
-          <Button onClick={() => setShowForm(true)} className="ml-auto bg-[#0B4F4B] hover:bg-[#093E3B] text-white">
+          <Button onClick={() => setShowForm(true)} className="ml-auto bg-brand-700 hover:bg-brand-800 text-white">
             <Plus className="h-4 w-4" /> New Deal
           </Button>
         )}
@@ -542,7 +542,7 @@ export function DealsWorkspace() {
 
       {/* List */}
       {visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DCE9E6] bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
+        <div className="rounded-2xl border border-dashed border-brand-100 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
           <FileText className="mx-auto mb-3 h-10 w-10 text-slate-300" />
           <p className="text-slate-400">
             {access.canManage ? "No deals yet. Create one from a won lead or use the button above." : "No deals to show yet. Deals you are part of will appear here."}
@@ -584,7 +584,7 @@ export function CreateDealFromLead({ lead, onSave, onClose }: { lead: Lead; onSa
   if (existing) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" onClick={onClose}>
-        <div className="w-full max-w-sm rounded-2xl border border-[#DCE9E6] bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+        <div className="w-full max-w-sm rounded-2xl border border-brand-100 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
           <div className="mb-4 flex items-center gap-3">
             <Info className="h-5 w-5 text-amber-500" />
             <h3 className="font-semibold text-slate-900 dark:text-white">Deal already exists</h3>

@@ -31,12 +31,12 @@ const TABS: { key: HRTab; label: string; icon: typeof Users }[] = [
 // ── Shared TabBar (same as Approvals page) ───────────────────────────────────
 function TabBar<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
       {options.map((o) => (
         <button
           key={o.key}
           onClick={() => onChange(o.key)}
-          className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${value === o.key ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}
+          className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${value === o.key ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}
         >
           {o.label}
         </button>
@@ -153,17 +153,17 @@ function HRApprovalsTab() {
       </div>
 
       {ready && items.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-[#DCE9E6] bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-dashed border-brand-100 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No requests here</p>
           <p className="mt-1 text-sm text-slate-500">No requests match this filter.</p>
         </div>
       )}
 
       {items.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-[#DCE9E6] dark:border-slate-800 bg-[#F5F8F7] dark:bg-slate-800/50">
+              <tr className="border-b border-brand-100 dark:border-slate-800 bg-brand-25 dark:bg-slate-800/50">
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Type</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Employee</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Details</th>
@@ -172,7 +172,7 @@ function HRApprovalsTab() {
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Action</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
               {items.map(item => (
                 <ApprovalRow key={`${item.kind}-${item.data.id}`} item={item} onDecide={handleDecide} canDecide={item.kind !== "excuse" || canApproveExcuse} />
               ))}
@@ -234,10 +234,10 @@ function DetailModal({ item, onClose }: { item: Item; onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-700">
+      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
+        <div className="flex items-center justify-between border-b border-brand-100 px-5 py-4 dark:border-slate-700">
           <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">{kindIcon}</span>
+            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300">{kindIcon}</span>
             <div>
               <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{kindLabel}</p>
               <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.data.employeeName}</p>
@@ -245,7 +245,7 @@ function DetailModal({ item, onClose }: { item: Item; onClose: () => void }) {
           </div>
           <button onClick={onClose} className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
         </div>
-        <dl className="max-h-[50vh] divide-y divide-[#DCE9E6] overflow-y-auto dark:divide-slate-700">
+        <dl className="max-h-[50vh] divide-y divide-brand-100 overflow-y-auto dark:divide-slate-700">
           {rows.filter(([, v]) => v).map(([k, v]) => (
             <div key={k} className="grid grid-cols-[100px_1fr] gap-3 px-5 py-2.5">
               <dt className="pt-0.5 text-xs text-slate-500">{k}</dt>
@@ -273,7 +273,7 @@ function ApprovalRow({ item, onDecide, canDecide }: {
   const kindColor =
     item.kind === "vacation" ? "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200" :
     item.kind === "excuse"   ? "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200" :
-                               "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-200";
+                               "bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200";
   const statusCls =
     item.data.status === "approved" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" :
     item.data.status === "rejected" ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300" :
@@ -308,7 +308,7 @@ function ApprovalRow({ item, onDecide, canDecide }: {
         </td>
         <td className="px-4 py-3">
           <button onClick={() => setShowDetail(true)} className="text-left hover:underline underline-offset-2">
-            <p className="text-slate-700 dark:text-slate-200 truncate max-w-[280px] text-[#0B4F4B] dark:text-[#8FD4C6]">{details}</p>
+            <p className="text-slate-700 dark:text-slate-200 truncate max-w-[280px] text-brand-700 dark:text-brand-300">{details}</p>
           </button>
           {item.data.decisionNote && <p className="text-[11px] text-slate-400 mt-0.5 italic">Note: {item.data.decisionNote}</p>}
         </td>
@@ -323,7 +323,7 @@ function ApprovalRow({ item, onDecide, canDecide }: {
           {item.data.status === "pending" && canDecide && !declining && (
             <div className="flex items-center justify-end gap-1.5">
               <button onClick={() => onDecide(item.data.id, item.kind, "approved", "")}
-                className="rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[#063C39]">
+                className="rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-800">
                 Approve
               </button>
               <button onClick={() => setDeclining(true)}
@@ -340,7 +340,7 @@ function ApprovalRow({ item, onDecide, canDecide }: {
             <div className="flex items-center gap-3">
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Reason (optional)</span>
               <input value={note} onChange={e => setNote(e.target.value)} autoFocus placeholder="Why are you declining?"
-                className="flex-1 max-w-xs rounded-lg border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-200" />
+                className="flex-1 max-w-xs rounded-lg border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-200" />
               <button onClick={() => { onDecide(item.data.id, item.kind, "rejected", note); setDeclining(false); }}
                 className="flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
                 <X className="h-3 w-3" /> Decline
@@ -453,10 +453,10 @@ export function HRWorkspace() {
   return (
     <div>
       {/* Tab bar */}
-      <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
+      <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-brand-100 bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button key={key} onClick={() => setTab(key)}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-[#0B4F4B] text-white shadow-sm" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-brand-700 text-white shadow-sm" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}>
             <Icon className="h-3.5 w-3.5" />
             {label}
           </button>
@@ -466,7 +466,7 @@ export function HRWorkspace() {
       {tab === "employees"       && <><NewHiresPanel /><HRProfilesTab /></>}
       {tab === "office-schedule" && <OfficeScheduleTab />}
       {tab === "holidays"        && <HolidaysTab />}
-      {tab === "announcements"   && <div className="rounded-2xl border border-[#DCE9E6] bg-white p-6 dark:border-slate-800 dark:bg-slate-900"><AnnouncementsWorkspace /></div>}
+      {tab === "announcements"   && <div className="rounded-2xl border border-brand-100 bg-white p-6 dark:border-slate-800 dark:bg-slate-900"><AnnouncementsWorkspace /></div>}
       {tab === "recruitment"     && <JobApplicationsWorkspace />}
       {tab === "approvals"       && <HRApprovalsTab />}
     </div>

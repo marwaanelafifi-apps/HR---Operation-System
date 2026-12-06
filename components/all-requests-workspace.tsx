@@ -34,7 +34,7 @@ export function AllRequestsWorkspace() {
     <div className="space-y-6 px-4 py-8">
       {/* Header */}
       <div className="flex flex-col gap-1">
-        <p className="text-xs font-bold uppercase tracking-wider text-[#0B4F4B]">Management</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-brand-700">Management</p>
         <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">All Client Requests</h1>
         <p className="text-sm text-slate-500">Every client request submitted across all sales agents.</p>
       </div>
@@ -44,7 +44,7 @@ export function AllRequestsWorkspace() {
         <select
           value={empFilter}
           onChange={e => setEmpFilter(e.target.value)}
-          className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-2 text-sm text-slate-700 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         >
           <option value="all">All agents</option>
           {salesPeople.map(e => (
@@ -58,14 +58,14 @@ export function AllRequestsWorkspace() {
 
       {/* Table */}
       {sorted.length === 0 ? (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800">
+        <div className="rounded-2xl border border-brand-100 bg-brand-25 px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800">
           <p className="text-slate-500">No client requests found.</p>
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#DCE9E6] dark:border-slate-700">
+        <div className="overflow-x-auto rounded-2xl border border-brand-100 dark:border-slate-700">
           <table className="w-full min-w-[800px] text-sm">
             <thead>
-              <tr className="border-b border-[#DCE9E6] bg-[#F5F8F7] text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
+              <tr className="border-b border-brand-100 bg-brand-25 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
                 <th className="px-4 py-3 text-left">Date</th>
                 <th className="px-4 py-3 text-left">Agent</th>
                 <th className="px-4 py-3 text-left">Client Name</th>
@@ -82,7 +82,7 @@ export function AllRequestsWorkspace() {
                 <tr
                   key={r.id}
                   onClick={() => setSelected(r)}
-                  className={`cursor-pointer border-b border-[#DCE9E6] transition last:border-0 hover:bg-[#F5F8F7] dark:border-slate-700 dark:hover:bg-slate-800/60 ${i % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-[#FAFCFB] dark:bg-slate-900/60"}`}
+                  className={`cursor-pointer border-b border-brand-100 transition last:border-0 hover:bg-brand-25 dark:border-slate-700 dark:hover:bg-slate-800/60 ${i % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-brand-25 dark:bg-slate-900/60"}`}
                 >
                   <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">{fmtDatePadded(r.date)}</td>
                   <td className="px-4 py-3 text-slate-700 dark:text-slate-200 whitespace-nowrap">{r.employeeName}</td>
@@ -92,7 +92,7 @@ export function AllRequestsWorkspace() {
                       <div className="flex items-center gap-1.5">
                         <span className="text-xs text-slate-500 dark:text-slate-400">{r.clientNumber}</span>
                         <a href={`tel:${r.clientNumber}`}
-                          className="grid h-6 w-6 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+                          className="grid h-6 w-6 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-800 dark:text-brand-300">
                           <Phone className="h-3 w-3" />
                         </a>
                         <a href={`https://wa.me/${r.clientNumber.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
@@ -105,14 +105,14 @@ export function AllRequestsWorkspace() {
                   <td className="px-4 py-3">
                     <Badge tone="default">{r.leadSource}</Badge>
                   </td>
-                  <td className="px-4 py-3 font-semibold text-[#0B4F4B] dark:text-[#8FD4C6] whitespace-nowrap">{r.budget || "—"}</td>
+                  <td className="px-4 py-3 font-semibold text-brand-700 dark:text-brand-300 whitespace-nowrap">{r.budget || "—"}</td>
                   <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{fmtTime(r.submittedAt)}</td>
                   <td className="px-4 py-3 max-w-xs text-slate-500 dark:text-slate-400">
                     <span className="line-clamp-2">{r.feedback || "—"}</span>
                   </td>
                   <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
                     <button onClick={() => setSelected(r)} title="View details"
-                      className="rounded p-1.5 text-slate-400 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-[#8FD4C6]">
+                      className="rounded p-1.5 text-slate-400 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-brand-300">
                       <Eye className="h-4 w-4" />
                     </button>
                   </td>
@@ -137,9 +137,9 @@ function RequestDetailsModal({ req, onClose }: { req: CRMRequest; onClose: () =>
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
       <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-start justify-between border-b border-[#DCE9E6] p-5 dark:border-slate-700">
+        <div className="flex items-start justify-between border-b border-brand-100 p-5 dark:border-slate-700">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-[#0B4F4B] dark:text-[#8FD4C6]">Client Request</p>
+            <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">Client Request</p>
             <h2 className="mt-1 text-lg font-semibold text-slate-900 dark:text-white">{req.clientName}</h2>
             <p className="text-xs text-slate-500">{req.clientNumber || "No phone"}</p>
           </div>

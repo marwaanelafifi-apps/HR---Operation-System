@@ -13,7 +13,7 @@ import {
 } from "@/lib/crm-task-config";
 
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
-const inputCls = "w-full rounded-xl border border-[#DCE9E6] bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+const inputCls = "w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 
 function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
@@ -22,7 +22,7 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={`relative h-5 w-9 rounded-full transition ${checked ? "bg-[#0B4F4B]" : "bg-slate-200 dark:bg-slate-700"}`}
+        className={`relative h-5 w-9 rounded-full transition ${checked ? "bg-brand-700" : "bg-slate-200 dark:bg-slate-700"}`}
       >
         <span className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all ${checked ? "left-4" : "left-0.5"}`} />
       </button>
@@ -33,8 +33,8 @@ function Toggle({ checked, onChange, label }: { checked: boolean; onChange: (v: 
 
 function SectionCard({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="border-b border-[#DCE9E6] px-5 py-3.5 dark:border-slate-800">
+    <div className="rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="border-b border-brand-100 px-5 py-3.5 dark:border-slate-800">
         <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</p>
       </div>
       <div className="p-5">{children}</div>
@@ -199,13 +199,13 @@ export function CRMTaskSettings() {
                 <button
                   onClick={() => setter(value - 1)}
                   disabled={value <= min}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E6] text-lg font-semibold text-slate-600 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-100 text-lg font-semibold text-slate-600 transition hover:border-brand-700 hover:text-brand-700 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
                 >−</button>
                 <span className="w-8 text-center text-2xl font-semibold text-slate-900 dark:text-white">{value}</span>
                 <button
                   onClick={() => setter(value + 1)}
                   disabled={value >= max}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E6] text-lg font-semibold text-slate-600 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-100 text-lg font-semibold text-slate-600 transition hover:border-brand-700 hover:text-brand-700 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
                 >+</button>
                 <span className="text-sm text-slate-400">{min}–{max}/day</span>
               </div>
@@ -215,7 +215,7 @@ export function CRMTaskSettings() {
 
         {config.ads.enabled && (
           <>
-            <div className="my-5 border-t border-[#DCE9E6] dark:border-slate-700" />
+            <div className="my-5 border-t border-brand-100 dark:border-slate-700" />
             <p className="mb-5 text-sm text-slate-500">Set how many social media / WhatsApp links the salesperson must submit each day.</p>
             <div>
               <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-500">Ads & WhatsApp links per day</p>
@@ -223,13 +223,13 @@ export function CRMTaskSettings() {
                 <button
                   onClick={() => setAdsLinkCount(config.ads.linkCount - 1)}
                   disabled={config.ads.linkCount <= 1}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E6] text-lg font-semibold text-slate-600 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-100 text-lg font-semibold text-slate-600 transition hover:border-brand-700 hover:text-brand-700 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
                 >−</button>
                 <span className="w-8 text-center text-2xl font-semibold text-slate-900 dark:text-white">{config.ads.linkCount}</span>
                 <button
                   onClick={() => setAdsLinkCount(config.ads.linkCount + 1)}
                   disabled={config.ads.linkCount >= 5}
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#DCE9E6] text-lg font-semibold text-slate-600 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
+                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-brand-100 text-lg font-semibold text-slate-600 transition hover:border-brand-700 hover:text-brand-700 disabled:opacity-30 dark:border-slate-700 dark:text-slate-300"
                 >+</button>
                 <span className="text-sm text-slate-400">links required per day (1–5)</span>
               </div>
@@ -242,7 +242,7 @@ export function CRMTaskSettings() {
       <SectionCard title="Active Tasks">
         <div className="space-y-3">
           {BUILT_IN_TASKS.map(({ key, label }) => (
-            <div key={key} className="flex items-center justify-between rounded-xl border border-[#DCE9E6] px-4 py-3 dark:border-slate-700">
+            <div key={key} className="flex items-center justify-between rounded-xl border border-brand-100 px-4 py-3 dark:border-slate-700">
               <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
               <Toggle
                 checked={(config[key] as { enabled: boolean }).enabled}
@@ -260,10 +260,10 @@ export function CRMTaskSettings() {
           <p className="mb-4 text-sm text-slate-500">Toggle fields on or off and edit their labels. Disabled fields are hidden from both the form and the voice reference card.</p>
           <div className="space-y-2">
             {config.knowledge.fields.map((f, idx) => (
-              <div key={f.key} className={`rounded-xl border p-3 transition ${f.enabled ? "border-[#DCE9E6] bg-white dark:border-slate-700 dark:bg-slate-900" : "border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-800"}`}>
+              <div key={f.key} className={`rounded-xl border p-3 transition ${f.enabled ? "border-brand-100 bg-white dark:border-slate-700 dark:bg-slate-900" : "border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-800"}`}>
                 <div className="flex items-center gap-3">
                   <GripVertical className="h-4 w-4 shrink-0 text-slate-300" />
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#0B4F4B] text-[10px] font-bold text-white">{idx + 1}</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-700 text-[10px] font-bold text-white">{idx + 1}</span>
                   <div className="flex flex-1 gap-3">
                     <div className="flex-1">
                       <label className={labelCls}>English label</label>
@@ -304,7 +304,7 @@ export function CRMTaskSettings() {
               once: "One time", daily: "Every day", weekly: "Every week (same day)", monthly: "Every month (same date)",
             };
             return (
-              <div key={t.id} className={`rounded-xl border p-4 transition ${t.enabled ? "border-[#DCE9E6] bg-white dark:border-slate-700 dark:bg-slate-900" : "border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-800"}`}>
+              <div key={t.id} className={`rounded-xl border p-4 transition ${t.enabled ? "border-brand-100 bg-white dark:border-slate-700 dark:bg-slate-900" : "border-slate-200 bg-slate-50 opacity-60 dark:border-slate-700 dark:bg-slate-800"}`}>
                 <div className="mb-3 flex items-center gap-3">
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium text-slate-700 dark:text-slate-200">{t.labelEn || "Untitled task"}</p>
@@ -338,16 +338,16 @@ export function CRMTaskSettings() {
                       </label>
                       <button
                         onClick={() => addLink(t.id)}
-                        className="flex items-center gap-1 rounded-lg border border-[#DCE9E6] px-2.5 py-1 text-xs font-semibold text-[#0B4F4B] transition hover:border-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:text-[#8FD4C6] dark:hover:border-[#2E7D76] dark:hover:bg-[#0B2927]"
+                        className="flex items-center gap-1 rounded-lg border border-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-700 transition hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:text-brand-300 dark:hover:border-brand-600 dark:hover:bg-brand-900"
                       >
                         <Plus className="h-3 w-3" /> Add link
                       </button>
                     </div>
                     {(t.links ?? []).map(lnk => (
-                      <div key={lnk.id} className="rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] p-3 dark:border-slate-700 dark:bg-slate-800">
+                      <div key={lnk.id} className="rounded-xl border border-brand-100 bg-brand-25 p-3 dark:border-slate-700 dark:bg-slate-800">
                         <div className="mb-2 flex items-center justify-between">
                           <div className="flex items-center gap-1.5">
-                            <Link2 className="h-3.5 w-3.5 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                            <Link2 className="h-3.5 w-3.5 text-brand-700 dark:text-brand-300" />
                             <span className="text-xs font-semibold text-slate-500 dark:text-slate-400">Link</span>
                           </div>
                           <button onClick={() => removeLink(t.id, lnk.id)} className="text-slate-300 transition hover:text-rose-500 dark:text-slate-600">
@@ -380,13 +380,13 @@ export function CRMTaskSettings() {
                       <label className={labelCls + " mb-0"}>
                         Attachments <span className="font-normal normal-case tracking-normal text-slate-400">(optional)</span>
                       </label>
-                      <label className="flex cursor-pointer items-center gap-1 rounded-lg border border-[#DCE9E6] px-2.5 py-1 text-xs font-semibold text-[#0B4F4B] transition hover:border-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:text-[#8FD4C6] dark:hover:border-[#2E7D76] dark:hover:bg-[#0B2927]">
+                      <label className="flex cursor-pointer items-center gap-1 rounded-lg border border-brand-100 px-2.5 py-1 text-xs font-semibold text-brand-700 transition hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:text-brand-300 dark:hover:border-brand-600 dark:hover:bg-brand-900">
                         <Plus className="h-3 w-3" /> Add file
                         <input type="file" className="sr-only" onChange={e => { const f = e.target.files?.[0]; if (f) addAttachment(t.id, f); e.target.value = ""; }} />
                       </label>
                     </div>
                     {(t.attachments ?? []).map(att => (
-                      <div key={att.id} className="flex items-center gap-3 rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5 dark:border-slate-700 dark:bg-slate-900">
+                      <div key={att.id} className="flex items-center gap-3 rounded-xl border border-brand-100 bg-white px-4 py-2.5 dark:border-slate-700 dark:bg-slate-900">
                         <Paperclip className="h-4 w-4 shrink-0 text-slate-400" />
                         <span className="flex-1 truncate text-sm text-slate-700 dark:text-slate-200">{att.name}</span>
                         <span className="shrink-0 text-xs text-slate-400">{formatBytes(att.sizeBytes)}</span>
@@ -411,7 +411,7 @@ export function CRMTaskSettings() {
                     <div className="flex flex-wrap gap-2">
                       {(["once", "daily", "weekly", "monthly"] as const).map(r => (
                         <button key={r} onClick={() => updateCustomTask(t.id, { recurrence: r })}
-                          className={`rounded-xl border px-4 py-2 text-sm font-medium transition ${(t.recurrence ?? "once") === r ? "border-[#0B4F4B] bg-[#E8F3F1] text-[#0B4F4B] dark:border-[#2E7D76] dark:bg-[#0B2927] dark:text-[#8FD4C6]" : "border-[#DCE9E6] text-slate-500 hover:border-[#B7D9D3] dark:border-slate-700"}`}>
+                          className={`rounded-xl border px-4 py-2 text-sm font-medium transition ${(t.recurrence ?? "once") === r ? "border-brand-700 bg-brand-50 text-brand-700 dark:border-brand-600 dark:bg-brand-900 dark:text-brand-300" : "border-brand-100 text-slate-500 hover:border-brand-200 dark:border-slate-700"}`}>
                           {recurrenceLabel[r]}
                         </button>
                       ))}
@@ -419,7 +419,7 @@ export function CRMTaskSettings() {
                   </div>
                   {/* Lock mode */}
                   <div className="sm:col-span-2">
-                    <div className={`flex items-start gap-3 rounded-xl border p-4 transition ${t.lockMode ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30" : "border-[#DCE9E6] dark:border-slate-700"}`}>
+                    <div className={`flex items-start gap-3 rounded-xl border p-4 transition ${t.lockMode ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-950/30" : "border-brand-100 dark:border-slate-700"}`}>
                       <Lock className={`mt-0.5 h-4 w-4 shrink-0 ${t.lockMode ? "text-amber-600 dark:text-amber-400" : "text-slate-400"}`} />
                       <div className="flex-1">
                         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Integrity Lock (Assessment Mode)</p>
@@ -430,8 +430,8 @@ export function CRMTaskSettings() {
                   </div>
                   {/* Voice note */}
                   <div className="sm:col-span-2">
-                    <div className={`flex items-start gap-3 rounded-xl border p-4 transition ${t.allowVoice ? "border-[#0B4F4B]/30 bg-[#E8F3F1] dark:border-[#2E7D76] dark:bg-[#0B2927]" : "border-[#DCE9E6] dark:border-slate-700"}`}>
-                      <svg className={`mt-0.5 h-4 w-4 shrink-0 ${t.allowVoice ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" /></svg>
+                    <div className={`flex items-start gap-3 rounded-xl border p-4 transition ${t.allowVoice ? "border-brand-700/30 bg-brand-50 dark:border-brand-600 dark:bg-brand-900" : "border-brand-100 dark:border-slate-700"}`}>
+                      <svg className={`mt-0.5 h-4 w-4 shrink-0 ${t.allowVoice ? "text-brand-700 dark:text-brand-300" : "text-slate-400"}`} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 11a7 7 0 01-7 7m0 0a7 7 0 01-7-7m7 7v4m0 0H8m4 0h4m-4-8a3 3 0 01-3-3V5a3 3 0 116 0v6a3 3 0 01-3 3z" /></svg>
                       <div className="flex-1">
                         <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Allow Voice Note</p>
                         <p className="mt-0.5 text-xs text-slate-400">When enabled, the user can choose to record a spoken answer instead of typing. Works in Chrome and Edge.</p>
@@ -445,7 +445,7 @@ export function CRMTaskSettings() {
           })}
           <button
             onClick={addCustomTask}
-            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-[#DCE9E6] py-3 text-sm font-medium text-slate-400 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:hover:border-[#2E7D76]"
+            className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-brand-100 py-3 text-sm font-medium text-slate-400 transition hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:hover:border-brand-600"
           >
             <Plus className="h-4 w-4" /> Add custom task
           </button>

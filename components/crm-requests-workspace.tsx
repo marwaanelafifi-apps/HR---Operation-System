@@ -15,7 +15,7 @@ import { useIdentity } from "@/components/identity-context";
 import { WAIcon } from "@/components/ui/wa-icon";
 import { todayISO, fmtTimeShort, fmtWeekdayDate } from "@/lib/format";
 
-const inputCls = "w-full rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+const inputCls = "w-full rounded-xl border border-brand-100 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 // ── New request modal ─────────────────────────────────────────────────────────
@@ -43,8 +43,8 @@ function RequestModal({ date, onClose }: { date: string; onClose: () => void }) 
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 pt-12">
-      <div className="w-full max-w-2xl rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
+      <div className="w-full max-w-2xl rounded-2xl border border-brand-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-brand-100 px-6 py-4 dark:border-slate-700">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">New Client Request</h2>
           <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800">
             <X className="h-4 w-4" />
@@ -99,7 +99,7 @@ function RequestModal({ date, onClose }: { date: string; onClose: () => void }) 
                 <label className={labelCls}>Feedback *</label>
                 <textarea rows={4} value={form.feedback} onChange={e => set("feedback", e.target.value)} placeholder="Client interest, notes, outcome…" className={`${inputCls} resize-none`} />
               </div>
-              <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+              <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
                 <Button variant="outline" onClick={onClose}>Cancel</Button>
                 <Button onClick={handleSubmit} disabled={!canSubmit || submitting}>
                   <Check className="h-4 w-4" /> Submit Request
@@ -117,17 +117,17 @@ function RequestModal({ date, onClose }: { date: string; onClose: () => void }) 
 function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center gap-3 px-5 py-4">
         <button onClick={() => setExpanded(e => !e)}
           className="flex flex-1 min-w-0 items-center gap-4 text-left transition hover:opacity-80">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300">
             <Users className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">{req.clientName}</p>
-              <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[10px] font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">#{index + 1}</span>
+              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-800 dark:text-brand-300">#{index + 1}</span>
             </div>
             <p className="text-xs text-slate-500">{req.leadSource} · {req.budget} · {fmtTimeShort(req.submittedAt)}</p>
           </div>
@@ -135,7 +135,7 @@ function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
         {req.clientNumber && (
           <div className="flex shrink-0 items-center gap-1">
             <a href={`tel:${req.clientNumber}`}
-              className="grid h-8 w-8 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+              className="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-800 dark:text-brand-300">
               <Phone className="h-3.5 w-3.5" />
             </a>
             <a href={`https://wa.me/${req.clientNumber.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
@@ -149,7 +149,7 @@ function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
         </button>
       </div>
       {expanded && (
-        <div className="border-t border-[#DCE9E6] px-5 pb-4 pt-3 dark:border-slate-800">
+        <div className="border-t border-brand-100 px-5 pb-4 pt-3 dark:border-slate-800">
           <dl className="grid gap-y-2 sm:grid-cols-2">
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Phone</dt>
@@ -157,7 +157,7 @@ function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Budget</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{req.budget}</dd>
+              <dd className="mt-0.5 text-sm font-semibold text-brand-700 dark:text-brand-300">{req.budget}</dd>
             </div>
             <div>
               <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">Lead Source</dt>
@@ -169,7 +169,7 @@ function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
             </div>
           </dl>
           {req.feedback && (
-            <div className="mt-3 rounded-xl bg-[#F5F8F7] p-3 dark:bg-slate-800">
+            <div className="mt-3 rounded-xl bg-brand-25 p-3 dark:bg-slate-800">
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Feedback / Notes</p>
               <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{req.feedback}</p>
             </div>
@@ -220,7 +220,7 @@ export function CRMRequestsWorkspace() {
       <header className="mb-6">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">CRM</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">CRM</p>
             <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Client Requests</h1>
             <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">
               {new Date(`${today}T00:00`).toLocaleDateString("en", { weekday: "long", year: "numeric", month: "long", day: "numeric" })}
@@ -234,7 +234,7 @@ export function CRMRequestsWorkspace() {
 
       {/* Today's stats */}
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:col-span-2">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900 sm:col-span-2">
           <div className="flex items-center justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Today&apos;s requests</p>
@@ -242,7 +242,7 @@ export function CRMRequestsWorkspace() {
                 {todayRequests.length}<span className="text-lg font-normal text-slate-400">/{target}</span>
               </p>
             </div>
-            <span className={`grid h-12 w-12 place-items-center rounded-xl ${onTarget ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" : "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]"}`}>
+            <span className={`grid h-12 w-12 place-items-center rounded-xl ${onTarget ? "bg-emerald-50 text-emerald-600 dark:bg-emerald-950/40 dark:text-emerald-400" : "bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300"}`}>
               <TrendingUp className="h-6 w-6" />
             </span>
           </div>
@@ -251,16 +251,16 @@ export function CRMRequestsWorkspace() {
               <span>{onTarget ? "Target reached!" : `${target - todayRequests.length} more to hit target`}</span>
               <span>{pct}%</span>
             </div>
-            <div className="h-2 overflow-hidden rounded-full bg-[#E8F3F1] dark:bg-slate-800">
+            <div className="h-2 overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800">
               <div
-                className={`h-full rounded-full transition-all duration-700 ${onTarget ? "bg-emerald-500" : "bg-[#0B4F4B]"}`}
+                className={`h-full rounded-full transition-all duration-700 ${onTarget ? "bg-emerald-500" : "bg-brand-700"}`}
                 style={{ width: `${pct}%` }}
               />
             </div>
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Total requests</p>
           <p className="mt-1 text-3xl font-semibold text-slate-950 dark:text-white">{allRequests.length}</p>
           <div className="mt-3">
@@ -276,18 +276,18 @@ export function CRMRequestsWorkspace() {
         <div className="mb-3 flex items-center justify-between">
           <h2 className="text-sm font-semibold uppercase tracking-[0.14em] text-slate-500 dark:text-slate-400">
             Today&apos;s Requests
-            <span className="ml-2 rounded-full bg-[#E8F3F1] px-2 py-0.5 text-[10px] font-bold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+            <span className="ml-2 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-700 dark:bg-brand-800 dark:text-brand-300">
               {todayRequests.length}/{target}
             </span>
           </h2>
-          <button onClick={() => setShowModal(true)} className="flex items-center gap-1 text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+          <button onClick={() => setShowModal(true)} className="flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
             <Plus className="h-3 w-3" /> New
           </button>
         </div>
 
         {todayRequests.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-[#DCE9E6] bg-white px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900">
-            <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+          <div className="rounded-2xl border border-dashed border-brand-100 bg-white px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-900">
+            <div className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300">
               <Users className="h-6 w-6" />
             </div>
             <p className="text-sm font-semibold text-slate-600 dark:text-slate-300">No requests submitted yet today</p>
@@ -304,7 +304,7 @@ export function CRMRequestsWorkspace() {
             {todayRequests.length < target && (
               <button
                 onClick={() => setShowModal(true)}
-                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-[#DCE9E6] py-3.5 text-sm font-semibold text-[#0B4F4B] transition hover:border-[#0B4F4B] hover:bg-[#F5F8F7] dark:border-slate-700 dark:text-[#8FD4C6]"
+                className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-brand-100 py-3.5 text-sm font-semibold text-brand-700 transition hover:border-brand-700 hover:bg-brand-25 dark:border-slate-700 dark:text-brand-300"
               >
                 <Plus className="h-4 w-4" /> Add another request
               </button>
@@ -327,7 +327,7 @@ export function CRMRequestsWorkspace() {
                   <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-bold text-slate-500 dark:bg-slate-800 dark:text-slate-400">
                     {byDate[date].length} request{byDate[date].length !== 1 ? "s" : ""}
                   </span>
-                  <div className="h-px flex-1 bg-[#DCE9E6] dark:bg-slate-800" />
+                  <div className="h-px flex-1 bg-brand-100 dark:bg-slate-800" />
                 </div>
                 <div className="space-y-2">
                   {byDate[date].map((r, i) => (

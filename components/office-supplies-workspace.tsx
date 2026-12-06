@@ -50,7 +50,7 @@ function RequestForm({ onClose, onDone }: { onClose: () => void; onDone: () => v
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
       <div className="w-full max-w-lg rounded-2xl bg-white shadow-2xl dark:bg-slate-900 overflow-hidden" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between bg-[#0B4F4B] px-5 py-4">
+        <div className="flex items-center justify-between bg-brand-700 px-5 py-4">
           <div className="flex items-center gap-2.5">
             <Package className="h-5 w-5 text-white/80" />
             <h2 className="text-base font-bold text-white">Request Office Supplies</h2>
@@ -66,7 +66,7 @@ function RequestForm({ onClose, onDone }: { onClose: () => void; onDone: () => v
                   urgency === u
                     ? u === "Urgent"
                       ? "border-rose-500 bg-rose-50 text-rose-700 dark:bg-rose-900/20 dark:text-rose-300"
-                      : "border-[#0B4F4B] bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]"
+                      : "border-brand-700 bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300"
                     : "border-slate-200 text-slate-500 hover:border-slate-300 dark:border-slate-700 dark:text-slate-400"
                 }`}>
                 {u === "Urgent" && <Zap className="h-3.5 w-3.5" />}
@@ -78,12 +78,12 @@ function RequestForm({ onClose, onDone }: { onClose: () => void; onDone: () => v
           <div className="space-y-3">
             <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Items needed</p>
             {items.map((item, i) => (
-              <div key={i} className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 p-3 space-y-2">
+              <div key={i} className="rounded-xl border border-brand-100 dark:border-slate-700 p-3 space-y-2">
                 <div className="flex items-center gap-2">
                   <input value={item.name} onChange={e => updateItem(i, "name", e.target.value)} placeholder="Item name *"
-                    className="flex-1 rounded-lg border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20" />
+                    className="flex-1 rounded-lg border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20" />
                   <input value={item.quantity} onChange={e => updateItem(i, "quantity", e.target.value)} placeholder="Qty"
-                    className="w-20 rounded-lg border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20" />
+                    className="w-20 rounded-lg border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20" />
                   {items.length > 1 && (
                     <button type="button" onClick={() => removeItem(i)} className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition">
                       <X className="h-4 w-4" />
@@ -91,10 +91,10 @@ function RequestForm({ onClose, onDone }: { onClose: () => void; onDone: () => v
                   )}
                 </div>
                 <input value={item.notes} onChange={e => updateItem(i, "notes", e.target.value)} placeholder="Notes / specs (optional)"
-                  className="w-full rounded-lg border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20" />
+                  className="w-full rounded-lg border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20" />
               </div>
             ))}
-            <button type="button" onClick={addItem} className="flex items-center gap-1.5 text-sm font-semibold text-[#0B4F4B] dark:text-[#8FD4C6] hover:underline">
+            <button type="button" onClick={addItem} className="flex items-center gap-1.5 text-sm font-semibold text-brand-700 dark:text-brand-300 hover:underline">
               <Plus className="h-4 w-4" /> Add another item
             </button>
           </div>
@@ -105,7 +105,7 @@ function RequestForm({ onClose, onDone }: { onClose: () => void; onDone: () => v
             <button type="button" onClick={onClose}
               className="rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
             <button type="submit" disabled={submitting}
-              className="flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-5 py-2 text-sm font-semibold text-white hover:bg-[#063C39] transition disabled:opacity-60">
+              className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-5 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition disabled:opacity-60">
               {submitting ? "Submitting…" : <><Check className="h-4 w-4" /> Submit Request</>}
             </button>
           </div>
@@ -174,7 +174,7 @@ function SupplyRow({ req, canViewAll, canManage, canViewCost, updaterId, updater
             <select
               value={req.status}
               onChange={e => pickStatus(e.target.value as SupplyStatus)}
-              className="rounded-lg border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 cursor-pointer appearance-auto"
+              className="rounded-lg border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs font-semibold text-slate-700 dark:text-slate-200 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 cursor-pointer appearance-auto"
             >
               {statuses.map(s => (
                 <option key={s} value={s}>{s}</option>
@@ -228,11 +228,11 @@ function SupplyRow({ req, canViewAll, canManage, canViewCost, updaterId, updater
               <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Cost (EGP)</span>
               <div className="relative">
                 <input type="number" min="0" step="0.01" value={cost} onChange={e => setCost(e.target.value)} placeholder="0.00" autoFocus
-                  className="w-36 rounded-lg border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 pr-12 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20" />
+                  className="w-36 rounded-lg border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 pr-12 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20" />
                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] font-semibold text-slate-400">EGP</span>
               </div>
               <button onClick={confirmDone}
-                className="flex items-center gap-1.5 rounded-lg bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#063C39] transition">
+                className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 transition">
                 <Check className="h-3 w-3" /> Confirm
               </button>
               <button onClick={() => setShowCost(false)}
@@ -251,8 +251,8 @@ function SupplyRow({ req, canViewAll, canManage, canViewCost, updaterId, updater
 function EmptyState({ label }: { label: string }) {
   return (
     <div className="flex flex-col items-center gap-3 py-16 text-center">
-      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F8F7] dark:bg-slate-800">
-        <Check className="h-5 w-5 text-[#0B4F4B]/30 dark:text-[#8FD4C6]/30" />
+      <div className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-25 dark:bg-slate-800">
+        <Check className="h-5 w-5 text-brand-700/30 dark:text-brand-300/30" />
       </div>
       <p className="text-sm text-slate-400">{label}</p>
     </div>
@@ -314,7 +314,7 @@ export function OfficeSuppliesWorkspace() {
       <div className="mb-6 flex flex-wrap gap-2">
         {KIND_TABS.map(({ key, label, icon: Icon, count }) => (
           <button key={key} onClick={() => setKind(key)}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${kind === key ? "bg-[#0B4F4B] text-white shadow-sm" : "border border-[#DCE9E6] text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:text-slate-400"}`}>
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${kind === key ? "bg-brand-700 text-white shadow-sm" : "border border-brand-100 text-slate-500 hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:text-slate-400"}`}>
             <Icon className="h-3.5 w-3.5" />
             {label}
             {count > 0 && (
@@ -330,7 +330,7 @@ export function OfficeSuppliesWorkspace() {
             </button>
           )}
           <button onClick={() => setShowForm(true)}
-            className="flex items-center gap-2 rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#063C39] transition shadow-sm">
+            className="flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition shadow-sm">
             <Plus className="h-4 w-4" /> New Request
           </button>
         </div>
@@ -340,10 +340,10 @@ export function OfficeSuppliesWorkspace() {
       {displayed.length === 0 ? (
         <EmptyState label={kind === "all" ? "No supply requests yet" : `No ${kind.toLowerCase()} requests`} />
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm">
+        <div className="overflow-x-auto rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm">
           <table className="w-full text-left text-sm">
             <thead>
-              <tr className="border-b border-[#DCE9E6] dark:border-slate-800 bg-[#F5F8F7] dark:bg-slate-800/50">
+              <tr className="border-b border-brand-100 dark:border-slate-800 bg-brand-25 dark:bg-slate-800/50">
                 {canViewAll && <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Employee</th>}
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Items</th>
                 <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Urgency</th>
@@ -354,7 +354,7 @@ export function OfficeSuppliesWorkspace() {
                 {canManage && <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Actions</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
               {displayed.map(req => (
                 <SupplyRow key={req.id} req={req} canViewAll={canViewAll} canManage={canManage} canViewCost={canViewCost}
                   updaterId={identity.employeeId} updaterName={identity.employeeName} onDelete={handleDelete} />

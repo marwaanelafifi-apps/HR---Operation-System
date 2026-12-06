@@ -61,16 +61,16 @@ function EntryCard({ entry }: { entry: HistoryEntry }) {
   const iconBg = entry.entryType === "request"
     ? "bg-sky-100 dark:bg-sky-950"
     : entry.entryType === "lead-action"
-    ? "bg-violet-100 dark:bg-violet-950"
+    ? "bg-brand-100 dark:bg-brand-950"
     : "bg-emerald-100 dark:bg-emerald-950";
   const IconEl = entry.entryType === "request"
     ? <Users className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
     : entry.entryType === "lead-action"
-    ? <PhoneCall className="h-3.5 w-3.5 text-violet-600 dark:text-violet-400" />
+    ? <PhoneCall className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
     : <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />;
 
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-2xl border border-brand-100 bg-white dark:border-slate-700 dark:bg-slate-900">
       {/* Header row: toggle button + phone actions side-by-side (not nested) */}
       <div className="flex items-center gap-2 px-5 py-4">
         <button
@@ -102,7 +102,7 @@ function EntryCard({ entry }: { entry: HistoryEntry }) {
         {entry.phone && (
           <div className="flex shrink-0 items-center gap-1">
             <a href={`tel:${entry.phone}`}
-              className="grid h-7 w-7 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+              className="grid h-7 w-7 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-800 dark:text-brand-300">
               <Phone className="h-3.5 w-3.5" />
             </a>
             <a href={`https://wa.me/${entry.phone.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
@@ -116,7 +116,7 @@ function EntryCard({ entry }: { entry: HistoryEntry }) {
         </button>
       </div>
       {open && (
-        <div className="border-t border-[#DCE9E6] px-5 py-4 text-sm dark:border-slate-700">
+        <div className="border-t border-brand-100 px-5 py-4 text-sm dark:border-slate-700">
           {entry.detail}
         </div>
       )}
@@ -130,10 +130,10 @@ function AdsDetail({ data }: { data: AdsTaskData }) {
     <div className="space-y-2">
       {data.urls.map((url, i) => (
         <div key={i} className="flex items-start gap-2">
-          <span className="mt-0.5 shrink-0 font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{i + 1}.</span>
+          <span className="mt-0.5 shrink-0 font-semibold text-brand-700 dark:text-brand-300">{i + 1}.</span>
           <div className="min-w-0">
             <span className="font-medium text-slate-500">{data.platform?.[i] ?? "Link"} — </span>
-            <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all text-[#0B4F4B] underline dark:text-[#8FD4C6]">
+            <a href={url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 break-all text-brand-700 underline dark:text-brand-300">
               {url}<ExternalLink className="h-3 w-3 shrink-0" />
             </a>
           </div>
@@ -211,7 +211,7 @@ function KnowledgeDetail({ data }: { data: KnowledgeTaskData }) {
     <div className="space-y-5">
       {unitRows.length > 0 && (
         <div>
-          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-[#0B4F4B] dark:text-[#8FD4C6]">Units</p>
+          <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">Units</p>
           <UnitTableView rows={unitRows} />
         </div>
       )}
@@ -221,10 +221,10 @@ function KnowledgeDetail({ data }: { data: KnowledgeTaskData }) {
         if (visible.length === 0) return null;
         return (
           <div key={title}>
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-[#0B4F4B] dark:text-[#8FD4C6]">{title}</p>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-brand-700 dark:text-brand-300">{title}</p>
             <div className="space-y-2">
               {visible.map(([label, value]) => (
-                <div key={label} className="rounded-xl bg-[#F5F8F7] px-3 py-2 dark:bg-slate-800">
+                <div key={label} className="rounded-xl bg-brand-25 px-3 py-2 dark:bg-slate-800">
                   <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">{label}</p>
                   <p
                     className="text-sm leading-6 text-slate-800 dark:text-slate-100"
@@ -277,7 +277,7 @@ function LeadActionDetail({ action, clientName }: { action: LeadAction; clientNa
         <span className="text-slate-700 dark:text-slate-200">{action.actionType}</span>
       </div>
       {action.comment && (
-        <div className="mt-1 rounded-xl bg-[#F5F8F7] p-3 dark:bg-slate-800">
+        <div className="mt-1 rounded-xl bg-brand-25 p-3 dark:bg-slate-800">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Comment</p>
           <p className="mt-1 text-slate-700 dark:text-slate-200">{action.comment}</p>
         </div>
@@ -317,7 +317,7 @@ function RequestDetail({ req }: { req: CRMRequest }) {
         </div>
       )}
       {req.feedback && (
-        <div className="col-span-2 mt-1 rounded-xl bg-[#F5F8F7] p-3 dark:bg-slate-800">
+        <div className="col-span-2 mt-1 rounded-xl bg-brand-25 p-3 dark:bg-slate-800">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Feedback / Notes</p>
           <p className="mt-1 text-slate-700 dark:text-slate-200">{req.feedback}</p>
         </div>
@@ -475,7 +475,7 @@ export function CRMHistoryWorkspace() {
           <button
             key={opt.value}
             onClick={() => setFilterType(opt.value)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${filterType === opt.value ? "bg-[#0B4F4B] text-white dark:bg-[#2E7D76]" : "bg-[#F5F8F7] text-slate-600 hover:bg-[#E8F3F1] dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"}`}
+            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${filterType === opt.value ? "bg-brand-700 text-white dark:bg-brand-600" : "bg-brand-25 text-slate-600 hover:bg-brand-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"}`}
           >
             {opt.label}
           </button>
@@ -484,7 +484,7 @@ export function CRMHistoryWorkspace() {
 
       {/* Entries grouped by date */}
       {sortedDates.length === 0 ? (
-        <div className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800">
+        <div className="rounded-2xl border border-brand-100 bg-brand-25 px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800">
           <p className="text-slate-500 dark:text-slate-400">No entries yet.</p>
         </div>
       ) : (
@@ -492,8 +492,8 @@ export function CRMHistoryWorkspace() {
           <div key={date}>
             <div className="mb-3 flex items-center gap-3">
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{historyDayLabel(date)}</p>
-              <div className="flex-1 border-t border-[#DCE9E6] dark:border-slate-700" />
-              <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-xs font-semibold text-[#0B4F4B] dark:bg-[#0B2927] dark:text-[#8FD4C6]">
+              <div className="flex-1 border-t border-brand-100 dark:border-slate-700" />
+              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">
                 {byDate[date].length} entr{byDate[date].length !== 1 ? "ies" : "y"}
               </span>
             </div>

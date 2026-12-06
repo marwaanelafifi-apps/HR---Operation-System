@@ -141,7 +141,7 @@ export const LEAD_ACTION_TYPES: LeadActionType[] = [
 ];
 
 export const STATUS_COLORS: Record<LeadStatus, string> = {
-  Fresh:         "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300",
+  Fresh:         "bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300",
   New:           "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
   Contacted:     "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
   Qualified:     "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
@@ -154,7 +154,7 @@ export const ACTION_COLORS: Record<LeadActionType, string> = {
   "No Answer At All":    "bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400",
   "Follow up":           "bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400",
   "Follow up to meeting":"bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
-  "Rotation Fresh Leads":"bg-violet-50 text-violet-600 dark:bg-violet-900/30 dark:text-violet-400",
+  "Rotation Fresh Leads":"bg-brand-50 text-brand-600 dark:bg-brand-900/30 dark:text-brand-400",
   "Meeting":             "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
 };
 

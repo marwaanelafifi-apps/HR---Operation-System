@@ -45,12 +45,12 @@ export function AdminPanel() {
   return (
     <div>
       {/* Tab bar */}
-      <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
+      <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-brand-100 bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
         {visibleTabs.map(([key, label]) => (
           <button
             key={key}
             onClick={() => setTab(key)}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-[#0B4F4B] text-white shadow-sm" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}
+            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-brand-700 text-white shadow-sm" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}
           >
             {label}
           </button>
@@ -245,18 +245,18 @@ export function HolidaysTab() {
       )}
 
       {/* Info panel — collapsible */}
-      <div className="rounded-2xl border border-[#DCE9E6] dark:border-slate-700 bg-[#F5F8F7] dark:bg-slate-800/60 overflow-hidden">
+      <div className="rounded-2xl border border-brand-100 dark:border-slate-700 bg-brand-25 dark:bg-slate-800/60 overflow-hidden">
         <button
           onClick={() => setShowInfo(v => !v)}
-          className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-[#DCE9E6]/40 dark:hover:bg-slate-700/40 transition"
+          className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-brand-100/40 dark:hover:bg-slate-700/40 transition"
         >
-          <span className="flex items-center gap-1.5"><Bell className="h-3.5 w-3.5 text-[#0B4F4B] dark:text-[#8FD4C6]" /> How notifications &amp; reschedule work</span>
+          <span className="flex items-center gap-1.5"><Bell className="h-3.5 w-3.5 text-brand-700 dark:text-brand-300" /> How notifications &amp; reschedule work</span>
           <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showInfo ? "rotate-180" : ""}`} />
         </button>
         {showInfo && (
-          <div className="border-t border-[#DCE9E6] dark:border-slate-700 px-4 pb-4 pt-3 space-y-3 text-xs text-slate-600 dark:text-slate-300">
+          <div className="border-t border-brand-100 dark:border-slate-700 px-4 pb-4 pt-3 space-y-3 text-xs text-slate-600 dark:text-slate-300">
             <div className="flex items-start gap-2.5">
-              <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+              <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700 dark:text-brand-300" />
               <div>
                 <p className="font-semibold text-slate-800 dark:text-slate-100">Automatic notifications</p>
                 <p className="mt-0.5 leading-relaxed text-slate-500 dark:text-slate-400">
@@ -264,7 +264,7 @@ export function HolidaysTab() {
                 </p>
               </div>
             </div>
-            <div className="border-t border-[#DCE9E6] dark:border-slate-700" />
+            <div className="border-t border-brand-100 dark:border-slate-700" />
             <div className="flex items-start gap-2.5">
               <span className="mt-0.5 text-sm font-bold text-amber-500">⇄</span>
               <div>
@@ -274,7 +274,7 @@ export function HolidaysTab() {
                 </p>
               </div>
             </div>
-            <div className="border-t border-[#DCE9E6] dark:border-slate-700" />
+            <div className="border-t border-brand-100 dark:border-slate-700" />
             <div className="flex items-start gap-2.5">
               <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
               <div>
@@ -289,13 +289,13 @@ export function HolidaysTab() {
       </div>
 
       {/* Main card: year selector + table + add form */}
-      <div className="rounded-2xl border border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
+      <div className="rounded-2xl border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
 
         {/* Year selector bar */}
-        <div className="flex items-center gap-1 border-b border-[#DCE9E6] dark:border-slate-700 px-4 py-3 bg-slate-50 dark:bg-slate-800/50">
+        <div className="flex items-center gap-1 border-b border-brand-100 dark:border-slate-700 px-4 py-3 bg-slate-50 dark:bg-slate-800/50">
           {years.map(yr => (
             <button key={yr} onClick={() => setSelectedYear(yr)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${activeYear === yr ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
+              className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${activeYear === yr ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}>
               {yr}
               <span className="ml-1.5 text-[10px] font-normal opacity-70">
                 {schedule.holidays.filter(h => h.date.startsWith(yr)).length}
@@ -309,7 +309,7 @@ export function HolidaysTab() {
         {visibleHolidays.length > 0 ? (
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-[#DCE9E6] dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
+              <tr className="border-b border-brand-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
                 <th className="px-5 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-400 w-28">Date</th>
                 <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-400">Day</th>
                 <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-400">Holiday</th>
@@ -317,7 +317,7 @@ export function HolidaysTab() {
                 <th className="px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-400">Actions</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
               {visibleHolidays.map(h => {
                 const notice = notices.find(n => n.holidayDate === h.date);
                 return (
@@ -346,7 +346,7 @@ export function HolidaysTab() {
                             </button>
                           ) : (
                             <button onClick={() => setConfirmNotice(h)} title="Send holiday notice to all employees"
-                              className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:hover:text-teal-400 transition">
+                              className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:border-brand-700 hover:text-brand-700 dark:hover:text-teal-400 transition">
                               <Bell className="h-3 w-3" /> Notify
                             </button>
                           )
@@ -366,30 +366,30 @@ export function HolidaysTab() {
         )}
 
         {/* Add holiday form at the bottom */}
-        <div className="border-t border-[#DCE9E6] dark:border-slate-700 px-5 py-4 bg-slate-50/60 dark:bg-slate-800/30">
+        <div className="border-t border-brand-100 dark:border-slate-700 px-5 py-4 bg-slate-50/60 dark:bg-slate-800/30">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">Add holiday</p>
           <div className="flex flex-wrap gap-3 items-end">
             <div className="flex flex-col gap-1">
               <label className="text-xs text-slate-500">Date</label>
               <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] transition" />
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-brand-700 transition" />
             </div>
             <div className="flex flex-col gap-1 flex-1 min-w-[180px]">
               <label className="text-xs text-slate-500">Name</label>
               <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
                 placeholder="e.g. Eid al-Fitr"
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] transition" />
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-brand-700 transition" />
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-xs text-slate-500">Type</label>
               <select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value as PublicHoliday["kind"] }))}
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] transition">
+                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-brand-700 transition">
                 <option value="civil">Civil</option>
                 <option value="islamic">Islamic</option>
                 <option value="coptic">Coptic</option>
               </select>
             </div>
-            <button onClick={handleAdd} className="flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#063C39] transition">
+            <button onClick={handleAdd} className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition">
               <Plus className="h-4 w-4" /> Add
             </button>
           </div>
@@ -403,7 +403,7 @@ export function HolidaysTab() {
         const hName = schedule?.holidays.find(h => h.date === confirmRevoke)?.name ?? confirmRevoke;
         return (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-[#DCE9E6] dark:border-slate-700 p-6 w-full max-w-sm mx-4">
+            <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-brand-100 dark:border-slate-700 p-6 w-full max-w-sm mx-4">
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <h3 className="font-semibold text-slate-900 dark:text-white text-base">Revoke Holiday Notice</h3>
@@ -438,7 +438,7 @@ export function HolidaysTab() {
       {/* Shift holiday date modal */}
       {shiftTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-[#DCE9E6] dark:border-slate-700 p-6 w-full max-w-sm mx-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-brand-100 dark:border-slate-700 p-6 w-full max-w-sm mx-4">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white text-base">Reschedule Holiday</h3>
@@ -453,7 +453,7 @@ export function HolidaysTab() {
               type="date"
               value={shiftTarget.newDate}
               onChange={e => setShiftTarget(p => p ? { ...p, newDate: e.target.value } : p)}
-              className="w-full rounded-xl border border-[#DCE9E6] bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-white"
+              className="w-full rounded-xl border border-brand-100 bg-white px-3.5 py-2 text-sm text-slate-900 outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white"
             />
             {shiftTarget.newDate && (
               <p className="mt-1.5 text-xs text-slate-400">
@@ -476,7 +476,7 @@ export function HolidaysTab() {
 
       {confirmNotice && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
-          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-[#DCE9E6] dark:border-slate-700 p-6 w-full max-w-md mx-4">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl shadow-xl border border-brand-100 dark:border-slate-700 p-6 w-full max-w-md mx-4">
             <div className="flex items-start justify-between mb-4">
               <div>
                 <h3 className="font-semibold text-slate-900 dark:text-white text-base">Send Holiday Notice</h3>
@@ -486,7 +486,7 @@ export function HolidaysTab() {
                 <X className="h-5 w-5" />
               </button>
             </div>
-            <div className="rounded-xl border border-[#DCE9E6] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-4 mb-5 space-y-1">
+            <div className="rounded-xl border border-brand-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-4 mb-5 space-y-1">
               <div className="flex items-center gap-2">
                 <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${KIND_COLOR[confirmNotice.kind]}`}>{KIND_LABEL[confirmNotice.kind]}</span>
               </div>
@@ -504,7 +504,7 @@ export function HolidaysTab() {
                 Cancel
               </button>
               <button onClick={handleConfirmSendNotice}
-                className="rounded-xl bg-[#0B4F4B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#063C39] transition flex items-center gap-1.5">
+                className="rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition flex items-center gap-1.5">
                 <Bell className="h-4 w-4" /> Send Notice
               </button>
             </div>
@@ -520,7 +520,7 @@ export function OfficeScheduleTab() {
   return (
     <div className="space-y-10">
       <OfficeTab />
-      <div className="border-t border-[#DCE9E6] dark:border-slate-800" />
+      <div className="border-t border-brand-100 dark:border-slate-800" />
       <ScheduleTab />
     </div>
   );
@@ -542,10 +542,10 @@ function LocksTab() {
         <h2 className="text-base font-semibold text-slate-950 dark:text-white">Locks</h2>
         <p className="mt-1 text-sm text-slate-500">Manage attendance location overrides and assessment locks.</p>
       </div>
-      <div className="flex gap-1 w-fit rounded-xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
+      <div className="flex gap-1 w-fit rounded-xl border border-brand-100 bg-white p-1 dark:border-slate-700 dark:bg-slate-900">
         {visibleTypes.map(([key, label]) => (
           <button key={key} onClick={() => setLockType(key)}
-            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${lockType === key ? "bg-[#0B4F4B] text-white shadow-sm" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
+            className={`rounded-lg px-4 py-2 text-sm font-semibold transition ${lockType === key ? "bg-brand-700 text-white shadow-sm" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}>
             {label}
           </button>
         ))}
@@ -585,22 +585,22 @@ function AssessmentLocksTab() {
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Locked Assessments</h2>
           <p className="mt-1 text-sm text-slate-500">Users whose priority assessment was locked because they switched apps or tabs mid-task. Unlock to allow them to retry.</p>
         </div>
-        <button onClick={refresh} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#DCE9E6] px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:text-slate-300">
+        <button onClick={refresh} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-100 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300">
           <RefreshCw className="h-3 w-3" /> Refresh
         </button>
       </div>
 
       {sorted.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DCE9E6] py-10 text-center dark:border-slate-700">
+        <div className="rounded-2xl border border-dashed border-brand-100 py-10 text-center dark:border-slate-700">
           <Lock className="mx-auto mb-3 h-8 w-8 text-slate-300 dark:text-slate-600" />
           <p className="text-sm font-medium text-slate-500">No locked assessments</p>
           <p className="mt-1 text-xs text-slate-400">All users are free to submit their assessments.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
+        <div className="overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800">
           {sorted.map((lock, idx) => (
             <div key={`${lock.employeeId}-${lock.taskId}-${lock.date}`}
-              className={`flex items-center gap-4 px-5 py-4 ${idx < sorted.length - 1 ? "border-b border-[#DCE9E6] dark:border-slate-800" : ""}`}>
+              className={`flex items-center gap-4 px-5 py-4 ${idx < sorted.length - 1 ? "border-b border-brand-100 dark:border-slate-800" : ""}`}>
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-950">
                 <Lock className="h-4 w-4 text-rose-600 dark:text-rose-400" />
               </div>
@@ -617,7 +617,7 @@ function AssessmentLocksTab() {
               </div>
               <button
                 onClick={() => handleUnlock(lock)}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#DCE9E6] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B4F4B] transition hover:border-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6] dark:hover:border-[#2E7D76] dark:hover:bg-[#0B2927]"
+                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300 dark:hover:border-brand-600 dark:hover:bg-brand-900"
               >
                 <Unlock className="h-3 w-3" /> Unlock
               </button>
@@ -681,7 +681,7 @@ function KnowledgeSubmissionsTab() {
           <h2 className="text-base font-semibold text-slate-900 dark:text-white">Projects in Market — All Submissions</h2>
           <p className="mt-1 text-sm text-slate-500">{filtered.length} submission{filtered.length !== 1 ? "s" : ""} across all employees.</p>
         </div>
-        <button onClick={refresh} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-[#DCE9E6] px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:text-slate-300">
+        <button onClick={refresh} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-100 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300">
           <RefreshCw className="h-3 w-3" /> Refresh
         </button>
       </div>
@@ -691,21 +691,21 @@ function KnowledgeSubmissionsTab() {
         <select
           value={filterEmp}
           onChange={e => setFilterEmp(e.target.value)}
-          className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
+          className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900"
         >
           <option value="all">All employees</option>
           {empNames.map(n => <option key={n} value={n}>{n}</option>)}
         </select>
         <DatePicker value={filterDate} onChange={setFilterDate} className="w-48" />
         {filterDate && (
-          <button onClick={() => setFilterDate("")} className="rounded-xl border border-[#DCE9E6] px-3 py-2 text-xs font-semibold text-slate-500 hover:text-[#0B4F4B] dark:border-slate-700">
+          <button onClick={() => setFilterDate("")} className="rounded-xl border border-brand-100 px-3 py-2 text-xs font-semibold text-slate-500 hover:text-brand-700 dark:border-slate-700">
             Clear date
           </button>
         )}
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DCE9E6] py-10 text-center dark:border-slate-700">
+        <div className="rounded-2xl border border-dashed border-brand-100 py-10 text-center dark:border-slate-700">
           <p className="text-sm font-medium text-slate-500">No submissions found</p>
         </div>
       ) : (
@@ -719,10 +719,10 @@ function KnowledgeSubmissionsTab() {
               .filter(([, v]) => v);
 
             return (
-              <div key={task.id} className="overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-700 dark:bg-slate-900">
+              <div key={task.id} className="overflow-hidden rounded-2xl border border-brand-100 bg-white dark:border-slate-700 dark:bg-slate-900">
                 <button
                   onClick={() => setExpandedId(isOpen ? null : task.id)}
-                  className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50"
+                  className="flex w-full items-center gap-3 px-5 py-4 text-left hover:bg-brand-25 dark:hover:bg-slate-800/50"
                 >
                   <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-950">
                     <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
@@ -744,7 +744,7 @@ function KnowledgeSubmissionsTab() {
                 </button>
 
                 {isOpen && (
-                  <div className="border-t border-[#DCE9E6] px-5 py-4 dark:border-slate-700">
+                  <div className="border-t border-brand-100 px-5 py-4 dark:border-slate-700">
                     {isVoice ? (
                       <div>
                         <p className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-slate-400">
@@ -776,7 +776,7 @@ function KnowledgeSubmissionsTab() {
 }
 
 /* ── Office location ── */
-const inputClass = "w-full rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700";
+const inputClass = "w-full rounded-xl border border-brand-100 bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-700 dark:border-slate-700";
 
 function OfficeTab() {
   const [name, setName] = useState("");
@@ -849,8 +849,8 @@ function OfficeTab() {
   const hasPoint = lat.trim() !== "" && lng.trim() !== "" && Number.isFinite(Number(lat)) && Number.isFinite(Number(lng));
 
   return (
-    <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-start justify-between gap-3 border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+    <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-start justify-between gap-3 border-b border-brand-100 px-6 py-5 dark:border-slate-800">
         <div>
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">Office location</h2>
           <p className="mt-0.5 text-sm text-slate-500">Employees can check in only within this radius of the office.</p>
@@ -864,14 +864,14 @@ function OfficeTab() {
           <input id="office-name" className={inputClass} value={name} onChange={e => { setName(e.target.value); setMessage(null); }} placeholder="B Investment HQ, 6th of October" />
         </div>
 
-        <div className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] p-4 dark:border-slate-800 dark:bg-slate-800/60">
+        <div className="rounded-2xl border border-brand-100 bg-brand-25 p-4 dark:border-slate-800 dark:bg-slate-800/60">
           <p className="text-sm font-medium">Where is the office?</p>
           <p className="mt-0.5 text-xs text-slate-500">Stand inside the office and tap the button, or type the coordinates from Google Maps (right-click the office, then click the numbers to copy).</p>
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <Button onClick={useHere} disabled={busy} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+            <Button onClick={useHere} disabled={busy} className="bg-brand-700 text-white hover:bg-brand-800">
               <MapPin className="h-4 w-4" />{busy ? "Reading location…" : "Use my current location"}
             </Button>
-            {name.trim() && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name.trim())}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">Find this address on Google Maps</a>}
+            {name.trim() && <a href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(name.trim())}`} target="_blank" rel="noreferrer" className="text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300">Find this address on Google Maps</a>}
           </div>
           <div className="mt-4">
             <label htmlFor="office-link" className="mb-1.5 block text-sm font-medium">Or paste a Google Maps link</label>
@@ -888,7 +888,7 @@ function OfficeTab() {
             </div>
           </div>
           {accuracy !== null && <p className="mt-2 text-xs text-slate-500">Device accuracy about {Math.round(accuracy)} m. Indoors it can be weaker, so a larger radius may help.</p>}
-          {hasPoint && <a href={`https://www.google.com/maps?q=${lat},${lng}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">Check this point on Google Maps</a>}
+          {hasPoint && <a href={`https://www.google.com/maps?q=${lat},${lng}`} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">Check this point on Google Maps</a>}
         </div>
 
         <div className="max-w-xs">
@@ -897,11 +897,11 @@ function OfficeTab() {
           <p className="mt-1 text-xs text-slate-400">150 m works for most buildings.</p>
         </div>
 
-        {message && <p role="status" className={`rounded-xl px-4 py-3 text-sm ${message.tone === "ok" ? "bg-[#E8F3F1] text-[#063C39] dark:bg-[#133E3C] dark:text-[#D7F1EC]" : "bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200"}`}>{message.text}</p>}
+        {message && <p role="status" className={`rounded-xl px-4 py-3 text-sm ${message.tone === "ok" ? "bg-brand-50 text-brand-800 dark:bg-brand-800 dark:text-brand-100" : "bg-rose-50 text-rose-800 dark:bg-rose-950/40 dark:text-rose-200"}`}>{message.text}</p>}
       </div>
 
-      <div className="border-t border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
-        <Button onClick={save} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]"><Check className="h-4 w-4" />Save office location</Button>
+      <div className="border-t border-brand-100 px-6 py-4 dark:border-slate-800">
+        <Button onClick={save} className="bg-brand-700 text-white hover:bg-brand-800"><Check className="h-4 w-4" />Save office location</Button>
         <span className="ml-3 text-xs text-slate-400">Demo only: saved in this browser.</span>
       </div>
     </div>
@@ -927,15 +927,15 @@ function ZonesTab() {
   const remove = (id: string) => setZones(zones.filter(z => z.id !== id));
 
   return (
-    <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+    <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex items-center justify-between border-b border-brand-100 px-6 py-5 dark:border-slate-800">
         <div>
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">Meeting zones</h2>
           <p className="mt-0.5 text-sm text-slate-500">Zones available in the outside meeting request form.</p>
         </div>
         <div className="flex gap-2">
           {!adding && (
-            <Button onClick={() => setAdding(true)} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+            <Button onClick={() => setAdding(true)} className="bg-brand-700 text-white hover:bg-brand-800">
               <Plus className="h-4 w-4" /> Add zone
             </Button>
           )}
@@ -943,32 +943,32 @@ function ZonesTab() {
       </div>
 
       {adding && (
-        <div className="flex items-center gap-3 border-b border-[#DCE9E6] bg-[#F5F8F7] px-6 py-4 dark:border-slate-800 dark:bg-slate-800">
-          <MapPin className="h-4 w-4 shrink-0 text-[#0B4F4B]" />
+        <div className="flex items-center gap-3 border-b border-brand-100 bg-brand-25 px-6 py-4 dark:border-slate-800 dark:bg-slate-800">
+          <MapPin className="h-4 w-4 shrink-0 text-brand-700" />
           <input
             autoFocus
             value={newZone}
             onChange={e => setNewZone(e.target.value)}
             onKeyDown={e => e.key === "Enter" && add()}
             placeholder="e.g. Sheikh Zayed"
-            className="flex-1 rounded-xl border border-[#DCE9E6] bg-white px-3.5 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900"
+            className="flex-1 rounded-xl border border-brand-100 bg-white px-3.5 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900"
           />
-          <Button onClick={add} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]"><Check className="h-4 w-4" /></Button>
+          <Button onClick={add} className="bg-brand-700 text-white hover:bg-brand-800"><Check className="h-4 w-4" /></Button>
           <Button variant="outline" onClick={() => { setAdding(false); setNewZone(""); }}><X className="h-4 w-4" /></Button>
         </div>
       )}
 
-      <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+      <div className="divide-y divide-brand-100 dark:divide-slate-800">
         {zones.map(zone => (
           <div key={zone.id} className="flex items-center gap-4 px-6 py-4">
-            <div className="grid h-8 w-8 place-items-center rounded-xl bg-[#E8F3F1] dark:bg-[#133E3C]">
-              <MapPin className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+            <div className="grid h-8 w-8 place-items-center rounded-xl bg-brand-50 dark:bg-brand-800">
+              <MapPin className="h-4 w-4 text-brand-700 dark:text-brand-300" />
             </div>
             <span className="flex-1 text-sm font-medium text-slate-900 dark:text-white">{zone.name}</span>
             <Badge tone={zone.active ? "success" : "default"}>{zone.active ? "Active" : "Inactive"}</Badge>
             <button
               onClick={() => toggle(zone.id)}
-              className="text-xs font-semibold text-slate-500 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6]"
+              className="text-xs font-semibold text-slate-500 hover:text-brand-700 dark:hover:text-brand-300"
             >
               {zone.active ? "Disable" : "Enable"}
             </button>
@@ -979,10 +979,10 @@ function ZonesTab() {
         ))}
       </div>
 
-      <div className="border-t border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
+      <div className="border-t border-brand-100 px-6 py-4 dark:border-slate-800">
         <Button
           onClick={() => setSaved(true)}
-          className="bg-[#0B4F4B] text-white hover:bg-[#063C39]"
+          className="bg-brand-700 text-white hover:bg-brand-800"
         >
           {saved ? <><Check className="h-4 w-4" /> Saved</> : "Save changes"}
         </Button>
@@ -1030,23 +1030,23 @@ function AttendanceTab() {
   }
 
   return (
-    <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+    <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+      <div className="border-b border-brand-100 px-6 py-5 dark:border-slate-800">
         <h2 className="text-base font-semibold text-slate-950 dark:text-white">Attendance location locks</h2>
         <p className="mt-0.5 text-sm text-slate-500">
           GPS enforcement is active by default. Toggle <strong>ON</strong> to allow an employee to check in from any location, bypassing the radius requirement.
         </p>
       </div>
 
-      <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+      <div className="divide-y divide-brand-100 dark:divide-slate-800">
         {unlocks.map(u => {
           const { checkIn, checkOut } = getCheckInOut(u.employeeId);
           return (
             <div key={u.employeeId} className="flex items-center gap-4 px-6 py-4">
-              <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${u.unlocked ? "bg-amber-50 dark:bg-amber-950/40" : "bg-[#E8F3F1] dark:bg-[#133E3C]"}`}>
+              <div className={`grid h-9 w-9 shrink-0 place-items-center rounded-xl ${u.unlocked ? "bg-amber-50 dark:bg-amber-950/40" : "bg-brand-50 dark:bg-brand-800"}`}>
                 {u.unlocked
                   ? <Unlock className="h-4 w-4 text-amber-600" />
-                  : <Lock className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                  : <Lock className="h-4 w-4 text-brand-700 dark:text-brand-300" />
                 }
               </div>
               <div className="min-w-0 flex-1">
@@ -1072,7 +1072,7 @@ function AttendanceTab() {
               <button
                 onClick={() => toggle(u.employeeId)}
                 aria-label={u.unlocked ? "Lock — enforce GPS radius" : "Unlock — allow any location"}
-                className={`relative h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors duration-200 ${u.unlocked ? "bg-[#0B4F4B]" : "bg-slate-200 dark:bg-slate-700"}`}
+                className={`relative h-6 w-11 shrink-0 rounded-full p-0.5 transition-colors duration-200 ${u.unlocked ? "bg-brand-700" : "bg-slate-200 dark:bg-slate-700"}`}
               >
                 <span className={`block h-5 w-5 rounded-full bg-white shadow transition-transform duration-200 ${u.unlocked ? "translate-x-5" : ""}`} />
               </button>
@@ -1081,8 +1081,8 @@ function AttendanceTab() {
         })}
       </div>
 
-      <div className="border-t border-[#DCE9E6] bg-[#F5F8F7] px-6 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800">
-        <Shield className="mb-1 h-4 w-4 text-[#6C807C]" />
+      <div className="border-t border-brand-100 bg-brand-25 px-6 py-4 text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-800">
+        <Shield className="mb-1 h-4 w-4 text-brand-400" />
         Each change is logged with a timestamp. Employees with bypass ON can check in from any location — this is flagged in their attendance record.
       </div>
     </div>
@@ -1146,45 +1146,45 @@ function ScheduleTab() {
   return (
     <div className="space-y-6">
       {/* Per-day hours */}
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+      <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-b border-brand-100 px-6 py-5 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">Office hours per day</h2>
           <p className="mt-0.5 text-sm text-slate-500">Set the shift start and end for each day of the week. The start time is used to calculate delays.</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full min-w-[560px] text-sm">
             <thead>
-              <tr className="border-b border-[#DCE9E6] dark:border-slate-800">
+              <tr className="border-b border-brand-100 dark:border-slate-800">
                 {["Day", "Start", "End", "Hours", "Day off"].map(h => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
               {[0,1,2,3,4,5,6].map(dow => {
                 const day = schedule.days[dow];
                 const isSat = dow === 6; const isFri = dow === 5;
                 return (
-                  <tr key={dow} className={`transition ${day.isOff ? "opacity-50" : "hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50"}`}>
+                  <tr key={dow} className={`transition ${day.isOff ? "opacity-50" : "hover:bg-brand-25 dark:hover:bg-slate-800/50"}`}>
                     <td className="px-5 py-3 font-medium text-slate-900 dark:text-white">{DAY_NAMES_FULL[dow]}{isSat ? " *" : ""}</td>
                     <td className="px-5 py-3">
                       <input type="time" value={toTimeString(day.startHour, day.startMinute)}
                         disabled={day.isOff}
                         onChange={e => handleStartTime(dow, e.target.value)}
-                        className="rounded-lg border border-[#DCE9E6] bg-transparent px-2 py-1.5 text-sm outline-none focus:border-[#0B4F4B] disabled:opacity-40 dark:border-slate-700" />
+                        className="rounded-lg border border-brand-100 bg-transparent px-2 py-1.5 text-sm outline-none focus:border-brand-700 disabled:opacity-40 dark:border-slate-700" />
                     </td>
                     <td className="px-5 py-3">
                       <input type="time" value={toTimeString(day.endHour, day.endMinute)}
                         disabled={day.isOff}
                         onChange={e => handleEndTime(dow, e.target.value)}
-                        className="rounded-lg border border-[#DCE9E6] bg-transparent px-2 py-1.5 text-sm outline-none focus:border-[#0B4F4B] disabled:opacity-40 dark:border-slate-700" />
+                        className="rounded-lg border border-brand-100 bg-transparent px-2 py-1.5 text-sm outline-none focus:border-brand-700 disabled:opacity-40 dark:border-slate-700" />
                     </td>
                     <td className="px-5 py-3 text-slate-500 text-xs">{day.isOff ? "—" : formatDayHours(day)}</td>
                     <td className="px-5 py-3">
                       <button
                         onClick={() => updateDay(dow, { isOff: !day.isOff })}
                         title={isFri ? "Friday is off by default; toggle to make it a workday" : undefined}
-                        className={`relative h-6 w-11 rounded-full p-0.5 transition ${day.isOff ? "bg-rose-400" : "bg-[#0B4F4B]"}`}
+                        className={`relative h-6 w-11 rounded-full p-0.5 transition ${day.isOff ? "bg-rose-400" : "bg-brand-700"}`}
                       >
                         <span className={`block h-5 w-5 rounded-full bg-white shadow transition-transform ${day.isOff ? "translate-x-5" : ""}`} />
                       </button>
@@ -1196,21 +1196,21 @@ function ScheduleTab() {
             </tbody>
           </table>
         </div>
-        <p className="border-t border-[#DCE9E6] px-6 py-3 text-xs text-slate-400 dark:border-slate-800">* Saturday follows the Saturday rule below unless the row is toggled off (always off).</p>
+        <p className="border-t border-brand-100 px-6 py-3 text-xs text-slate-400 dark:border-slate-800">* Saturday follows the Saturday rule below unless the row is toggled off (always off).</p>
       </div>
 
       {/* Saturday rule */}
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+      <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-b border-brand-100 px-6 py-5 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">Saturday off rule</h2>
           <p className="mt-0.5 text-sm text-slate-500">Which Saturdays are non-working days each month.</p>
         </div>
         <div className="space-y-3 p-6">
           {SAT_RULES.map(r => (
-            <label key={r.value} className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition ${schedule.saturdayOffRule === r.value ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6] dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
+            <label key={r.value} className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-4 transition ${schedule.saturdayOffRule === r.value ? "border-brand-700 bg-brand-50 dark:border-brand-300 dark:bg-brand-800" : "border-brand-100 hover:border-brand-700/40 dark:border-slate-700"}`}>
               <input type="radio" name="satRule" value={r.value} checked={schedule.saturdayOffRule === r.value}
                 onChange={() => { setSchedule(s => ({ ...s, saturdayOffRule: r.value })); setSaved(false); }}
-                className="accent-[#0B4F4B]" />
+                className="accent-brand-700" />
               <span className="text-sm font-medium text-slate-900 dark:text-white">{r.label}</span>
             </label>
           ))}
@@ -1218,8 +1218,8 @@ function ScheduleTab() {
       </div>
 
       {/* Deduction rules */}
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+      <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-b border-brand-100 px-6 py-5 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">Late arrival deductions</h2>
           <p className="mt-0.5 text-sm text-slate-500">When an employee checks in after the shift start, these thresholds determine the salary deduction. The highest matching rule applies.</p>
         </div>
@@ -1227,19 +1227,19 @@ function ScheduleTab() {
         <div className="overflow-x-auto">
           <table className="w-full min-w-[420px] text-sm">
             <thead>
-              <tr className="border-b border-[#DCE9E6] dark:border-slate-800">
+              <tr className="border-b border-brand-100 dark:border-slate-800">
                 {["Late by (min)", "Approx. check-in time", "Deduction", ""].map(h => (
                   <th key={h} className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{h}</th>
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+            <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
               {schedule.deductionRules.map((rule, idx) => {
                 const totalMin = 11 * 60 + rule.minutesLate;
                 const h = Math.floor(totalMin / 60); const m = totalMin % 60;
                 const ampm = h < 12 ? "AM" : "PM"; const h12 = h % 12 === 0 ? 12 : h % 12;
                 return (
-                  <tr key={idx} className="hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
+                  <tr key={idx} className="hover:bg-brand-25 dark:hover:bg-slate-800/50">
                     <td className="px-5 py-3">
                       <input type="number" min={1} max={480} value={rule.minutesLate}
                         onChange={e => {
@@ -1251,7 +1251,7 @@ function ScheduleTab() {
                             setSaved(false);
                           }
                         }}
-                        className="w-20 rounded-lg border border-[#DCE9E6] bg-transparent px-2 py-1.5 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700" />
+                        className="w-20 rounded-lg border border-brand-100 bg-transparent px-2 py-1.5 text-sm outline-none focus:border-brand-700 dark:border-slate-700" />
                     </td>
                     <td className="px-5 py-3 text-slate-500">{h12}:{String(m).padStart(2,"0")} {ampm}</td>
                     <td className="px-5 py-3">
@@ -1263,7 +1263,7 @@ function ScheduleTab() {
                           setSchedule(s => ({ ...s, deductionRules: updated }));
                           setSaved(false);
                         }}
-                        className="rounded-lg border border-[#DCE9E6] bg-transparent px-2 py-1.5 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700">
+                        className="rounded-lg border border-brand-100 bg-transparent px-2 py-1.5 text-sm outline-none focus:border-brand-700 dark:border-slate-700">
                         <option value={0.25}>¼ day (0.25)</option>
                         <option value={0.50}>½ day (0.50)</option>
                         <option value={0.75}>¾ day (0.75)</option>
@@ -1281,28 +1281,28 @@ function ScheduleTab() {
         </div>
 
         {/* Add new rule */}
-        <div className="flex flex-wrap items-end gap-3 border-t border-[#DCE9E6] p-5 dark:border-slate-800">
+        <div className="flex flex-wrap items-end gap-3 border-t border-brand-100 p-5 dark:border-slate-800">
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Minutes late</label>
             <input type="number" min={1} max={480} value={newRule.minutesLate}
               onChange={e => setNewRule(r => ({ ...r, minutesLate: parseInt(e.target.value,10)||0 }))}
-              className="w-24 rounded-lg border border-[#DCE9E6] bg-transparent px-2 py-1.5 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700" />
+              className="w-24 rounded-lg border border-brand-100 bg-transparent px-2 py-1.5 text-sm outline-none focus:border-brand-700 dark:border-slate-700" />
           </div>
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-500">Deduction</label>
             <select value={newRule.deductFraction}
               onChange={e => setNewRule(r => ({ ...r, deductFraction: parseFloat(e.target.value) }))}
-              className="rounded-lg border border-[#DCE9E6] bg-transparent px-2 py-1.5 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700">
+              className="rounded-lg border border-brand-100 bg-transparent px-2 py-1.5 text-sm outline-none focus:border-brand-700 dark:border-slate-700">
               <option value={0.25}>¼ day</option>
               <option value={0.50}>½ day</option>
               <option value={0.75}>¾ day</option>
               <option value={1.00}>1 day</option>
             </select>
           </div>
-          <Button onClick={addDeductionRule} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]"><Plus className="h-4 w-4" />Add rule</Button>
+          <Button onClick={addDeductionRule} className="bg-brand-700 text-white hover:bg-brand-800"><Plus className="h-4 w-4" />Add rule</Button>
         </div>
 
-        <div className="rounded-b-3xl border-t border-[#DCE9E6] bg-[#F5F8F7] px-6 py-3 dark:border-slate-800 dark:bg-slate-800">
+        <div className="rounded-b-3xl border-t border-brand-100 bg-brand-25 px-6 py-3 dark:border-slate-800 dark:bg-slate-800">
           <div className="flex items-center gap-2 text-xs text-slate-500">
             <Clock className="h-3.5 w-3.5" />
             Delays covered by an employee&apos;s 4-hour monthly excuse balance reduce or eliminate the salary deduction. Unused balance resets on the 1st of each month.
@@ -1311,7 +1311,7 @@ function ScheduleTab() {
       </div>
 
       <div className="flex items-center gap-3">
-        <Button onClick={handleSave} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+        <Button onClick={handleSave} className="bg-brand-700 text-white hover:bg-brand-800">
           {saved ? <><Check className="h-4 w-4" />Saved</> : "Save schedule"}
         </Button>
         <span className="text-xs text-slate-400">Demo only — saved in this browser. Changes affect all attendance and finance views immediately.</span>
@@ -1372,16 +1372,16 @@ function PermissionsTab() {
         <input value={newRole} onChange={e => setNewRole(e.target.value)}
           onKeyDown={e => e.key === "Enter" && addRole()}
           placeholder="New role name…"
-          className="w-56 rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-        <Button onClick={addRole} disabled={!newRole.trim()} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+          className="w-56 rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+        <Button onClick={addRole} disabled={!newRole.trim()} className="bg-brand-700 text-white hover:bg-brand-800">
           <Plus className="h-4 w-4 mr-1" /> Add role
         </Button>
       </div>
 
-      <div className="overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="overflow-x-auto rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
         <table className="w-full min-w-[700px] text-sm">
           <thead>
-            <tr className="border-b border-[#DCE9E6] dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+            <tr className="border-b border-brand-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
               <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-widest text-slate-500 w-64">Permission</th>
               {roles.map(role => (
                 <th key={role} className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-widest text-slate-500 whitespace-nowrap">
@@ -1389,7 +1389,7 @@ function PermissionsTab() {
                     <span>{role}</span>
                     <div className="flex items-center gap-0.5">
                       <button onClick={() => { setRenaming(role); setRenameVal(role); }}
-                        className="rounded p-0.5 text-slate-300 hover:text-[#0B4F4B]" title="Rename">
+                        className="rounded p-0.5 text-slate-300 hover:text-brand-700" title="Rename">
                         <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                       </button>
                       {confirmDel === role ? (
@@ -1408,17 +1408,17 @@ function PermissionsTab() {
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+          <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
             {PERMISSION_DEFS.map(perm => (
-              <tr key={perm.key} className="transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
+              <tr key={perm.key} className="transition hover:bg-brand-25 dark:hover:bg-slate-800/50">
                 <td className="px-6 py-3.5"><p className="font-medium text-slate-900 dark:text-white">{perm.label}</p><p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{perm.appliesTo}</p></td>
                 {roles.map(role => (
                   <td key={role} className="px-3 py-3.5 text-center">
                     <button onClick={() => toggle(role, perm.key)}
                       className={`mx-auto grid h-6 w-6 place-items-center rounded-lg transition ${
                         perms[role]?.[perm.key]
-                          ? "bg-[#0B4F4B] text-white hover:bg-[#063C39]"
-                          : "border border-[#DCE9E6] text-transparent hover:border-[#0B4F4B] dark:border-slate-700"
+                          ? "bg-brand-700 text-white hover:bg-brand-800"
+                          : "border border-brand-100 text-transparent hover:border-brand-700 dark:border-slate-700"
                       }`}>
                       <Check className="h-3.5 w-3.5" />
                     </button>
@@ -1431,7 +1431,7 @@ function PermissionsTab() {
       </div>
 
       <div className="flex items-center gap-3">
-        <Button onClick={() => { savePermissions(perms); setSaved(true); }} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+        <Button onClick={() => { savePermissions(perms); setSaved(true); }} className="bg-brand-700 text-white hover:bg-brand-800">
           {saved ? <><Check className="h-4 w-4" /> Saved</> : "Save permissions"}
         </Button>
         <span className="text-xs text-slate-400">Changes are saved to this browser and take effect immediately.</span>
@@ -1444,10 +1444,10 @@ function PermissionsTab() {
             <h3 className="mb-4 text-base font-bold text-slate-900 dark:text-white">Rename role</h3>
             <input autoFocus value={renameVal} onChange={e => setRenameVal(e.target.value)}
               onKeyDown={e => { if (e.key === "Enter") renameRole(renaming); if (e.key === "Escape") setRenaming(null); }}
-              className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
             <div className="mt-4 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setRenaming(null)}>Cancel</Button>
-              <Button onClick={() => renameRole(renaming)} disabled={!renameVal.trim()} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">Save</Button>
+              <Button onClick={() => renameRole(renaming)} disabled={!renameVal.trim()} className="bg-brand-700 text-white hover:bg-brand-800">Save</Button>
             </div>
           </div>
         </div>
@@ -1506,22 +1506,22 @@ function DepartmentsTab() {
           value={newName}
           onChange={e => setNewName(e.target.value)}
           placeholder="New department or group name…"
-          className="flex-1 rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700"
+          className="flex-1 rounded-xl border border-brand-100 bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-700 dark:border-slate-700"
         />
-        <Button type="submit" disabled={!newName.trim()} className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-60">
+        <Button type="submit" disabled={!newName.trim()} className="bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-60">
           <Plus className="h-4 w-4" /> Add
         </Button>
       </form>
 
       <div className="space-y-3">
         {depts.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-[#DCE9E6] p-8 text-center text-sm text-slate-400 dark:border-slate-700">No departments yet.</p>
+          <p className="rounded-2xl border border-dashed border-brand-100 p-8 text-center text-sm text-slate-400 dark:border-slate-700">No departments yet.</p>
         )}
         {depts.map(dept => (
-          <div key={dept.id} className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+          <div key={dept.id} className="rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center gap-3 px-5 py-4">
-              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#E8F3F1] dark:bg-[#133E3C]">
-                <Users className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand-50 dark:bg-brand-800">
+                <Users className="h-4 w-4 text-brand-700 dark:text-brand-300" />
               </span>
 
               {editingName[dept.id] ? (
@@ -1531,24 +1531,24 @@ function DepartmentsTab() {
                   onChange={e => setEditingName(n => ({ ...n, [dept.id]: e.target.value }))}
                   onBlur={() => renameDept(dept)}
                   onKeyDown={e => { if (e.key === "Enter") renameDept(dept); if (e.key === "Escape") setEditingName(n => ({ ...n, [dept.id]: "" })); }}
-                  className="flex-1 rounded-xl border border-[#0B4F4B] bg-transparent px-3 py-1.5 text-sm font-semibold outline-none dark:border-[#8FD4C6]"
+                  className="flex-1 rounded-xl border border-brand-700 bg-transparent px-3 py-1.5 text-sm font-semibold outline-none dark:border-brand-300"
                 />
               ) : (
                 <button
                   onClick={() => setEditingName(n => ({ ...n, [dept.id]: dept.name }))}
-                  className="flex-1 text-left text-sm font-semibold text-slate-900 hover:text-[#0B4F4B] dark:text-white dark:hover:text-[#8FD4C6]"
+                  className="flex-1 text-left text-sm font-semibold text-slate-900 hover:text-brand-700 dark:text-white dark:hover:text-brand-300"
                   title="Click to rename"
                 >
                   {dept.name}
                 </button>
               )}
 
-              <span className="rounded-full bg-[#E8F3F1] px-2 py-0.5 text-xs font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-800 dark:text-brand-300">
                 {dept.memberIds.length} member{dept.memberIds.length !== 1 ? "s" : ""}
               </span>
 
               <button onClick={() => setExpanded(e => e === dept.id ? null : dept.id)}
-                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6]">
+                className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:text-brand-700 dark:hover:text-brand-300">
                 {expanded === dept.id ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
               </button>
 
@@ -1566,12 +1566,12 @@ function DepartmentsTab() {
             </div>
 
             {expanded === dept.id && (
-              <div className="border-t border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
+              <div className="border-t border-brand-100 px-5 py-4 dark:border-slate-800">
                 <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Select members</p>
                 <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                   {empList.map(emp => (
-                    <label key={emp.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${dept.memberIds.includes(emp.id) ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/50 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
-                      <input type="checkbox" checked={dept.memberIds.includes(emp.id)} onChange={() => toggleMember(dept, emp.id)} className="h-4 w-4 accent-[#0B4F4B]" />
+                    <label key={emp.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${dept.memberIds.includes(emp.id) ? "border-brand-700 bg-brand-50 dark:border-brand-300/50 dark:bg-brand-800" : "border-brand-100 hover:border-brand-700/40 dark:border-slate-700"}`}>
+                      <input type="checkbox" checked={dept.memberIds.includes(emp.id)} onChange={() => toggleMember(dept, emp.id)} className="h-4 w-4 accent-brand-700" />
                       <div className="min-w-0">
                         <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{emp.name}</p>
                         <p className="truncate text-xs text-slate-400">{emp.role}</p>
@@ -1654,7 +1654,7 @@ export function HRProfilesTab() {
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</label>
       <input value={(form[key] as string) ?? ""} placeholder={placeholder}
         onChange={e => setForm(p => ({ ...p, [key]: e.target.value }))}
-        className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+        className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
     </div>
   );
 
@@ -1666,30 +1666,30 @@ export function HRProfilesTab() {
 
   return (
     <div className="space-y-0">
-      <div className="flex h-[calc(100vh-17rem)] min-h-[500px] overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
+      <div className="flex h-[calc(100vh-17rem)] min-h-[500px] overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800">
         {/* Left: employee list */}
-        <div className="flex w-72 shrink-0 flex-col border-r border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex w-72 shrink-0 flex-col border-r border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
           {/* Search + Add */}
-          <div className="p-3 border-b border-[#DCE9E6] dark:border-slate-800 space-y-2">
+          <div className="p-3 border-b border-brand-100 dark:border-slate-800 space-y-2">
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search employees…"
-              className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+              className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
             <button onClick={openAdd}
-              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-[#0B4F4B]/40 py-2 text-xs font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-[#8FD4C6]/30 dark:text-[#8FD4C6] dark:hover:bg-[#133E3C] transition">
+              className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-brand-700/40 py-2 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-brand-300/30 dark:text-brand-300 dark:hover:bg-brand-800 transition">
               <Plus className="h-3.5 w-3.5" /> Add employee
             </button>
           </div>
-          <div className="flex-1 overflow-y-auto divide-y divide-[#DCE9E6] dark:divide-slate-800">
+          <div className="flex-1 overflow-y-auto divide-y divide-brand-100 dark:divide-slate-800">
             {visible.map(emp => {
               const isActive = selected?.id === emp.id;
               const initials = nameInitials(emp.name);
               return (
                 <button key={emp.id} onClick={() => setSelected(emp)}
-                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${isActive ? "bg-[#E8F3F1] dark:bg-[#133E3C]" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}`}>
-                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">
+                  className={`w-full flex items-center gap-3 px-4 py-3 text-left transition ${isActive ? "bg-brand-50 dark:bg-brand-800" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}`}>
+                  <div className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-700 text-xs font-bold text-white">
                     {initials}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <p className={`text-sm font-semibold truncate ${isActive ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-800 dark:text-slate-200"}`}>{emp.name}</p>
+                    <p className={`text-sm font-semibold truncate ${isActive ? "text-brand-700 dark:text-brand-300" : "text-slate-800 dark:text-slate-200"}`}>{emp.name}</p>
                     <p className="text-xs text-slate-400 truncate">{emp.role}</p>
                   </div>
                   {emp.employeeCode && (
@@ -1705,7 +1705,7 @@ export function HRProfilesTab() {
         </div>
 
         {/* Right: profile detail */}
-        <div className="flex-1 overflow-y-auto bg-[#F5F8F7] p-6 dark:bg-slate-950">
+        <div className="flex-1 overflow-y-auto bg-brand-25 p-6 dark:bg-slate-950">
           {selected ? (
             <EmployeeProfile
               key={selected.id}
@@ -1737,10 +1737,10 @@ export function HRProfilesTab() {
                 <div className="flex gap-2">
                   <input value={form.employeeCode} placeholder="EMP-001"
                     onChange={e => setForm(p => ({ ...p, employeeCode: e.target.value }))}
-                    className="min-w-0 flex-1 rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                    className="min-w-0 flex-1 rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
                   <button type="button"
                     onClick={() => import("@/lib/employees-store").then(({ generateEmployeeCode }) => setForm(p => ({ ...p, employeeCode: generateEmployeeCode() })))}
-                    className="shrink-0 rounded-xl border border-[#DCE9E6] px-2.5 py-2 text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] transition" title="Auto-generate">
+                    className="shrink-0 rounded-xl border border-brand-100 px-2.5 py-2 text-slate-500 hover:border-brand-700 hover:text-brand-700 transition" title="Auto-generate">
                     <RefreshCw className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -1750,14 +1750,14 @@ export function HRProfilesTab() {
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Full Name *</label>
                 <input value={form.name} onChange={e => setForm(p => ({ ...p, name: e.target.value }))}
                   placeholder="e.g. Ahmed Khalil"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
               {inp("Job Title", "title", "e.g. Senior Broker")}
               {/* Role */}
               <div>
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Role</label>
                 <select value={form.role} onChange={e => setForm(p => ({ ...p, role: e.target.value }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                   {ROLES_LIST.map(r => <option key={r} value={r}>{r}</option>)}
                 </select>
               </div>
@@ -1765,7 +1765,7 @@ export function HRProfilesTab() {
               <div>
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Department</label>
                 <select value={form.department} onChange={e => setForm(p => ({ ...p, department: e.target.value }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                   {(depts.length > 0 ? depts : [...DEPARTMENTS_LIST]).map(d => <option key={d} value={d}>{d}</option>)}
                 </select>
               </div>
@@ -1773,7 +1773,7 @@ export function HRProfilesTab() {
               <div>
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Direct Manager</label>
                 <select value={form.manager} onChange={e => setForm(p => ({ ...p, manager: e.target.value }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                   <option value="">— None —</option>
                   {emps.map(e => <option key={e.id} value={e.name}>{e.name} ({e.role})</option>)}
                 </select>
@@ -1784,7 +1784,7 @@ export function HRProfilesTab() {
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Address</label>
                 <input value={form.address} onChange={e => setForm(p => ({ ...p, address: e.target.value }))}
                   placeholder="Residential or work address"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Hiring Date</label>
@@ -1794,13 +1794,13 @@ export function HRProfilesTab() {
                 <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Monthly Salary (EGP)</label>
                 <input type="number" value={form.salary ?? ""}
                   onChange={e => setForm(p => ({ ...p, salary: e.target.value ? Number(e.target.value) : undefined }))}
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">
               <Button variant="outline" onClick={() => setAddModal(false)}>Cancel</Button>
               <Button onClick={handleCreate} disabled={!form.name.trim()}
-                className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-50">
+                className="bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50">
                 Create profile
               </Button>
             </div>
@@ -1989,7 +1989,7 @@ function UsersTab() {
 
   const rolePill: Record<string, string> = {
     "CEO / Owner":      "bg-amber-100 text-amber-700",
-    "Sales Manager":    "bg-violet-100 text-violet-700",
+    "Sales Manager":    "bg-brand-100 text-brand-700",
     "Finance":          "bg-blue-100 text-blue-700",
     "Broker":           "bg-sky-100 text-sky-700",
     "Operations Admin": "bg-teal-50 text-teal-700",
@@ -2019,7 +2019,7 @@ function UsersTab() {
         <input value={uf.password} onChange={e => setUf(p => ({ ...p, password: e.target.value }))}
           type={showPw ? "text" : "password"}
           placeholder="Leave blank — candidate sets their own on the welcome page"
-          className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 pr-9 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+          className="w-full rounded-xl border border-brand-100 px-3 py-2 pr-9 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
         <button type="button" onClick={() => setShowPw(v => !v)}
           className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
           {showPw
@@ -2064,18 +2064,18 @@ function UsersTab() {
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">Users</h2>
           <p className="mt-1 text-sm text-slate-500">{emps.length} user{emps.length !== 1 ? "s" : ""} in this workspace.</p>
         </div>
-        <Button onClick={openAdd} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+        <Button onClick={openAdd} className="bg-brand-700 text-white hover:bg-brand-800">
           <Plus className="h-4 w-4 mr-1.5" /> Add user
         </Button>
       </div>
 
       <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search users…"
-        className="w-full max-w-sm rounded-xl border border-[#DCE9E6] px-3.5 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+        className="w-full max-w-sm rounded-xl border border-brand-100 px-3.5 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
 
-      <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="overflow-hidden rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-[#DCE9E6] dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
+            <tr className="border-b border-brand-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
               {["User", "Role", "Department", "Status", "Session", "Created", ""].map(h => (
                 <th key={h} className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-400 whitespace-nowrap">{h}</th>
               ))}
@@ -2089,7 +2089,7 @@ function UsersTab() {
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <div className="relative shrink-0">
-                        <div className="grid h-9 w-9 place-items-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">
+                        <div className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 text-xs font-bold text-white">
                           {emp.name.split(" ").slice(0, 2).map(w => w[0]).join("")}
                         </div>
                         <span className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-white dark:border-slate-900 ${sCfg.dot}`} />
@@ -2128,11 +2128,11 @@ function UsersTab() {
                           <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
                         </button>
                         <button onClick={() => setGroupsEmp(emp)}
-                          className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Manage Groups">
+                          className="rounded p-1.5 text-slate-400 hover:text-brand-700 hover:bg-slate-100 dark:hover:bg-slate-800 transition" title="Manage Groups">
                           <Users className="h-3.5 w-3.5" />
                         </button>
                         <button onClick={() => setResetEmp(emp)}
-                          className="rounded p-1.5 text-slate-400 hover:text-[#0B4F4B] hover:bg-[#E8F3F1] dark:hover:bg-slate-800 transition" title="Generate reset link" aria-label={`Generate password reset link for ${emp.name}`}>
+                          className="rounded p-1.5 text-slate-400 hover:text-brand-700 hover:bg-brand-50 dark:hover:bg-slate-800 transition" title="Generate reset link" aria-label={`Generate password reset link for ${emp.name}`}>
                           <KeyRound className="h-3.5 w-3.5" />
                         </button>
                         <button onClick={() => { updateEmployee(emp.id, { status: emp.status === "Inactive" ? "Active" : "Inactive" }); refresh(); }}
@@ -2183,12 +2183,12 @@ function UsersTab() {
                     onFocus={() => setShowNameDrop(true)}
                     onBlur={() => setTimeout(() => setShowNameDrop(false), 150)}
                     placeholder="Search profiles or type a new name…"
-                    className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                    className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
                   {linkedEmpId && (
-                    <p className="mt-1 text-xs text-[#0B4F4B] dark:text-[#8FD4C6]">✓ Linked to existing employee profile · role and email pre-filled</p>
+                    <p className="mt-1 text-xs text-brand-700 dark:text-brand-300">✓ Linked to existing employee profile · role and email pre-filled</p>
                   )}
                   {showNameDrop && (
-                    <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
+                    <div className="absolute z-20 mt-1 w-full overflow-hidden rounded-xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800">
                       <div className="max-h-52 overflow-y-auto">
                         {nameOptions.length === 0 && !nameSearch.trim() && (
                           <p className="px-4 py-3 text-xs text-slate-400">No profiles without a user account found.</p>
@@ -2201,7 +2201,7 @@ function UsersTab() {
                               setShowNameDrop(false);
                             }}
                             className="flex w-full items-center gap-3 px-4 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-700">
-                            <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">
+                            <div className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-700 text-xs font-bold text-white">
                               {e.name.split(" ").slice(0, 2).map(w => w[0]).join("")}
                             </div>
                             <div className="flex-1 min-w-0">
@@ -2213,7 +2213,7 @@ function UsersTab() {
                         ))}
                       </div>
                       {!exactMatch && nameSearch.trim() && (
-                        <div className="border-t border-[#DCE9E6] dark:border-slate-700 px-4 py-2.5 text-xs text-slate-400">
+                        <div className="border-t border-brand-100 dark:border-slate-700 px-4 py-2.5 text-xs text-slate-400">
                           <span className="font-semibold text-slate-600 dark:text-slate-200">&ldquo;{nameSearch}&rdquo;</span> will be created as a new employee
                         </div>
                       )}
@@ -2223,8 +2223,8 @@ function UsersTab() {
               ) : (
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-500">Employee</label>
-                  <div className="flex items-center gap-3 rounded-xl border border-[#DCE9E6] dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5">
-                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#0B4F4B] text-xs font-bold text-white">
+                  <div className="flex items-center gap-3 rounded-xl border border-brand-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-2.5">
+                    <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-brand-700 text-xs font-bold text-white">
                       {(modal as Employee).name.split(" ").slice(0, 2).map(w => w[0]).join("")}
                     </div>
                     <div>
@@ -2240,7 +2240,7 @@ function UsersTab() {
                 <label className="mb-1 block text-xs font-semibold text-slate-500">Email / Username *</label>
                 <input value={uf.email} onChange={e => setUf(p => ({ ...p, email: e.target.value }))}
                   type="email" placeholder="name@company.com"
-                  className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
               </div>
 
               {/* Password */}
@@ -2251,14 +2251,14 @@ function UsersTab() {
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-500">Role *</label>
                   <select value={uf.role} onChange={e => setUf(p => ({ ...p, role: e.target.value }))}
-                    className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                    className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                     {ROLES_LIST.map(r => <option key={r} value={r}>{r}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-500">Status *</label>
                   <select value={uf.status} onChange={e => setUf(p => ({ ...p, status: e.target.value }))}
-                    className="w-full rounded-xl border border-[#DCE9E6] px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white">
+                    className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
                     {STATUS_LIST.map(s => <option key={s} value={s}>{s}</option>)}
                   </select>
                 </div>
@@ -2275,7 +2275,7 @@ function UsersTab() {
                       const isAuto = empForGroup ? dept.name.toLowerCase() === empForGroup.department.toLowerCase() : false;
                       const isMember = empId ? dept.memberIds.includes(empId) : false;
                       return (
-                        <label key={dept.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${isMember ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/50 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"} ${!empId ? "opacity-40 cursor-not-allowed" : ""}`}>
+                        <label key={dept.id} className={`flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 transition ${isMember ? "border-brand-700 bg-brand-50 dark:border-brand-300/50 dark:bg-brand-800" : "border-brand-100 hover:border-brand-700/40 dark:border-slate-700"} ${!empId ? "opacity-40 cursor-not-allowed" : ""}`}>
                           <input type="checkbox" checked={isMember} disabled={isAuto || !empId}
                             onChange={() => {
                               if (!empId) return;
@@ -2284,9 +2284,9 @@ function UsersTab() {
                                 : { ...dept, memberIds: [...dept.memberIds, empId] };
                               saveDepartment(updated); refresh();
                             }}
-                            className="h-3.5 w-3.5 accent-[#0B4F4B]" />
+                            className="h-3.5 w-3.5 accent-brand-700" />
                           <span className="text-xs font-medium text-slate-700 dark:text-slate-200">{dept.name}</span>
-                          {isAuto && <span className="ml-auto text-[10px] text-[#0B4F4B] dark:text-[#8FD4C6]">auto</span>}
+                          {isAuto && <span className="ml-auto text-[10px] text-brand-700 dark:text-brand-300">auto</span>}
                         </label>
                       );
                     })}
@@ -2306,7 +2306,7 @@ function UsersTab() {
               <Button variant="outline" onClick={() => setModal(null)} disabled={saving}>Cancel</Button>
               <Button onClick={handleSave}
                 disabled={saving || (modal === "add" ? !nameSearch.trim() : false)}
-                className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-50">
+                className="bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-50">
                 {saving ? "Saving…" : modal === "add" ? "Add user" : "Save changes"}
               </Button>
             </div>
@@ -2335,7 +2335,7 @@ function UsersTab() {
                   const isAuto = dept.id === autoId;
                   const isMember = dept.memberIds.includes(emp.id);
                   return (
-                    <label key={dept.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${isMember ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/50 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
+                    <label key={dept.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${isMember ? "border-brand-700 bg-brand-50 dark:border-brand-300/50 dark:bg-brand-800" : "border-brand-100 hover:border-brand-700/40 dark:border-slate-700"}`}>
                       <input type="checkbox" checked={isMember} disabled={isAuto}
                         onChange={() => {
                           const updated = isMember
@@ -2343,17 +2343,17 @@ function UsersTab() {
                             : { ...dept, memberIds: [...dept.memberIds, emp.id] };
                           saveDepartment(updated); refresh();
                         }}
-                        className="h-4 w-4 accent-[#0B4F4B]" />
+                        className="h-4 w-4 accent-brand-700" />
                       <div className="flex-1">
                         <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{dept.name}</p>
-                        {isAuto && <p className="text-xs text-[#0B4F4B] dark:text-[#8FD4C6]">Auto-assigned (department match)</p>}
+                        {isAuto && <p className="text-xs text-brand-700 dark:text-brand-300">Auto-assigned (department match)</p>}
                       </div>
                     </label>
                   );
                 })}
               </div>
               <div className="mt-5 flex justify-end">
-                <Button onClick={() => setGroupsEmp(null)} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">Done</Button>
+                <Button onClick={() => setGroupsEmp(null)} className="bg-brand-700 text-white hover:bg-brand-800">Done</Button>
               </div>
             </div>
           </div>
@@ -2393,7 +2393,7 @@ function AuditTrailTab() {
   const catMeta: Record<AuditCategory, { label: string; cls: string }> = {
     auth:        { label: "Security",    cls: "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200" },
     hr:          { label: "HR",          cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300" },
-    recruitment: { label: "Recruitment", cls: "bg-violet-100 text-violet-700 dark:bg-violet-900/50 dark:text-violet-300" },
+    recruitment: { label: "Recruitment", cls: "bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300" },
     admin:       { label: "Admin",       cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300" },
     crm:         { label: "CRM",         cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300" },
     leads:       { label: "Leads",       cls: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300" },
@@ -2426,12 +2426,12 @@ function AuditTrailTab() {
       {/* Stats tiles */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
-          { label: "Total events", value: entries.length, icon: Activity, cls: "text-[#0B4F4B] dark:text-[#8FD4C6]" },
+          { label: "Total events", value: entries.length, icon: Activity, cls: "text-brand-700 dark:text-brand-300" },
           { label: "Events today", value: todayCount, icon: Clock, cls: "text-blue-600 dark:text-blue-400" },
           { label: "Failed logins (7d)", value: failedLogins, icon: Shield, cls: "text-rose-600 dark:text-rose-400" },
           { label: "HR decisions", value: hrActions, icon: Users, cls: "text-emerald-600 dark:text-emerald-400" },
         ].map(({ label, value, icon: Icon, cls }) => (
-          <div key={label} className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div key={label} className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <div className="mb-1 flex items-center gap-2">
               <Icon className={`h-4 w-4 ${cls}`} />
               <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
@@ -2442,12 +2442,12 @@ function AuditTrailTab() {
       </div>
 
       {/* Filters */}
-      <div className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
         <div className="flex flex-wrap items-center gap-3">
           <Filter className="h-4 w-4 shrink-0 text-slate-400" />
 
           <select value={category} onChange={e => setCategory(e.target.value as AuditCategory | "all")}
-            className="rounded-xl border border-[#DCE9E6] bg-transparent px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            className="rounded-xl border border-brand-100 bg-transparent px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
             <option value="all">All categories</option>
             {(Object.keys(catMeta) as AuditCategory[]).map(c => (
               <option key={c} value={c}>{catMeta[c].label}</option>
@@ -2457,15 +2457,15 @@ function AuditTrailTab() {
           <div className="relative">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Actor or subject…"
-              className="w-48 rounded-xl border border-[#DCE9E6] bg-transparent py-1.5 pl-7 pr-3 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
+              className="w-48 rounded-xl border border-brand-100 bg-transparent py-1.5 pl-7 pr-3 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
           </div>
 
           <div className="flex items-center gap-1.5">
             <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
-              className="rounded-xl border border-[#DCE9E6] bg-transparent px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
+              className="rounded-xl border border-brand-100 bg-transparent px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
             <span className="text-xs text-slate-400">to</span>
             <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
-              className="rounded-xl border border-[#DCE9E6] bg-transparent px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
+              className="rounded-xl border border-brand-100 bg-transparent px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
           </div>
 
           {(category !== "all" || search || dateFrom || dateTo) && (
@@ -2478,7 +2478,7 @@ function AuditTrailTab() {
           <div className="ml-auto flex items-center gap-2">
             <span className="text-xs text-slate-400">{entries.length} event{entries.length !== 1 ? "s" : ""}</span>
             <button onClick={exportCSV}
-              className="flex items-center gap-1.5 rounded-xl border border-[#DCE9E6] px-3 py-1.5 text-xs font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:border-slate-700 dark:text-[#8FD4C6] dark:hover:bg-[#133E3C] transition">
+              className="flex items-center gap-1.5 rounded-xl border border-brand-100 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:text-brand-300 dark:hover:bg-brand-800 transition">
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
           </div>
@@ -2486,7 +2486,7 @@ function AuditTrailTab() {
       </div>
 
       {/* Table */}
-      <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
+      <div className="overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800">
         {entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
             <Activity className="h-8 w-8 text-slate-300 dark:text-slate-600" />
@@ -2497,16 +2497,16 @@ function AuditTrailTab() {
           <>
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
-                <thead className="border-b border-[#DCE9E6] bg-[#F4FAF9] dark:border-slate-800 dark:bg-slate-900">
+                <thead className="border-b border-brand-100 bg-brand-50 dark:border-slate-800 dark:bg-slate-900">
                   <tr>
                     {["Timestamp", "Category", "Event", "Actor", "Subject / Details"].map(h => (
                       <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{h}</th>
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#DCE9E6] bg-white dark:divide-slate-800 dark:bg-slate-950">
+                <tbody className="divide-y divide-brand-100 bg-white dark:divide-slate-800 dark:bg-slate-950">
                   {shown.map(e => (
-                    <tr key={e.id} className="hover:bg-[#F4FAF9] dark:hover:bg-slate-900 transition">
+                    <tr key={e.id} className="hover:bg-brand-50 dark:hover:bg-slate-900 transition">
                       <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
                         {new Date(e.at).toLocaleString("en", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
                       </td>
@@ -2530,9 +2530,9 @@ function AuditTrailTab() {
               </table>
             </div>
             {entries.length > limit && (
-              <div className="border-t border-[#DCE9E6] bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-950">
+              <div className="border-t border-brand-100 bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-950">
                 <button onClick={() => setLimit(l => l + 100)}
-                  className="text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+                  className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
                   Load more ({entries.length - limit} remaining)
                 </button>
               </div>

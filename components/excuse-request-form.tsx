@@ -74,16 +74,16 @@ export function ExcuseRequestForm() {
 
   if (state === "submitted") {
     return (
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#E8F3F1] dark:bg-[#133E3C]">
-          <Check className="h-7 w-7 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+      <div className="rounded-3xl border border-brand-100 bg-white p-8 text-center shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-50 dark:bg-brand-800">
+          <Check className="h-7 w-7 text-brand-700 dark:text-brand-300" />
         </div>
         <h2 className="mt-4 text-xl font-semibold text-slate-950 dark:text-white">Excuse request submitted</h2>
         <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
           Your request for <b>{form.fromTime} – {form.toTime}</b> ({hoursUsed}h) has been submitted. You have <b>{Math.max(remaining - hoursUsed, 0).toFixed(1)}h</b> remaining this month.
         </p>
         <Button
-          className="mt-6 bg-[#0B4F4B] text-white hover:bg-[#063C39]"
+          className="mt-6 bg-brand-700 text-white hover:bg-brand-800"
           onClick={() => { setState("idle"); setForm({ date: todayISO(), slot: "", fromTime: "", toTime: "", reason: "" }); }}
         >
           Submit another
@@ -95,23 +95,23 @@ export function ExcuseRequestForm() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       {/* Form */}
-      <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-        <div className="border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+      <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="border-b border-brand-100 px-6 py-5 dark:border-slate-800">
           <h2 className="text-base font-semibold text-slate-950 dark:text-white">New excuse request</h2>
           <p className="mt-1 text-sm text-slate-500">Request flexible hours from your 4-hour monthly balance for late arrival (morning) or early departure (evening).</p>
         </div>
 
         {/* Balance bar */}
-        <div className="border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-800">
+        <div className="border-b border-brand-100 px-6 py-4 dark:border-slate-800">
           <div className="flex items-center justify-between text-sm">
             <span className="font-medium text-slate-700 dark:text-slate-300">Monthly excuse balance</span>
-            <span className={`font-semibold ${remaining <= 0.5 ? "text-rose-600" : "text-[#0B4F4B] dark:text-[#8FD4C6]"}`}>
+            <span className={`font-semibold ${remaining <= 0.5 ? "text-rose-600" : "text-brand-700 dark:text-brand-300"}`}>
               {remaining.toFixed(1)} / {MONTHLY_LIMIT} hrs remaining
             </span>
           </div>
-          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-[#E8F3F1] dark:bg-slate-800">
+          <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800">
             <div
-              className={`h-2 rounded-full transition-all ${remaining <= 0.5 ? "bg-rose-500" : "bg-[#0B4F4B]"}`}
+              className={`h-2 rounded-full transition-all ${remaining <= 0.5 ? "bg-rose-500" : "bg-brand-700"}`}
               style={{ width: `${(remaining / MONTHLY_LIMIT) * 100}%` }}
             />
           </div>
@@ -145,8 +145,8 @@ export function ExcuseRequestForm() {
                   key={slot}
                   className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-4 transition ${
                     form.slot === slot
-                      ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6] dark:bg-[#133E3C]"
-                      : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"
+                      ? "border-brand-700 bg-brand-50 dark:border-brand-300 dark:bg-brand-800"
+                      : "border-brand-100 hover:border-brand-700/40 dark:border-slate-700"
                   }`}
                 >
                   <input
@@ -156,7 +156,7 @@ export function ExcuseRequestForm() {
                     required
                     checked={form.slot === slot}
                     onChange={() => setForm({ ...form, slot })}
-                    className="mt-0.5 accent-[#0B4F4B]"
+                    className="mt-0.5 accent-brand-700"
                   />
                   <div className="flex-1">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">{slot}</p>
@@ -182,7 +182,7 @@ export function ExcuseRequestForm() {
                   type="time"
                   value={form.fromTime}
                   onChange={e => setForm({ ...form, fromTime: e.target.value })}
-                  className="w-full rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700"
+                  className="w-full rounded-xl border border-brand-100 bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-700 dark:border-slate-700"
                 />
               </div>
               <ArrowRight className="mt-5 h-4 w-4 shrink-0 text-slate-400" />
@@ -194,12 +194,12 @@ export function ExcuseRequestForm() {
                   value={form.toTime}
                   min={form.fromTime || undefined}
                   onChange={e => setForm({ ...form, toTime: e.target.value })}
-                  className="w-full rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700"
+                  className="w-full rounded-xl border border-brand-100 bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-700 dark:border-slate-700"
                 />
               </div>
             </div>
             {timeValid && (
-              <p className="mt-1.5 text-xs text-[#0B4F4B] dark:text-[#8FD4C6]">
+              <p className="mt-1.5 text-xs text-brand-700 dark:text-brand-300">
                 Duration: <span className="font-semibold">{hoursUsed}h</span> will be deducted from your monthly balance ({remaining.toFixed(1)}h remaining)
               </p>
             )}
@@ -219,8 +219,8 @@ export function ExcuseRequestForm() {
             />
           </FormField>
 
-          <div className="flex items-start gap-3 rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
-            <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-[#6C807C]" />
+          <div className="flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-25 px-4 py-3 dark:border-slate-800 dark:bg-slate-800">
+            <Clock3 className="mt-0.5 h-4 w-4 shrink-0 text-brand-400" />
             <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
               Your request deducts the specified hours from your 4-hour monthly balance. Any unused balance resets on the 1st of each month. Late check-ins also auto-deduct delays.
             </p>
@@ -230,7 +230,7 @@ export function ExcuseRequestForm() {
             <Button
               type="submit"
               disabled={state === "submitting" || exhausted || !timeValid}
-              className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-60"
+              className="bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-60"
             >
               {state === "submitting" ? "Submitting…" : "Submit request"}
               <ArrowRight className="h-4 w-4" />
@@ -241,18 +241,18 @@ export function ExcuseRequestForm() {
 
       {/* Sidebar: this month's requests */}
       <div className="space-y-4">
-        <div className="rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
-          <div className="border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
+        <div className="rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-brand-100 px-5 py-4 dark:border-slate-800">
             <h3 className="text-sm font-semibold text-slate-950 dark:text-white">My requests this month</h3>
           </div>
-          <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+          <div className="divide-y divide-brand-100 dark:divide-slate-800">
             {mine.length === 0 ? (
               <p className="px-5 py-6 text-center text-sm text-slate-400">No requests yet this month.</p>
             ) : (
               mine.map(req => (
                 <div key={req.id} className="flex items-start gap-3 px-5 py-4">
-                  <div className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl ${req.slot === "Morning" ? "bg-amber-50 dark:bg-amber-950/40" : "bg-[#E8F3F1] dark:bg-[#063C39]/40"}`}>
-                    <Clock3 className={`h-4 w-4 ${req.slot === "Morning" ? "text-amber-600" : "text-[#0B4F4B]"}`} />
+                  <div className={`mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl ${req.slot === "Morning" ? "bg-amber-50 dark:bg-amber-950/40" : "bg-brand-50 dark:bg-brand-800/40"}`}>
+                    <Clock3 className={`h-4 w-4 ${req.slot === "Morning" ? "text-amber-600" : "text-brand-700"}`} />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">{req.slot} slot</p>
@@ -270,8 +270,8 @@ export function ExcuseRequestForm() {
           </div>
         </div>
 
-        <div className="rounded-2xl border border-[#DCE9E6] bg-[#F5F8F7] p-4 dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">November 2026</p>
+        <div className="rounded-2xl border border-brand-100 bg-brand-25 p-4 dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">November 2026</p>
           <div className="mt-2 grid grid-cols-2 gap-3">
             <Stat label="Hours used" value={`${(balanceInfo.usedHours + balanceInfo.autoDeductedHours).toFixed(1)} / ${MONTHLY_LIMIT}`} />
             <Stat label="Remaining" value={`${remaining} hr${remaining !== 1 ? "s" : ""}`} accent={remaining <= 1} />
@@ -284,7 +284,7 @@ export function ExcuseRequestForm() {
 
 function Stat({ label, value, accent }: { label: string; value: string; accent?: boolean }) {
   return (
-    <div className="rounded-xl border border-[#DCE9E6] bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-xl border border-brand-100 bg-white p-3 dark:border-slate-800 dark:bg-slate-900">
       <p className="text-xs text-slate-500">{label}</p>
       <p className={`mt-1 text-lg font-semibold ${accent ? "text-rose-600" : "text-slate-900 dark:text-white"}`}>{value}</p>
     </div>
@@ -307,7 +307,7 @@ function FormField({ label, required, children }: { label: string; required?: bo
       <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
         {label}{required && <span className="ml-0.5 text-rose-500">*</span>}
       </span>
-      <span className="block [&>input]:w-full [&>input]:rounded-xl [&>input]:border [&>input]:border-[#DCE9E6] [&>input]:bg-transparent [&>input]:px-3.5 [&>input]:py-2.5 [&>input]:text-sm [&>input]:outline-none [&>input]:transition [&>input]:focus:border-[#0B4F4B] [&>textarea]:w-full [&>textarea]:rounded-xl [&>textarea]:border [&>textarea]:border-[#DCE9E6] [&>textarea]:bg-transparent [&>textarea]:px-3.5 [&>textarea]:py-2.5 [&>textarea]:text-sm [&>textarea]:outline-none [&>textarea]:transition [&>textarea]:focus:border-[#0B4F4B] dark:[&>input]:border-slate-700 dark:[&>textarea]:border-slate-700">
+      <span className="block [&>input]:w-full [&>input]:rounded-xl [&>input]:border [&>input]:border-brand-100 [&>input]:bg-transparent [&>input]:px-3.5 [&>input]:py-2.5 [&>input]:text-sm [&>input]:outline-none [&>input]:transition [&>input]:focus:border-brand-700 [&>textarea]:w-full [&>textarea]:rounded-xl [&>textarea]:border [&>textarea]:border-brand-100 [&>textarea]:bg-transparent [&>textarea]:px-3.5 [&>textarea]:py-2.5 [&>textarea]:text-sm [&>textarea]:outline-none [&>textarea]:transition [&>textarea]:focus:border-brand-700 dark:[&>input]:border-slate-700 dark:[&>textarea]:border-slate-700">
         {children}
       </span>
     </label>

@@ -78,11 +78,11 @@ export function LeadAskPopup() {
         ) : (
           /* ── question ── */
           <>
-            <div className="bg-gradient-to-br from-[#0B4F4B] to-[#063C39] px-6 py-8 text-center">
+            <div className="bg-gradient-to-br from-brand-700 to-brand-800 px-6 py-8 text-center">
               <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/15">
                 <Sparkles className="h-7 w-7 text-white" />
               </div>
-              <p className="mt-3 text-[11px] font-semibold uppercase tracking-widest text-[#8FD4C6]">
+              <p className="mt-3 text-[11px] font-semibold uppercase tracking-widest text-brand-300">
                 New Lead Opportunity
               </p>
               <h2 className="mt-1 text-xl font-bold text-white">Are you ready for new leads?</h2>

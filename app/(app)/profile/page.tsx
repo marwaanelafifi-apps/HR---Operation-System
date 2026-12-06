@@ -29,7 +29,7 @@ export default function ProfilePage() {
   return (
     <div className="pb-8">
       <header className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">HR</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">HR</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">
           {isViewingOther ? (emp?.name ?? "Employee Profile") : "My Profile"}
         </h1>

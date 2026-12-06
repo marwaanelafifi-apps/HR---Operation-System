@@ -45,7 +45,7 @@ export function InlineConfirm({
         ref={cancelRef}
         type="button"
         onClick={onCancel}
-        className="rounded-md px-2.5 py-1 font-semibold text-slate-600 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0B4F4B]/40 dark:text-slate-300 dark:hover:bg-slate-800"
+        className="rounded-md px-2.5 py-1 font-semibold text-slate-600 hover:bg-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/40 dark:text-slate-300 dark:hover:bg-slate-800"
       >
         Cancel
       </button>

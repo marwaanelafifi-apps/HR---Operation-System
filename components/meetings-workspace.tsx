@@ -228,14 +228,14 @@ export function MeetingsWorkspace() {
       {/* Header */}
       <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">Sales</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">Sales</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Meetings</h1>
           <p className="mt-1.5 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">
             Submit client meeting requests, track approvals, and close every meeting with its outcome.
           </p>
         </div>
         {canRequest && (
-          <Button onClick={() => setShowForm(true)} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+          <Button onClick={() => setShowForm(true)} className="bg-brand-700 text-white hover:bg-brand-800">
             <Plus className="h-4 w-4" />New Client Meeting
           </Button>
         )}
@@ -264,7 +264,7 @@ export function MeetingsWorkspace() {
       </section>
 
       {/* Tabs */}
-      <div role="tablist" aria-label="Filter meetings" className="mb-4 flex w-full gap-1 overflow-x-auto rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900 sm:w-fit">
+      <div role="tablist" aria-label="Filter meetings" className="mb-4 flex w-full gap-1 overflow-x-auto rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900 sm:w-fit">
         <TabButton label="Upcoming" count={counts.upcoming} active={tab === "upcoming"} onClick={() => setTab("upcoming")} />
         <TabButton label="Pending" count={counts.pending} active={tab === "pending"} onClick={() => setTab("pending")} />
         <TabButton label="All" count={counts.all} active={tab === "all"} onClick={() => setTab("all")} />
@@ -284,10 +284,10 @@ export function MeetingsWorkspace() {
             <button
               key={key}
               onClick={() => setStatusFilter(key)}
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${statusFilter === key ? "border-[#0B4F4B] bg-[#0B4F4B] text-white" : "border-[#DCE9E6] bg-white text-slate-600 hover:border-[#0B4F4B] hover:text-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}
+              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition ${statusFilter === key ? "border-brand-700 bg-brand-700 text-white" : "border-brand-100 bg-white text-slate-600 hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"}`}
             >
               {label}
-              <span className={`rounded-full px-1.5 text-[10px] font-bold ${statusFilter === key ? "bg-white/20" : "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-slate-800 dark:text-[#8FD4C6]"}`}>{cnt}</span>
+              <span className={`rounded-full px-1.5 text-[10px] font-bold ${statusFilter === key ? "bg-white/20" : "bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-brand-300"}`}>{cnt}</span>
             </button>
           ))}
         </div>
@@ -297,10 +297,10 @@ export function MeetingsWorkspace() {
       {list.length === 0 ? (
         <EmptyState tab={tab} onNew={canRequest ? () => setShowForm(true) : undefined} />
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-[#DCE9E6] bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="overflow-hidden rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
-              <thead className="bg-[#F5F8F7] text-left dark:bg-slate-800/60">
+              <thead className="bg-brand-25 text-left dark:bg-slate-800/60">
                 <tr>
                   <Th>Date / Time</Th>
                   <Th>Project</Th>
@@ -310,9 +310,9 @@ export function MeetingsWorkspace() {
                   <Th className="text-right">Action</Th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+              <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
                 {list.map(v => (
-                  <tr key={v.id} className="transition hover:bg-[#F5F8F7]/60 dark:hover:bg-slate-800/40">
+                  <tr key={v.id} className="transition hover:bg-brand-25/60 dark:hover:bg-slate-800/40">
                     <Td>
                       <div>
                         <p className="font-medium text-slate-900 dark:text-white">{friendlyDate(v.date)}</p>
@@ -329,7 +329,7 @@ export function MeetingsWorkspace() {
                         <div className="mt-0.5 flex items-center gap-1" onClick={e => e.stopPropagation()}>
                           <span className="text-xs text-slate-500">{v.clientNumber}</span>
                           <a href={`tel:${v.clientNumber}`}
-                            className="grid h-5 w-5 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+                            className="grid h-5 w-5 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-800 dark:text-brand-300">
                             <Phone className="h-2.5 w-2.5" />
                           </a>
                           <a href={`https://wa.me/${v.clientNumber.replace(/\D/g,"")}`} target="_blank" rel="noreferrer" onClick={e => e.stopPropagation()}
@@ -498,10 +498,10 @@ function TabButton({ label, count, active, onClick }: { label: string; count: nu
       role="tab"
       aria-selected={active}
       onClick={onClick}
-      className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition sm:flex-initial ${active ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}
+      className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition sm:flex-initial ${active ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}
     >
       {label}
-      <span className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${active ? "bg-white/20 text-white" : "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-slate-800 dark:text-[#8FD4C6]"}`}>{count}</span>
+      <span className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${active ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-brand-300"}`}>{count}</span>
     </button>
   );
 }
@@ -513,14 +513,14 @@ function EmptyState({ tab, onNew }: { tab: Tab; onNew?: () => void }) {
     all: { title: "No meetings yet", body: "All your meeting records — approved, closed, and declined — appear here." },
   }[tab];
   return (
-    <div className="rounded-3xl border border-dashed border-[#DCE9E6] bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
-      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-[#E8F3F1] dark:bg-[#133E3C]">
-        <CalendarDays className="h-7 w-7 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+    <div className="rounded-3xl border border-dashed border-brand-100 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
+      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-50 dark:bg-brand-800">
+        <CalendarDays className="h-7 w-7 text-brand-700 dark:text-brand-300" />
       </div>
       <h3 className="mt-4 text-lg font-semibold text-slate-950 dark:text-white">{copy.title}</h3>
       <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{copy.body}</p>
       {onNew && (
-        <Button onClick={onNew} className="mt-5 bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+        <Button onClick={onNew} className="mt-5 bg-brand-700 text-white hover:bg-brand-800">
           <Plus className="h-4 w-4" />Request a client meeting
         </Button>
       )}
@@ -590,7 +590,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
       <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900">
 
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+        <div className="flex items-start justify-between gap-3 border-b border-brand-100 px-6 py-5 dark:border-slate-800">
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <StatusBadge status={visit.status} closed={visit.closed} />
@@ -599,7 +599,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
             <h2 className="mt-2 truncate text-xl font-semibold tracking-tight text-slate-950 dark:text-white">{visit.projectName}</h2>
             <p className="mt-0.5 text-sm text-slate-500">{friendlyDate(visit.date)} · {timeLabel(visit.time)}</p>
           </div>
-          <button onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+          <button onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -633,7 +633,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
                 {visit.clientNumber && (
                   <>
                     <a href={`tel:${visit.clientNumber}`}
-                      className="grid h-7 w-7 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+                      className="grid h-7 w-7 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-800 dark:text-brand-300">
                       <Phone className="h-3.5 w-3.5" />
                     </a>
                     <a href={`https://wa.me/${visit.clientNumber.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
@@ -652,7 +652,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
               <span className="mt-0.5 text-slate-400"><Link2 className="h-4 w-4" /></span>
               <span className="w-24 shrink-0 text-slate-500">Maps link</span>
               {visit.meetingLocation ? (
-                <a href={visit.meetingLocation} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+                <a href={visit.meetingLocation} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium text-brand-700 hover:underline dark:text-brand-300">
                   Open in Maps <ExternalLink className="h-3 w-3" />
                 </a>
               ) : (
@@ -671,7 +671,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
 
           {visit.notes && (
             <DetailGroup title="Request notes">
-              <div className="flex items-start gap-3 rounded-xl bg-[#F5F8F7] px-4 py-3 text-sm dark:bg-slate-800">
+              <div className="flex items-start gap-3 rounded-xl bg-brand-25 px-4 py-3 text-sm dark:bg-slate-800">
                 <StickyNote className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" />
                 <p className="leading-6 text-slate-700 dark:text-slate-200">{visit.notes}</p>
               </div>
@@ -680,7 +680,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
 
           {visit.decisionNote && (
             <DetailGroup title="Decision note">
-              <div className="rounded-xl bg-[#F5F8F7] px-4 py-3 text-sm dark:bg-slate-800">
+              <div className="rounded-xl bg-brand-25 px-4 py-3 text-sm dark:bg-slate-800">
                 <p className="text-slate-700 dark:text-slate-200">{visit.decisionNote}</p>
               </div>
             </DetailGroup>
@@ -696,7 +696,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
 
           {/* Close-meeting form — appears when user picks a close option */}
           {(closeMode === "office" || closeMode === "field") && (
-            <div className="space-y-4 rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-700 dark:bg-slate-800/50">
+            <div className="space-y-4 rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-700 dark:bg-slate-800/50">
               {closeMode === "field" && (
                 <div className="flex items-start gap-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs text-emerald-800 dark:bg-emerald-950/20 dark:text-emerald-200">
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
@@ -711,7 +711,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
                   value={outcome}
                   onChange={e => { setOutcome(e.target.value); if (err) setErr(null); }}
                   placeholder="e.g. Client viewed Units 4A and 5B. Interested in 5B at EGP 8.5M. Follow-up scheduled for next Tuesday."
-                  className={`mt-2 w-full resize-none rounded-xl border bg-transparent px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-1 dark:text-white ${err ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200" : "border-[#DCE9E6] focus:border-[#0B4F4B] focus:ring-[#0B4F4B]/20 dark:border-slate-700"}`}
+                  className={`mt-2 w-full resize-none rounded-xl border bg-transparent px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:ring-1 dark:text-white ${err ? "border-rose-400 focus:border-rose-500 focus:ring-rose-200" : "border-brand-100 focus:border-brand-700 focus:ring-brand-700/20 dark:border-slate-700"}`}
                 />
               </label>
               {err && <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs font-medium text-rose-600 dark:bg-rose-950/30 dark:text-rose-400">{err}</p>}
@@ -734,7 +734,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
                 <button
                   type="button"
                   onClick={() => setCloseMode("office")}
-                  className="flex flex-col gap-1 rounded-xl border-2 border-slate-200 bg-white p-3 text-left transition hover:border-[#0B4F4B] dark:bg-slate-800 dark:border-slate-700"
+                  className="flex flex-col gap-1 rounded-xl border-2 border-slate-200 bg-white p-3 text-left transition hover:border-brand-700 dark:bg-slate-800 dark:border-slate-700"
                 >
                   <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200"><Lock className="h-4 w-4" />Close meeting only</span>
                   <span className="text-xs text-slate-500">You will check out from the office later. Meeting notes required.</span>
@@ -746,11 +746,11 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap justify-end gap-2 border-t border-[#DCE9E6] bg-[#F5F8F7]/50 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/50">
+        <div className="flex flex-wrap justify-end gap-2 border-t border-brand-100 bg-brand-25/50 px-6 py-4 dark:border-slate-800 dark:bg-slate-900/50">
           {(closeMode === "office" || closeMode === "field") ? (
             <>
               <Button variant="outline" onClick={() => { setCloseMode("none"); setErr(null); }}>Back</Button>
-              <Button onClick={submitClose} disabled={fieldBusy} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+              <Button onClick={submitClose} disabled={fieldBusy} className="bg-brand-700 text-white hover:bg-brand-800">
                 {fieldBusy ? <><LoaderCircle className="h-4 w-4 animate-spin" />Getting location…</> : <><Check className="h-4 w-4" />{closeMode === "field" ? "Close & check out" : "Close meeting"}</>}
               </Button>
             </>
@@ -802,12 +802,12 @@ function FormDialog({ onClose }: { onClose: () => void }) {
       <div className="absolute inset-0 bg-slate-950/50 backdrop-blur-sm" onClick={onClose} />
       <div className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl bg-white shadow-2xl dark:bg-slate-900">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-5 dark:border-slate-800">
+        <div className="flex items-center justify-between border-b border-brand-100 px-6 py-5 dark:border-slate-800">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">Client Meeting</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">Client Meeting</p>
             <h2 className="mt-1 text-xl font-semibold tracking-tight text-slate-950 dark:text-white">Request a new client meeting</h2>
           </div>
-          <button onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+          <button onClick={onClose} aria-label="Close" className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-slate-400 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -825,7 +825,7 @@ function FormDialog({ onClose }: { onClose: () => void }) {
 function Metric({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: "emerald" | "amber" | "slate" }) {
   const color = { emerald: "bg-emerald-500", amber: "bg-amber-500", slate: "bg-slate-400" }[tone];
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-2xl border border-brand-100 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
         <span className={`h-2 w-2 rounded-full ${color}`} />{label}
       </div>

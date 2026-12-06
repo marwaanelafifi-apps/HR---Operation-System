@@ -54,17 +54,17 @@ function AnnouncementCard({ ann, depts, canManage, onDelete, onPin }: {
   const isLong = ann.body.length > 180;
 
   return (
-    <article className={`rounded-2xl border bg-white dark:bg-slate-900 ${ann.priority === "urgent" ? "border-rose-200 dark:border-rose-900/50" : "border-[#DCE9E6] dark:border-slate-800"}`}>
-      <div className={`flex items-start gap-3 rounded-t-2xl px-5 py-4 ${ann.priority === "urgent" ? "bg-rose-50 dark:bg-rose-950/30" : ann.pinned ? "bg-[#E8F3F1] dark:bg-[#133E3C]" : ""}`}>
-        <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ann.priority === "urgent" ? "bg-rose-100 dark:bg-rose-900/50" : "bg-[#E8F3F1] dark:bg-[#1A4D4A]"}`}>
+    <article className={`rounded-2xl border bg-white dark:bg-slate-900 ${ann.priority === "urgent" ? "border-rose-200 dark:border-rose-900/50" : "border-brand-100 dark:border-slate-800"}`}>
+      <div className={`flex items-start gap-3 rounded-t-2xl px-5 py-4 ${ann.priority === "urgent" ? "bg-rose-50 dark:bg-rose-950/30" : ann.pinned ? "bg-brand-50 dark:bg-brand-800" : ""}`}>
+        <span className={`mt-0.5 grid h-9 w-9 shrink-0 place-items-center rounded-xl ${ann.priority === "urgent" ? "bg-rose-100 dark:bg-rose-900/50" : "bg-brand-50 dark:bg-brand-700"}`}>
           {ann.priority === "urgent"
             ? <Bell className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-            : <Megaphone className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />}
+            : <Megaphone className="h-4 w-4 text-brand-700 dark:text-brand-300" />}
         </span>
 
         <div className="flex-1 min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            {ann.pinned && <Pin className="h-3.5 w-3.5 text-[#0B4F4B] dark:text-[#8FD4C6]" />}
+            {ann.pinned && <Pin className="h-3.5 w-3.5 text-brand-700 dark:text-brand-300" />}
             {ann.priority === "urgent" && <Badge tone="danger">Urgent</Badge>}
             <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">{audienceLabel(ann, depts)}</span>
           </div>
@@ -77,7 +77,7 @@ function AnnouncementCard({ ann, depts, canManage, onDelete, onPin }: {
         {canManage && (
           <div className="flex shrink-0 gap-1">
             <button onClick={onPin} title={ann.pinned ? "Unpin" : "Pin"}
-              className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+              className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800">
               {ann.pinned ? <PinOff className="h-4 w-4" /> : <Pin className="h-4 w-4" />}
             </button>
             <button onClick={onDelete}
@@ -94,7 +94,7 @@ function AnnouncementCard({ ann, depts, canManage, onDelete, onPin }: {
         </p>
         {isLong && (
           <button onClick={() => setExpanded(e => !e)}
-            className="mt-2 flex items-center gap-1 text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+            className="mt-2 flex items-center gap-1 text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
             {expanded ? <><ChevronUp className="h-3.5 w-3.5" />Show less</> : <><ChevronDown className="h-3.5 w-3.5" />Read more</>}
           </button>
         )}
@@ -142,8 +142,8 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
     (audience !== "department" || deptId);
 
   return (
-    <div className="rounded-2xl border border-[#0B4F4B]/30 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
-      <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
+    <div className="rounded-2xl border border-brand-700/30 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-900">
+      <div className="flex items-center justify-between border-b border-brand-100 px-5 py-4 dark:border-slate-800">
         <h2 className="font-semibold text-slate-950 dark:text-white">New announcement</h2>
         <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:text-slate-600">
           <X className="h-4 w-4" />
@@ -156,7 +156,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
           <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Title <span className="text-rose-500">*</span></span>
           <input ref={titleRef} required value={title} onChange={e => setTitle(e.target.value)}
             placeholder="e.g. Office closed on 1 December"
-            className="w-full rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700" />
+            className="w-full rounded-xl border border-brand-100 bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-700 dark:border-slate-700" />
         </label>
 
         {/* Body */}
@@ -164,7 +164,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
           <span className="text-sm font-medium text-slate-700 dark:text-slate-300">Message <span className="text-rose-500">*</span></span>
           <textarea required rows={4} value={body} onChange={e => setBody(e.target.value)}
             placeholder="Write your announcement here…"
-            className="w-full resize-none rounded-xl border border-[#DCE9E6] bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-[#0B4F4B] dark:border-slate-700" />
+            className="w-full resize-none rounded-xl border border-brand-100 bg-transparent px-3.5 py-2.5 text-sm outline-none transition focus:border-brand-700 dark:border-slate-700" />
         </label>
 
         {/* Priority + Pin */}
@@ -173,7 +173,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
             <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Priority</p>
             <div className="flex gap-2">
               {(["normal", "urgent"] as Priority[]).map(p => (
-                <label key={p} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm transition ${priority === p ? (p === "urgent" ? "border-rose-400 bg-rose-50 font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" : "border-[#0B4F4B] bg-[#E8F3F1] font-semibold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]") : "border-[#DCE9E6] text-slate-500 dark:border-slate-700"}`}>
+                <label key={p} className={`flex cursor-pointer items-center gap-2 rounded-xl border px-3.5 py-2 text-sm transition ${priority === p ? (p === "urgent" ? "border-rose-400 bg-rose-50 font-semibold text-rose-700 dark:bg-rose-950/40 dark:text-rose-300" : "border-brand-700 bg-brand-50 font-semibold text-brand-700 dark:bg-brand-800 dark:text-brand-300") : "border-brand-100 text-slate-500 dark:border-slate-700"}`}>
                   <input type="radio" name="priority" value={p} checked={priority === p} onChange={() => setPriority(p)} className="sr-only" />
                   {p === "urgent" ? <Bell className="h-3.5 w-3.5" /> : <Megaphone className="h-3.5 w-3.5" />}
                   {p === "normal" ? "Normal" : "Urgent"}
@@ -182,7 +182,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
             </div>
           </div>
           <label className="flex cursor-pointer items-center gap-2 self-end pb-2 text-sm">
-            <input type="checkbox" checked={pinned} onChange={e => setPinned(e.target.checked)} className="h-4 w-4 accent-[#0B4F4B]" />
+            <input type="checkbox" checked={pinned} onChange={e => setPinned(e.target.checked)} className="h-4 w-4 accent-brand-700" />
             <span className="font-medium text-slate-700 dark:text-slate-300">Pin to top</span>
           </label>
         </div>
@@ -196,10 +196,10 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
               { key: "department" as AudienceKind,  label: "Department",      desc: "Select a team group" },
               { key: "specific" as AudienceKind,    label: "Specific people", desc: "Pick individuals" },
             ]).map(opt => (
-              <label key={opt.key} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${audience === opt.key ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/60 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
-                <input type="radio" name="audience" value={opt.key} checked={audience === opt.key} onChange={() => setAudience(opt.key)} className="mt-0.5 accent-[#0B4F4B]" />
+              <label key={opt.key} className={`flex cursor-pointer items-start gap-3 rounded-xl border p-3 transition ${audience === opt.key ? "border-brand-700 bg-brand-50 dark:border-brand-300/60 dark:bg-brand-800" : "border-brand-100 hover:border-brand-700/40 dark:border-slate-700"}`}>
+                <input type="radio" name="audience" value={opt.key} checked={audience === opt.key} onChange={() => setAudience(opt.key)} className="mt-0.5 accent-brand-700" />
                 <div>
-                  <p className={`text-sm font-semibold ${audience === opt.key ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-900 dark:text-white"}`}>{opt.label}</p>
+                  <p className={`text-sm font-semibold ${audience === opt.key ? "text-brand-700 dark:text-brand-300" : "text-slate-900 dark:text-white"}`}>{opt.label}</p>
                   <p className="text-xs text-slate-500">{opt.desc}</p>
                 </div>
               </label>
@@ -210,10 +210,10 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
           {audience === "department" && (
             <div className="grid gap-2 sm:grid-cols-2">
               {depts.map(d => (
-                <label key={d.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${deptId === d.id ? "border-[#0B4F4B] bg-[#E8F3F1] dark:border-[#8FD4C6]/60 dark:bg-[#133E3C]" : "border-[#DCE9E6] hover:border-[#0B4F4B]/40 dark:border-slate-700"}`}>
-                  <input type="radio" name="dept" value={d.id} checked={deptId === d.id} onChange={() => setDeptId(d.id)} className="accent-[#0B4F4B]" />
+                <label key={d.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${deptId === d.id ? "border-brand-700 bg-brand-50 dark:border-brand-300/60 dark:bg-brand-800" : "border-brand-100 hover:border-brand-700/40 dark:border-slate-700"}`}>
+                  <input type="radio" name="dept" value={d.id} checked={deptId === d.id} onChange={() => setDeptId(d.id)} className="accent-brand-700" />
                   <div className="min-w-0">
-                    <p className={`text-sm font-semibold ${deptId === d.id ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-900 dark:text-white"}`}>{d.name}</p>
+                    <p className={`text-sm font-semibold ${deptId === d.id ? "text-brand-700 dark:text-brand-300" : "text-slate-900 dark:text-white"}`}>{d.name}</p>
                     <p className="text-xs text-slate-500">{d.memberIds.length} member{d.memberIds.length !== 1 ? "s" : ""}</p>
                   </div>
                 </label>
@@ -223,7 +223,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
 
           {/* Specific person picker */}
           {audience === "specific" && (
-            <div className="rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] p-3 dark:border-slate-700 dark:bg-slate-800 space-y-4">
+            <div className="rounded-xl border border-brand-100 bg-brand-25 p-3 dark:border-slate-700 dark:bg-slate-800 space-y-4">
               {depts.map(dept => (
                 <div key={dept.id}>
                   <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{dept.name}</p>
@@ -233,7 +233,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
                       if (!emp) return null;
                       return (
                         <label key={id} className="flex cursor-pointer items-center gap-2.5 text-sm">
-                          <input type="checkbox" checked={selectedIds.includes(id)} onChange={() => toggleId(id)} className="h-4 w-4 accent-[#0B4F4B]" />
+                          <input type="checkbox" checked={selectedIds.includes(id)} onChange={() => toggleId(id)} className="h-4 w-4 accent-brand-700" />
                           <span className="font-medium text-slate-800 dark:text-slate-200">{emp.name}</span>
                           <span className="text-xs text-slate-400">{emp.role}</span>
                         </label>
@@ -253,7 +253,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
                     <div className="grid gap-2 sm:grid-cols-2">
                       {rest.map(emp => (
                         <label key={emp.id} className="flex cursor-pointer items-center gap-2.5 text-sm">
-                          <input type="checkbox" checked={selectedIds.includes(emp.id)} onChange={() => toggleId(emp.id)} className="h-4 w-4 accent-[#0B4F4B]" />
+                          <input type="checkbox" checked={selectedIds.includes(emp.id)} onChange={() => toggleId(emp.id)} className="h-4 w-4 accent-brand-700" />
                           <span className="font-medium text-slate-800 dark:text-slate-200">{emp.name}</span>
                           <span className="text-xs text-slate-400">{emp.role}</span>
                         </label>
@@ -263,7 +263,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
                 );
               })()}
               {selectedIds.length > 0 && (
-                <p className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{selectedIds.length} person{selectedIds.length !== 1 ? "s" : ""} selected</p>
+                <p className="text-xs font-semibold text-brand-700 dark:text-brand-300">{selectedIds.length} person{selectedIds.length !== 1 ? "s" : ""} selected</p>
               )}
             </div>
           )}
@@ -271,7 +271,7 @@ function PostForm({ depts, onClose, meName }: { depts: Department[]; onClose: ()
 
         <div className="flex justify-end gap-2 pt-1">
           <Button type="button" variant="outline" onClick={onClose}>Cancel</Button>
-          <Button type="submit" disabled={!isValid} className="bg-[#0B4F4B] text-white hover:bg-[#063C39] disabled:opacity-60">
+          <Button type="submit" disabled={!isValid} className="bg-brand-700 text-white hover:bg-brand-800 disabled:opacity-60">
             Post announcement
           </Button>
         </div>
@@ -310,14 +310,14 @@ export function AnnouncementsWorkspace() {
     <div className="space-y-6 pb-8">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">Company</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">Company</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">Announcements</h1>
           <p className="mt-1.5 text-sm text-slate-500">
             {mine.length > 0 ? `${mine.length} announcement${mine.length !== 1 ? "s" : ""} for you.` : "No announcements yet."}
           </p>
         </div>
         {CAN_POST && (
-          <Button onClick={() => setShowForm(true)} className="bg-[#0B4F4B] text-white hover:bg-[#063C39]">
+          <Button onClick={() => setShowForm(true)} className="bg-brand-700 text-white hover:bg-brand-800">
             <Plus className="h-4 w-4" /> New announcement
           </Button>
         )}
@@ -326,28 +326,28 @@ export function AnnouncementsWorkspace() {
       {showForm && <PostForm depts={depts} onClose={() => setShowForm(false)} meName={ME_NAME} />}
 
       {/* View toggle */}
-      <div className="flex w-fit gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex w-fit gap-1 rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
         {([["mine", "For me", mine.length], ["all", "All", all.length]] as const).map(([k, label, count]) => (
           <button key={k} onClick={() => setView(k)}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${view === k ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
+            className={`flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${view === k ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}>
             {label}
-            <span className={`rounded-full px-1.5 py-0.5 text-xs ${view === k ? "bg-white/20 text-white" : "bg-[#E8F3F1] text-[#0B4F4B] dark:bg-slate-800 dark:text-slate-300"}`}>{count}</span>
+            <span className={`rounded-full px-1.5 py-0.5 text-xs ${view === k ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-slate-300"}`}>{count}</span>
           </button>
         ))}
       </div>
 
       {/* Stats strip */}
       {all.length > 0 && (
-        <div className="flex flex-wrap gap-4 rounded-2xl border border-[#DCE9E6] bg-white px-5 py-3 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap gap-4 rounded-2xl border border-brand-100 bg-white px-5 py-3 dark:border-slate-800 dark:bg-slate-900">
           <Stat icon={<Users className="h-4 w-4" />} label="Total" value={all.length} />
           <Stat icon={<Bell className="h-4 w-4 text-rose-500" />} label="Urgent" value={all.filter(a => a.priority === "urgent").length} />
-          <Stat icon={<Pin className="h-4 w-4 text-[#0B4F4B]" />} label="Pinned" value={all.filter(a => a.pinned).length} />
+          <Stat icon={<Pin className="h-4 w-4 text-brand-700" />} label="Pinned" value={all.filter(a => a.pinned).length} />
         </div>
       )}
 
       {/* List */}
       {sorted.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DCE9E6] bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-dashed border-brand-100 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
           <Megaphone className="mx-auto h-8 w-8 text-slate-300" />
           <p className="mt-3 text-sm font-semibold text-slate-700 dark:text-slate-200">No announcements</p>
           <p className="mt-1 text-sm text-slate-400">{CAN_POST ? "Post one using the button above." : "Check back soon."}</p>

@@ -90,12 +90,12 @@ const TONE_DOT: Record<string, string> = {
   success: "bg-emerald-500",
   warning: "bg-amber-500",
   danger:  "bg-rose-500",
-  default: "bg-[#0B4F4B]",
+  default: "bg-brand-700",
 };
 function NotificationDropdown({ onClose, notifications, unreadCount, readIds, onMarkAllRead }: { onClose: () => void; notifications: AppNotification[]; unreadCount: number; readIds: Set<string>; onMarkAllRead: () => void }) {
   return (
-    <div className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
-      <div className="flex items-center justify-between border-b border-[#DCE9E6] px-4 py-3 dark:border-slate-700">
+    <div className="absolute right-0 top-full z-50 mt-2 w-80 overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900">
+      <div className="flex items-center justify-between border-b border-brand-100 px-4 py-3 dark:border-slate-700">
         <div className="flex items-center gap-2">
           <span className="text-sm font-semibold text-slate-900 dark:text-white">Notifications</span>
           {unreadCount > 0 && (
@@ -103,7 +103,7 @@ function NotificationDropdown({ onClose, notifications, unreadCount, readIds, on
           )}
         </div>
         {unreadCount > 0 && (
-          <button onClick={onMarkAllRead} className="text-xs font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">
+          <button onClick={onMarkAllRead} className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
             Mark all read
           </button>
         )}
@@ -115,7 +115,7 @@ function NotificationDropdown({ onClose, notifications, unreadCount, readIds, on
           <p className="mt-1 text-xs text-slate-400">Updates about your meetings, excuses, leads, and tasks will show here.</p>
         </div>
       ) : (
-        <ul className="max-h-80 overflow-y-auto divide-y divide-[#DCE9E6] dark:divide-slate-800">
+        <ul className="max-h-80 overflow-y-auto divide-y divide-brand-100 dark:divide-slate-800">
           {notifications.map(n => {
             const unread = n.unread && !readIds.has(n.id);
             const dot = TONE_DOT[n.tone ?? "default"] ?? TONE_DOT.default;
@@ -130,9 +130,9 @@ function NotificationDropdown({ onClose, notifications, unreadCount, readIds, on
               </>
             );
             return (
-              <li key={n.id} className={`${unread ? "bg-[#F5F8F7] dark:bg-[#0F1E1C]" : ""}`}>
+              <li key={n.id} className={`${unread ? "bg-brand-25 dark:bg-brand-950" : ""}`}>
                 {n.href ? (
-                  <Link href={n.href} onClick={onClose} className="flex items-start gap-3 px-4 py-3 hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]">{inner}</Link>
+                  <Link href={n.href} onClick={onClose} className="flex items-start gap-3 px-4 py-3 hover:bg-brand-50 dark:hover:bg-brand-800">{inner}</Link>
                 ) : (
                   <div className="flex items-start gap-3 px-4 py-3">{inner}</div>
                 )}
@@ -142,11 +142,11 @@ function NotificationDropdown({ onClose, notifications, unreadCount, readIds, on
         </ul>
       )}
 
-      <div className="border-t border-[#DCE9E6] dark:border-slate-700">
+      <div className="border-t border-brand-100 dark:border-slate-700">
         <Link
           href="/notifications"
           onClick={onClose}
-          className="flex w-full items-center justify-center py-3 text-sm font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:text-[#8FD4C6] dark:hover:bg-[#133E3C]"
+          className="flex w-full items-center justify-center py-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-brand-800"
         >
           View all notifications
         </Link>
@@ -194,12 +194,12 @@ function UserSwitcher() {
   }
 
   return (
-    <div ref={ref} className="relative ml-2 border-l border-[#DCE9E6] pl-4 dark:border-slate-800">
+    <div ref={ref} className="relative ml-2 border-l border-brand-100 pl-4 dark:border-slate-800">
       <button
         onClick={() => setOpen(o => !o)}
-        className="flex items-center gap-2.5 rounded-lg px-1 py-1 transition hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]"
+        className="flex items-center gap-2.5 rounded-lg px-1 py-1 transition hover:bg-brand-50 dark:hover:bg-brand-800"
       >
-        <Avatar name={identity.employeeName} className="h-8 w-8 bg-[#0B4F4B]" />
+        <Avatar name={identity.employeeName} className="h-8 w-8 bg-brand-700" />
         <div className="hidden leading-tight sm:block text-left">
           <p className="text-sm font-semibold text-slate-900 dark:text-white">{identity.employeeName}</p>
           <p className="text-xs text-slate-500">{identity.employeeRole}</p>
@@ -208,10 +208,10 @@ function UserSwitcher() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-[#DCE9E6] bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 flex flex-col max-h-[80vh]">
+        <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900 flex flex-col max-h-[80vh]">
           {canSwitch && (
             <>
-              <div className="border-b border-[#DCE9E6] px-4 py-2.5 dark:border-slate-700 shrink-0">
+              <div className="border-b border-brand-100 px-4 py-2.5 dark:border-slate-700 shrink-0">
                 <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Switch user (simulation)</p>
               </div>
               <ul className="overflow-y-auto py-1 flex-1">
@@ -219,14 +219,14 @@ function UserSwitcher() {
                   <li key={emp.id}>
                     <button
                       onClick={() => switchTo(emp)}
-                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-[#E8F3F1] dark:hover:bg-[#133E3C]"
+                      className="flex w-full items-center gap-3 px-4 py-2.5 text-left transition hover:bg-brand-50 dark:hover:bg-brand-800"
                     >
-                      <Avatar name={emp.name} className="h-7 w-7 shrink-0 bg-[#0B4F4B] text-xs" />
+                      <Avatar name={emp.name} className="h-7 w-7 shrink-0 bg-brand-700 text-xs" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{emp.name}</p>
                         <p className="truncate text-xs text-slate-500">{emp.role}</p>
                       </div>
-                      {emp.id === identity.employeeId && <Check className="h-4 w-4 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />}
+                      {emp.id === identity.employeeId && <Check className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" />}
                     </button>
                   </li>
                 ))}
@@ -362,7 +362,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   }, [showAssignModal]);
 
   const sidebar = (
-    <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r border-[#DCE9E6] bg-white transition-transform dark:border-slate-800 dark:bg-[#0B1514] lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
+    <aside className={cn("fixed inset-y-0 left-0 z-40 flex w-[256px] flex-col border-r border-brand-100 bg-white transition-transform dark:border-slate-800 dark:bg-brand-950 lg:translate-x-0", open ? "translate-x-0" : "-translate-x-full")}>
       <div className="flex h-[88px] items-center justify-between px-5">
         <Link href="/" onClick={() => setOpen(false)} aria-label="B Investment home" className="rounded-lg bg-white px-1">
           <Image src="/logo-full.png" alt="B Investment for Real Estate" width={3101} height={1589} priority className="h-auto w-[148px]" />
@@ -375,7 +375,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           .filter(g => g.items.length > 0)
           .map((group) => (
           <div key={group.label} className="mt-5 first:mt-2">
-            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#82928F]">{group.label}</p>
+            <p className="mb-1.5 px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand-400">{group.label}</p>
             <div className="space-y-0.5">
               {group.items.map(({ href, label, icon: Icon }) => (
                 <Link
@@ -391,7 +391,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                     }
                   }}
                   aria-current={active === href ? "page" : undefined}
-                  className={cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition", active === href ? "bg-[#0B4F4B] text-white" : "text-slate-600 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:text-slate-300 dark:hover:bg-[#133E3C]")}
+                  className={cn("flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition", active === href ? "bg-brand-700 text-white" : "text-slate-600 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-300 dark:hover:bg-brand-800")}
                 >
                   <Icon className="h-4 w-4" />
                   <span className="flex-1">{label}</span>
@@ -406,7 +406,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                     </span>
                   )}
                   {href === "/chat" && chatUnread > 0 && (
-                    <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none", active === href ? "bg-white/20 text-white" : "bg-[#0B4F4B] text-white")}>
+                    <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-bold leading-none", active === href ? "bg-white/20 text-white" : "bg-brand-700 text-white")}>
                       {chatUnread > 9 ? "9+" : chatUnread}
                     </span>
                   )}
@@ -416,27 +416,27 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </div>
         ))}
       </nav>
-      <p className="border-t border-[#DCE9E6] px-5 py-3 text-[11px] leading-4 text-slate-400 dark:border-slate-800">Prototype · data is stored in this browser only</p>
+      <p className="border-t border-brand-100 px-5 py-3 text-[11px] leading-4 text-slate-400 dark:border-slate-800">Prototype · data is stored in this browser only</p>
     </aside>
   );
 
   return (
-    <div className="min-h-screen bg-[#F5F8F7] text-slate-900 dark:bg-[#07100F] dark:text-slate-100">
+    <div className="min-h-screen bg-brand-25 text-slate-900 dark:bg-brand-950 dark:text-slate-100">
       {sidebar}
       {open && <button aria-label="Close menu" onClick={() => setOpen(false)} className="fixed inset-0 z-30 bg-slate-950/40 lg:hidden" />}
       <main className="lg:pl-[256px]">
-        <header className="flex h-16 items-center gap-3 border-b border-[#DCE9E6] bg-white px-4 dark:border-slate-800 dark:bg-[#0B1514] sm:px-8">
+        <header className="flex h-16 items-center gap-3 border-b border-brand-100 bg-white px-4 dark:border-slate-800 dark:bg-brand-950 sm:px-8">
           <button onClick={() => setOpen(true)} className="text-slate-600 lg:hidden" aria-label="Open menu"><Menu className="h-5 w-5" /></button>
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">{current?.label ?? "B Investment"}</p>
           <div className="ml-auto flex items-center gap-1">
-            <button onClick={() => setDark(!dark)} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-[#133E3C]" aria-label="Toggle dark mode">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
+            <button onClick={() => setDark(!dark)} className="grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-800" aria-label="Toggle dark mode">{dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
 
             {/* Bell with dropdown */}
             <div ref={notifRef} className="relative">
               <button
                 onClick={() => { setNotifOpen(o => !o); setRinging(false); }}
                 aria-label="Notifications"
-                className="relative grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-[#133E3C]"
+                className="relative grid h-9 w-9 place-items-center rounded-lg text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-brand-800"
               >
                 <Bell className={`h-4 w-4 origin-top transition-transform ${ringing ? "animate-[ring_0.5s_ease-in-out_infinite]" : ""}`} />
                 {unreadCount > 0 && (
@@ -517,10 +517,10 @@ function AppShellInner({ children }: { children: ReactNode }) {
           <div className="fixed inset-0 z-[160] flex items-center justify-center bg-black/50 p-4">
             <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl dark:bg-slate-900 overflow-hidden">
               {/* Header */}
-              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-[#0B4F4B] to-[#063C39] px-5 py-4">
-                <Megaphone className="h-4 w-4 text-[#8FD4C6]" />
+              <div className="flex items-center gap-3 border-b border-slate-100 dark:border-slate-800 bg-gradient-to-r from-brand-700 to-brand-800 px-5 py-4">
+                <Megaphone className="h-4 w-4 text-brand-300" />
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-[#8FD4C6]">Lead Ask · Assign</p>
+                  <p className="text-xs font-semibold uppercase tracking-widest text-brand-300">Lead Ask · Assign</p>
                   <p className="text-sm font-bold text-white truncate">{readyAsk.message}</p>
                 </div>
                 <button onClick={() => setShowAssignModal(false)} className="text-white/50 hover:text-white"><X className="h-4 w-4" /></button>
@@ -560,7 +560,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                     <div className="flex gap-1.5">
                       <button
                         onClick={() => { setLeadFilterUnassigned(false); setAssignLeadIds(new Set()); }}
-                        className={cn("rounded-full px-3 py-1 text-[11px] font-semibold transition", !leadFilterUnassigned ? "bg-[#0B4F4B] text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400")}
+                        className={cn("rounded-full px-3 py-1 text-[11px] font-semibold transition", !leadFilterUnassigned ? "bg-brand-700 text-white" : "bg-slate-100 text-slate-500 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-400")}
                       >
                         All leads ({unassignedLeads.length})
                       </button>
@@ -578,14 +578,14 @@ function AppShellInner({ children }: { children: ReactNode }) {
                         placeholder="Search by name or phone…"
                         value={leadSearch}
                         onChange={e => setLeadSearch(e.target.value)}
-                        className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-[#0B4F4B]"
+                        className="flex-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-brand-700"
                       />
                       <button onClick={() => {
                         const next = new Set(assignLeadIds);
                         if (allSelected) filteredLeads.forEach(l => next.delete(l.id));
                         else filteredLeads.forEach(l => next.add(l.id));
                         setAssignLeadIds(next);
-                      }} className="shrink-0 text-[11px] font-semibold text-[#0B4F4B] dark:text-[#8FD4C6] hover:underline whitespace-nowrap">
+                      }} className="shrink-0 text-[11px] font-semibold text-brand-700 dark:text-brand-300 hover:underline whitespace-nowrap">
                         {allSelected ? "Deselect all" : "Select all"}
                       </button>
                     </div>
@@ -598,7 +598,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                       <div className="space-y-0.5">
                         {filteredLeads.map(l => (
                           <label key={l.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 hover:bg-slate-50 dark:hover:bg-slate-800/50">
-                            <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-[#0B4F4B]"
+                            <input type="checkbox" className="h-4 w-4 rounded border-slate-300 accent-brand-700"
                               checked={assignLeadIds.has(l.id)}
                               onChange={e => {
                                 const next = new Set(assignLeadIds);
@@ -626,7 +626,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 <button
                   onClick={doAssign}
                   disabled={!assignAgent || assignLeadIds.size === 0}
-                  className="rounded-lg bg-[#0B4F4B] px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-[#063C39] disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="rounded-lg bg-brand-700 px-4 py-1.5 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Assign {assignLeadIds.size > 0 ? `${assignLeadIds.size} lead${assignLeadIds.size !== 1 ? "s" : ""}` : "leads"} →
                 </button>
@@ -820,11 +820,11 @@ function FloatingChat() {
     <div ref={panelRef} className="fixed bottom-6 right-6 z-[180] flex flex-col items-end gap-3">
       {/* Panel */}
       {open && (
-        <div className="w-[360px] rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 overflow-hidden flex flex-col"
+        <div className="w-[360px] rounded-2xl border border-brand-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900 overflow-hidden flex flex-col"
           style={{ height: "480px" }}>
 
           {/* Panel header */}
-          <div className="flex items-center gap-2 border-b border-[#DCE9E6] dark:border-slate-700 bg-[#0B4F4B] px-4 py-3">
+          <div className="flex items-center gap-2 border-b border-brand-100 dark:border-slate-700 bg-brand-700 px-4 py-3">
             {activeConv ? (
               <>
                 <button onClick={() => setActiveId(null)} className="rounded-lg p-1 text-white/70 hover:text-white hover:bg-white/10 transition">
@@ -861,10 +861,10 @@ function FloatingChat() {
           {/* New DM search */}
           {!activeConv && showNewDM && (
             <div className="flex flex-col flex-1 overflow-hidden">
-              <div className="p-3 border-b border-[#DCE9E6] dark:border-slate-700">
+              <div className="p-3 border-b border-brand-100 dark:border-slate-700">
                 <input autoFocus value={dmSearch} onChange={e => setDmSearch(e.target.value)}
                   placeholder="Search employees…"
-                  className="w-full rounded-xl border border-[#DCE9E6] bg-slate-50 px-3 py-2 text-sm placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+                  className="w-full rounded-xl border border-brand-100 bg-slate-50 px-3 py-2 text-sm placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
               </div>
               <div className="flex-1 overflow-y-auto">
                 {filteredEmployees.map(e => (
@@ -890,7 +890,7 @@ function FloatingChat() {
               {convs.length === 0 ? (
                 <div className="flex flex-col items-center justify-center gap-3 h-full text-center px-6">
                   <MessageSquare className="h-7 w-7 text-slate-200 dark:text-slate-700" />
-                  <p className="text-xs text-slate-400">No conversations yet.<br />Start a chat or open the full <button onClick={() => { setOpen(false); router.push("/chat"); }} className="text-[#0B4F4B] dark:text-[#8FD4C6] font-semibold hover:underline">Chats page</button>.</p>
+                  <p className="text-xs text-slate-400">No conversations yet.<br />Start a chat or open the full <button onClick={() => { setOpen(false); router.push("/chat"); }} className="text-brand-700 dark:text-brand-300 font-semibold hover:underline">Chats page</button>.</p>
                 </div>
               ) : (
                 convs.map(c => {
@@ -898,10 +898,10 @@ function FloatingChat() {
                   const unreadCount = getConversationUnread(c.id, me.id);
                   return (
                     <button key={c.id} onClick={() => openConv(c.id)}
-                      className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition border-b border-[#DCE9E6]/50 dark:border-slate-800/50 last:border-0">
+                      className="flex w-full items-center gap-3 px-3 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/50 transition border-b border-brand-100/50 dark:border-slate-800/50 last:border-0">
                       {c.kind === "direct"
                         ? <span className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-xs font-bold ${avatarBg(name)}`}>{nameInitials(name)}</span>
-                        : <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#0B4F4B]/10 text-[#0B4F4B] dark:bg-[#8FD4C6]/10 dark:text-[#8FD4C6]"><MessageSquare className="h-3.5 w-3.5" /></span>
+                        : <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-700/10 text-brand-700 dark:bg-brand-300/10 dark:text-brand-300"><MessageSquare className="h-3.5 w-3.5" /></span>
                       }
                       <div className="flex-1 min-w-0">
                         <div className="flex items-baseline justify-between">
@@ -915,7 +915,7 @@ function FloatingChat() {
                         </p>
                       </div>
                       {unreadCount > 0 && (
-                        <span className="shrink-0 rounded-full bg-[#0B4F4B] text-white text-[10px] font-bold px-1.5 py-0.5 min-w-[18px] text-center">
+                        <span className="shrink-0 rounded-full bg-brand-700 text-white text-[10px] font-bold px-1.5 py-0.5 min-w-[18px] text-center">
                           {unreadCount > 9 ? "9+" : unreadCount}
                         </span>
                       )}
@@ -950,14 +950,14 @@ function FloatingChat() {
                       {!isMe && grouped && <span className="mr-1.5 w-6 shrink-0" />}
                       <div className={`max-w-[75%] flex flex-col ${isMe ? "items-end" : "items-start"}`}>
                         {!isMe && !grouped && <span className="mb-0.5 text-[10px] font-semibold text-slate-400 ml-0.5">{msg.senderName}</span>}
-                        <div className={`rounded-2xl px-3 py-1.5 text-sm leading-relaxed ${isMe ? "rounded-tr-sm bg-[#0B4F4B] text-white" : "rounded-tl-sm bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"}`}>
+                        <div className={`rounded-2xl px-3 py-1.5 text-sm leading-relaxed ${isMe ? "rounded-tr-sm bg-brand-700 text-white" : "rounded-tl-sm bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"}`}>
                           {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
                           {msg.attachment && (
                             msg.attachment.type.startsWith("image/")
                               // eslint-disable-next-line @next/next/no-img-element
                               ? <a href={msg.attachment.data} download={msg.attachment.name} target="_blank" rel="noreferrer" className="mt-1 block"><img src={msg.attachment.data} alt={msg.attachment.name} className="max-w-[180px] rounded-xl" /></a>
                               : <a href={msg.attachment.data} download={msg.attachment.name} className={`mt-1 flex items-center gap-2 rounded-xl px-2.5 py-1.5 transition ${isMe ? "bg-white/15 hover:bg-white/25" : "bg-slate-200/70 dark:bg-slate-700 hover:bg-slate-200"}`}>
-                                  <FileText className={`h-4 w-4 shrink-0 ${isMe ? "text-white" : "text-[#0B4F4B] dark:text-[#8FD4C6]"}`} />
+                                  <FileText className={`h-4 w-4 shrink-0 ${isMe ? "text-white" : "text-brand-700 dark:text-brand-300"}`} />
                                   <div className="min-w-0"><p className={`truncate text-xs font-semibold ${isMe ? "text-white" : "text-slate-800 dark:text-slate-100"}`}>{msg.attachment.name}</p></div>
                                 </a>
                           )}
@@ -972,16 +972,16 @@ function FloatingChat() {
                 <div ref={bottomRef} />
               </div>
               {/* Input — Teams style */}
-              <div className="border-t border-[#DCE9E6] dark:border-slate-700 bg-white dark:bg-slate-900">
+              <div className="border-t border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900">
                 {/* Pending attachment */}
                 {pendingAttach && !recording && (
-                  <div className="flex items-center gap-2 border-b border-[#DCE9E6] dark:border-slate-700 px-3 py-2">
+                  <div className="flex items-center gap-2 border-b border-brand-100 dark:border-slate-700 px-3 py-2">
                     {pendingAttach.type.startsWith("audio/")
-                      ? <Mic className="h-4 w-4 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                      ? <Mic className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" />
                       : pendingAttach.type.startsWith("image/")
                         // eslint-disable-next-line @next/next/no-img-element
                         ? <img src={pendingAttach.data} alt={pendingAttach.name} className="h-7 w-7 rounded-lg object-cover shrink-0" />
-                        : <FileText className="h-4 w-4 shrink-0 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+                        : <FileText className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" />
                     }
                     <p className="flex-1 truncate text-xs font-medium text-slate-700 dark:text-slate-200">{pendingAttach.name}</p>
                     <button onClick={() => setPendingAttach(null)} className="text-slate-400 hover:text-rose-500"><X className="h-3.5 w-3.5" /></button>
@@ -990,7 +990,7 @@ function FloatingChat() {
                 {attachErr && <p className="text-[10px] text-rose-500 px-3 pt-1">{attachErr}</p>}
                 {/* Emoji picker mini */}
                 {showEmoji && !recording && (
-                  <div className="border-b border-[#DCE9E6] dark:border-slate-700 px-2 py-2 flex flex-wrap gap-0.5 max-h-24 overflow-y-auto">
+                  <div className="border-b border-brand-100 dark:border-slate-700 px-2 py-2 flex flex-wrap gap-0.5 max-h-24 overflow-y-auto">
                     {["😀","😂","😊","🥰","😎","🤔","😅","😭","🤗","🤩","👍","👎","👋","🙌","👏","❤️","🔥","✅","⚠️","🎯","💡","📎","🗂️","📊","✏️","🚀","🎉","💬","📧","⏰","🔔","💪","🤝","😤","😮","🤣","😇","🥳","😬","🫡"].map(e => (
                       <button key={e} onClick={() => { setDraft(d => d + e); setShowEmoji(false); inputRef.current?.focus(); }}
                         className="rounded p-1 text-base hover:bg-slate-100 dark:hover:bg-slate-800 transition leading-none">
@@ -1007,7 +1007,7 @@ function FloatingChat() {
                       {String(Math.floor(recSeconds/60)).padStart(2,"0")}:{String(recSeconds%60).padStart(2,"0")}
                     </span>
                     <button onClick={cancelRecording} className="rounded-lg p-1 text-slate-400 hover:text-rose-500 transition" title="Cancel"><MicOff className="h-4 w-4" /></button>
-                    <button onClick={stopRecording} className="flex items-center gap-1 rounded-xl bg-[#0B4F4B] px-2.5 py-1 text-xs font-semibold text-white hover:bg-[#063C39] transition"><Check className="h-3 w-3" /> Done</button>
+                    <button onClick={stopRecording} className="flex items-center gap-1 rounded-xl bg-brand-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-brand-800 transition"><Check className="h-3 w-3" /> Done</button>
                   </div>
                 ) : (
                   <textarea ref={inputRef} value={draft} onChange={e => setDraft(e.target.value)} onKeyDown={handleKey}
@@ -1018,17 +1018,17 @@ function FloatingChat() {
                   />
                 )}
                 {/* Toolbar */}
-                <div className="flex items-center gap-0.5 border-t border-[#DCE9E6]/60 dark:border-slate-700/60 px-2 py-1.5">
+                <div className="flex items-center gap-0.5 border-t border-brand-100/60 dark:border-slate-700/60 px-2 py-1.5">
                   <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChange} />
-                  <button onClick={() => { setShowEmoji(v => !v); }} title="Emoji" className={`rounded-lg p-1.5 transition ${showEmoji ? "bg-[#0B4F4B]/10 text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6]"}`}><SmilePlus className="h-4 w-4" /></button>
-                  <button onClick={() => fileInputRef.current?.click()} title="Attach" className="rounded-lg p-1.5 text-slate-400 hover:text-[#0B4F4B] dark:hover:text-[#8FD4C6] transition"><Paperclip className="h-4 w-4" /></button>
+                  <button onClick={() => { setShowEmoji(v => !v); }} title="Emoji" className={`rounded-lg p-1.5 transition ${showEmoji ? "bg-brand-700/10 text-brand-700 dark:text-brand-300" : "text-slate-400 hover:text-brand-700 dark:hover:text-brand-300"}`}><SmilePlus className="h-4 w-4" /></button>
+                  <button onClick={() => fileInputRef.current?.click()} title="Attach" className="rounded-lg p-1.5 text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 transition"><Paperclip className="h-4 w-4" /></button>
                   <button onClick={recording ? stopRecording : startRecording} title={recording ? "Stop recording" : "Voice note"}
                     className={`rounded-lg p-1.5 transition ${recording ? "text-rose-500" : "text-slate-400 hover:text-rose-500"}`}>
                     <Mic className="h-4 w-4" />
                   </button>
                   <div className="flex-1" />
                   <button onClick={handleSend} disabled={!draft.trim() && !pendingAttach && !recording}
-                    className="flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#063C39] transition disabled:opacity-30">
+                    className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-800 transition disabled:opacity-30">
                     Send <Check className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -1038,9 +1038,9 @@ function FloatingChat() {
 
           {/* Footer link to full page */}
           {!activeConv && !showNewDM && (
-            <div className="border-t border-[#DCE9E6] dark:border-slate-700 px-4 py-2 text-center">
+            <div className="border-t border-brand-100 dark:border-slate-700 px-4 py-2 text-center">
               <button onClick={() => { setOpen(false); router.push("/chat"); }}
-                className="text-xs font-semibold text-[#0B4F4B] dark:text-[#8FD4C6] hover:underline">
+                className="text-xs font-semibold text-brand-700 dark:text-brand-300 hover:underline">
                 Open full Chats page →
               </button>
             </div>
@@ -1051,7 +1051,7 @@ function FloatingChat() {
       {/* Floating button */}
       <button
         onClick={() => { setOpen(o => !o); if (!open) { setActiveId(null); setShowNewDM(false); } }}
-        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-[#0B4F4B] text-white shadow-lg transition hover:bg-[#063C39] hover:scale-105 active:scale-95"
+        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg transition hover:bg-brand-800 hover:scale-105 active:scale-95"
         aria-label="Open chats"
       >
         {open

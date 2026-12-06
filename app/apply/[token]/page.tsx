@@ -252,7 +252,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
   if (loading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
-        <Loader2 className="h-8 w-8 animate-spin text-[#0B4F4B]" />
+        <Loader2 className="h-8 w-8 animate-spin text-brand-700" />
       </div>
     );
   }
@@ -304,7 +304,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
             <p className="mt-2 text-[11px] text-slate-400">Save this number to track your application status.</p>
             <a
               href={`/apply/status?ref=${ref}`}
-              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-[#0B4F4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#063C39] transition"
+              className="mt-3 inline-flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800 transition"
             >
               Track your application →
             </a>
@@ -325,7 +325,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
                   step: "2",
                   title: "Interview invitation",
                   desc: "If your profile is a match, you'll receive a call or WhatsApp message from our team to schedule an interview. Make sure your phone is reachable.",
-                  color: "bg-purple-100 text-purple-700",
+                  color: "bg-brand-100 text-brand-700",
                 },
                 {
                   step: "3",
@@ -360,9 +360,9 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
     );
   }
 
-  const baseFieldClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B]/20";
+  const baseFieldClass = "w-full rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20";
   const fieldClass = (key: keyof FormData | "photo") =>
-    `w-full rounded-xl border ${errors[key] ? "border-red-400 ring-1 ring-red-200" : "border-slate-200"} bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B]/20`;
+    `w-full rounded-xl border ${errors[key] ? "border-red-400 ring-1 ring-red-200" : "border-slate-200"} bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none transition focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20`;
   const labelClass = "block text-xs font-semibold text-slate-600 mb-1.5";
   const errClass = "text-[11px] text-red-500 mt-0.5";
 
@@ -376,7 +376,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           </div>
           <h1 className="text-2xl font-bold text-slate-900">Job Application</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Applying for: <span className="font-semibold text-[#0B4F4B]">{link?.jobTitle}</span>
+            Applying for: <span className="font-semibold text-brand-700">{link?.jobTitle}</span>
           </p>
         </div>
 
@@ -384,11 +384,11 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           {/* Photo Upload */}
           <div className="rounded-2xl bg-white p-5 shadow-sm">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800">
-              <Camera className="h-4 w-4 text-[#0B4F4B]" /> Photo
+              <Camera className="h-4 w-4 text-brand-700" /> Photo
             </h2>
             <div className="flex items-center gap-4">
               <div
-                className={`grid h-24 w-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed ${errors.photo ? "border-red-400 bg-red-50" : "border-slate-200 bg-slate-50"} transition hover:border-[#0B4F4B]`}
+                className={`grid h-24 w-24 shrink-0 cursor-pointer place-items-center overflow-hidden rounded-xl border-2 border-dashed ${errors.photo ? "border-red-400 bg-red-50" : "border-slate-200 bg-slate-50"} transition hover:border-brand-700`}
                 onClick={() => photoRef.current?.click()}
               >
                 {photo ? (
@@ -398,7 +398,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
                 )}
               </div>
               <div>
-                <button type="button" onClick={() => photoRef.current?.click()} className="rounded-lg bg-[#0B4F4B] px-4 py-2 text-xs font-semibold text-white hover:bg-[#063C39]">
+                <button type="button" onClick={() => photoRef.current?.click()} className="rounded-lg bg-brand-700 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-800">
                   Upload Photo
                 </button>
                 <p className="mt-1 text-[11px] text-slate-400">JPG or PNG, max 2 MB</p>
@@ -412,14 +412,14 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           {/* National ID Photos */}
           <div className="rounded-2xl bg-white p-5 shadow-sm">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800">
-              <FileText className="h-4 w-4 text-[#0B4F4B]" /> National ID *
+              <FileText className="h-4 w-4 text-brand-700" /> National ID *
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="mb-2 text-xs font-semibold text-slate-600">Front Side</p>
                 <div
                   data-error={errors.idFront ? "1" : undefined}
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed ${idFront ? "border-emerald-300 bg-emerald-50" : errors.idFront ? "border-red-400 bg-red-50" : "border-slate-200 bg-slate-50"} p-4 transition hover:border-[#0B4F4B]`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed ${idFront ? "border-emerald-300 bg-emerald-50" : errors.idFront ? "border-red-400 bg-red-50" : "border-slate-200 bg-slate-50"} p-4 transition hover:border-brand-700`}
                   onClick={() => idFrontRef.current?.click()}
                 >
                   {idFront ? (
@@ -435,7 +435,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
               <div>
                 <p className="mb-2 text-xs font-semibold text-slate-600">Back Side</p>
                 <div
-                  className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed ${idBack ? "border-emerald-300 bg-emerald-50" : errors.idBack ? "border-red-400 bg-red-50" : "border-slate-200 bg-slate-50"} p-4 transition hover:border-[#0B4F4B]`}
+                  className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed ${idBack ? "border-emerald-300 bg-emerald-50" : errors.idBack ? "border-red-400 bg-red-50" : "border-slate-200 bg-slate-50"} p-4 transition hover:border-brand-700`}
                   onClick={() => idBackRef.current?.click()}
                 >
                   {idBack ? (
@@ -454,7 +454,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           {/* Personal Information */}
           <div className="rounded-2xl bg-white p-5 shadow-sm">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800">
-              <User className="h-4 w-4 text-[#0B4F4B]" /> Personal Information
+              <User className="h-4 w-4 text-brand-700" /> Personal Information
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -519,7 +519,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           {/* Professional Information */}
           <div className="rounded-2xl bg-white p-5 shadow-sm">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800">
-              <Briefcase className="h-4 w-4 text-[#0B4F4B]" /> Professional Information
+              <Briefcase className="h-4 w-4 text-brand-700" /> Professional Information
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -549,7 +549,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           {/* Work Experience */}
           <div className={`rounded-2xl bg-white p-5 shadow-sm ${errors.workExperience ? "ring-2 ring-red-400" : ""}`} data-error={errors.workExperience ? "1" : undefined}>
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800">
-              <Briefcase className="h-4 w-4 text-[#0B4F4B]" /> Work Experience
+              <Briefcase className="h-4 w-4 text-brand-700" /> Work Experience
             </h2>
             <p className="mb-3 text-xs text-slate-400">At least 1 required (optional for fresh graduates). Add up to 3 most recent positions.</p>
             {errors.workExperience && <p className="mb-3 text-xs font-medium text-red-500">{errors.workExperience}</p>}
@@ -588,7 +588,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
 
             {workExp.length < 3 && (
               <button type="button" onClick={() => setWorkExp(prev => [...prev, { companyName: "", jobTitle: "", from: "", to: "", responsibilities: "" }])}
-                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-3 text-xs font-semibold text-slate-500 hover:border-[#0B4F4B] hover:text-[#0B4F4B] transition">
+                className="flex w-full items-center justify-center gap-2 rounded-xl border-2 border-dashed border-slate-200 py-3 text-xs font-semibold text-slate-500 hover:border-brand-700 hover:text-brand-700 transition">
                 <Plus className="h-4 w-4" /> Add Work Experience {workExp.length > 0 && `(${workExp.length}/3)`}
               </button>
             )}
@@ -597,7 +597,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           {/* Education */}
           <div className="rounded-2xl bg-white p-5 shadow-sm">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800">
-              <GraduationCap className="h-4 w-4 text-[#0B4F4B]" /> Education
+              <GraduationCap className="h-4 w-4 text-brand-700" /> Education
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
@@ -624,7 +624,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           {/* Additional */}
           <div className="rounded-2xl bg-white p-5 shadow-sm">
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800">
-              <Award className="h-4 w-4 text-[#0B4F4B]" /> Additional Information
+              <Award className="h-4 w-4 text-brand-700" /> Additional Information
             </h2>
             <div className="grid gap-4">
               <div>
@@ -638,9 +638,9 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
                   {hobbiesList.length > 0 && (
                     <div className="mb-2 flex flex-wrap gap-1.5">
                       {hobbiesList.map((h, i) => (
-                        <span key={i} className="inline-flex items-center gap-1 rounded-full bg-[#0B4F4B]/10 px-3 py-1 text-xs font-medium text-[#0B4F4B]">
+                        <span key={i} className="inline-flex items-center gap-1 rounded-full bg-brand-700/10 px-3 py-1 text-xs font-medium text-brand-700">
                           {h}
-                          <button type="button" onClick={() => setHobbiesList(prev => prev.filter((_, j) => j !== i))} className="ml-0.5 rounded-full p-0.5 hover:bg-[#0B4F4B]/20 transition">
+                          <button type="button" onClick={() => setHobbiesList(prev => prev.filter((_, j) => j !== i))} className="ml-0.5 rounded-full p-0.5 hover:bg-brand-700/20 transition">
                             <X className="h-3 w-3" />
                           </button>
                         </span>
@@ -648,8 +648,8 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
                     </div>
                   )}
                   <div className="flex gap-2">
-                    <input className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] transition" value={hobbyInput} onChange={e => setHobbyInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); const v = hobbyInput.trim(); if (v && !hobbiesList.includes(v)) { setHobbiesList(prev => [...prev, v]); setHobbyInput(""); } } }} placeholder="Type a hobby and press Add" />
-                    <button type="button" onClick={() => { const v = hobbyInput.trim(); if (v && !hobbiesList.includes(v)) { setHobbiesList(prev => [...prev, v]); setHobbyInput(""); } }} className="flex items-center gap-1 rounded-lg bg-[#0B4F4B] px-3 py-2 text-xs font-semibold text-white hover:bg-[#0B4F4B]/90 transition">
+                    <input className="flex-1 rounded-lg border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700 transition" value={hobbyInput} onChange={e => setHobbyInput(e.target.value)} onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); const v = hobbyInput.trim(); if (v && !hobbiesList.includes(v)) { setHobbiesList(prev => [...prev, v]); setHobbyInput(""); } } }} placeholder="Type a hobby and press Add" />
+                    <button type="button" onClick={() => { const v = hobbyInput.trim(); if (v && !hobbiesList.includes(v)) { setHobbiesList(prev => [...prev, v]); setHobbyInput(""); } }} className="flex items-center gap-1 rounded-lg bg-brand-700 px-3 py-2 text-xs font-semibold text-white hover:bg-brand-700/90 transition">
                       <Plus className="h-3.5 w-3.5" /> Add
                     </button>
                   </div>
@@ -670,10 +670,10 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           {/* CV Upload */}
           <div className={`rounded-2xl bg-white p-5 shadow-sm ${errors.cv ? "ring-2 ring-red-400" : ""}`} data-error={errors.cv ? "1" : undefined}>
             <h2 className="mb-4 flex items-center gap-2 text-sm font-bold text-slate-800">
-              <FileText className="h-4 w-4 text-[#0B4F4B]" /> Resume / CV *
+              <FileText className="h-4 w-4 text-brand-700" /> Resume / CV *
             </h2>
             <div
-              className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed bg-slate-50 p-4 transition hover:border-[#0B4F4B] ${errors.cv ? "border-red-400" : "border-slate-200"}`}
+              className={`flex cursor-pointer items-center gap-3 rounded-xl border-2 border-dashed bg-slate-50 p-4 transition hover:border-brand-700 ${errors.cv ? "border-red-400" : "border-slate-200"}`}
               onClick={() => cvRef.current?.click()}
             >
               <Upload className="h-6 w-6 text-slate-400" />
@@ -698,7 +698,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-xl bg-[#0B4F4B] py-3.5 text-sm font-bold text-white shadow-lg shadow-[#0B4F4B]/20 transition hover:bg-[#063C39] disabled:opacity-50"
+            className="w-full rounded-xl bg-brand-700 py-3.5 text-sm font-bold text-white shadow-lg shadow-brand-700/20 transition hover:bg-brand-800 disabled:opacity-50"
           >
             {submitting ? <Loader2 className="mx-auto h-5 w-5 animate-spin" /> : "Submit Application"}
           </button>

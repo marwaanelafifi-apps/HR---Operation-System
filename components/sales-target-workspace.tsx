@@ -38,7 +38,7 @@ function periodDisplayLabel(period: Period, year: number, month: number) {
 }
 
 function ProgressBar({ pct, thick }: { pct: number; thick?: boolean }) {
-  const color = pct >= 100 ? "bg-emerald-500" : pct >= 60 ? "bg-[#0B4F4B]" : pct >= 30 ? "bg-amber-500" : "bg-rose-400";
+  const color = pct >= 100 ? "bg-emerald-500" : pct >= 60 ? "bg-brand-700" : pct >= 30 ? "bg-amber-500" : "bg-rose-400";
   return (
     <div className={cn("w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800", thick ? "h-3" : "h-1.5")}>
       <div className={cn("h-full rounded-full transition-all duration-700", color)} style={{ width: `${Math.min(100, pct)}%` }} />
@@ -48,7 +48,7 @@ function ProgressBar({ pct, thick }: { pct: number; thick?: boolean }) {
 
 function pctColor(pct: number) {
   if (pct >= 100) return "text-emerald-600 dark:text-emerald-400";
-  if (pct >= 60)  return "text-[#0B4F4B] dark:text-[#8FD4C6]";
+  if (pct >= 60)  return "text-brand-700 dark:text-brand-300";
   if (pct >= 30)  return "text-amber-600 dark:text-amber-400";
   return "text-rose-500 dark:text-rose-400";
 }
@@ -104,7 +104,7 @@ export function SalesTargetWorkspace() {
     <div className="space-y-6 px-4 py-8">
       {/* Header */}
       <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-[#0B4F4B]">Management</p>
+        <p className="text-xs font-bold uppercase tracking-wider text-brand-700">Management</p>
         <h1 className="text-2xl font-bold text-slate-950 dark:text-white">Sales Targets</h1>
         <p className="mt-1 text-sm text-slate-500">Individual and team revenue progress against targets.</p>
       </div>
@@ -112,13 +112,13 @@ export function SalesTargetWorkspace() {
       {/* Controls row */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Period tabs */}
-        <div className="flex gap-1 rounded-xl border border-[#DCE9E6] bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex gap-1 rounded-xl border border-brand-100 bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           {PERIODS.map(p => (
             <button key={p.key} onClick={() => setPeriod(p.key)}
               className={cn("rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
                 period === p.key
-                  ? "bg-[#0B4F4B] text-white shadow-sm"
-                  : "text-slate-600 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:text-slate-400 dark:hover:bg-[#133E3C]"
+                  ? "bg-brand-700 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-400 dark:hover:bg-brand-800"
               )}>
               {p.label}
             </button>
@@ -128,27 +128,27 @@ export function SalesTargetWorkspace() {
         {/* Month picker */}
         {period === "month" && (
           <select value={month} onChange={e => setMonth(Number(e.target.value))}
-            className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+            className="rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
             {MONTH_FULL.map((m, i) => <option key={i} value={i}>{m}</option>)}
           </select>
         )}
 
         {/* Year navigator */}
-        <div className="flex items-center gap-1 rounded-xl border border-[#DCE9E6] bg-white px-2 py-1 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex items-center gap-1 rounded-xl border border-brand-100 bg-white px-2 py-1 shadow-sm dark:border-slate-800 dark:bg-slate-900">
           <button onClick={() => setYear(y => y - 1)}
-            className="rounded p-1 text-slate-500 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+            className="rounded p-1 text-slate-500 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800">
             <ChevronLeft className="h-4 w-4" />
           </button>
           <span className="min-w-[3.5rem] text-center text-sm font-semibold text-slate-700 dark:text-slate-200">{year}</span>
           <button onClick={() => setYear(y => y + 1)}
-            className="rounded p-1 text-slate-500 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+            className="rounded p-1 text-slate-500 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800">
             <ChevronRight className="h-4 w-4" />
           </button>
         </div>
 
         {/* Employee filter */}
         <select value={empFilter} onChange={e => setEmpFilter(e.target.value)}
-          className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
+          className="rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-sm text-slate-700 shadow-sm focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
           <option value="all">All Salespeople</option>
           {salesPeople.map(e => <option key={e.id} value={e.id}>{e.name}</option>)}
         </select>
@@ -163,7 +163,7 @@ export function SalesTargetWorkspace() {
             label: "Total Achieved",
             value: fmtEGP(totalAchieved),
             sub: `of ${fmtEGP(teamTarget)} team target`,
-            accent: "text-[#0B4F4B] dark:text-[#8FD4C6]",
+            accent: "text-brand-700 dark:text-brand-300",
           },
           {
             label: "Team Progress",
@@ -184,7 +184,7 @@ export function SalesTargetWorkspace() {
             accent: "text-amber-600 dark:text-amber-400",
           },
         ].map(s => (
-          <div key={s.label} className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div key={s.label} className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{s.label}</p>
             <p className={cn("mt-1 text-xl font-bold", s.accent)}>{s.value}</p>
             <p className="mt-0.5 text-xs text-slate-400">{s.sub}</p>
@@ -196,7 +196,7 @@ export function SalesTargetWorkspace() {
       <div className={cn("grid gap-4", empFilter === "all" ? "sm:grid-cols-2" : "grid-cols-1 max-w-xl")}>
         {visible.map(t => (
           <div key={t.employeeId}
-            className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             {/* Card header */}
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
@@ -227,7 +227,7 @@ export function SalesTargetWorkspace() {
 
             {/* Breakdown (single-employee view: quarter→months or year→quarters) */}
             {empFilter !== "all" && breakdown && breakdown.length > 0 && (
-              <div className="mt-5 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+              <div className="mt-5 border-t border-brand-100 pt-4 dark:border-slate-700">
                 <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   {period === "year" ? "Quarterly breakdown" : "Monthly breakdown"}
                 </p>

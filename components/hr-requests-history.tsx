@@ -98,10 +98,10 @@ function RequestCard({ req, showEmployee }: { req: AnyRequest; showEmployee: boo
   }
 
   return (
-    <article className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+    <article className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
       <div className="flex items-start justify-between gap-3">
         <div className="flex items-center gap-2.5">
-          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-[#E8F3F1] text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300">
             {icon}
           </span>
           <div>
@@ -120,7 +120,7 @@ function RequestCard({ req, showEmployee }: { req: AnyRequest; showEmployee: boo
         {details.map(d => <DetailRow key={d.label} label={d.label} value={d.value} />)}
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-[#DCE9E6] pt-3 dark:border-slate-800">
+      <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-brand-100 pt-3 dark:border-slate-800">
         <span className="text-xs text-slate-400">
           Submitted: <span className="font-medium text-slate-600 dark:text-slate-300">{fmtTs(submittedAt(req))}</span>
         </span>
@@ -190,23 +190,23 @@ export function HRRequestsHistory({ employeeFilter, showEmployeeColumn = false }
             placeholder="Search employee…"
             value={empSearch}
             onChange={e => setEmpSearch(e.target.value)}
-            className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-2 text-sm outline-none focus:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900"
+            className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900"
           />
         )}
 
-        <div className="flex gap-1 rounded-xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex gap-1 rounded-xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
           {(["all", "excuse", "vacation", "letter"] as const).map(k => (
             <button key={k} onClick={() => setTypeFilter(k)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${typeFilter === k ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B]"}`}>
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${typeFilter === k ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700"}`}>
               {k === "all" ? "All types" : k === "excuse" ? "Excuses" : k === "vacation" ? "Vacations" : "HR Letters"}
             </button>
           ))}
         </div>
 
-        <div className="flex gap-1 rounded-xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex gap-1 rounded-xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
           {(["all", "pending", "approved", "rejected"] as const).map(k => (
             <button key={k} onClick={() => setStatusFilter(k)}
-              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${statusFilter === k ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B]"}`}>
+              className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${statusFilter === k ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700"}`}>
               {k === "all" ? "All status" : k === "pending" ? "Waiting" : k === "approved" ? "Approved" : "Declined"}
             </button>
           ))}
@@ -216,7 +216,7 @@ export function HRRequestsHistory({ employeeFilter, showEmployeeColumn = false }
       </div>
 
       {filtered.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#DCE9E6] bg-white py-10 text-center dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-dashed border-brand-100 bg-white py-10 text-center dark:border-slate-800 dark:bg-slate-900">
           <p className="text-sm text-slate-400">No requests match this filter.</p>
         </div>
       ) : (

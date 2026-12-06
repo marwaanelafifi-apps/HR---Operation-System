@@ -15,7 +15,7 @@ const TONE_DOT: Record<string, string> = {
   success: "bg-emerald-500",
   warning: "bg-amber-400",
   danger: "bg-rose-500",
-  default: "bg-[#2E7D76]",
+  default: "bg-brand-600",
 };
 
 /** /notifications — the full inbox behind the top-bar bell. Read state is shared with the bell. */

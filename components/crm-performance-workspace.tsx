@@ -76,7 +76,7 @@ function isWeekend(year: number, month: number, day: number) {
   return dow === 5 || dow === 6; // Friday/Saturday for Egypt
 }
 
-const inputCls = "w-full rounded-xl border border-[#DCE9E6] bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B4F4B] focus:outline-none focus:ring-2 focus:ring-[#0B4F4B]/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+const inputCls = "w-full rounded-xl border border-brand-100 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 // ── Sales employees list ──────────────────────────────────────────────────────
@@ -129,8 +129,8 @@ function AdjustmentsPanel({
   const totals = adjustmentTotals(items);
 
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center gap-3 border-b border-[#DCE9E6] px-5 py-3.5 dark:border-slate-700">
+    <div className="rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="flex flex-wrap items-center gap-3 border-b border-brand-100 px-5 py-3.5 dark:border-slate-700">
         <Scale className="h-4 w-4 text-slate-400" />
         <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{title}</h3>
         <div className="ml-auto flex items-center gap-4 text-xs">
@@ -140,7 +140,7 @@ function AdjustmentsPanel({
           <span className="text-slate-400">
             Bonuses <span className="font-semibold text-emerald-700 dark:text-emerald-400">{fmtD(totals.bonus)}</span>
           </span>
-          <span className="rounded-lg bg-[#F5F8F7] px-2.5 py-1 dark:bg-slate-800">
+          <span className="rounded-lg bg-brand-25 px-2.5 py-1 dark:bg-slate-800">
             <span className="text-slate-400">Net </span>
             <span className={`font-semibold ${netTone(totals.net)}`}>{netLabel(totals.net)}</span>
           </span>
@@ -155,7 +155,7 @@ function AdjustmentsPanel({
       {items.length === 0 ? (
         <p className="px-5 py-5 text-sm text-slate-400">{emptyHint ?? "No deductions or bonuses recorded."}</p>
       ) : (
-        <div className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+        <div className="divide-y divide-brand-100 dark:divide-slate-800">
           {items.map(a => {
             const isBonus = a.kind === "bonus";
             return (
@@ -196,7 +196,7 @@ function RequestsDetail({ requests, target }: { requests: CRMRequest[]; target: 
   const tone = count >= target ? "success" : count > 0 ? "warning" : "default";
   const label = count >= target ? "On target" : count > 0 ? "Partial" : "None";
   return (
-    <div className="mb-3 rounded-xl border border-[#DCE9E6] dark:border-slate-700">
+    <div className="mb-3 rounded-xl border border-brand-100 dark:border-slate-700">
       <button
         onClick={() => { if (count > 0) setOpen(o => !o); }}
         className={`flex w-full items-center gap-3 p-3 ${count > 0 ? "cursor-pointer" : "cursor-default"}`}
@@ -213,11 +213,11 @@ function RequestsDetail({ requests, target }: { requests: CRMRequest[]; target: 
         )}
       </button>
       {open && count > 0 && (
-        <div className="border-t border-[#DCE9E6] dark:border-slate-700">
+        <div className="border-t border-brand-100 dark:border-slate-700">
           {requests.map((r, i) => (
-            <div key={r.id} className={`px-3 py-2.5 text-xs ${i < requests.length - 1 ? "border-b border-[#DCE9E6] dark:border-slate-700" : ""}`}>
+            <div key={r.id} className={`px-3 py-2.5 text-xs ${i < requests.length - 1 ? "border-b border-brand-100 dark:border-slate-700" : ""}`}>
               <div className="mb-1 flex items-center gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E8F3F1] text-[10px] font-bold text-[#0B4F4B] dark:bg-[#063C39] dark:text-[#8FD4C6]">{i + 1}</span>
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700 dark:bg-brand-800 dark:text-brand-300">{i + 1}</span>
                 <span className="font-semibold text-slate-800 dark:text-slate-100">{r.clientName}</span>
                 <span className="text-slate-400">·</span>
                 <span className="text-slate-500">{r.clientNumber}</span>
@@ -241,7 +241,7 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
   const [selected, setSelected] = useState<VisitRequest | null>(null);
   const count = meetings.length;
   return (
-    <div className="mb-4 rounded-xl border border-[#DCE9E6] dark:border-slate-700">
+    <div className="mb-4 rounded-xl border border-brand-100 dark:border-slate-700">
       <button
         onClick={() => { if (count > 0) setOpen(o => !o); }}
         className={`flex w-full items-center gap-3 p-3 ${count > 0 ? "cursor-pointer" : "cursor-default"}`}
@@ -256,7 +256,7 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
         )}
       </button>
       {open && count > 0 && (
-        <div className="border-t border-[#DCE9E6] dark:border-slate-700">
+        <div className="border-t border-brand-100 dark:border-slate-700">
           {meetings.map((m, i) => {
             const checkinLabel = m.attendanceOverride?.checkIn
               ? <span className="text-emerald-700 dark:text-emerald-400">Zone (forced)</span>
@@ -269,10 +269,10 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
             const outcome = m.outcomeNotes || m.notes;
 
             return (
-              <div key={m.id} className={`p-4 text-xs ${i < meetings.length - 1 ? "border-b border-[#DCE9E6] dark:border-slate-700" : ""}`}>
+              <div key={m.id} className={`p-4 text-xs ${i < meetings.length - 1 ? "border-b border-brand-100 dark:border-slate-700" : ""}`}>
                 {/* Row header */}
                 <div className="flex items-center gap-2">
-                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#E8F3F1] text-[10px] font-bold text-[#0B4F4B] dark:bg-[#063C39] dark:text-[#8FD4C6]">{i + 1}</span>
+                  <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700 dark:bg-brand-800 dark:text-brand-300">{i + 1}</span>
                   <span className="font-semibold text-slate-800 dark:text-slate-100">{m.clientName}</span>
                   {m.startedAt && !m.closed && (
                     <a href={`/tracking/${m.id}`} target="_blank" rel="noopener noreferrer"
@@ -287,7 +287,7 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
                       </Badge>
                     )}
                     <button onClick={e => { e.stopPropagation(); setSelected(m); }}
-                      className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-[#0B4F4B] hover:bg-[#E8F3F1] dark:text-[#8FD4C6] dark:hover:bg-slate-700">
+                      className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-slate-700">
                       View
                     </button>
                   </div>
@@ -319,7 +319,7 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
                       <dd>
                         {isMapsUrl(m.meetingLocation) ? (
                           <a href={m.meetingLocation} target="_blank" rel="noopener noreferrer"
-                            className="inline-flex items-center gap-0.5 font-medium text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+                            className="inline-flex items-center gap-0.5 font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300">
                             <ExternalLink className="h-3 w-3" />Maps link
                           </a>
                         ) : <span className="font-medium text-slate-700 dark:text-slate-200">{m.meetingLocation}</span>}
@@ -357,7 +357,7 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
                     <div className="flex gap-1.5">
                       <span className="shrink-0 text-slate-400">Start GPS</span>
                       <a href={`https://www.google.com/maps?q=${m.startLocation.lat},${m.startLocation.lng}`} target="_blank" rel="noopener noreferrer"
-                        className="font-medium text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+                        className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300">
                         {m.startLocation.lat.toFixed(5)}, {m.startLocation.lng.toFixed(5)}
                       </a>
                     </div>
@@ -366,7 +366,7 @@ function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; done: bo
                     <div className="flex gap-1.5">
                       <span className="shrink-0 text-slate-400">Close GPS</span>
                       <a href={`https://www.google.com/maps?q=${m.closeLocation.lat},${m.closeLocation.lng}`} target="_blank" rel="noopener noreferrer"
-                        className="font-medium text-[#0B4F4B] underline underline-offset-2 hover:text-[#063C39] dark:text-[#8FD4C6]">
+                        className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300">
                         {m.closeLocation.lat.toFixed(5)}, {m.closeLocation.lng.toFixed(5)}
                       </a>
                     </div>
@@ -419,10 +419,10 @@ function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; date: stri
     const hasDetail = !!children;
     const durationLabel = done ? fmtDuration(duration) : null;
     return (
-      <div className="border-b border-[#DCE9E6] last:border-0 dark:border-slate-700">
+      <div className="border-b border-brand-100 last:border-0 dark:border-slate-700">
         <button
           onClick={() => { if (hasDetail) setOpen(o => !o); }}
-          className={`flex w-full items-center gap-2.5 py-2.5 text-left ${hasDetail ? "cursor-pointer hover:bg-[#F5F8F7] dark:hover:bg-slate-800" : "cursor-default"} rounded-lg px-1`}
+          className={`flex w-full items-center gap-2.5 py-2.5 text-left ${hasDetail ? "cursor-pointer hover:bg-brand-25 dark:hover:bg-slate-800" : "cursor-default"} rounded-lg px-1`}
         >
           <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-[10px] ${done ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "bg-slate-100 text-slate-400 dark:bg-slate-800"}`}>
             {done ? <Check className="h-3 w-3" /> : "–"}
@@ -434,7 +434,7 @@ function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; date: stri
           )}
         </button>
         {open && hasDetail && (
-          <div className="mb-2 ml-7 rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] p-3 text-xs dark:border-slate-700 dark:bg-slate-800">
+          <div className="mb-2 ml-7 rounded-xl border border-brand-100 bg-brand-25 p-3 text-xs dark:border-slate-700 dark:bg-slate-800">
             {children}
           </div>
         )}
@@ -444,7 +444,7 @@ function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; date: stri
 
   return (
     <div className="space-y-4">
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+    <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       <div className="mb-4">
         <p className="font-semibold text-slate-900 dark:text-white">{fmtWeekdayDate(date)}</p>
         <p className="text-xs text-slate-400">{emp.name} · {emp.role}</p>
@@ -455,17 +455,17 @@ function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; date: stri
 
       <DayPerfSalesTarget empId={emp.id} date={date} />
 
-      <div className="border-t border-[#DCE9E6] pt-3 dark:border-slate-700">
+      <div className="border-t border-brand-100 pt-3 dark:border-slate-700">
         <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-400">Tasks</p>
         <TaskRow label="Ads & WhatsApp Campaign" done={perf.adsTaskDone} duration={adsTask?.durationSeconds}>
           {adsData && (
             <div className="space-y-1.5">
               {adsData.urls.map((url, i) => (
                 <div key={i} className="flex items-start gap-2">
-                  <span className="mt-0.5 shrink-0 font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{i + 1}.</span>
+                  <span className="mt-0.5 shrink-0 font-semibold text-brand-700 dark:text-brand-300">{i + 1}.</span>
                   <div className="min-w-0">
                     <span className="font-medium text-slate-500">{adsData.platform[i] ?? "Link"} — </span>
-                    <a href={url} target="_blank" rel="noreferrer" className="break-all text-[#0B4F4B] underline dark:text-[#8FD4C6]">{url}</a>
+                    <a href={url} target="_blank" rel="noreferrer" className="break-all text-brand-700 underline dark:text-brand-300">{url}</a>
                   </div>
                 </div>
               ))}
@@ -478,9 +478,9 @@ function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; date: stri
               {knowledgeTasks.map((kt, idx) => {
                 const kd = kt.data as KnowledgeTaskData;
                 return (
-                  <div key={kt.id} className={knowledgeTasks.length > 1 ? "border-b border-[#DCE9E6] pb-3 last:border-0 last:pb-0 dark:border-slate-600" : ""}>
+                  <div key={kt.id} className={knowledgeTasks.length > 1 ? "border-b border-brand-100 pb-3 last:border-0 last:pb-0 dark:border-slate-600" : ""}>
                     {knowledgeTasks.length > 1 && (
-                      <p className="mb-1.5 font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">#{idx + 1}</p>
+                      <p className="mb-1.5 font-semibold text-brand-700 dark:text-brand-300">#{idx + 1}</p>
                     )}
                     {kd.voiceNoteTranscript ? (
                       <div>
@@ -559,7 +559,7 @@ function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; date: stri
       </div>
 
       {extraTasks.length > 0 && (
-        <div className="mt-3 border-t border-[#DCE9E6] pt-3 dark:border-slate-700">
+        <div className="mt-3 border-t border-brand-100 pt-3 dark:border-slate-700">
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber-500">Extra Tasks</p>
           {extraTasks.map(et => (
             <div key={et.id} className="mb-2 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs dark:border-amber-900 dark:bg-amber-950">
@@ -693,7 +693,7 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
             label: "Deals",
             value: `${summary.dealsCount}`,
             sub: summary.dealsCount === 0 ? "none" : summary.dealsCount === 1 ? "closed" : "closed",
-            tone: summary.dealsCount > 0 ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : undefined,
+            tone: summary.dealsCount > 0 ? "text-brand-700 dark:text-brand-300" : undefined,
           },
           { label: "Meetings done", value: `${summary.meetingsDone}/${summary.workdays}`, sub: "days with ≥1 meeting" },
           { label: "Requests", value: `${summary.reqTotal}/${summary.reqTarget}`, sub: `${summary.workdays} workdays` },
@@ -702,7 +702,7 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
             label: "Calls",
             value: `${summary.callsTotal}`,
             sub: "calls logged",
-            tone: summary.callsTotal > 0 ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : undefined,
+            tone: summary.callsTotal > 0 ? "text-brand-700 dark:text-brand-300" : undefined,
           },
           { label: "Tasks completed", value: `${summary.tasksDone}/${summary.tasksTotal}`, sub: `${Math.round((summary.tasksDone / Math.max(1, summary.tasksTotal)) * 100)}% completion` },
           {
@@ -724,7 +724,7 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
             tone: netTone(summary.adj.net),
           },
         ].map(({ label, value, sub, tone }: { label: string; value: string; sub: string; tone?: string }) => (
-          <div key={label} className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div key={label} className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
             <p className={`mt-1.5 text-2xl font-semibold ${tone ?? "text-slate-950 dark:text-white"}`}>{value}</p>
             <p className="mt-0.5 text-xs text-slate-400">{sub}</p>
@@ -733,15 +733,15 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
       </div>
 
       {/* Calendar grid */}
-      <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
-        <div className="grid grid-cols-7 border-b border-[#DCE9E6] dark:border-slate-700">
+      <div className="overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800">
+        <div className="grid grid-cols-7 border-b border-brand-100 dark:border-slate-700">
           {DOW.map(d => (
-            <div key={d} className="border-r border-[#DCE9E6] bg-[#F5F8F7] py-2 text-center text-xs font-semibold text-slate-500 last:border-r-0 dark:border-slate-700 dark:bg-slate-800">{d}</div>
+            <div key={d} className="border-r border-brand-100 bg-brand-25 py-2 text-center text-xs font-semibold text-slate-500 last:border-r-0 dark:border-slate-700 dark:bg-slate-800">{d}</div>
           ))}
         </div>
         <div className="grid grid-cols-7">
           {Array.from({ length: firstDow }).map((_, i) => (
-            <div key={`empty-${i}`} className="min-h-[72px] border-b border-r border-[#DCE9E6] bg-slate-50 dark:border-slate-700 dark:bg-slate-800/20 last:border-r-0" />
+            <div key={`empty-${i}`} className="min-h-[72px] border-b border-r border-brand-100 bg-slate-50 dark:border-slate-700 dark:bg-slate-800/20 last:border-r-0" />
           ))}
           {Array.from({ length: dim }).map((_, i) => {
             const d = i + 1;
@@ -761,9 +761,9 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
               <CellTag
                 key={d}
                 {...(isClickable ? { type: "button" as const, onClick: () => onDayClick(date) } : {})}
-                className={`relative min-h-[80px] w-full border-b border-r border-[#DCE9E6] p-2 text-left dark:border-slate-700 last:border-r-0 ${cellColor(d)} ${isClickable ? "cursor-pointer hover:ring-2 hover:ring-inset hover:ring-[#0B4F4B]/30 dark:hover:ring-[#2E7D76]/40" : ""}`}
+                className={`relative min-h-[80px] w-full border-b border-r border-brand-100 p-2 text-left dark:border-slate-700 last:border-r-0 ${cellColor(d)} ${isClickable ? "cursor-pointer hover:ring-2 hover:ring-inset hover:ring-brand-700/30 dark:hover:ring-brand-600/40" : ""}`}
               >
-                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${isToday ? "bg-[#0B4F4B] text-white" : weekend ? "text-slate-300 dark:text-slate-600" : "text-slate-700 dark:text-slate-200"}`}>{d}</span>
+                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${isToday ? "bg-brand-700 text-white" : weekend ? "text-slate-300 dark:text-slate-600" : "text-slate-700 dark:text-slate-200"}`}>{d}</span>
                 {!weekend && !isFuture && perf && (
                   <>
                     <div className="mt-1 space-y-0.5">
@@ -787,7 +787,7 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
                       </div>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-0.5">
-                      {perf.adsTaskDone && <span title="Ads" className="h-1.5 w-1.5 rounded-full bg-purple-500" />}
+                      {perf.adsTaskDone && <span title="Ads" className="h-1.5 w-1.5 rounded-full bg-brand-500" />}
                       {perf.callsTaskDone && <span title="Calls" className="h-1.5 w-1.5 rounded-full bg-sky-500" />}
                       {perf.rotationTaskDone && <span title="Rotation" className="h-1.5 w-1.5 rounded-full bg-teal-500" />}
                       {hasDeduction && <span title="Deduction" className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
@@ -807,7 +807,7 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
           { color: "bg-emerald-500", label: "Requests" },
           { color: "bg-blue-500", label: "Meetings" },
           { color: "bg-amber-500", label: "Projects in Market" },
-          { color: "bg-purple-500", label: "Ads ✓" },
+          { color: "bg-brand-500", label: "Ads ✓" },
           { color: "bg-sky-500", label: "Calls ✓" },
           { color: "bg-teal-500", label: "Rotation ✓" },
           { color: "bg-rose-500", label: "Deduction" },
@@ -951,8 +951,8 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; default
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4">
-      <div className="w-full max-w-lg rounded-2xl border border-[#DCE9E6] bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
-        <div className="flex items-center justify-between border-b border-[#DCE9E6] px-6 py-4 dark:border-slate-700">
+      <div className="w-full max-w-lg rounded-2xl border border-brand-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center justify-between border-b border-brand-100 px-6 py-4 dark:border-slate-700">
           <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Extra Task · Deduction · Bonus — {emp.name}</h2>
           <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100"><X className="h-4 w-4" /></button>
         </div>
@@ -984,7 +984,7 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; default
               <label className={labelCls}>Deduction</label>
               <div className="grid grid-cols-3 gap-1.5">
                 {AMOUNTS.map(({ v, label }) => (
-                  <label key={v} className={`flex cursor-pointer items-center justify-center rounded-xl border p-2.5 text-sm font-semibold transition ${deduction === v ? "border-rose-400 bg-rose-50 text-rose-600 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300" : "border-[#DCE9E6] text-slate-500 hover:border-rose-200 dark:border-slate-700"}`}>
+                  <label key={v} className={`flex cursor-pointer items-center justify-center rounded-xl border p-2.5 text-sm font-semibold transition ${deduction === v ? "border-rose-400 bg-rose-50 text-rose-600 dark:border-rose-700 dark:bg-rose-950 dark:text-rose-300" : "border-brand-100 text-slate-500 hover:border-rose-200 dark:border-slate-700"}`}>
                     <input type="radio" name="deduction" value={v} checked={deduction === v} onChange={() => setDeduction(v)} className="sr-only" />
                     {label}
                   </label>
@@ -998,7 +998,7 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; default
               <label className={labelCls}>Bonus</label>
               <div className="grid grid-cols-3 gap-1.5">
                 {AMOUNTS.map(({ v, label }) => (
-                  <label key={v} className={`flex cursor-pointer items-center justify-center rounded-xl border p-2.5 text-sm font-semibold transition ${bonus === v ? "border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "border-[#DCE9E6] text-slate-500 hover:border-emerald-200 dark:border-slate-700"}`}>
+                  <label key={v} className={`flex cursor-pointer items-center justify-center rounded-xl border p-2.5 text-sm font-semibold transition ${bonus === v ? "border-emerald-400 bg-emerald-50 text-emerald-700 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300" : "border-brand-100 text-slate-500 hover:border-emerald-200 dark:border-slate-700"}`}>
                     <input type="radio" name="bonus" value={v} checked={bonus === v} onChange={() => setBonus(v)} className="sr-only" />
                     {label}
                   </label>
@@ -1010,7 +1010,7 @@ function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; default
             </div>
           </div>
 
-          <div className="flex justify-end gap-3 border-t border-[#DCE9E6] pt-4 dark:border-slate-700">
+          <div className="flex justify-end gap-3 border-t border-brand-100 pt-4 dark:border-slate-700">
             <Button variant="outline" onClick={onClose}>Cancel</Button>
             <Button onClick={handleSubmit} disabled={!canSubmit}>
               <Check className="h-4 w-4" /> Save
@@ -1101,19 +1101,19 @@ function AllMonthView({ year, month, tick, period, onEmpClick }: { year: number;
 
   return (
     <div className="space-y-3">
-      <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
+      <div className="overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[900px] text-sm">
           <thead>
-            <tr className="border-b border-[#DCE9E6] bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-800">
+            <tr className="border-b border-brand-100 bg-brand-25 dark:border-slate-700 dark:bg-slate-800">
               {["Employee", "Tasks", "Projects in Market", "Calls", "Requests", "Meetings", "Deals", "Target", "Deduction", "Bonus", "Net"].map(h => (
                 <th key={h} className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+          <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
             {rows.map(({ emp, reqTotal, reqTarget, meetingsDone, workdays, knowledgeTotal, knowledgeTarget, tasksDone, tasksTotal, adj, target, dealsCount, callsTotal }) => (
-              <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
+              <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-brand-25 dark:hover:bg-slate-800/50">
                 <td className="px-5 py-3">
                   <p className="font-semibold text-slate-900 dark:text-white">{emp.name}</p>
                   <p className="text-xs text-slate-400">{emp.role}</p>
@@ -1141,7 +1141,7 @@ function AllMonthView({ year, month, tick, period, onEmpClick }: { year: number;
                   <span className="text-slate-400">/{workdays} days</span>
                 </td>
                 <td className="px-5 py-3">
-                  <span className={dealsCount > 0 ? "font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400"}>
+                  <span className={dealsCount > 0 ? "font-semibold text-brand-700 dark:text-brand-300" : "text-slate-400"}>
                     {dealsCount > 0 ? dealsCount : "—"}
                   </span>
                 </td>
@@ -1176,7 +1176,7 @@ function AllMonthView({ year, month, tick, period, onEmpClick }: { year: number;
           </tbody>
         </table>
       </div>
-      <p className="border-t border-[#DCE9E6] px-5 py-2 text-xs text-slate-400 dark:border-slate-700">Click a row to view that employee&apos;s month in detail.</p>
+      <p className="border-t border-brand-100 px-5 py-2 text-xs text-slate-400 dark:border-slate-700">Click a row to view that employee&apos;s month in detail.</p>
     </div>
     </div>
   );
@@ -1195,17 +1195,17 @@ function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (empId: st
   const dealsList = useMemo(() => loadDeals(), []);
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-[#DCE9E6] dark:border-slate-800">
+    <div className="overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800">
       <div className="overflow-x-auto">
         <table className="w-full min-w-[1000px] text-sm">
           <thead>
-            <tr className="border-b border-[#DCE9E6] bg-[#F5F8F7] dark:border-slate-700 dark:bg-slate-800">
+            <tr className="border-b border-brand-100 bg-brand-25 dark:border-slate-700 dark:bg-slate-800">
               {["Employee", "Tasks", "Projects", "Calls", "Requests", "Meetings", "Deals", "Ads", "Target (MTD)", "Deduction", "Bonus", "Net"].map(h => (
                 <th key={h} className="px-3 py-2.5 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{h}</th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
+          <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
             {SALES_EMPLOYEES.map(emp => {
               const perf = getDayPerformance(emp.id, date, (dt) => countMeetingsForEmployee(emp.name, dt), cfg.requestsTarget, cfg.meetingsTarget, cfg.knowledgeTarget);
               const adj = adjustmentTotals(adjustmentsForEmployeeOnDate(emp.id, date));
@@ -1231,7 +1231,7 @@ function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (empId: st
                 );
               }
               return (
-                <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
+                <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-brand-25 dark:hover:bg-slate-800/50">
                   <td className="px-3 py-2.5">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">{emp.name}</p>
                     <p className="text-[11px] text-slate-400">{emp.role}</p>
@@ -1263,7 +1263,7 @@ function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (empId: st
                   </td>
                   <td className="px-3 py-2.5">
                     {dealsCount > 0 ? (
-                      <span className="inline-flex items-center gap-0.5 rounded-full bg-[#E8F3F1] px-2 py-0.5 text-xs font-bold text-[#0B4F4B] dark:bg-[#133E3C] dark:text-[#8FD4C6]">
+                      <span className="inline-flex items-center gap-0.5 rounded-full bg-brand-50 px-2 py-0.5 text-xs font-bold text-brand-700 dark:bg-brand-800 dark:text-brand-300">
                         {dealsCount}
                       </span>
                     ) : <span className="text-slate-300 dark:text-slate-700">—</span>}
@@ -1308,7 +1308,7 @@ function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (empId: st
           </tbody>
         </table>
       </div>
-      <p className="border-t border-[#DCE9E6] px-5 py-2 text-xs text-slate-400 dark:border-slate-700">Click a row to view that employee&apos;s day in detail.</p>
+      <p className="border-t border-brand-100 px-5 py-2 text-xs text-slate-400 dark:border-slate-700">Click a row to view that employee&apos;s day in detail.</p>
     </div>
   );
 }
@@ -1318,7 +1318,7 @@ function initialsOf(name: string): string {
   return name.split(/\s+/).map(w => w[0]).filter(Boolean).slice(0, 2).join("").toUpperCase();
 }
 function avatarColorForName(name: string): string {
-  const palette = ["bg-sky-500", "bg-emerald-500", "bg-rose-500", "bg-amber-500", "bg-violet-500", "bg-cyan-500", "bg-indigo-500", "bg-fuchsia-500"];
+  const palette = ["bg-sky-500", "bg-emerald-500", "bg-rose-500", "bg-amber-500", "bg-brand-500", "bg-cyan-500", "bg-blue-500", "bg-pink-500"];
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return palette[h % palette.length];
@@ -1328,10 +1328,10 @@ function BestBoard({ title, entries, metric, enabled, daysLeft, forever, onEnabl
   const sorted = [...entries].sort((a, b) => b.score - a.score);
   const [draftDuration, setDraftDuration] = useState<CompetitionDuration>(7);
   return (
-    <div className="rounded-2xl border border-[#DCE9E6] bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
+    <div className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-700 dark:bg-slate-900">
       <div className="mb-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <Trophy className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
+          <Trophy className="h-4 w-4 text-brand-700 dark:text-brand-300" />
           <h3 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{title}</h3>
           {canToggle && enabled && forever && (
             <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
@@ -1359,7 +1359,7 @@ function BestBoard({ title, entries, metric, enabled, daysLeft, forever, onEnabl
                 <select
                   value={String(draftDuration)}
                   onChange={e => setDraftDuration(e.target.value === "forever" ? "forever" : (parseInt(e.target.value, 10) as 7 | 14 | 30))}
-                  className="rounded-lg border border-[#DCE9E6] bg-white px-1.5 py-1 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                  className="rounded-lg border border-brand-100 bg-white px-1.5 py-1 text-[10px] font-semibold text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
                 >
                   {DURATION_OPTIONS.map(o => (
                     <option key={String(o.value)} value={String(o.value)}>{o.label}</option>
@@ -1368,7 +1368,7 @@ function BestBoard({ title, entries, metric, enabled, daysLeft, forever, onEnabl
                 <button
                   type="button"
                   onClick={() => onEnable(draftDuration)}
-                  className="rounded-lg bg-[#0B4F4B] px-2 py-1 text-[10px] font-semibold text-white hover:bg-[#063C39]"
+                  className="rounded-lg bg-brand-700 px-2 py-1 text-[10px] font-semibold text-white hover:bg-brand-800"
                 >
                   Enable
                 </button>
@@ -1578,7 +1578,7 @@ export function CRMPerformanceWorkspace() {
     <div className="pb-10">
       {/* Header */}
       <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">CRM</p>
+        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">CRM</p>
         <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Team Performance</h1>
         <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">Review daily and monthly performance for each sales agent.</p>
       </header>
@@ -1588,7 +1588,7 @@ export function CRMPerformanceWorkspace() {
         {/* My Performance shortcut */}
         <button
           onClick={() => setSelectedEmpId(ME_ID)}
-          className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${selectedEmpId === ME_ID ? "border-[#0B4F4B] bg-[#0B4F4B] text-white" : "border-[#DCE9E6] bg-white text-[#0B4F4B] hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6]"}`}
+          className={`rounded-xl border px-4 py-2 text-sm font-semibold transition ${selectedEmpId === ME_ID ? "border-brand-700 bg-brand-700 text-white" : "border-brand-100 bg-white text-brand-700 hover:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300"}`}
         >
           My Performance
         </button>
@@ -1599,7 +1599,7 @@ export function CRMPerformanceWorkspace() {
           <select
             value={selectedEmpId}
             onChange={e => setSelectedEmpId(e.target.value)}
-            className="rounded-xl border border-[#DCE9E6] bg-white px-4 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900"
+            className="rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900"
           >
             <option value="all">All Employees</option>
             {SALES_EMPLOYEES.map(e => (
@@ -1609,10 +1609,10 @@ export function CRMPerformanceWorkspace() {
         </div>
 
         {/* Day/Month tab */}
-        <div className="flex gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex gap-1 rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
           {(["day", "month"] as const).map(m => (
             <button key={m} onClick={() => setViewMode(m)}
-              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${viewMode === m ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
+              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${viewMode === m ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}>
               {m.charAt(0).toUpperCase() + m.slice(1)}
             </button>
           ))}
@@ -1625,16 +1625,16 @@ export function CRMPerformanceWorkspace() {
           </div>
         ) : (
           <>
-            <div className="flex items-center gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-              <button onClick={prevMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800"><ChevronLeft className="h-4 w-4" /></button>
+            <div className="flex items-center gap-1 rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+              <button onClick={prevMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800"><ChevronLeft className="h-4 w-4" /></button>
               <span className="min-w-36 text-center text-sm font-semibold text-slate-900 dark:text-white">{MONTH_NAMES[viewMonth]} {viewYear}</span>
-              <button onClick={nextMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800"><ChevronRight className="h-4 w-4" /></button>
+              <button onClick={nextMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800"><ChevronRight className="h-4 w-4" /></button>
             </div>
             {/* Summary period tabs */}
-            <div className="flex flex-wrap gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+            <div className="flex flex-wrap gap-1 rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
               {(["month", "Q1", "Q2", "Q3", "Q4", "year"] as SummaryPeriod[]).map(p => (
                 <button key={p} onClick={() => setSummaryPeriod(p)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${summaryPeriod === p ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}>
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${summaryPeriod === p ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}>
                   {p === "month" ? "Monthly" : p === "year" ? "Yearly" : p}
                 </button>
               ))}
@@ -1728,7 +1728,7 @@ function DayPerfSalesTarget({ empId, date }: { empId: string; date: string }) {
   if (!month || !quarter) return null;
 
   return (
-    <div className="mb-4 rounded-xl border border-[#DCE9E6] p-3 dark:border-slate-700">
+    <div className="mb-4 rounded-xl border border-brand-100 p-3 dark:border-slate-700">
       <div className="mb-2 flex items-center justify-between gap-2">
         <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Sales Target</p>
         <span className="text-[10px] text-slate-400">{MONTH_LABELS_SHORT[monthIdx]} · {qLabel} {year}</span>
@@ -1739,7 +1739,7 @@ function DayPerfSalesTarget({ empId, date }: { empId: string; date: string }) {
       </div>
       <div className="mt-3 flex justify-end">
         <button onClick={() => setShowHistory(s => !s)}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-[#DCE9E6] bg-white px-2.5 py-1 text-[11px] font-semibold text-[#0B4F4B] hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6]">
+          className="inline-flex items-center gap-1.5 rounded-lg border border-brand-100 bg-white px-2.5 py-1 text-[11px] font-semibold text-brand-700 hover:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300">
           {showHistory ? <Minus className="h-3 w-3" /> : <Plus className="h-3 w-3" />}
           {showHistory ? "Hide history" : "Show history & past years"}
         </button>
@@ -1807,15 +1807,15 @@ function PerfSalesTargets({ selectedEmpId, onSelectEmp, period, year, month }: {
     : period === "year" ? `Year ${year}` : `${period} ${year}`;
 
   return (
-    <section className="mb-6 rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+    <section className="mb-6 rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
       {/* Header */}
       <div className="mb-4 flex flex-wrap items-baseline justify-between gap-2">
         <div>
           <h2 className="text-base font-bold text-slate-900 dark:text-white">Sales Targets</h2>
           <p className="mt-0.5 text-xs text-slate-500">
-            Monthly: <b className="text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGPCompact(MONTHLY_SALES_TARGET_EGP)}</b>
-            {" · "}Quarterly: <b className="text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGPCompact(QUARTERLY_SALES_TARGET_EGP)}</b>
-            {" · "}Yearly: <b className="text-[#0B4F4B] dark:text-[#8FD4C6]">{fmtEGPCompact(YEARLY_SALES_TARGET_EGP)}</b>
+            Monthly: <b className="text-brand-700 dark:text-brand-300">{fmtEGPCompact(MONTHLY_SALES_TARGET_EGP)}</b>
+            {" · "}Quarterly: <b className="text-brand-700 dark:text-brand-300">{fmtEGPCompact(QUARTERLY_SALES_TARGET_EGP)}</b>
+            {" · "}Yearly: <b className="text-brand-700 dark:text-brand-300">{fmtEGPCompact(YEARLY_SALES_TARGET_EGP)}</b>
           </p>
         </div>
         <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">{periodHeader}</span>
@@ -1827,7 +1827,7 @@ function PerfSalesTargets({ selectedEmpId, onSelectEmp, period, year, month }: {
           <button
             key={v.id}
             onClick={() => onSelectEmp(v.id)}
-            className={`rounded-xl border p-3 text-left transition hover:border-[#0B4F4B] ${v.id === selectedEmpId ? "border-[#0B4F4B] bg-[#F0F8F6] dark:border-[#8FD4C6]/60 dark:bg-[#133E3C]" : "border-[#DCE9E6] bg-[#F8FBFA] dark:border-slate-700 dark:bg-slate-800/50"}`}
+            className={`rounded-xl border p-3 text-left transition hover:border-brand-700 ${v.id === selectedEmpId ? "border-brand-700 bg-brand-50 dark:border-brand-300/60 dark:bg-brand-800" : "border-brand-100 bg-brand-25 dark:border-slate-700 dark:bg-slate-800/50"}`}
           >
             <p className="text-sm font-semibold text-slate-900 dark:text-white">{v.name}</p>
             <div className="mt-3 space-y-2.5">
@@ -1850,7 +1850,7 @@ function PerfSalesTargets({ selectedEmpId, onSelectEmp, period, year, month }: {
           <div className="mt-4 flex justify-end">
             <button
               onClick={() => setShowHistory(s => !s)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#DCE9E6] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B4F4B] transition hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-[#8FD4C6]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300"
             >
               {showHistory ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
               {showHistory ? "Hide history" : "Show history & past years"}
@@ -1894,22 +1894,22 @@ function PerfTargetHistory({
   if (!yearProg) return null;
 
   return (
-    <div className="mt-5 border-t border-[#DCE9E6] pt-5 dark:border-slate-800">
+    <div className="mt-5 border-t border-brand-100 pt-5 dark:border-slate-800">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h3 className="text-xs font-bold uppercase tracking-wide text-slate-500">History · {year}</h3>
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-1 rounded-xl border border-[#DCE9E6] bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
-            <button onClick={() => onYearChange(year - 1)} className="rounded-lg p-1 text-slate-500 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+          <div className="flex items-center gap-1 rounded-xl border border-brand-100 bg-white p-0.5 dark:border-slate-700 dark:bg-slate-900">
+            <button onClick={() => onYearChange(year - 1)} className="rounded-lg p-1 text-slate-500 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800">
               <ChevronLeft className="h-3.5 w-3.5" />
             </button>
             <span className="min-w-14 text-center text-xs font-semibold tabular-nums text-slate-900 dark:text-white">{year}</span>
-            <button onClick={() => onYearChange(year + 1)} className="rounded-lg p-1 text-slate-500 hover:bg-[#E8F3F1] hover:text-[#0B4F4B] dark:hover:bg-slate-800">
+            <button onClick={() => onYearChange(year + 1)} className="rounded-lg p-1 text-slate-500 hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800">
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
           {year !== currentYear && (
             <button onClick={() => onYearChange(currentYear)}
-              className="rounded-xl border border-[#DCE9E6] bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
+              className="rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300">
               Current
             </button>
           )}
@@ -1917,14 +1917,14 @@ function PerfTargetHistory({
       </div>
 
       {/* Yearly */}
-      <div className="mb-3 rounded-xl border border-[#DCE9E6] bg-[#F8FBFA] p-3 dark:border-slate-700 dark:bg-slate-800/50">
+      <div className="mb-3 rounded-xl border border-brand-100 bg-brand-25 p-3 dark:border-slate-700 dark:bg-slate-800/50">
         <PerfTargetBar label="Yearly" value={yearProg.value} target={yearProg.target} pct={yearProg.pct} />
       </div>
 
       {/* Quarters */}
       <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
         {quarters.map(q => q.data && (
-          <div key={q.label} className="rounded-xl border border-[#DCE9E6] bg-[#F8FBFA] p-3 dark:border-slate-700 dark:bg-slate-800/50">
+          <div key={q.label} className="rounded-xl border border-brand-100 bg-brand-25 p-3 dark:border-slate-700 dark:bg-slate-800/50">
             <PerfTargetBar label={q.label} value={q.data.value} target={q.data.target} pct={q.data.pct} />
           </div>
         ))}
@@ -1933,7 +1933,7 @@ function PerfTargetHistory({
       {/* Months */}
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6">
         {months.map(m => m.data && (
-          <div key={m.label} className="rounded-xl border border-[#DCE9E6] bg-[#F8FBFA] p-3 dark:border-slate-700 dark:bg-slate-800/50">
+          <div key={m.label} className="rounded-xl border border-brand-100 bg-brand-25 p-3 dark:border-slate-700 dark:bg-slate-800/50">
             <PerfTargetBar label={m.label} value={m.data.value} target={m.data.target} pct={m.data.pct} />
           </div>
         ))}
@@ -1943,7 +1943,7 @@ function PerfTargetHistory({
 }
 
 function PerfTargetBar({ label, value, target, pct }: { label: string; value: number; target: number; pct: number }) {
-  const barColor = pct >= 100 ? "bg-emerald-500" : pct >= 60 ? "bg-[#0B4F4B]" : pct >= 30 ? "bg-amber-500" : "bg-rose-400";
+  const barColor = pct >= 100 ? "bg-emerald-500" : pct >= 60 ? "bg-brand-700" : pct >= 30 ? "bg-amber-500" : "bg-rose-400";
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-[11px]">

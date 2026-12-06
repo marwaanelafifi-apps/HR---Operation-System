@@ -164,11 +164,11 @@ export function fmtEGPFull(n: number): string {
 const AVATAR_COLORS = [
   "bg-teal-100 text-teal-700 dark:bg-teal-900/40 dark:text-teal-300",
   "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
-  "bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300",
+  "bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300",
   "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
   "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
   "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
-  "bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300",
+  "bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300",
   "bg-cyan-100 text-cyan-700 dark:bg-cyan-900/40 dark:text-cyan-300",
 ];
 

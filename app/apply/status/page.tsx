@@ -51,9 +51,9 @@ const STATUS_INFO: Record<ApplicationStatus, {
     label: "Interview completed",
     desc: "Your interview is complete. We are in the process of making a decision.",
     icon: ClipboardList,
-    color: "text-purple-700",
-    bg: "bg-purple-50",
-    border: "border-purple-100",
+    color: "text-brand-700",
+    bg: "bg-brand-50",
+    border: "border-brand-100",
     step: 4,
   },
   "Second Interview": {
@@ -69,9 +69,9 @@ const STATUS_INFO: Record<ApplicationStatus, {
     label: "Assessment scheduled",
     desc: "An online assessment has been arranged for you. Please check your messages for the link and instructions.",
     icon: ClipboardList,
-    color: "text-indigo-700",
-    bg: "bg-indigo-50",
-    border: "border-indigo-100",
+    color: "text-brand-700",
+    bg: "bg-brand-50",
+    border: "border-brand-100",
     step: 3,
   },
   "Accepted": {
@@ -157,17 +157,17 @@ function StatusPageInner() {
   const StatusIcon = info?.icon ?? Clock;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-[#F5F8F7] px-4 py-12">
+    <div className="min-h-screen flex flex-col items-center justify-center bg-brand-25 px-4 py-12">
       <div className="w-full max-w-md">
         {/* Card */}
         <div className="rounded-3xl bg-white shadow-2xl shadow-slate-200 overflow-hidden">
           {/* Header */}
-          <div className="bg-[#0B4F4B] px-8 py-8 flex flex-col items-center gap-4">
+          <div className="bg-brand-700 px-8 py-8 flex flex-col items-center gap-4">
             <Image src="/Logo.png" alt="OpsHub" width={48} height={48} className="rounded-2xl" />
             <div className="text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#8FD4C6]">OpsHub</p>
+              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-300">OpsHub</p>
               <h1 className="mt-0.5 text-lg font-bold text-white">Check application status</h1>
-              <p className="mt-1 text-xs text-[#8FD4C6]">Enter your reference number or email address</p>
+              <p className="mt-1 text-xs text-brand-300">Enter your reference number or email address</p>
             </div>
           </div>
 
@@ -179,12 +179,12 @@ function StatusPageInner() {
                 value={query}
                 onChange={e => setQuery(e.target.value)}
                 placeholder="Reference (e.g. A1B2C3D4) or email"
-                className="flex-1 rounded-xl border border-[#DCE9E6] px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-[#0B4F4B] focus:ring-2 focus:ring-[#0B4F4B]/20"
+                className="flex-1 rounded-xl border border-brand-100 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
               />
               <button
                 type="submit"
                 disabled={!query.trim() || loading}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-[#0B4F4B] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#063C39] disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
               </button>
@@ -223,7 +223,7 @@ function StatusPageInner() {
                             <div className="flex flex-col items-center gap-1 flex-1">
                               <div className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-colors ${
                                 isLast && isRejected && active ? "bg-slate-200 text-slate-500" :
-                                active ? "bg-[#0B4F4B] text-white" :
+                                active ? "bg-brand-700 text-white" :
                                 done ? "bg-emerald-500 text-white" :
                                 "bg-slate-100 text-slate-400"
                               }`}>

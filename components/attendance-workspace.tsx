@@ -205,18 +205,18 @@ export function AttendanceWorkspace() {
     <div className="space-y-6 pb-8">
       <header className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#0B4F4B] dark:text-[#8FD4C6]">{tab === "today" ? dateLabel || " " : "This month"}</p>
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">{tab === "today" ? dateLabel || " " : "This month"}</p>
           <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">Attendance</h1>
           <p className="mt-1.5 text-sm text-slate-500">{tab === "today" ? "Check in when you arrive at the office. Your location is checked once, only when you tap." : "Your attendance record for this month."}</p>
         </div>
-        <div role="tablist" aria-label="View attendance" className="flex gap-1 rounded-2xl border border-[#DCE9E6] bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div role="tablist" aria-label="View attendance" className="flex gap-1 rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
           {(["today", "month"] as const).map((t) => (
             <button
               key={t}
               role="tab"
               aria-selected={tab === t}
               onClick={() => setTab(t)}
-              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === t ? "bg-[#0B4F4B] text-white" : "text-slate-500 hover:text-[#0B4F4B] dark:text-slate-400"}`}
+              className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === t ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}
             >
               {t === "today" ? "Today" : "This month"}
             </button>
@@ -240,7 +240,7 @@ export function AttendanceWorkspace() {
           )}
 
           <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
-        <section className="rounded-2xl border border-[#DCE9E6] bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
+        <section className="rounded-2xl border border-brand-100 bg-white p-6 dark:border-slate-800 dark:bg-slate-900 sm:p-8">
           <div className="flex flex-wrap items-center gap-2">
             <Badge tone={done ? "default" : inside ? "success" : "info"}>{done ? "Day complete" : inside ? "Checked in" : "Not checked in"}</Badge>
             {unlocked && <Badge tone="warning"><Unlock className="mr-1 h-3 w-3" />Location check waived by admin</Badge>}
@@ -262,7 +262,7 @@ export function AttendanceWorkspace() {
                       {busy === "in" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <Check className="h-4 w-4" />}
                       {busy === "in" ? "Checking…" : "Check in at office"}
                     </Button>
-                    <Button size="lg" className="w-full bg-[#8FD4C6] text-[#0B4F4B] hover:bg-[#7CCAB8]" onClick={() => stamp("in", true)} disabled={busy !== null}>
+                    <Button size="lg" className="w-full bg-brand-300 text-brand-700 hover:bg-brand-400" onClick={() => stamp("in", true)} disabled={busy !== null}>
                       {busy === "in" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
                       {busy === "in" ? "Checking…" : `Check in at ${fieldVisits.checkIn.zone}`}
                     </Button>
@@ -284,7 +284,7 @@ export function AttendanceWorkspace() {
                       {busy === "out" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <LogOut className="h-4 w-4" />}
                       {busy === "out" ? "Checking…" : "Check out at office"}
                     </Button>
-                    <Button size="lg" className="w-full bg-[#8FD4C6] text-[#0B4F4B] hover:bg-[#7CCAB8]" onClick={() => stamp("out", true)} disabled={busy !== null || openVisits.length > 0 || pendingTasks.length > 0}>
+                    <Button size="lg" className="w-full bg-brand-300 text-brand-700 hover:bg-brand-400" onClick={() => stamp("out", true)} disabled={busy !== null || openVisits.length > 0 || pendingTasks.length > 0}>
                       {busy === "out" ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <MapPin className="h-4 w-4" />}
                       {busy === "out" ? "Checking…" : `Check out at ${fieldVisits.checkOut.zone}`}
                     </Button>
@@ -370,7 +370,7 @@ export function AttendanceWorkspace() {
             const hasDeductions = todayCRMDeductions.length > 0 || delayDeductFrac > 0;
             const hasBonuses = todayCRMBonuses.length > 0;
             return (
-              <section className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+              <section className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
                 <h2 className="text-base font-semibold">Today</h2>
                 <dl className="mt-4 space-y-3 text-sm">
                   {workSchedule && <Line label="Shift" value={(() => { const d = workSchedule.days[new Date().getDay()]; return d ? `${String(d.startHour % 12 || 12).padStart(1)}:${String(d.startMinute).padStart(2,"0")} ${d.startHour < 12 ? "AM" : "PM"} – ${String(d.endHour % 12 || 12)}:${String(d.endMinute).padStart(2,"0")} ${d.endHour < 12 ? "AM" : "PM"}` : "—"; })()} />}
@@ -435,19 +435,19 @@ export function AttendanceWorkspace() {
                     )}
                   </div>
                 )}
-                {record.checkIn && <button onClick={resetToday} className="mt-4 block text-xs font-semibold text-slate-500 underline-offset-4 hover:text-[#0B4F4B] hover:underline">Reset today&apos;s record (demo only)</button>}
-                <Link href="/requests/excuse" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]"><Clock3 className="h-4 w-4" />Running late? Request an excuse</Link>
+                {record.checkIn && <button onClick={resetToday} className="mt-4 block text-xs font-semibold text-slate-500 underline-offset-4 hover:text-brand-700 hover:underline">Reset today&apos;s record (demo only)</button>}
+                <Link href="/requests/excuse" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300"><Clock3 className="h-4 w-4" />Running late? Request an excuse</Link>
               </section>
             );
           })()}
 
-          <section className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+          <section className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
             <h2 className="text-base font-semibold">Office</h2>
             <p className="mt-2 text-sm text-slate-700 dark:text-slate-200">{office.name || "—"}</p>
             <p className="mt-0.5 text-xs text-slate-500">{hasOffice ? `Check in within ${radius} m` : "Location not set"}</p>
             {workSchedule && (
               <p className="mt-3 text-xs text-slate-400">
-                Schedule configured by admin. <Link href="/admin" className="font-semibold text-[#0B4F4B] hover:underline dark:text-[#8FD4C6]">Edit in Admin → Work schedule</Link>
+                Schedule configured by admin. <Link href="/admin" className="font-semibold text-brand-700 hover:underline dark:text-brand-300">Edit in Admin → Work schedule</Link>
               </p>
             )}
           </section>
@@ -471,14 +471,14 @@ export function AttendanceWorkspace() {
                 </div>
                 <p className="text-lg font-bold text-slate-900 dark:text-white">Excuse submitted</p>
                 <p className="text-sm text-slate-500 dark:text-slate-400">Your request is pending manager approval. The deduction will be reversed if approved.</p>
-                <button onClick={() => setLatePopup(null)} className="mt-2 rounded-xl bg-[#0B4F4B] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#063C39] transition">
+                <button onClick={() => setLatePopup(null)} className="mt-2 rounded-xl bg-brand-700 px-6 py-2.5 text-sm font-semibold text-white hover:bg-brand-800 transition">
                   Done
                 </button>
               </div>
             ) : (
               <>
                 {/* Header */}
-                <div className={`px-6 py-7 text-center ${latePopup.kind === "out" ? "bg-gradient-to-br from-blue-500 to-indigo-600" : "bg-gradient-to-br from-amber-500 to-orange-500"}`}>
+                <div className={`px-6 py-7 text-center ${latePopup.kind === "out" ? "bg-gradient-to-br from-blue-500 to-blue-600" : "bg-gradient-to-br from-amber-500 to-orange-500"}`}>
                   <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-white/20">
                     <Clock3 className="h-7 w-7 text-white" />
                   </div>
@@ -515,7 +515,7 @@ export function AttendanceWorkspace() {
                     const remaining = getRemainingExcuseHours(EMPLOYEE_NAME);
                     const maxHours = Math.min(remaining, 4);
                     const canExcuse = remaining > 0;
-                    const accentColor = latePopup.kind === "out" ? "bg-indigo-400" : "bg-amber-400";
+                    const accentColor = latePopup.kind === "out" ? "bg-brand-400" : "bg-amber-400";
                     return canExcuse ? (
                       <div>
                         <label className="mb-2 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
@@ -582,7 +582,7 @@ export function AttendanceWorkspace() {
                       setExcuseSubmitted(true);
                     }}
                     disabled={getRemainingExcuseHours(EMPLOYEE_NAME) <= 0 || !latePopup.excuseReason.trim()}
-                    className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-[#0B4F4B] bg-[#0B4F4B] py-4 text-sm font-semibold text-white transition hover:bg-[#063C39] disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-brand-700 bg-brand-700 py-4 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <FileText className="h-6 w-6" />
                     Submit Excuse
@@ -643,7 +643,7 @@ function DayNoteCard({ color, title, sub, note, noteKey, dateStr }: { color: "am
             className="w-full resize-none rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-2.5 py-1.5 text-xs text-slate-700 dark:text-slate-200 outline-none focus:border-amber-400"
           />
           <div className="flex gap-2">
-            <button onClick={save} className="rounded-lg bg-[#0B4F4B] px-3 py-1 text-xs font-semibold text-white hover:bg-[#063C39]">Save</button>
+            <button onClick={save} className="rounded-lg bg-brand-700 px-3 py-1 text-xs font-semibold text-white hover:bg-brand-800">Save</button>
             <button onClick={() => { setDraft(note ?? ""); setEditing(false); }} className="text-xs text-slate-500 hover:text-slate-700">Cancel</button>
           </div>
         </div>
@@ -698,22 +698,22 @@ function MonthView({ monthRecords, workSchedule, crmDeductions = [] }: { monthRe
     <div className="space-y-6">
       {/* Row 1 — attendance stats */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Days present</p>
           <p className="mt-2 text-2xl font-semibold text-emerald-600">{stats.daysPresent}</p>
           <p className="text-xs text-slate-400">of {daysInMonth} days</p>
         </div>
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Days late</p>
           <p className="mt-2 text-2xl font-semibold text-amber-600">{stats.lateDays}</p>
           <p className="text-xs text-slate-400">{stats.totalLateMinutes > 0 ? `${Math.floor(stats.totalLateMinutes / stats.lateDays)}` : "0"} min avg</p>
         </div>
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Days absent</p>
           <p className="mt-2 text-2xl font-semibold text-rose-600">{absenceDays.length}</p>
           <p className="text-xs text-slate-400">without record</p>
         </div>
-        <div className="rounded-2xl border border-[#DCE9E6] bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Total hours</p>
           <p className="mt-2 text-2xl font-semibold text-slate-950 dark:text-white">{Math.floor(stats.totalMinutes / 60)}</p>
           <p className="text-xs text-slate-400">{stats.daysPresent > 0 ? (stats.totalMinutes / stats.daysPresent / 60).toFixed(1) : "0"} avg / day</p>
@@ -723,7 +723,7 @@ function MonthView({ monthRecords, workSchedule, crmDeductions = [] }: { monthRe
       {/* Row 2 — payroll adjustments */}
       <div className="grid gap-3 sm:grid-cols-3">
         {/* Deductions */}
-        <div className={`rounded-2xl border p-5 ${rawDeductionDays > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : "border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
+        <div className={`rounded-2xl border p-5 ${rawDeductionDays > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Deductions</p>
           <p className={`mt-2 text-2xl font-semibold ${rawDeductionDays > 0 ? "text-rose-600" : "text-slate-400"}`}>
             {rawDeductionDays > 0 ? `-${rawDeductionDays}d` : "—"}
@@ -737,7 +737,7 @@ function MonthView({ monthRecords, workSchedule, crmDeductions = [] }: { monthRe
         </div>
 
         {/* Bonuses */}
-        <div className={`rounded-2xl border p-5 ${totalCRMBonusDays > 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
+        <div className={`rounded-2xl border p-5 ${totalCRMBonusDays > 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bonuses</p>
           <p className={`mt-2 text-2xl font-semibold ${totalCRMBonusDays > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>
             {totalCRMBonusDays > 0 ? `+${totalCRMBonusDays}d` : "—"}
@@ -746,7 +746,7 @@ function MonthView({ monthRecords, workSchedule, crmDeductions = [] }: { monthRe
         </div>
 
         {/* Net balance */}
-        <div className={`rounded-2xl border p-5 ${netDays > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : netDays < 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
+        <div className={`rounded-2xl border p-5 ${netDays > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : netDays < 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Net balance</p>
           <p className={`mt-2 text-2xl font-semibold ${netDays > 0 ? "text-rose-600" : netDays < 0 ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>
             {netDays > 0 ? `-${netDays}d` : netDays < 0 ? `+${Math.abs(netDays)}d` : "0"}
@@ -760,7 +760,7 @@ function MonthView({ monthRecords, workSchedule, crmDeductions = [] }: { monthRe
         </div>
       </div>
 
-      <div className="rounded-2xl border border-[#DCE9E6] bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
+      <div className="rounded-2xl border border-brand-100 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
         <h2 className="text-lg font-semibold text-slate-950 dark:text-white mb-4">Calendar</h2>
         <div className="grid grid-cols-7 gap-2">
           {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((day) => (
@@ -789,7 +789,7 @@ function MonthView({ monthRecords, workSchedule, crmDeductions = [] }: { monthRe
               rec?.checkIn && rec?.checkOut ? "text-emerald-900 dark:text-emerald-100" :
               rec?.checkIn ? "text-blue-900 dark:text-blue-100" :
               "text-rose-900 dark:text-rose-100";
-            const borderColor = isToday ? "border-[#0B4F4B] dark:border-[#8FD4C6]" : "border-[#DCE9E6] dark:border-slate-700";
+            const borderColor = isToday ? "border-brand-700 dark:border-brand-300" : "border-brand-100 dark:border-slate-700";
 
             const holidayName = isOff ? getHolidayName(ds, workSchedule) : null;
             const hasDetail = dm > 0 || dayCRMDeductions.length > 0 || dayCRMBonuses.length > 0;
@@ -797,9 +797,9 @@ function MonthView({ monthRecords, workSchedule, crmDeductions = [] }: { monthRe
               <div
                 key={dayNum}
                 onClick={() => hasDetail && setSelectedDay(dayNum)}
-                className={`rounded-lg border ${borderColor} ${bgColor} p-3 text-center min-h-[100px] flex flex-col justify-between ${hasDetail ? "cursor-pointer hover:ring-2 hover:ring-[#0B4F4B]/40 transition" : ""}`}
+                className={`rounded-lg border ${borderColor} ${bgColor} p-3 text-center min-h-[100px] flex flex-col justify-between ${hasDetail ? "cursor-pointer hover:ring-2 hover:ring-brand-700/40 transition" : ""}`}
               >
-                <p className={`text-sm font-semibold ${textColor} ${isToday ? "ring-2 ring-[#0B4F4B] rounded-full w-6 h-6 flex items-center justify-center mx-auto" : ""}`}>
+                <p className={`text-sm font-semibold ${textColor} ${isToday ? "ring-2 ring-brand-700 rounded-full w-6 h-6 flex items-center justify-center mx-auto" : ""}`}>
                   {dayNum}
                 </p>
                 {holidayName && (

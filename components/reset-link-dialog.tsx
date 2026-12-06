@@ -85,7 +85,7 @@ export function ResetLinkDialog({ employee, onClose }: { employee: Employee; onC
           </div>
         ) : (
           <div className="space-y-4">
-            <div className="rounded-xl border border-[#DCE9E6] bg-[#F5F8F7] p-3 dark:border-slate-700 dark:bg-slate-800">
+            <div className="rounded-xl border border-brand-100 bg-brand-25 p-3 dark:border-slate-700 dark:bg-slate-800">
               <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-slate-500">Reset link · expires {expiresOn}</p>
               <p className="break-all text-xs text-slate-700 dark:text-slate-200">{link}</p>
             </div>

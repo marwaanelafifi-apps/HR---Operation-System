@@ -151,7 +151,7 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
     <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-10">
       <div className="mx-auto mb-6 flex max-w-[460px] items-center gap-3 border-b border-slate-200 pb-4">
         {logoError ? (
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-[#0B4F4B] text-sm font-bold text-white" aria-label="OpsHub">OH</div>
+          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-700 text-sm font-bold text-white" aria-label="OpsHub">OH</div>
         ) : (
           <Image src="/Logo.png" alt="OpsHub" width={44} height={44} className="rounded-lg" onError={() => setLogoError(true)} />
         )}
@@ -200,7 +200,7 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
       {stage === "verify" && emp && (
         <div className={CARD}>
           <div className="mb-5 flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0B4F4B]/10 text-[#0B4F4B]"><Lock className="h-5 w-5" /></div>
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-700/10 text-brand-700"><Lock className="h-5 w-5" /></div>
             <div>
               <h2 className="text-lg font-semibold text-slate-900">Verify your identity</h2>
               <p className="mt-0.5 text-[13px] text-slate-500">Enter the email or phone number you used in your job application. You&apos;ll set your password next — no one else will ever see it.</p>
@@ -212,13 +212,13 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
             value={verifyInput}
             onChange={e => { setVerifyInput(e.target.value); setVerifyError(""); }}
             onKeyDown={e => e.key === "Enter" && handleVerify()}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0B4F4B]"
+            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-700"
             placeholder="name@example.com or 01xxxxxxxxx"
           />
           {verifyError && <p className="mt-2 text-xs font-medium text-rose-600">{verifyError}</p>}
           <button
             onClick={handleVerify}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-semibold text-white hover:bg-[#0B4F4B]/90"
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-700/90"
           >
             <CheckCircle2 className="h-4 w-4" /> Verify &amp; continue
           </button>
@@ -253,7 +253,7 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
                 value={newPw}
                 onChange={e => setNewPw(e.target.value)}
                 autoComplete="new-password"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0B4F4B]"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-700"
               />
             </div>
 
@@ -293,12 +293,12 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
                 value={confirmPw}
                 onChange={e => setConfirmPw(e.target.value)}
                 autoComplete="new-password"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-[#0B4F4B]"
+                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-700"
               />
             </div>
 
             <label className="flex items-center gap-2 text-xs text-slate-600">
-              <input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-[#0B4F4B] focus:ring-[#0B4F4B]" />
+              <input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-brand-700 focus:ring-brand-700" />
               Show passwords while I type
             </label>
           </div>
@@ -308,7 +308,7 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
           <button
             onClick={handleSetup}
             disabled={saving}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-semibold text-white hover:bg-[#0B4F4B]/90 disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-700/90 disabled:cursor-not-allowed disabled:opacity-60"
           >
             <KeyRound className="h-4 w-4" /> {saving ? "Saving…" : "Save password & continue"}
           </button>
@@ -354,7 +354,7 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
 
           <button
             onClick={handleGoToSignIn}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0B4F4B] py-2.5 text-sm font-semibold text-white hover:bg-[#0B4F4B]/90 transition"
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-700/90 transition"
           >
             Sign in and start your first day →
           </button>
