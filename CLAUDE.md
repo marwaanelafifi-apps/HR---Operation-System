@@ -22,7 +22,7 @@ The present user-facing scope is:
 - **Lead Ask system**: manager sends a readiness popup to sales agents; agents respond Ready/Not Ready; manager sees responses and assigns leads inline without leaving the current page
 - **Deals**: post-Won deal records with flexible multi-party commission splits and company net calculation
 - **Sales Targets**: per-salesperson monthly/quarterly/yearly progress against EGP targets
-- **Identity switcher**: prototype user-switcher that changes the active employee across all workspaces
+- **Identity switcher**: demo-only user switcher (`NEXT_PUBLIC_DEMO_MODE=true`, CEO / Owner session only) that changes the active employee across all workspaces
 - **Role-based permissions**: per-role permission matrix stored in `localStorage`, admin-editable
 - **Competition leaderboard**: admin-controlled metric cards on Home page, per-metric expiry (7d/14d/30d/always)
 - **Notifications**: dynamic in-app notifications derived from live localStorage state
@@ -73,16 +73,30 @@ All date and display helpers. Import from here; do **not** redefine these inline
 | `avatarBg` | `(name) → string` | Deterministic Tailwind bg/text classes for avatar |
 | `toWhatsAppNumber` | `(phone) → string \| null` | Digits for wa.me / api.whatsapp.com; Egyptian local numbers get `20` |
 | `maskPhone` | `(phone) → string` | `0115•••••076` (first 4 + last 3, fixed width) |
+| `fmtDatePadded` | `(YYYY-MM-DD) → string` | "05 Dec 2026" |
+| `fmtDateGB` | `(date or ISO, empty = "—") → string` | "5 Dec 2026"; `empty` when there is no value |
+| `fmtWeekdayDateYear` | `(YYYY-MM-DD) → string` | "Sat, Dec 5, 2026" (unparsable input returned as is) |
+| `fmtWeekdayDate` | `(YYYY-MM-DD) → string` | "Sat, Dec 5" |
+| `fmtLongDate` | `(YYYY-MM-DD) → string` | "Saturday, December 5, 2026" |
+| `fmtTime` | `(ISO) → string` | "09:30 AM" |
+| `fmtTimeShort` | `(ISO) → string` | "9:30 AM" |
+| `relTime` | `(ISO?, now?) → string` | Notifications: "now" / "5m ago" / "3h ago" / "2d ago" / "Dec 5" |
+| `lastSeenAgo` | `(ISO?, now?) → string` | Admin Users: "Never" / "Just now" / "5m ago" … "12d ago" |
+| `elapsedAgo` | `(ISO, now?) → string` | Live tracking: "just now" / "12s ago" / "3m 4s ago" / "1h 5m ago" |
+
+The display formats are not interchangeable: use the one the screen already shows. Their output is locked by `lib/format-display.test.ts`; do not add another local `fmtDate`/`fmtTime`/`friendlyDate`/`initials`.
 
 **Dates:** a calendar date is always the user's *local* date. Never use `toISOString().slice(0, 10)` — that is the UTC date and is "yesterday" after midnight in Cairo.
 
 ### Other shared helpers
-- `lib/ids.ts` — `secureToken(prefix, length?)` (CSPRNG, rejection-sampled) for every link/exam/welcome token; `uid(prefix?)` for record ids. Never use `Math.random()` for tokens.
+- `lib/ids.ts` — `secureToken(prefix, length?)` (CSPRNG, rejection-sampled) for every link/exam/welcome token; `uid(prefix?)` for every record id. Never use `Math.random()` for tokens or ids (the one exception is the job-application id, whose last 8 characters are the candidate's reference number).
 - `lib/csv.ts` — `toCsv`, `csvCell` (formula-safe), `downloadCsv`.
 - `lib/access.ts` — route rules and lead contact rules (see *Access control*).
 - `lib/deals-access.ts` — deal visibility and commission redaction (see *Deals*).
 - `components/no-access.tsx` — the "No access" page the app shell renders for a denied route.
 - `components/prototype-link-note.tsx` — `<PrototypeLinkNote />`, shown next to every WhatsApp send of an apply/exam/welcome/reset link (links only open on the creating device until the backend phase).
+- `components/ui/inline-confirm.tsx` — `<InlineConfirm />`, the temporary inline confirmation used instead of `window.confirm()` (Phase 3 replaces it with a Radix ConfirmDialog). Never call `alert` / `confirm` / `prompt`.
+- `lib/notification-read-store.ts` — per-user read state of notifications (`loadReadIds`, `saveReadIds`, `onReadIdsChanged`), shared by the bell and `/notifications` (`components/notifications-workspace.tsx`).
 
 ### `components/ui/wa-icon.tsx`
 `<WAIcon />` — single source for the WhatsApp SVG icon. Import instead of pasting inline SVG.
@@ -104,7 +118,7 @@ Exports `loadMonthRecords(year, month)`, `readAttendanceRecord(dateStr?)`, `writ
 ## Prototype identity
 
 - Active user is resolved at runtime via `useIdentity()` from `components/identity-context.tsx` — **never hard-code employee names or IDs inside components**.
-- Default fallback: `karim-mansour` / Karim Mansour (CEO / Owner) — used during SSR and before hydration. Route guards wait for `useIdentityReady()` so this fallback's full access never leaks to another role.
+- The identity comes from the signed-in session. Before hydration (and with no session) it is the empty `GUEST_IDENTITY`, which has no role and no access; route guards also wait for `useIdentityReady()`.
 - All data stored in browser `localStorage`; no server persistence.
 
 ## Attendance behaviour
@@ -221,9 +235,10 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Identity switcher & GlobalIdentity
 
-- `lib/identity-store.ts` — `GlobalIdentity` type (`employeeId`, `employeeName`, `employeeRole`, `department`). `loadIdentity()` reads `opshub_current_user_id` from `localStorage` and resolves it against `loadEmployees()`. `saveIdentity(id)` persists and fires `IDENTITY_EVENT` custom event.
+- `lib/identity-store.ts` — `GlobalIdentity` type (`employeeId`, `employeeName`, `employeeRole`, `department`). `resolveIdentityId()` decides who is active: no session → nobody; demo mode + CEO / Owner session → the switched id (`opshub_current_user_id`) if set; otherwise the session user. `loadIdentity()` applies it against `loadEmployees()`. `saveIdentity(id)` persists and fires `IDENTITY_EVENT`. Tested in `lib/identity-store.test.ts`.
+- `lib/demo-mode.ts` — `isDemoMode()` reads `NEXT_PUBLIC_DEMO_MODE` (default `false`, documented in `.env.example`; inlined at build time). The switcher is shown only in demo mode and only to a CEO / Owner session (`canUseIdentitySwitcher`).
 - `components/identity-context.tsx` — `IdentityProvider` wraps the app; `useIdentity()` hook gives every component the current user. On mount it calls `seedDemoData()` then hydrates from `loadIdentity()`. Listens to `IDENTITY_EVENT` to react to switcher changes.
-- Default fallback identity is Karim Mansour (CEO / Owner, Management) — used during SSR and when storage is empty (full access).
+- Default identity is the empty `GUEST_IDENTITY` (no role, no access) until the session is read.
 - `lib/demo-seed.ts` — seeds rich scenario data for every role on first load (flag `opshub_demo_seed_v7`). Designated "rich day" users per role: Broker → `ahmed-khalil`, Sales Manager → `omar-nasser`, Ops Admin → `youssef-tarek`, Marketeer → `adam-wael`, Finance → `layla-hassan`, CEO → `karim-mansour`. Second user per role stays "fresh" for empty-state demos.
 
 ## Employees store (`lib/employees-store.ts`)
@@ -248,7 +263,9 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 - `ROUTE_ACCESS` holds one rule per route in `app/(app)` (`{ roles }` or `{ permission }`); the most specific prefix wins and **unknown routes are denied**. Add a rule whenever you add a page.
 - The app shell uses `canAccessRoute(pathname, role)` for both the sidebar and the route guard; a denied route renders `<NoAccess />`. Nothing renders until the session check (`app/(app)/layout.tsx`) and identity hydration have finished.
-- `/settings` redirects to `/hr?tab=office-schedule`.
+- Legacy routes are server redirects (not in `ROUTE_ACCESS`): `/settings` → `/hr?tab=office-schedule`; `/employees` and `/employees/[id]` → `/hr?tab=employees`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`.
+- `/client-lifecycle` honours `?tab=requests|meetings|deals|targets`.
+- Notifications whose link the viewer cannot open are dropped (`getNotifications` filters by `canAccessRoute`).
 - Prototype only: rules run in the browser against the switchable identity; the backend phase must enforce them server-side.
 
 ## Authentication (prototype)
@@ -274,7 +291,9 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `assignLead()` auto-advances Fresh → New on first assignment; never regresses a Contacted/Qualified/Won lead.
 
 ### Visibility rules (`getVisibleLeads`)
-- **Full access** (CEO / Owner, Sales Manager, Operations Admin, Finance): all leads. Finance sees masked phone numbers (`canSeeFullLeadPhone`), no call/WhatsApp links, and cannot add or import leads.
+- **Full access** (CEO / Owner, Sales Manager): all leads.
+- **Operations Admin**: all leads with full numbers, **read-only** (`isLeadsReadOnly`): no status changes, actions, notes, replies, ratings, assignment, asks, imports, new leads, edits or deals; may export CSV. Opening an urgent lead does not clear the broker's block.
+- **Finance**: no Leads access at all (route, sidebar, notifications). Finance works from Deals.
 - **Marketeer**: only their own submitted leads (sales feedback visible on detail).
 - **Broker**: only leads assigned to them.
 
@@ -475,7 +494,8 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - All builds pass (typecheck 0 errors, lint 0 errors — warnings remain, mostly `react-hooks/exhaustive-deps` and `no-img-element`; Vitest suite green; production build clean).
 - Local Docker UI verified on `http://localhost:3000`.
 - Shared utility layer in place (`lib/format.ts`, `components/ui/wa-icon.tsx`).
-- Identity switcher wired — all components read from `useIdentity()`, no hardcoded names.
+- Identity comes from the session; the switcher is demo-mode only (CEO / Owner). All components read from `useIdentity()`.
+- Phase 2 cleanup: legacy `page-kit.tsx` / `crm-workspace.tsx` removed (old URLs redirect); duplicate date/time/initials/id helpers merged into `lib/format.ts` / `lib/ids.ts`; Team Performance and Finance read the live employee store; no browser dialogs; no explicit `any`.
 - Lead Ask system fully implemented: popup, responses panel, app-shell banner, inline assign/reassign modals.
 - No duplicate tabs across pages: HR Management owns employees/schedule/holidays/announcements/approvals(leave/excuse/letter); Admin panel owns zones/locks/roles/users/departments/projects; Approvals page owns meeting approvals only.
 - Office Supplies page fully functional with table view, dropdown status, inline cost input, role-based permissions.
@@ -489,9 +509,11 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 2. **CRM Performance** — verify assessment count reflects new multi-submission model.
 3. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
 4. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
-5. **Static employee lists** — Home dashboard, Team Performance and Finance still read the static `mock-data` employee list; move them to `loadEmployees()` (Home only with approval).
+5. **Static employee lists** — Home dashboard (frozen; only with approval) and the Leads assign/rotation pickers still read the static `mock-data` employee list.
 6. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 7. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
+8. **Broker "Submit deal"** (Phase 5 backlog in `docs/AUDIT.md`): Broker submits client/project/unit/price/reservation date/notes without commissions → "Pending approval" deal → Sales Manager completes the split and approves. Needs a new `DealStatus` (store change, to approve).
+9. **Known issues** — HR › Employees "View" links to `/profile?employeeId=…`, but `/profile` ignores the parameter and shows the viewer; a manager opening an urgent lead clears the broker's urgent block; `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet.
 
 ## Installed project skills
 
