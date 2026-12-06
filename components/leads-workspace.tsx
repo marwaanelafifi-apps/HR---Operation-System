@@ -1839,8 +1839,8 @@ export function LeadsWorkspace() {
   }
 
   function openDetail(lead: Lead) {
-    // Read-only viewers (Ops Admin) must not clear an agent's urgent-assignment block.
-    if (lead.assignmentUrgent && !lead.assignmentViewed && !isLeadsReadOnly(identity?.employeeRole ?? "")) {
+    // Only the assigned broker opening the lead sets assignmentViewed.
+    if (lead.assignmentUrgent && !lead.assignmentViewed && lead.assignedToId === identity?.employeeId) {
       updateLead(lead.id, { assignmentViewed: true });
       refresh();
     }

@@ -513,7 +513,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 6. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 7. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 8. **Broker "Submit deal"** (Phase 5 backlog in `docs/AUDIT.md`): Broker submits client/project/unit/price/reservation date/notes without commissions → "Pending approval" deal → Sales Manager completes the split and approves. Needs a new `DealStatus` (store change, to approve).
-9. **Known issues** — A manager opening an urgent lead clears the broker's urgent block; `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet.
+9. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet.
 
 ## Installed project skills
 
