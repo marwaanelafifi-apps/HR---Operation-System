@@ -57,6 +57,89 @@ export function friendlyDate(iso: string): string {
   });
 }
 
+// ── Display formats ──────────────────────────────────────────────────────────
+// One named helper per format the UI already uses; the examples are for Sat 5 Dec 2026, 09:30.
+// Pick the one whose output a screen already shows — they are not interchangeable.
+
+/** A `YYYY-MM-DD` date as local midnight; any other value (an ISO date-time) as given. */
+function parseDateValue(value: string): Date {
+  return /^\d{4}-\d{2}-\d{2}$/.test(value) ? parseLocalDate(value) : new Date(value);
+}
+
+/** `YYYY-MM-DD` → "05 Dec 2026" (two-digit day). */
+export function fmtDatePadded(iso: string): string {
+  return parseLocalDate(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
+}
+
+/** `YYYY-MM-DD` or ISO date-time → "5 Dec 2026"; `empty` (default "—") when there is no value. */
+export function fmtDateGB(value: string | null | undefined, empty = "—"): string {
+  if (!value) return empty;
+  return parseDateValue(value).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/** `YYYY-MM-DD` → "Sat, Dec 5, 2026"; an unparsable value is returned unchanged. */
+export function fmtWeekdayDateYear(iso: string): string {
+  const d = parseLocalDate(iso);
+  return isNaN(d.getTime()) ? iso : d.toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+}
+
+/** `YYYY-MM-DD` → "Sat, Dec 5". */
+export function fmtWeekdayDate(iso: string): string {
+  return parseLocalDate(iso).toLocaleDateString("en", { weekday: "short", month: "short", day: "numeric" });
+}
+
+/** `YYYY-MM-DD` → "Saturday, December 5, 2026". */
+export function fmtLongDate(iso: string): string {
+  return parseLocalDate(iso).toLocaleDateString("en", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+}
+
+/** ISO date-time → "09:30 AM" (two-digit hour). */
+export function fmtTime(iso: string): string {
+  return new Date(iso).toLocaleTimeString("en", { hour: "2-digit", minute: "2-digit" });
+}
+
+/** ISO date-time → "9:30 AM". */
+export function fmtTimeShort(iso: string): string {
+  return new Date(iso).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
+}
+
+// ── Relative times ───────────────────────────────────────────────────────────
+
+/** Notification age: "now" / "5m ago" / "3h ago" / "2d ago", then "Dec 5" after a week; "recent" when unknown. */
+export function relTime(iso: string | undefined, now: number = Date.now()): string {
+  if (!iso) return "recent";
+  const d = new Date(iso);
+  const m = Math.floor((now - d.getTime()) / 60000);
+  if (m < 1) return "now";
+  if (m < 60) return `${m}m ago`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h}h ago`;
+  const days = Math.floor(h / 24);
+  if (days < 7) return `${days}d ago`;
+  return d.toLocaleDateString("en", { month: "short", day: "numeric" });
+}
+
+/** Last-seen age: "Never" / "Just now" / "5m ago" / "3h ago" / "12d ago" (no upper cap). */
+export function lastSeenAgo(iso: string | undefined, now: number = Date.now()): string {
+  if (!iso) return "Never";
+  const mins = Math.floor((now - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return "Just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+/** Live-tracking age with seconds: "just now" / "12s ago" / "3m 4s ago" / "1h 5m ago". */
+export function elapsedAgo(iso: string, now: number = Date.now()): string {
+  const secs = Math.max(0, Math.round((now - new Date(iso).getTime()) / 1000));
+  if (secs < 5) return "just now";
+  if (secs < 60) return `${secs}s ago`;
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m ${secs % 60}s ago`;
+  return `${Math.floor(mins / 60)}h ${mins % 60}m ago`;
+}
+
 /** HH:MM 24-h string → "H:MM AM/PM" */
 export function timeLabel(t: string): string {
   if (!t) return "";
