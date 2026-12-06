@@ -1,6 +1,7 @@
 // Leads CRM — unified lead capture, assignment, action tracking, and pipeline
 import { employees } from "@/lib/mock-data";
 import { uid } from "./ids";
+import { CATEGORY_PILL } from "./category-palette";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export type LeadTeam   = "Marketing Organic" | "Marketing Campaigns";
@@ -140,22 +141,23 @@ export const LEAD_ACTION_TYPES: LeadActionType[] = [
   "Follow up to meeting", "Rotation Fresh Leads", "Meeting",
 ];
 
+// Colours from lib/category-palette: each status / action type has its own hue.
 export const STATUS_COLORS: Record<LeadStatus, string> = {
-  Fresh:         "bg-brand-100 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300",
-  New:           "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
-  Contacted:     "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300",
-  Qualified:     "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
-  Disqualified:  "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300",
-  Won:           "bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300",
+  Fresh:         CATEGORY_PILL.slate,
+  New:           CATEGORY_PILL.blue,
+  Contacted:     CATEGORY_PILL.amber,
+  Qualified:     CATEGORY_PILL.teal,
+  Disqualified:  CATEGORY_PILL.rose,
+  Won:           CATEGORY_PILL.green,
 };
 
 export const ACTION_COLORS: Record<LeadActionType, string> = {
-  "No Answer":           "bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400",
-  "No Answer At All":    "bg-rose-50 text-rose-600 dark:bg-rose-900/30 dark:text-rose-400",
-  "Follow up":           "bg-sky-50 text-sky-600 dark:bg-sky-900/30 dark:text-sky-400",
-  "Follow up to meeting":"bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400",
-  "Rotation Fresh Leads":"bg-brand-50 text-brand-600 dark:bg-brand-900/30 dark:text-brand-400",
-  "Meeting":             "bg-emerald-50 text-emerald-600 dark:bg-emerald-900/30 dark:text-emerald-400",
+  "No Answer":           CATEGORY_PILL.slate,
+  "No Answer At All":    CATEGORY_PILL.rose,
+  "Follow up":           CATEGORY_PILL.blue,
+  "Follow up to meeting":CATEGORY_PILL.amber,
+  "Rotation Fresh Leads":CATEGORY_PILL.cyan,
+  "Meeting":             CATEGORY_PILL.green,
 };
 
 export const CSV_HEADERS = ["Client Name", "Client Number", "Interest Type", "Interest Details", "Budget", "Source", "Lead Date", "Notes"];

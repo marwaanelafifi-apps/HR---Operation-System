@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { rolePillClass } from "@/lib/category-palette";
 import {
   AlertTriangle, BadgeCheck, Bell, Briefcase, Building2, CalendarDays,
   Check, CheckCircle2, Download, Eye, FileText, Hash, Home, KeyRound, Lock, Mail, Package, Paperclip, Phone, Plus, RefreshCw, RotateCcw, Trash2, User, X,
@@ -39,14 +40,6 @@ const STATUS_CFG: Record<DocStatus, { label: string; pill: string; dot: string }
   received:           { label: "Received",          pill: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300", dot: "bg-emerald-500" },
 };
 
-const ROLE_PILL: Record<string, string> = {
-  "CEO / Owner":      "bg-amber-100 text-amber-700",
-  "Sales Manager":    "bg-brand-100 text-brand-700",
-  "Finance":          "bg-blue-100 text-blue-700",
-  "Broker":           "bg-sky-100 text-sky-700",
-  "Operations Admin": "bg-teal-100 text-teal-700",
-  "Marketeer":        "bg-pink-100 text-pink-700",
-};
 
 /** Opens WhatsApp with the welcome link only. The password is never included.
  *  Returns false when the employee has no usable phone number (nothing is opened). */
@@ -272,7 +265,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
             </div>
             {emp.title && <p className="mt-0.5 text-sm font-medium text-slate-500">{emp.title}</p>}
             <div className="mt-2 flex flex-wrap gap-2">
-              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${ROLE_PILL[emp.role] ?? "bg-slate-100 text-slate-600"}`}>{emp.role}</span>
+              <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolePillClass(emp.role)}`}>{emp.role}</span>
               <span className={`flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${["Active","In field"].includes(emp.status) ? "bg-emerald-100 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${["Active","In field"].includes(emp.status) ? "bg-emerald-500" : "bg-slate-400"}`} />
                 {emp.status}

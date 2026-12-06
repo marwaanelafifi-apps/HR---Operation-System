@@ -1,13 +1,19 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { CATEGORY_PILL, type CategoryHue } from "@/lib/category-palette";
 
-const STATUS_TONE: Record<string, "success" | "warning" | "danger" | "info" | "neutral" | "brand"> = {
+type SemanticTone = "success" | "warning" | "danger" | "info" | "neutral" | "brand";
+/** A semantic tone, or a category hue (lib/category-palette) where neighbouring stages of one
+ *  pipeline need more hues than the semantic set has. */
+type Tone = SemanticTone | Exclude<CategoryHue, "teal" | "blue" | "green" | "amber" | "rose" | "slate">;
+
+const STATUS_TONE: Record<string, Tone> = {
   // Leads
   Fresh:        "neutral",
   New:          "info",
-  Contacted:    "brand",
-  Qualified:    "success",
+  Contacted:    "warning",
+  Qualified:    "brand",
   Won:          "success",
   Disqualified: "danger",
 
@@ -20,9 +26,9 @@ const STATUS_TONE: Record<string, "success" | "warning" | "danger" | "info" | "n
   // Applications (New is shared with Leads above)
   "Under Review":     "info",
   "Interview Scheduled": "brand",
-  "Interview Done":   "brand",
-  "Second Interview": "brand",
-  "Exam Scheduled":   "info",
+  "Interview Done":   "neutral",
+  "Second Interview": "orange",
+  "Exam Scheduled":   "cyan",
   Accepted:           "success",
   Rejected:           "danger",
 
@@ -42,7 +48,9 @@ const STATUS_TONE: Record<string, "success" | "warning" | "danger" | "info" | "n
   Leave:   "info",
 };
 
-const TONE_CLASSES = {
+const TONE_CLASSES: Record<Tone, string> = {
+  cyan:    CATEGORY_PILL.cyan,
+  orange:  CATEGORY_PILL.orange,
   success: "bg-success-50 text-success-700 dark:bg-emerald-950 dark:text-emerald-300",
   warning: "bg-warning-50 text-warning-700 dark:bg-amber-950 dark:text-amber-300",
   danger:  "bg-danger-50 text-danger-700 dark:bg-rose-950 dark:text-rose-300",
@@ -57,7 +65,7 @@ export function StatusPill({
   className,
 }: {
   status: string;
-  tone?: keyof typeof TONE_CLASSES;
+  tone?: Tone;
   className?: string;
 }) {
   const resolved = explicitTone ?? STATUS_TONE[status] ?? "neutral";

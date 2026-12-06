@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { cn } from "@/lib/utils";
+import { CATEGORY_PILL } from "@/lib/category-palette";
 import {
   addDeal, updateDeal, deleteDeal, loadDeals, getDealByLeadId,
   computeCommissionAmount, computePartyAmount, computeCompanyNet,
@@ -37,10 +38,10 @@ const ROLE_LABELS: Record<CommissionRole, string> = {
 };
 
 const ROLE_COLORS: Record<CommissionRole, string> = {
-  Sales:         "bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-300",
-  TeamLeader:    "bg-sky-50 text-sky-700 dark:bg-sky-950/40 dark:text-sky-300",
-  Supervisor:    "bg-brand-50 text-brand-700 dark:bg-brand-950/40 dark:text-brand-300",
-  MarketingAgent:"bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
+  Sales:         CATEGORY_PILL.teal,
+  TeamLeader:    CATEGORY_PILL.blue,
+  Supervisor:    CATEGORY_PILL.slate,
+  MarketingAgent:CATEGORY_PILL.amber,
 };
 
 // ── Deal form ─────────────────────────────────────────────────────────────────

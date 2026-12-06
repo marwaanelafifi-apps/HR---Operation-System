@@ -29,18 +29,20 @@ import {
   type JobApplication, type ApplicationLink, type ApplicationStatus, type Exam, type CommLogEntry,
 } from "@/lib/job-applications-store";
 import { InlineConfirm } from "@/components/ui/inline-confirm";
+import { CATEGORY_PILL } from "@/lib/category-palette";
 
 // ── Status badge colors ──────────────────────────────────────────────────────
 
+// Each pipeline stage gets its own hue (lib/category-palette) so neighbouring stages stay distinct.
 const STATUS_COLORS: Record<ApplicationStatus, string> = {
-  "New": "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
-  "Under Review": "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
-  "Interview Scheduled": "bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300",
-  "Interview Done": "bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300",
-  "Second Interview": "bg-brand-100 text-brand-700 dark:bg-brand-500/15 dark:text-brand-300",
-  "Exam Scheduled": "bg-cyan-100 text-cyan-700 dark:bg-cyan-500/15 dark:text-cyan-300",
-  "Accepted": "bg-emerald-100 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300",
-  "Rejected": "bg-rose-100 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300",
+  "New": CATEGORY_PILL.blue,
+  "Under Review": CATEGORY_PILL.amber,
+  "Interview Scheduled": CATEGORY_PILL.teal,
+  "Interview Done": CATEGORY_PILL.slate,
+  "Second Interview": CATEGORY_PILL.orange,
+  "Exam Scheduled": CATEGORY_PILL.cyan,
+  "Accepted": CATEGORY_PILL.green,
+  "Rejected": CATEGORY_PILL.rose,
 };
 
 const ALL_STATUSES: ApplicationStatus[] = [
@@ -108,14 +110,14 @@ export function JobApplicationsWorkspace() {
       {/* Stats tiles */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
         {([
-          ["Total", stats.total, "bg-slate-100 text-slate-700"],
-          ["New", stats.new, "bg-blue-50 text-blue-700"],
-          ["Review", stats.underReview, "bg-amber-50 text-amber-700"],
-          ["Interview", stats.interviewScheduled, "bg-brand-50 text-brand-700"],
-          ["IV Done", stats.interviewDone, "bg-brand-50 text-brand-700"],
-          ["Exam", stats.examScheduled, "bg-cyan-50 text-cyan-700"],
-          ["Accepted", stats.accepted, "bg-emerald-50 text-emerald-700"],
-          ["Rejected", stats.rejected, "bg-rose-50 text-rose-700"],
+          ["Total", stats.total, "border border-slate-200 bg-white text-slate-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"],
+          ["New", stats.new, STATUS_COLORS["New"]],
+          ["Review", stats.underReview, STATUS_COLORS["Under Review"]],
+          ["Interview", stats.interviewScheduled, STATUS_COLORS["Interview Scheduled"]],
+          ["IV Done", stats.interviewDone, STATUS_COLORS["Interview Done"]],
+          ["Exam", stats.examScheduled, STATUS_COLORS["Exam Scheduled"]],
+          ["Accepted", stats.accepted, STATUS_COLORS["Accepted"]],
+          ["Rejected", stats.rejected, STATUS_COLORS["Rejected"]],
         ] as [string, number, string][]).map(([label, count, cls]) => (
           <div key={label} className={`rounded-xl ${cls} px-3 py-2.5 text-center`}>
             <div className="text-lg font-bold">{count}</div>
@@ -1886,6 +1888,17 @@ const COMM_LABELS: Record<CommLogEntry["type"], string> = {
   other: "Other",
 };
 
+// Comm-log type chips: same hue as the matching pipeline stage (invite = interview, exam link = exam).
+const COMM_PILL: Record<CommLogEntry["type"], string> = {
+  interview_invite: CATEGORY_PILL.teal,
+  exam_link:        CATEGORY_PILL.cyan,
+  acceptance:       CATEGORY_PILL.green,
+  rejection:        CATEGORY_PILL.rose,
+  welcome:          CATEGORY_PILL.blue,
+  other:            CATEGORY_PILL.amber,
+  milestone:        CATEGORY_PILL.slate,
+};
+
 function CommsTab({ app }: { app: JobApplication }) {
   const { employeeName: hrName } = useIdentity();
   const log = [...(app.commLog ?? [])].reverse();
@@ -1971,12 +1984,7 @@ function CommsTab({ app }: { app: JobApplication }) {
                     {isMilestone ? "Recorded by" : "Sent by"} {entry.sentByName} · {new Date(entry.sentAt).toLocaleString("en", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}
                   </p>
                 </div>
-                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                  entry.type === "acceptance" ? "bg-emerald-100 text-emerald-700" :
-                  entry.type === "rejection" ? "bg-slate-100 text-slate-600" :
-                  entry.type === "milestone" ? "bg-slate-100 text-slate-500 dark:bg-slate-700 dark:text-slate-400" :
-                  "bg-blue-50 text-blue-700"
-                }`}>
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold ${COMM_PILL[entry.type]}`}>
                   {COMM_LABELS[entry.type]}
                 </span>
               </div>

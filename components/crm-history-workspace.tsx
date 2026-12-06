@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CATEGORY_ICON } from "@/lib/category-palette";
 import {
   Check, ChevronDown, ChevronUp, Clock, ExternalLink, Lock, Phone, PhoneCall, Users,
 } from "lucide-react";
@@ -61,12 +62,12 @@ function EntryCard({ entry }: { entry: HistoryEntry }) {
   const iconBg = entry.entryType === "request"
     ? "bg-sky-100 dark:bg-sky-950"
     : entry.entryType === "lead-action"
-    ? "bg-brand-100 dark:bg-brand-950"
+    ? "bg-orange-50 dark:bg-orange-950"
     : "bg-emerald-100 dark:bg-emerald-950";
   const IconEl = entry.entryType === "request"
     ? <Users className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
     : entry.entryType === "lead-action"
-    ? <PhoneCall className="h-3.5 w-3.5 text-brand-600 dark:text-brand-400" />
+    ? <PhoneCall className={`h-3.5 w-3.5 ${CATEGORY_ICON.orange}`} />
     : <Check className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />;
 
   return (

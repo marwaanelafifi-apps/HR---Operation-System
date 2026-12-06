@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import { CATEGORY_DOT } from "@/lib/category-palette";
 import {
   AlertTriangle, Check, ChevronLeft, ChevronRight, ExternalLink,
   Minus, Plus, Radio, Scale, Star, Trash2, Trophy, Users, X,
@@ -787,7 +788,7 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
                       </div>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-0.5">
-                      {perf.adsTaskDone && <span title="Ads" className="h-1.5 w-1.5 rounded-full bg-brand-500" />}
+                      {perf.adsTaskDone && <span title="Ads" className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT.orange}`} />}
                       {perf.callsTaskDone && <span title="Calls" className="h-1.5 w-1.5 rounded-full bg-sky-500" />}
                       {perf.rotationTaskDone && <span title="Rotation" className="h-1.5 w-1.5 rounded-full bg-teal-500" />}
                       {hasDeduction && <span title="Deduction" className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
@@ -807,7 +808,7 @@ function MonthView({ emp, year, month, period: summaryPeriod, onDayClick, onAddA
           { color: "bg-emerald-500", label: "Requests" },
           { color: "bg-blue-500", label: "Meetings" },
           { color: "bg-amber-500", label: "Projects in Market" },
-          { color: "bg-brand-500", label: "Ads ✓" },
+          { color: CATEGORY_DOT.orange, label: "Ads ✓" },
           { color: "bg-sky-500", label: "Calls ✓" },
           { color: "bg-teal-500", label: "Rotation ✓" },
           { color: "bg-rose-500", label: "Deduction" },

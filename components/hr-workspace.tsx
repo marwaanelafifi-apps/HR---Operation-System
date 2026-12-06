@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CATEGORY_PILL } from "@/lib/category-palette";
 import {
   Building2, Calendar, Check, ClipboardList, Clock3, FileText, Palmtree, Users, X,
   Megaphone, UserPlus, CheckCircle2, AlertCircle, Link as LinkIcon,
@@ -270,10 +271,11 @@ function ApprovalRow({ item, onDecide, canDecide }: {
   const [showDetail, setShowDetail] = useState(false);
 
   const kindLabel = item.kind === "vacation" ? "Leave" : item.kind === "excuse" ? "Excuse" : "HR Letter";
+  // Request kinds use lib/category-palette hues that differ from each other and from the status column.
   const kindColor =
-    item.kind === "vacation" ? "bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-200" :
-    item.kind === "excuse"   ? "bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-200" :
-                               "bg-brand-100 text-brand-800 dark:bg-brand-900/40 dark:text-brand-200";
+    item.kind === "vacation" ? CATEGORY_PILL.teal :
+    item.kind === "excuse"   ? CATEGORY_PILL.blue :
+                               CATEGORY_PILL.slate;
   const statusCls =
     item.data.status === "approved" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" :
     item.data.status === "rejected" ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300" :

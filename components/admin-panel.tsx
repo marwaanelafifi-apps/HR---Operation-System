@@ -1,6 +1,7 @@
 "use client";
 
 import { todayISO, fmtTime, fmtWeekdayDateYear, lastSeenAgo, nameInitials } from "@/lib/format";
+import { CATEGORY_PILL, rolePillClass } from "@/lib/category-palette";
 import { ResetLinkDialog } from "@/components/reset-link-dialog";
 import { useEffect, useState } from "react";
 import { getPosition, isShortMapsLink, loadOffice, parseCoordinates, loadUnlocks, saveOffice, saveUnlocks, type GeoFailure } from "@/lib/office-location";
@@ -1987,14 +1988,6 @@ function UsersTab() {
     return [e.name, e.role, e.department, e.status, e.email].join(" ").toLowerCase().includes(q);
   });
 
-  const rolePill: Record<string, string> = {
-    "CEO / Owner":      "bg-amber-100 text-amber-700",
-    "Sales Manager":    "bg-brand-100 text-brand-700",
-    "Finance":          "bg-blue-100 text-blue-700",
-    "Broker":           "bg-sky-100 text-sky-700",
-    "Operations Admin": "bg-teal-50 text-teal-700",
-    "Marketeer":        "bg-pink-100 text-pink-700",
-  };
 
   type StatusCfg = { dot: string; labelClass: string; sessionLabel: string | null; sessionClass: string };
   const statusConfig: Record<string, StatusCfg> = {
@@ -2101,7 +2094,7 @@ function UsersTab() {
                     </div>
                   </td>
                   <td className="px-4 py-3">
-                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolePill[emp.role] ?? "bg-slate-100 text-slate-600"}`}>{emp.role}</span>
+                    <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${rolePillClass(emp.role)}`}>{emp.role}</span>
                   </td>
                   <td className="px-4 py-3 text-sm text-slate-500 dark:text-slate-400">{emp.department || "—"}</td>
                   <td className="px-4 py-3">
@@ -2391,13 +2384,13 @@ function AuditTrailTab() {
   const hrActions = entries.filter(e => ["leave_approved","leave_declined","excuse_approved","excuse_declined","outside_meeting_approved","outside_meeting_declined"].includes(e.action)).length;
 
   const catMeta: Record<AuditCategory, { label: string; cls: string }> = {
-    auth:        { label: "Security",    cls: "bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200" },
-    hr:          { label: "HR",          cls: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300" },
-    recruitment: { label: "Recruitment", cls: "bg-brand-100 text-brand-700 dark:bg-brand-900/50 dark:text-brand-300" },
-    admin:       { label: "Admin",       cls: "bg-blue-100 text-blue-700 dark:bg-blue-900/50 dark:text-blue-300" },
-    crm:         { label: "CRM",         cls: "bg-amber-100 text-amber-700 dark:bg-amber-900/50 dark:text-amber-300" },
-    leads:       { label: "Leads",       cls: "bg-sky-100 text-sky-700 dark:bg-sky-900/50 dark:text-sky-300" },
-    documents:   { label: "Docs",        cls: "bg-orange-100 text-orange-700 dark:bg-orange-900/50 dark:text-orange-300" },
+    auth:        { label: "Security",    cls: CATEGORY_PILL.slate },
+    hr:          { label: "HR",          cls: CATEGORY_PILL.green },
+    recruitment: { label: "Recruitment", cls: CATEGORY_PILL.orange },
+    admin:       { label: "Admin",       cls: CATEGORY_PILL.blue },
+    crm:         { label: "CRM",         cls: CATEGORY_PILL.amber },
+    leads:       { label: "Leads",       cls: CATEGORY_PILL.cyan },
+    documents:   { label: "Docs",        cls: CATEGORY_PILL.teal },
   };
 
   function descTone(e: AuditEntry): string {

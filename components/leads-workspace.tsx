@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { CATEGORY_DOT } from "@/lib/category-palette";
 import { WAIcon } from "@/components/ui/wa-icon";
 
 import {
@@ -1539,21 +1540,21 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
               {events.map((ev, idx) => {
                 if (ev.kind === "created") return (
                   <TimelineItem key={`cr-${idx}`} date={ev.ts} label="Lead created"
-                    desc={`by ${lead.submittedByName} · ${lead.channel}`} color="bg-brand-500" />
+                    desc={`by ${lead.submittedByName} · ${lead.channel}`} color={CATEGORY_DOT.blue} />
                 );
                 if (ev.kind === "assigned") return (
                   <TimelineItem key={`as-${idx}`} date={ev.ts} label="Lead assigned"
-                    desc={`to ${lead.assignedToName ?? "—"} by ${lead.assignedByName ?? "—"}`} color="bg-amber-500" />
+                    desc={`to ${lead.assignedToName ?? "—"} by ${lead.assignedByName ?? "—"}`} color={CATEGORY_DOT.amber} />
                 );
                 if (ev.kind === "stage") return (
                   <TimelineItem key={ev.sc.id} date={ev.ts}
                     label={`Status: ${ev.sc.fromStatus} → ${ev.sc.toStatus}`}
-                    desc={`changed by ${ev.sc.changedByName}`} color="bg-brand-500" />
+                    desc={`changed by ${ev.sc.changedByName}`} color={CATEGORY_DOT.teal} />
                 );
                 return (
                   <TimelineItem key={ev.a.id} date={ev.ts} label={ev.a.actionType}
                     desc={`${ev.a.createdByName}: "${ev.a.comment.slice(0, 70)}${ev.a.comment.length > 70 ? "…" : ""}"`}
-                    color={ev.a.answered ? "bg-emerald-500" : "bg-rose-400"} />
+                    color={ev.a.answered ? CATEGORY_DOT.green : CATEGORY_DOT.rose} />
                 );
               })}
             </div>
