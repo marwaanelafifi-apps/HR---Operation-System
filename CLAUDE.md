@@ -119,8 +119,20 @@ Radix-based primitive library. Import these instead of building ad-hoc UI.
 | `Timeline` | `timeline.tsx` | — | Vertical event timeline |
 | `Toolbar` | `toolbar.tsx` | — | Toolbar with search + filter slots |
 
+### Category palette (`lib/category-palette.ts`)
+Eight muted, non-purple hues (`teal blue cyan green amber orange rose slate`) for telling neighbouring **categories** apart: `CATEGORY_PILL` (700 on 50 / 300 on 950, AA-tested in `lib/category-palette.test.ts`), `CATEGORY_DOT`, `CATEGORY_ICON`, and `rolePillClass(role)` for employee role chips. Statuses use `<StatusPill />` (semantic tones, plus `cyan`/`orange` where a pipeline needs more stages). Neighbours never share a hue; colour is never the only signal.
+
 ### Dev showcase
 `/dev/ui` — renders every primitive in light and dark mode. **Production-blocked** (`redirect("/")` when `NODE_ENV === "production"`).
+
+## App shell (`components/app-shell.tsx`, `components/shell/`, `docs/SHELL.md`)
+
+- `app-shell.tsx` only composes: `Sidebar` (+ `SidebarGroup`, `NavItem`, `UserMenu`), `Topbar` (+ `NotificationBell`), `CommandPalette`, `MobileSidebarSheet` / `MobileBottomNav`, `FloatingDock` (`LeadAskBanner` above `FloatingChat`).
+- Sidebar IA lives in `lib/nav-config.ts` (Home · My Work · Sales · Sales Management · People & Operations). Visibility comes **only** from `canAccessRoute()`; never add role lists to the shell. Badges: `lib/nav-badges.ts`.
+- Collapsed sidebar is remembered per user (`lib/shell-prefs.ts`, key `opshub_sidebar_collapsed:<employeeId>`). Theme toggle is not persisted (unchanged behaviour).
+- Command palette (Ctrl/Cmd+K): `lib/command-palette.ts`, filtered by route access and `filterVisibleLeads`. Deep links: `/leads?lead=<id>` (respects the broker urgent-lead block), `/profile?employeeId=<id>`, `/hr?tab=recruitment&application=<id>`.
+- Brokers get a bottom nav below 768 px. One content container (`max-w-[1440px]`, `px-4 sm:px-6 lg:px-8`); pages start with `<PageHeader>` and no `eyebrow` (see `docs/SHELL.md`).
+- Screenshots: `node --no-warnings scripts/screenshots.mjs` against a running build (`BASE=http://localhost:3100`); needs `npm install --no-save playwright` and Google Chrome. Output in `docs/screenshots/phase-4/`.
 
 ## Technology
 
