@@ -12,7 +12,7 @@ import {
 import { CreateDealFromLead } from "@/components/deals-workspace";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { employees } from "@/lib/mock-data";
+
 import { addCRMRequest, loadCRMRequests, type CRMRequest } from "@/lib/crm-store";
 import { addVisit, loadRequests, type VisitRequest } from "@/lib/requests-store";
 import {
@@ -371,6 +371,7 @@ function avatarColor(name: string) {
   return palette[(name.charCodeAt(0) + (name.charCodeAt(1) || 0)) % palette.length];
 }
 function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity: LeadsIdentity; onDone: () => void; onClose: () => void }) {
+  const [employees] = useState(() => loadEmployees());
   const [toId, setToId]           = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [searchQ, setSearchQ]     = useState("");
@@ -487,6 +488,7 @@ function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; identity
 
 // ── bulk assign modal ─────────────────────────────────────────────────────────
 function BulkAssignModal({ leadIds, identity, onDone, onClose }: { leadIds: string[]; identity: LeadsIdentity; onDone: () => void; onClose: () => void }) {
+  const [employees] = useState(() => loadEmployees());
   const [toId, setToId] = useState("");
   const assignable = employees.filter(e => e.status !== "Inactive");
   return (
@@ -529,6 +531,7 @@ const ACTION_TYPE_META: Record<LeadActionType, { Icon: React.ElementType; desc: 
 };
 
 function AddActionModal({ lead, identity, onDone, onClose, onFirstAction }: { lead: Lead; identity: LeadsIdentity; onDone: () => void; onClose: () => void; onFirstAction?: () => void }) {
+  const [employees] = useState(() => loadEmployees());
   const [actionType, setActionType] = useState<LeadActionType | "">("");
   const [answered, setAnswered]     = useState(false);
   const [stageDate, setStageDate]   = useState("");
@@ -1668,7 +1671,7 @@ function StatTile({ label, value, sub, accent }: { label: string; value: string 
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 function deriveLeadsIdentity(empId: string, empName: string, empRole: string): LeadsIdentity {
-  const emp = employees.find(e => e.id === empId);
+  const emp = loadEmployees().find(e => e.id === empId);
   const role = emp?.role ?? empRole;
   const isMarketing = isMarketingRole(role);
   // Try to keep saved team preference for this employee, otherwise default
@@ -1695,6 +1698,7 @@ function deriveLeadsIdentity(empId: string, empName: string, empRole: string): L
 // ── main workspace ────────────────────────────────────────────────────────────
 export function LeadsWorkspace() {
   const globalIdentity = useIdentity();
+  const [employees] = useState(() => loadEmployees());
   const [identity, setIdentity] = useState<LeadsIdentity | null>(null);
   const [leads, setLeads]       = useState<Lead[]>([]);
   const [view, setView]         = useState<"dashboard" | "list" | "detail">("list");
