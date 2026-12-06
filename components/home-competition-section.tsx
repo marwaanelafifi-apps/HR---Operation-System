@@ -30,7 +30,7 @@ function countMeetingsForEmployee(employeeName: string, date: string): number {
 }
 
 function avatarColorForName(name: string): string {
-  const palette = ["bg-sky-500", "bg-emerald-500", "bg-rose-500", "bg-amber-500", "bg-violet-500", "bg-cyan-500", "bg-indigo-500", "bg-fuchsia-500"];
+  const palette = ["bg-sky-500", "bg-emerald-500", "bg-rose-500", "bg-amber-500", "bg-brand-500", "bg-cyan-500", "bg-blue-500", "bg-fuchsia-500"];
   let h = 0;
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   return palette[h % palette.length];

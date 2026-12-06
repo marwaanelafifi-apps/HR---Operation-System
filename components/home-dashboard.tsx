@@ -192,7 +192,7 @@ function MeetingRow({ m, onClose }: { m: VisitRequest; onClose: () => void }) {
 // ── Lead expandable row ───────────────────────────────────────────────────────────
 const STATUS_DOT: Record<string, string> = {
   Fresh: "bg-sky-400", New: "bg-blue-400", Contacted: "bg-amber-400",
-  Qualified: "bg-emerald-400", Disqualified: "bg-rose-400", Won: "bg-purple-400",
+  Qualified: "bg-emerald-400", Disqualified: "bg-rose-400", Won: "bg-brand-500",
 };
 
 function LeadRow({ lead, urgent }: { lead: Lead; urgent?: boolean }) {
@@ -952,8 +952,8 @@ export function HomeDashboard() {
             </Link>
             <Link href="/requests/excuse?tab=letter"
               className="flex items-center gap-3 px-4 py-3 transition hover:bg-[#F5F8F7] dark:hover:bg-slate-800/50">
-              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-purple-50 dark:bg-purple-950/20">
-                <Newspaper className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-info-50 dark:bg-blue-950/20">
+                <Newspaper className="h-4 w-4 text-info-700 dark:text-blue-400" />
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">HR Letter</p>

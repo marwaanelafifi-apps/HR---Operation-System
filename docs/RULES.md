@@ -5,6 +5,7 @@ These rules apply to every phase of the redesign. The phase plan lives in [AUDIT
 ## Rules (permanent)
 
 1. Do not change the Home dashboard's content, data, widgets, order or logic (`components/home-dashboard.tsx` and `components/home-competition-section.tsx`). They may only inherit approved global token/font changes.
+   - **Phase 5a one-time exception (colours only):** purple/violet/indigo classes in those two files were replaced with brand/category-palette tokens: `bg-purple-400` → `bg-brand-500` (Won dot), `bg-purple-50/text-purple-600` → `bg-info-50/text-info-700` (HR Letter icon), `bg-violet-500` → `bg-brand-500` and `bg-indigo-500` → `bg-blue-500` (competition avatar palette). No content, layout, data or logic was changed.
 2. Never change business logic, store shapes or localStorage keys unless it is an approved fix listed in the plan.
 3. Follow CLAUDE.md: `useIdentity()` only (no hard-coded employee ids/names), helpers from `lib/format.ts`, `<WAIcon />` only, strict TypeScript, label demo actions honestly.
 4. Work phase by phase using the phase plan in `docs/AUDIT.md`. Stop at the end of each phase, summarize, and wait for approval.
