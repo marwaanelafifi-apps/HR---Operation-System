@@ -1,7 +1,7 @@
 // Job Applications — public form + internal management pipeline
 // All data persisted to localStorage (prototype)
 
-import { secureToken } from "@/lib/ids";
+import { secureToken, uid } from "@/lib/ids";
 
 const APPS_KEY = "opshub_job_applications_v1";
 const LINKS_KEY = "opshub_job_app_links_v1";
@@ -284,6 +284,7 @@ export function submitApplication(
   const now = new Date().toISOString();
   const app: JobApplication = {
     ...data,
+    // Not uid(): /apply shows the last 8 characters as the candidate's reference number.
     id: `japp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
     status: "New",
     interviews: [],
@@ -324,10 +325,10 @@ export function approveForInterview(id: string, approverName: string) {
 }
 
 export function addInterview(appId: string, interview: Omit<Interview, "id">, byName?: string): Interview {
-  const iv: Interview = { ...interview, id: `iv-${Date.now()}-${Math.random().toString(36).slice(2, 4)}` };
+  const iv: Interview = { ...interview, id: uid("iv") };
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: `Interview ${iv.round > 1 ? `Round ${iv.round} ` : ""}scheduled — ${iv.date} at ${iv.time}`,
     sentAt: now,
@@ -366,7 +367,7 @@ export function completeInterview(
 ) {
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: `Interview ${result === "Passed" ? "passed" : "did not pass"}${recommendation ? ` — ${recommendation}` : ""}`,
     sentAt: now,
@@ -397,7 +398,7 @@ export function rescheduleInterview(appId: string, interviewId: string, newDate:
     const iv = a.interviews.find(i => i.id === interviewId);
     if (!iv) return a;
     const milestone: CommLogEntry = {
-      id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: uid("comm-ms"),
       type: "milestone",
       label: `Interview rescheduled from ${iv.date} ${iv.time} → ${newDate} ${newTime}`,
       sentAt: now,
@@ -419,7 +420,7 @@ export function rescheduleInterview(appId: string, interviewId: string, newDate:
 export function cancelInterview(appId: string, interviewId: string, byName?: string) {
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: "Interview cancelled",
     sentAt: now,
@@ -442,7 +443,7 @@ export function cancelInterview(appId: string, interviewId: string, byName?: str
 export function recordNotAttended(appId: string, interviewId: string, byName?: string) {
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: "Candidate did not attend the interview",
     sentAt: now,
@@ -464,7 +465,7 @@ export function recordNotAttended(appId: string, interviewId: string, byName?: s
 export function reactivateApplication(id: string, byName?: string) {
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: "Application reactivated — moved back to Under Review",
     sentAt: now,
@@ -477,7 +478,7 @@ export function reactivateApplication(id: string, byName?: string) {
 }
 
 export function logCandidateComm(appId: string, entry: Omit<CommLogEntry, "id">) {
-  const full: CommLogEntry = { ...entry, id: `comm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}` };
+  const full: CommLogEntry = { ...entry, id: uid("comm") };
   save(loadApplications().map(a => {
     if (a.id !== appId) return a;
     return { ...a, commLog: [...(a.commLog ?? []), full], updatedAt: new Date().toISOString() };
@@ -486,10 +487,10 @@ export function logCandidateComm(appId: string, entry: Omit<CommLogEntry, "id">)
 
 export function addExam(appId: string, exam: Omit<Exam, "id" | "token">, byName?: string): Exam {
   const token = secureToken("exam");
-  const ex: Exam = { ...exam, id: `ex-${Date.now()}-${Math.random().toString(36).slice(2, 4)}`, token };
+  const ex: Exam = { ...exam, id: uid("ex"), token };
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: `Exam scheduled — "${ex.title}"`,
     sentAt: now,
@@ -526,7 +527,7 @@ export function completeExam(appId: string, examId: string, score: string, notes
 export function acceptApplication(id: string, feedback: string, agreedSalary?: number, startDate?: string, byName?: string) {
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: `Application accepted${agreedSalary ? ` — salary ${agreedSalary.toLocaleString()} EGP` : ""}${startDate ? ` · start ${startDate}` : ""}`,
     sentAt: now,
@@ -547,7 +548,7 @@ export function setScreeningScore(id: string, score: number, decision: "pass" | 
 export function markContractSigned(id: string, byName?: string) {
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: "Employment contract signed",
     sentAt: now,
@@ -562,7 +563,7 @@ export function markContractSigned(id: string, byName?: string) {
 export function rejectApplication(id: string, reason: string, byName?: string) {
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: "Application rejected",
     sentAt: now,
@@ -680,7 +681,7 @@ export function recordExamViolation(token: string, type: ExamViolationType, answ
 export function setLinkedEmployee(appId: string, employeeId: string, employeeCode?: string, byName?: string) {
   const now = new Date().toISOString();
   const milestone: CommLogEntry = {
-    id: `comm-ms-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("comm-ms"),
     type: "milestone",
     label: `Onboarded as employee${employeeCode ? ` · ${employeeCode}` : ""}`,
     sentAt: now,

@@ -1,6 +1,8 @@
 // CRM store — browser localStorage prototype only.
 // Real backend phase moves all of this server-side with proper RBAC.
 
+import { uid } from "./ids";
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 export interface CRMRequest {
@@ -173,7 +175,6 @@ function readJson<T>(key: string): T[] {
 function writeJson<T>(key: string, data: T[]) {
   try { window.localStorage.setItem(key, JSON.stringify(data)); } catch { /* storage unavailable */ }
 }
-function uid() { return `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`; }
 
 // ── Listeners ─────────────────────────────────────────────────────────────────
 

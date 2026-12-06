@@ -1,5 +1,6 @@
 // Leads CRM — unified lead capture, assignment, action tracking, and pipeline
 import { employees } from "@/lib/mock-data";
+import { uid } from "./ids";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export type LeadTeam   = "Marketing Organic" | "Marketing Campaigns";
@@ -520,7 +521,7 @@ export function addLead(lead: Omit<Lead, "id" | "createdAt" | "status" | "starRa
   const all = loadLeads();
   const newLead: Lead = {
     ...lead,
-    id: `lead-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: uid("lead"),
     status: "Fresh",
     starRating: 0,
     createdAt: new Date().toISOString(),
@@ -547,7 +548,7 @@ function recordStageChange(leadId: string, fromStatus: LeadStatus, toStatus: Lea
     const raw = localStorage.getItem(STAGE_CHANGES_KEY);
     const all: StageChange[] = raw ? JSON.parse(raw) : [];
     all.push({
-      id: `sc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id: uid("sc"),
       leadId, fromStatus, toStatus,
       changedById: byId, changedByName: byName,
       changedAt: new Date().toISOString(),
@@ -625,7 +626,7 @@ export function importLeads(leads: Omit<Lead, "id" | "createdAt" | "status" | "s
     newLeads.push({
       ...l,
       source,
-      id: `lead-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 7)}`,
+      id: `${uid("lead")}-${i}`,
       status: "Fresh" as LeadStatus,
       starRating: 0,
       createdAt: new Date().toISOString(),
@@ -679,7 +680,7 @@ export function addAction(action: Omit<LeadAction, "id" | "createdAt" | "replies
   const all = loadActions();
   const newAction: LeadAction = {
     ...action,
-    id: `act-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: uid("act"),
     replies: [],
     createdAt: new Date().toISOString(),
   };
@@ -707,7 +708,7 @@ export function addReply(actionId: string, reply: Omit<ActionReply, "id" | "crea
   if (idx === -1) return;
   const newReply: ActionReply = {
     ...reply,
-    id: `rep-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: uid("rep"),
     createdAt: new Date().toISOString(),
   };
   all[idx] = { ...all[idx], replies: [...all[idx].replies, newReply] };
@@ -743,7 +744,7 @@ export function loadAllLeadNotes(): LeadNote[] {
 
 export function addLeadNote(note: Omit<LeadNote, "id" | "createdAt">): LeadNote {
   const all = loadAllNotes();
-  const newNote: LeadNote = { ...note, id: `note-${Date.now()}-${Math.random().toString(36).slice(2,6)}`, createdAt: new Date().toISOString() };
+  const newNote: LeadNote = { ...note, id: uid("note"), createdAt: new Date().toISOString() };
   saveAllNotes([newNote, ...all]);
   return newNote;
 }

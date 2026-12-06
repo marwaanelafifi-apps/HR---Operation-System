@@ -1,5 +1,7 @@
 "use client";
 
+import { uid } from "./ids";
+
 export type SupplyStatus = "New" | "In Progress" | "Done" | "Cancelled";
 
 export type SupplyItem = {
@@ -55,7 +57,7 @@ export function submitRequest(
   urgency: "Normal" | "Urgent",
 ): OfficeSupplyRequest {
   const req: OfficeSupplyRequest = {
-    id: `supply-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: uid("supply"),
     employeeId,
     employeeName,
     employeeRole,

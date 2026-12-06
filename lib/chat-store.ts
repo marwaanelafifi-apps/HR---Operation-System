@@ -1,5 +1,7 @@
 "use client";
 
+import { uid } from "./ids";
+
 // Chat store — localStorage-based prototype.
 // Messages are per-browser; identity switching in the same browser simulates cross-user messaging.
 
@@ -119,7 +121,7 @@ function saveMessages(conversationId: string, messages: ChatMessage[]) {
 
 export function sendMessage(conversationId: string, sender: ChatMember, text: string, attachment?: ChatAttachment): ChatMessage {
   const msg: ChatMessage = {
-    id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: uid("msg"),
     conversationId,
     senderId: sender.id,
     senderName: sender.name,

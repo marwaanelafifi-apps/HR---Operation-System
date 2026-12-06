@@ -1,6 +1,8 @@
 // Auth audit trail — a tamper-evident-ish localStorage log so full-access users can review
 // every credential event (link issued, password set, login success/failure). Prototype only.
 
+import { uid } from "./ids";
+
 const KEY = "opshub_auth_audit";
 const MAX_EVENTS = 500;
 
@@ -45,7 +47,7 @@ function write(events: AuthEvent[]) {
 export function logAuthEvent(evt: Omit<AuthEvent, "id" | "at">): void {
   const full: AuthEvent = {
     ...evt,
-    id: `auth-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: uid("auth"),
     at: new Date().toISOString(),
   };
   write([...read(), full]);

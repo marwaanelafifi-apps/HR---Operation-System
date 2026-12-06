@@ -2,6 +2,7 @@
 
 import { employees } from "@/lib/mock-data";
 import { loadEmployees, type Employee } from "@/lib/employees-store";
+import { uid } from "./ids";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 export type DealStatus = "Reservation" | "Contract" | "Paid" | "Cancelled";
@@ -85,7 +86,7 @@ export function onDealsChanged(cb: () => void): () => void {
 export function addDeal(deal: Omit<Deal, "id" | "createdAt">): Deal {
   const newDeal: Deal = {
     ...deal,
-    id: `deal-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: uid("deal"),
     createdAt: new Date().toISOString(),
   };
   saveDeals([newDeal, ...loadDeals()]);

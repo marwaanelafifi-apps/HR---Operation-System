@@ -3,6 +3,7 @@
 
 import { loadAuthEvents, describeAction, type AuthEvent } from "./auth-audit";
 
+import { uid } from "./ids";
 const KEY = "opshub_audit_log";
 const MAX_EVENTS = 2000;
 
@@ -39,7 +40,7 @@ function write(entries: AuditEntry[]) {
 export function logAuditEvent(evt: Omit<AuditEntry, "id" | "at">): void {
   const full: AuditEntry = {
     ...evt,
-    id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    id: uid("audit"),
     at: new Date().toISOString(),
   };
   write([...read(), full]);
