@@ -48,14 +48,12 @@ const ROLE_PILL: Record<string, string> = {
   "Marketeer":        "bg-pink-100 text-pink-700",
 };
 
-/** Opens WhatsApp with the welcome link only. The password is never included. */
-function sendWelcomeWhatsApp(emp: Employee) {
-  if (!emp.welcomeToken) return;
+/** Opens WhatsApp with the welcome link only. The password is never included.
+ *  Returns false when the employee has no usable phone number (nothing is opened). */
+function sendWelcomeWhatsApp(emp: Employee): boolean {
+  if (!emp.welcomeToken) return true;
   const phone = toWhatsAppNumber(emp.phone);
-  if (!phone) {
-    alert("This employee has no phone number set — add one in Edit profile first.");
-    return;
-  }
+  if (!phone) return false;
   const base = getAppBaseUrl();
   const link = `${base}/welcome/${emp.welcomeToken}`;
   const msg = buildWelcomeMessage({
@@ -66,7 +64,10 @@ function sendWelcomeWhatsApp(emp: Employee) {
   });
   // api.whatsapp.com/send handles 4-byte UTF-8 (emoji) more reliably than wa.me on WhatsApp Desktop.
   window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+  return true;
 }
+
+const NO_PHONE_NOTICE = "This employee has no phone number set — add one in Edit profile first.";
 
 // ── Equipment store (inline, localStorage) ───────────────────────────────────
 type EquipmentItem = {
@@ -117,6 +118,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
   const [emp, setEmp] = useState<Employee | null>(null);
   const [docs, setDocs] = useState<EmployeeDocument[]>([]);
   const [editInfo, setEditInfo] = useState(false);
+  const [noPhone, setNoPhone] = useState(false);
   const [infoForm, setInfoForm] = useState<Partial<Employee>>({});
   const [addDocModal, setAddDocModal] = useState(false);
   const [newDoc, setNewDoc] = useState({ name: "", nameAr: "", required: false });
@@ -317,12 +319,13 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                 return (
                   <span className="inline-flex flex-col gap-1">
                   <button
-                    onClick={() => sendWelcomeWhatsApp(emp)}
+                    onClick={() => setNoPhone(!sendWelcomeWhatsApp(emp))}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-sm font-semibold text-emerald-700 hover:bg-emerald-100 dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
                     title="Send a one-time welcome link to the candidate on WhatsApp — the password is never included in the message"
                   >
                     <WAIcon className="h-4 w-4" /> Send welcome on WhatsApp
                   </button>
+                  {noPhone && <p role="alert" className="max-w-xs text-xs font-medium text-amber-700 dark:text-amber-300">{NO_PHONE_NOTICE}</p>}
                   <PrototypeLinkNote />
                   </span>
                 );
@@ -333,7 +336,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   <button
                     onClick={() => {
                       const token = resendWelcomeToken(emp.id);
-                      if (token) sendWelcomeWhatsApp({ ...emp, welcomeToken: token, welcomeTokenUsedAt: undefined });
+                      if (token) setNoPhone(!sendWelcomeWhatsApp({ ...emp, welcomeToken: token, welcomeTokenUsedAt: undefined }));
                       refresh();
                     }}
                     className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-sm font-semibold text-slate-700 hover:border-emerald-200 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
@@ -341,6 +344,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", viewerNam
                   >
                     <WAIcon className="h-4 w-4" /> Send a new welcome link
                   </button>
+                  {noPhone && <p role="alert" className="max-w-xs text-xs font-medium text-amber-700 dark:text-amber-300">{NO_PHONE_NOTICE}</p>}
                   <PrototypeLinkNote />
                   </span>
                 );

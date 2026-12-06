@@ -28,6 +28,7 @@ import {
   applicationStats, unlockExam, updateExamSettings, setLinkedEmployee, examLockEnabled, examAllowedExits, EXAM_VIOLATION_LABELS,
   type JobApplication, type ApplicationLink, type ApplicationStatus, type Exam, type CommLogEntry,
 } from "@/lib/job-applications-store";
+import { InlineConfirm } from "@/components/ui/inline-confirm";
 
 // ── Status badge colors ──────────────────────────────────────────────────────
 
@@ -308,6 +309,7 @@ function LinksTab({ links, employeeId, employeeName, onReload }: {
   onReload: () => void;
 }) {
   const [showCreate, setShowCreate] = useState(false);
+  const [confirmDeleteToken, setConfirmDeleteToken] = useState<string | null>(null);
   const [editingLink, setEditingLink] = useState<ApplicationLink | null>(null);
   const [title, setTitle] = useState("");
   const [expiryDate, setExpiryDate] = useState("");
@@ -474,11 +476,20 @@ function LinksTab({ links, employeeId, employeeName, onReload }: {
                         <CheckCircle2 className="h-4 w-4" />
                       </button>
                     )}
-                    <button onClick={() => { if (confirm("Delete this link? Applications already received will not be deleted.")) { deleteLink(link.token); onReload(); } }} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-500" title="Delete">
+                    <button onClick={() => setConfirmDeleteToken(link.token)} className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-500" title="Delete">
                       <Trash2 className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
+                {confirmDeleteToken === link.token && (
+                  <InlineConfirm
+                    className="mt-3"
+                    message="Delete this link? Applications already received will not be deleted."
+                    confirmLabel="Delete"
+                    onConfirm={() => { deleteLink(link.token); setConfirmDeleteToken(null); onReload(); }}
+                    onCancel={() => setConfirmDeleteToken(null)}
+                  />
+                )}
               </div>
             );
           })}

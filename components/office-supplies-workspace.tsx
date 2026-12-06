@@ -12,6 +12,7 @@ import {
   onSuppliesChanged,
   type OfficeSupplyRequest, type SupplyItem, type SupplyStatus,
 } from "@/lib/office-supplies-store";
+import { InlineConfirm } from "@/components/ui/inline-confirm";
 
 // ── Status badge ─────────────────────────────────────────────────────────────
 function StatusBadge({ status }: { status: string }) {
@@ -125,6 +126,7 @@ function SupplyRow({ req, canViewAll, canManage, canViewCost, updaterId, updater
   onDelete: (id: string) => void;
 }) {
   const [showCost, setShowCost] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [cost, setCost] = useState(req.cost != null ? String(req.cost) : "");
 
   function pickStatus(s: SupplyStatus) {
@@ -197,13 +199,26 @@ function SupplyRow({ req, canViewAll, canManage, canViewCost, updaterId, updater
         )}
         {canManage && (
           <td className="px-4 py-3 text-right">
-            <button onClick={() => onDelete(req.id)}
+            <button onClick={() => setConfirmDelete(true)} title="Remove request"
               className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition">
               <Trash2 className="h-3.5 w-3.5" />
             </button>
           </td>
         )}
       </tr>
+
+      {confirmDelete && (
+        <tr>
+          <td colSpan={99} className="px-4 py-3">
+            <InlineConfirm
+              message="Remove this request?"
+              confirmLabel="Remove"
+              onConfirm={() => { setConfirmDelete(false); onDelete(req.id); }}
+              onCancel={() => setConfirmDelete(false)}
+            />
+          </td>
+        </tr>
+      )}
 
       {/* Cost popup when marking Done */}
       {showCost && (
@@ -272,7 +287,7 @@ export function OfficeSuppliesWorkspace() {
   }, []);
 
   function handleDelete(id: string) {
-    if (confirm("Remove this request?")) deleteRequest(id);
+    deleteRequest(id);
   }
 
   const mine = requests.filter(r => r.employeeId === identity.employeeId);
