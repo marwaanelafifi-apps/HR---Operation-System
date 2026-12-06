@@ -18,7 +18,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { canAccessRoute } from "@/lib/access";
 import { clearSession } from "@/lib/employees-store";
 import { activeNavItem, bottomNavItems, breadcrumbsFor, visibleNavGroups } from "@/lib/nav-config";
-import { loadSidebarCollapsed, saveSidebarCollapsed } from "@/lib/shell-prefs";
+import { loadSidebarCollapsed, saveSidebarCollapsed, loadTheme, saveTheme } from "@/lib/shell-prefs";
 import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
 import { CommandPalette } from "@/components/shell/command-palette";
@@ -39,9 +39,12 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [dark, setDark] = useState(false);
 
-  // Collapse choice is remembered per user in this browser.
+  // Collapse choice and theme are remembered per user in this browser.
   useEffect(() => {
-    if (ready) setCollapsed(loadSidebarCollapsed(identity.employeeId));
+    if (ready) {
+      setCollapsed(loadSidebarCollapsed(identity.employeeId));
+      setDark(loadTheme(identity.employeeId));
+    }
   }, [ready, identity.employeeId]);
 
   useEffect(() => { document.documentElement.classList.toggle("dark", dark); }, [dark]);
@@ -85,7 +88,11 @@ function AppShellInner({ children }: { children: ReactNode }) {
 
   const sidebarProps = {
     groups, activeHref, badges, ready, dark,
-    onToggleDark: () => setDark(d => !d),
+    onToggleDark: () => setDark(d => {
+      const next = !d;
+      saveTheme(identity.employeeId, next);
+      return next;
+    }),
     onSignOut: signOut,
   };
 
