@@ -2,11 +2,132 @@
 @tailwind components;
 @tailwind utilities;
 
-:root { color-scheme: light; }
+/* ═══════════════════════════════════════════════════════════════════════════
+   B Investment OpsHub — Design Tokens
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+@layer base {
+  :root {
+    color-scheme: light;
+
+    /* ── Brand scale (from Logo.png deep evergreen/teal) ───────────────── */
+    --brand-950: #071A19;
+    --brand-900: #0B2927;
+    --brand-800: #0D3B38;
+    --brand-700: #0B4F4B;
+    --brand-600: #2E7D76;
+    --brand-500: #3D9B93;
+    --brand-400: #6CBDB5;
+    --brand-300: #8FD4C6;
+    --brand-200: #B7DDD5;
+    --brand-100: #DCE9E6;
+    --brand-50:  #F0F7F5;
+    --brand-25:  #F5F8F7;
+
+    /* ── Semantic ──────────────────────────────────────────────────────── */
+    --success-50:  #ECFDF5;
+    --success-500: #10B981;
+    --success-700: #047857;
+
+    --warning-50:  #FFFBEB;
+    --warning-500: #F59E0B;
+    --warning-700: #B45309;
+
+    --danger-50:  #FFF1F2;
+    --danger-500: #F43F5E;
+    --danger-700: #BE123C;
+
+    --info-50:  #EFF6FF;
+    --info-500: #3B82F6;
+    --info-700: #1D4ED8;
+
+    /* ── Surfaces ──────────────────────────────────────────────────────── */
+    --surface-page:    var(--brand-25);
+    --surface-card:    #FFFFFF;
+    --surface-raised:  #FFFFFF;
+    --surface-sidebar: var(--brand-900);
+    --surface-overlay: rgba(0, 0, 0, 0.4);
+
+    /* ── Text ──────────────────────────────────────────────────────────── */
+    --text-primary:   #0F1B1A;
+    --text-secondary: #475569;
+    --text-muted:     #5B6B80;
+    --text-on-brand:  #FFFFFF;
+    --text-link:      var(--brand-700);
+    --text-link-hover: var(--brand-600);
+
+    /* ── Borders ───────────────────────────────────────────────────────── */
+    --border-default: var(--brand-100);
+    --border-muted:   #E2E8F0;
+    --border-focus:   var(--brand-600);
+
+    /* ── Radius ────────────────────────────────────────────────────────── */
+    --radius-sm:   6px;
+    --radius-md:   8px;
+    --radius-lg:   12px;
+    --radius-full: 9999px;
+
+    /* ── Shadows ───────────────────────────────────────────────────────── */
+    --shadow-sm:  0 1px 2px rgba(0, 0, 0, 0.05);
+    --shadow-md:  0 4px 12px rgba(0, 0, 0, 0.08);
+    --shadow-lg:  0 8px 24px rgba(0, 0, 0, 0.12);
+
+    /* ── Motion ────────────────────────────────────────────────────────── */
+    --duration-fast:   150ms;
+    --duration-normal: 200ms;
+    --easing-default:  ease-out;
+  }
+
+  .dark {
+    color-scheme: dark;
+
+    --surface-page:    var(--brand-950);
+    --surface-card:    #1E293B;
+    --surface-raised:  #1E293B;
+    --surface-sidebar: var(--brand-950);
+    --surface-overlay: rgba(0, 0, 0, 0.6);
+
+    --text-primary:   #F1F5F9;
+    --text-secondary: #CBD5E1;
+    --text-muted:     #94A3B8;
+    --text-on-brand:  #FFFFFF;
+    --text-link:      var(--brand-300);
+    --text-link-hover: var(--brand-200);
+
+    --border-default: #334155;
+    --border-muted:   #1E293B;
+    --border-focus:   var(--brand-500);
+
+    --shadow-sm:  none;
+    --shadow-md:  none;
+    --shadow-lg:  0 8px 24px rgba(0, 0, 0, 0.4);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
 * { box-sizing: border-box; }
-body { margin: 0; min-width: 320px; background: #f5f8f7; color: #172625; }
-.dark body { background: #07100f; color: #e7f1ef; }
+body {
+  margin: 0;
+  min-width: 320px;
+  background: var(--surface-page);
+  color: var(--text-primary);
+}
 button, input, select, textarea { font: inherit; }
-::selection { background: #bfe0d9; color: #063c39; }
-*:focus-visible { outline: 2px solid #0b4f4b; outline-offset: 3px; }
-html { scrollbar-color: #8ba9a2 #f5f8f7; }
+::selection { background: var(--brand-200); color: var(--brand-900); }
+
+*:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
+}
+
+html { scrollbar-color: var(--brand-400) var(--surface-page); }
+
+.tabular-nums { font-variant-numeric: tabular-nums; }

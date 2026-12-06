@@ -1,13 +1,26 @@
 import type { Metadata, Viewport } from "next";
+import { Inter, IBM_Plex_Sans_Arabic } from "next/font/google";
+import { PRODUCT_NAME } from "@/lib/brand";
 import "./globals.css";
 
+const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-inter",
+});
+
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-plex-arabic",
+});
+
 export const metadata: Metadata = {
-  title: "OpsHub",
-  description: "Internal startup operations platform",
+  title: PRODUCT_NAME,
+  description: "Internal operations platform",
 };
 
-// Pinch-zoom stays enabled (WCAG 1.4.4). Note: iOS zooms into inputs with text under 16px on focus;
-// input sizing is handled with the typography tokens in Phase 3.
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
@@ -15,8 +28,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body>{children}</body>
+    <html lang="en" suppressHydrationWarning className={`${inter.variable} ${plexArabic.variable}`}>
+      <body className="font-sans antialiased">{children}</body>
     </html>
   );
 }
