@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
-// Legacy route (fake demo detail page). Employee records live in HR › Employees.
-export default function Page() {
-  redirect("/hr?tab=employees");
+// Legacy route — redirects to the employee's profile page.
+export default async function Page({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  redirect(`/profile?employeeId=${encodeURIComponent(id)}`);
 }

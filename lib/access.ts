@@ -35,7 +35,8 @@ export type AccessRule =
 
 /** Every page under app/(app). Matching is by path prefix; the most specific entry wins.
  *  Redirect-only legacy routes are not listed: they redirect on the server before any guard runs —
- *  /settings → /hr?tab=office-schedule, /employees(/[id]) → /hr?tab=employees, /bookings → /meetings,
+ *  /settings → /hr?tab=office-schedule, /employees → /hr?tab=employees, /employees/[id] → /profile?employeeId=[id],
+ *  /bookings → /meetings,
  *  /field-agents and /management/meetings → /client-lifecycle?tab=meetings,
  *  /management/requests → /client-lifecycle?tab=requests, /crm → /crm/tasks, /meetings/[id] → /meetings,
  *  /meetings/request → /meetings, /job-applications → /hr?tab=recruitment. */

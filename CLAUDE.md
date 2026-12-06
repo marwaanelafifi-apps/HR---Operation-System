@@ -263,7 +263,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 - `ROUTE_ACCESS` holds one rule per route in `app/(app)` (`{ roles }` or `{ permission }`); the most specific prefix wins and **unknown routes are denied**. Add a rule whenever you add a page.
 - The app shell uses `canAccessRoute(pathname, role)` for both the sidebar and the route guard; a denied route renders `<NoAccess />`. Nothing renders until the session check (`app/(app)/layout.tsx`) and identity hydration have finished.
-- Legacy routes are server redirects (not in `ROUTE_ACCESS`): `/settings` → `/hr?tab=office-schedule`; `/employees` and `/employees/[id]` → `/hr?tab=employees`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`.
+- Legacy routes are server redirects (not in `ROUTE_ACCESS`): `/settings` → `/hr?tab=office-schedule`; `/employees` → `/hr?tab=employees`; `/employees/[id]` → `/profile?employeeId=[id]`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`.
 - `/client-lifecycle` honours `?tab=requests|meetings|deals|targets`.
 - Notifications whose link the viewer cannot open are dropped (`getNotifications` filters by `canAccessRoute`).
 - Prototype only: rules run in the browser against the switchable identity; the backend phase must enforce them server-side.
@@ -513,7 +513,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 6. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 7. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 8. **Broker "Submit deal"** (Phase 5 backlog in `docs/AUDIT.md`): Broker submits client/project/unit/price/reservation date/notes without commissions → "Pending approval" deal → Sales Manager completes the split and approves. Needs a new `DealStatus` (store change, to approve).
-9. **Known issues** — HR › Employees "View" links to `/profile?employeeId=…`, but `/profile` ignores the parameter and shows the viewer; a manager opening an urgent lead clears the broker's urgent block; `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet.
+9. **Known issues** — A manager opening an urgent lead clears the broker's urgent block; `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet.
 
 ## Installed project skills
 
