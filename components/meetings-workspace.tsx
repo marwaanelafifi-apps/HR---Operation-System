@@ -32,11 +32,6 @@ function canStart(v: VisitRequest): boolean {
   return now >= windowStart;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
-function isLive(v: VisitRequest): boolean {
-  return Boolean(v.startedAt && !v.closed);
-}
-
 export function MeetingsWorkspace() {
   const { employeeName: ME, employeeRole } = useIdentity();
   const canRequest = hasPermission(employeeRole, "submit_outside_meeting");

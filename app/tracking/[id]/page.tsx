@@ -5,8 +5,8 @@ import Link from "next/link";
 import { ArrowLeft, MapPin, Radio, Navigation } from "lucide-react";
 import { loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
 import { fetchLiveLocation, type RemoteLive } from "@/lib/live-location";
-
 import { elapsedAgo } from "@/lib/format";
+
 // WhatsApp-style live location tracking.
 // Reads the meeting's liveLocation from localStorage and moves a map marker in
 // near-real time. Same-device only (prototype uses browser localStorage).
@@ -15,14 +15,25 @@ type LeafletMap = {
   setView: (c: [number, number], z: number) => LeafletMap;
   panTo: (c: [number, number], opts?: object) => void;
   removeLayer: (l: unknown) => void;
+  on: (event: string, fn: () => void) => void;
+  invalidateSize: () => void;
 };
 type LeafletMarker = { setLatLng: (c: [number, number]) => LeafletMarker; addTo: (m: LeafletMap) => LeafletMarker };
 type LeafletCircle = { setLatLng: (c: [number, number]) => LeafletCircle; setRadius: (r: number) => void; addTo: (m: LeafletMap) => LeafletCircle };
 type LeafletPolyline = { setLatLngs: (c: [number, number][]) => void; addTo: (m: LeafletMap) => LeafletPolyline };
 
-/* eslint-disable @typescript-eslint/no-explicit-any */
+/** The parts of the Leaflet global (loaded from the CDN at runtime) this page uses. */
+type LeafletGlobal = {
+  map: (el: HTMLElement, opts?: object) => LeafletMap;
+  tileLayer: (url: string, opts?: object) => { addTo: (m: LeafletMap) => unknown };
+  divIcon: (opts: object) => unknown;
+  marker: (c: [number, number], opts?: { icon?: unknown }) => LeafletMarker;
+  circle: (c: [number, number], opts?: object) => LeafletCircle;
+  polyline: (c: [number, number][], opts?: object) => LeafletPolyline;
+};
+
 declare global {
-  interface Window { L?: any }
+  interface Window { L?: LeafletGlobal }
 }
 
 export default function TrackingPage({ params }: { params: Promise<{ id: string }> }) {
@@ -89,8 +100,8 @@ export default function TrackingPage({ params }: { params: Promise<{ id: string 
 
   // Initialise the map once Leaflet CSS + JS are both loaded
   useEffect(() => {
-    if (!ready || !mapHostRef.current || mapRef.current) return;
     const L = window.L;
+    if (!L || !ready || !mapHostRef.current || mapRef.current) return;
     const start: [number, number] = visit?.liveLocation
       ? [visit.liveLocation.lat, visit.liveLocation.lng]
       : remote
