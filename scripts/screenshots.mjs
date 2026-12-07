@@ -13,14 +13,9 @@
  *   BASE        Server URL (default: http://localhost:3000)
  *   PW_CHANNEL  Playwright browser channel (default: "chrome"; set "" for bundled Chromium)
  *
- * Run against the dev server for speed:
+ * Run against the dev server for speed (screenshots) then npm run build as final gate:
  *   npm run dev            (in another terminal, wait for "ready")
- *   node --no-warnings scripts/screenshots.mjs --phase 5b --pages perf
- *
- * Or against a production build:
- *   npm run build
- *   npx next start -p 3000
- *   node --no-warnings scripts/screenshots.mjs
+ *   BASE=http://localhost:3000 node --no-warnings scripts/screenshots.mjs --phase 5b --pages perf
  *
  * Screenshot harness only: signs in by writing a session directly into localStorage of its
  * own throwaway browser profile; no password is used and nothing leaves that browser.
@@ -56,9 +51,16 @@ register("data:text/javascript," + encodeURIComponent(
 ));
 const { employees: SEED_EMPLOYEES } = await import(new URL("lib/mock-data.ts", rootUrl).href);
 
+// nav() uses "load" so dev-server HMR websockets don't block "networkidle".
+// A 1.5 s settle delay gives React time to hydrate before we interact.
+async function nav(page, url) {
+  await page.goto(url, { waitUntil: "load", timeout: 90000 });
+  await page.waitForTimeout(1500);
+}
+
 /** Signs in as a seeded demo employee inside this browser context. */
 async function signInAs(page, employeeId, extraStorage = {}) {
-  await page.goto(`${BASE}/login`, { waitUntil: "networkidle" });
+  await nav(page, `${BASE}/login`);
   const employees = SEED_EMPLOYEES.map(e => (e.id === employeeId ? { ...e, mustChangePassword: false } : e));
   await page.evaluate(({ id, list, extra }) => {
     localStorage.clear();
@@ -69,7 +71,7 @@ async function signInAs(page, employeeId, extraStorage = {}) {
 }
 
 async function shot(page, name) {
-  await page.waitForTimeout(800);
+  await page.waitForTimeout(600);
   await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: false });
   console.log(`  saved ${name}.png`);
 }
@@ -88,7 +90,7 @@ async function runPhase5a(browser) {
     await signInAs(page, "karim-mansour");
 
     if (want("shell")) {
-      await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      await nav(page, `${BASE}/`);
       await shot(page, "desktop-expanded-home");
 
       await page.keyboard.press("Control+k");
@@ -101,25 +103,25 @@ async function runPhase5a(browser) {
       await page.keyboard.press("Escape");
 
       await page.getByRole("button", { name: "Collapse sidebar" }).click();
-      await page.goto(`${BASE}/hr`, { waitUntil: "networkidle" });
+      await nav(page, `${BASE}/hr`);
       await shot(page, "desktop-collapsed-hr");
 
       await page.getByRole("button", { name: "Expand sidebar" }).click();
       await page.waitForTimeout(400);
       await page.evaluate(() => document.documentElement.classList.add("dark"));
       await shot(page, "desktop-dark-hr");
-      await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
+      await nav(page, `${BASE}/`);
       await page.evaluate(() => document.documentElement.classList.add("dark"));
       await shot(page, "desktop-dark-home");
     }
 
     if (want("leads")) {
-      await page.goto(`${BASE}/leads`, { waitUntil: "networkidle" });
+      await nav(page, `${BASE}/leads`);
       await shot(page, "desktop-expanded-leads");
     }
 
     if (want("deals")) {
-      await page.goto(`${BASE}/client-lifecycle?tab=deals`, { waitUntil: "networkidle" });
+      await nav(page, `${BASE}/client-lifecycle?tab=deals`);
       await shot(page, "desktop-expanded-deals");
     }
 
@@ -130,7 +132,7 @@ async function runPhase5a(browser) {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
     const page = await ctx.newPage();
     await signInAs(page, "ahmed-khalil");
-    await page.goto(`${BASE}/crm/tasks`, { waitUntil: "networkidle" });
+    await nav(page, `${BASE}/crm/tasks`);
     await shot(page, "desktop-broker-tasks");
     await ctx.close();
 
@@ -138,9 +140,9 @@ async function runPhase5a(browser) {
     const mCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const mPage = await mCtx.newPage();
     await signInAs(mPage, "ahmed-khalil");
-    await mPage.goto(`${BASE}/`, { waitUntil: "networkidle" });
+    await nav(mPage, `${BASE}/`);
     await shot(mPage, "mobile-broker-home");
-    await mPage.goto(`${BASE}/leads`, { waitUntil: "networkidle" });
+    await nav(mPage, `${BASE}/leads`);
     await shot(mPage, "mobile-broker-leads");
     await mPage.getByRole("button", { name: "More" }).click();
     await shot(mPage, "mobile-broker-menu-sheet");
@@ -150,7 +152,7 @@ async function runPhase5a(browser) {
     const mmCtx = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
     const mmPage = await mmCtx.newPage();
     await signInAs(mmPage, "omar-nasser");
-    await mmPage.goto(`${BASE}/client-lifecycle`, { waitUntil: "networkidle" });
+    await nav(mmPage, `${BASE}/client-lifecycle`);
     await shot(mmPage, "mobile-manager-pipeline");
     await mmCtx.close();
   }
@@ -164,19 +166,19 @@ async function runPerfScreenshots(browser) {
     const page = await ctx.newPage();
     await signInAs(page, "omar-nasser");
 
-    await page.goto(`${BASE}/crm/performance`, { waitUntil: "networkidle" });
+    await nav(page, `${BASE}/crm/performance`);
     await shot(page, "desktop-perf-light");
 
     await page.getByRole("button", { name: "Month" }).click();
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(800);
     await shot(page, "desktop-perf-month-light");
 
     await page.locator("select").selectOption("all");
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
     await shot(page, "desktop-perf-all-employees-light");
 
     await page.evaluate(() => document.documentElement.classList.add("dark"));
-    await page.goto(`${BASE}/crm/performance`, { waitUntil: "networkidle" });
+    await nav(page, `${BASE}/crm/performance`);
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     await shot(page, "desktop-perf-dark");
 
@@ -189,24 +191,24 @@ async function runPerfScreenshots(browser) {
     const page = await ctx.newPage();
     await signInAs(page, "omar-nasser");
 
-    await page.goto(`${BASE}/crm/performance`, { waitUntil: "networkidle" });
+    await nav(page, `${BASE}/crm/performance`);
     await shot(page, "mobile-perf-light");
 
     await page.getByRole("button", { name: "Month" }).click();
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(800);
     await shot(page, "mobile-perf-month-light");
 
     await page.locator("select").selectOption("all");
-    await page.waitForTimeout(500);
+    await page.waitForTimeout(600);
     await shot(page, "mobile-perf-all-employees-light");
 
     await page.evaluate(() => document.documentElement.classList.add("dark"));
-    await page.goto(`${BASE}/crm/performance`, { waitUntil: "networkidle" });
+    await nav(page, `${BASE}/crm/performance`);
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     await shot(page, "mobile-perf-dark");
 
     await page.getByRole("button", { name: "Month" }).click();
-    await page.waitForTimeout(600);
+    await page.waitForTimeout(800);
     await page.evaluate(() => document.documentElement.classList.add("dark"));
     await shot(page, "mobile-perf-month-dark");
 
