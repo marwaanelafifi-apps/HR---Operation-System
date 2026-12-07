@@ -36,7 +36,7 @@ import { addDaysISO, todayISO, toWhatsAppNumber, fmtDateGB, nameInitials } from 
 import { canExportLeads, isLeadsReadOnly } from "@/lib/access";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { dealsAccessFor } from "@/lib/deals-access";
-import { getDealByLeadId } from "@/lib/deals-store";
+import { getDealByLeadId, isBrokerEditable } from "@/lib/deals-store";
 
 import {
   addLeadAsk, closeLeadAsk, getActiveAsk, onLeadAsksChanged,
@@ -1126,17 +1126,33 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                     <Handshake className="h-4 w-4" /> Create Deal
                   </button>
                 )}
-                {lead.status === "Won" && dealsAccessFor(identity.employeeRole).canSubmitDeal && !getDealByLeadId(lead.id) && (
-                  <button onClick={() => setShowSubmitDeal(true)}
-                    className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50">
-                    <Handshake className="h-4 w-4" /> Submit Deal
-                  </button>
-                )}
-                {lead.status === "Won" && dealsAccessFor(identity.employeeRole).canSubmitDeal && getDealByLeadId(lead.id)?.dealStatus === "Pending approval" && (
-                  <span className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
-                    <Clock className="h-4 w-4" /> Deal pending review
-                  </span>
-                )}
+                {lead.status === "Won" && dealsAccessFor(identity.employeeRole).canSubmitDeal && (() => {
+                  const existing = getDealByLeadId(lead.id);
+                  if (!existing) {
+                    return (
+                      <button onClick={() => setShowSubmitDeal(true)}
+                        className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50">
+                        <Handshake className="h-4 w-4" /> Submit Deal
+                      </button>
+                    );
+                  }
+                  if (isBrokerEditable(existing)) {
+                    return (
+                      <button onClick={() => setShowSubmitDeal(true)}
+                        className="flex items-center gap-1.5 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700 hover:bg-amber-100 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-400 dark:hover:bg-amber-900/50">
+                        <Clock className="h-4 w-4" /> Returned — fix &amp; resubmit
+                      </button>
+                    );
+                  }
+                  if (existing.dealStatus === "Pending approval") {
+                    return (
+                      <span className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                        <Clock className="h-4 w-4" /> Deal pending review
+                      </span>
+                    );
+                  }
+                  return null;
+                })()}
                 <button onClick={() => setShowAction(true)}
                   className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">
                   <Plus className="h-4 w-4" /> Add Action

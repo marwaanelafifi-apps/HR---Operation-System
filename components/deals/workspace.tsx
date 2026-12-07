@@ -13,7 +13,7 @@ import {
   addDeal, updateDeal, deleteDeal, loadDeals, getDealByLeadId,
   computeCommissionAmount, computePartyAmount, computeCompanyNet,
   totalAllocatedPct, isOrganicLead, getSalesEmployees,
-  submitDealFromLead, approveDeal, returnDeal,
+  submitDealFromLead, approveDeal, returnDeal, resubmitDeal, isBrokerEditable,
   dealStats,
   type Deal, type CommissionParty, type CommissionRole, type DealStatus,
 } from "@/lib/deals-store";
@@ -631,18 +631,23 @@ export function SubmitDealFromLead({
   onClose: () => void;
 }) {
   const existing = getDealByLeadId(lead.id);
+  // Resubmit mode: deal was returned and broker must fix it
+  const isResubmit = !!existing && isBrokerEditable(existing);
+  // Blocked: deal exists but is not in an editable state for the broker
+  const isBlocked = !!existing && !isResubmit;
 
-  const [projectName,     setProjectName]     = useState(lead.project ?? "");
-  const [developerName,   setDeveloperName]   = useState("");
-  const [unitType,        setUnitType]        = useState(lead.unitType ?? "");
-  const [unitNumber,      setUnitNumber]      = useState("");
-  const [area,            setArea]            = useState("");
-  const [unitPrice,       setUnitPrice]       = useState(0);
-  const [reservationDate, setReservationDate] = useState(todayStr());
-  const [notes,           setNotes]           = useState("");
+  const src = isResubmit ? existing : null;
+  const [projectName,     setProjectName]     = useState(src?.projectName     ?? lead.project     ?? "");
+  const [developerName,   setDeveloperName]   = useState(src?.developerName   ?? "");
+  const [unitType,        setUnitType]        = useState(src?.unitType        ?? lead.unitType    ?? "");
+  const [unitNumber,      setUnitNumber]      = useState(src?.unitNumber      ?? "");
+  const [area,            setArea]            = useState(src?.area            ?? "");
+  const [unitPrice,       setUnitPrice]       = useState(src?.unitPrice       ?? 0);
+  const [reservationDate, setReservationDate] = useState(src?.reservationDate ?? todayStr());
+  const [notes,           setNotes]           = useState(src?.notes           ?? "");
   const [saving,          setSaving]          = useState(false);
 
-  if (existing) {
+  if (isBlocked) {
     return (
       <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" onClick={onClose}>
         <div className="w-full max-w-sm rounded-2xl border border-brand-100 bg-white p-6 shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
@@ -650,13 +655,8 @@ export function SubmitDealFromLead({
             <Info className="h-5 w-5 text-amber-500" />
             <h3 className="font-semibold text-slate-900 dark:text-white">Deal already submitted</h3>
           </div>
-          <p className="text-sm text-slate-500">A deal for <strong>{lead.clientName}</strong> was already submitted ({existing.projectName}). It is <span className="font-medium">{existing.dealStatus}</span>.</p>
-          {existing.returnNote && (
-            <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
-              <span className="font-medium">Manager note: </span>{existing.returnNote}
-            </div>
-          )}
-          <div className="mt-4 flex justify-end gap-2">
+          <p className="text-sm text-slate-500">A deal for <strong>{lead.clientName}</strong> was already submitted ({existing.projectName}). Status: <span className="font-medium">{existing.dealStatus}</span>.</p>
+          <div className="mt-4 flex justify-end">
             <Button variant="outline" onClick={onClose}>Close</Button>
           </div>
         </div>
@@ -666,24 +666,30 @@ export function SubmitDealFromLead({
 
   function handleSubmit() {
     setSaving(true);
-    submitDealFromLead({
-      leadId: lead.id,
-      clientName: lead.clientName,
-      clientNumber: lead.clientNumber,
-      projectName,
-      developerName,
-      unitType,
-      unitNumber,
-      area,
-      unitPrice,
-      reservationDate,
-      notes,
-      createdById: identity.employeeId,
-      createdByName: identity.employeeName,
-    });
+    if (isResubmit && existing) {
+      resubmitDeal(existing.id, { projectName, developerName, unitType, unitNumber, area, unitPrice, reservationDate, notes });
+    } else {
+      submitDealFromLead({
+        leadId: lead.id,
+        clientName: lead.clientName,
+        clientNumber: lead.clientNumber,
+        projectName,
+        developerName,
+        unitType,
+        unitNumber,
+        area,
+        unitPrice,
+        reservationDate,
+        notes,
+        createdById: identity.employeeId,
+        createdByName: identity.employeeName,
+      });
+    }
     setSaving(false);
     onSave();
   }
+
+  const inputCls = "w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white";
 
   return (
     <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-950/50 p-4 pt-12" onClick={onClose}>
@@ -691,60 +697,71 @@ export function SubmitDealFromLead({
         {/* Header */}
         <div className="flex items-center justify-between border-b border-brand-50 p-5 dark:border-slate-700/60">
           <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Submit Deal for Approval</h2>
+            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
+              {isResubmit ? "Resubmit Deal" : "Submit Deal for Approval"}
+            </h2>
             <p className="mt-0.5 text-sm text-slate-500">{lead.clientName}</p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
         </div>
 
         <div className="space-y-4 p-5">
-          <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200">
-            <strong>Pending approval:</strong> This deal will be sent to your manager to review and complete the commission split before it becomes active.
-          </div>
+          {/* Return note banner (resubmit mode) */}
+          {isResubmit && existing?.returnNote && (
+            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800 dark:border-amber-700 dark:bg-amber-950/40 dark:text-amber-200">
+              <span className="font-semibold">Manager note: </span>{existing.returnNote}
+              <p className="mt-1 text-xs text-amber-600 dark:text-amber-400">Make your corrections below and resubmit.</p>
+            </div>
+          )}
+          {!isResubmit && (
+            <div className="rounded-lg border border-orange-200 bg-orange-50 p-3 text-sm text-orange-800 dark:border-orange-700 dark:bg-orange-950/40 dark:text-orange-200">
+              <strong>Pending approval:</strong> Your manager will review and complete the commission split before the deal becomes active.
+            </div>
+          )}
 
           {/* Property */}
           <div className="grid grid-cols-2 gap-4">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Project Name <span className="text-danger-500">*</span></label>
-              <input value={projectName} onChange={e => setProjectName(e.target.value)} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              <input value={projectName} onChange={e => setProjectName(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Developer Name <span className="text-danger-500">*</span></label>
-              <input value={developerName} onChange={e => setDeveloperName(e.target.value)} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              <input value={developerName} onChange={e => setDeveloperName(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Unit Type</label>
-              <input value={unitType} onChange={e => setUnitType(e.target.value)} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              <input value={unitType} onChange={e => setUnitType(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Unit Number</label>
-              <input value={unitNumber} onChange={e => setUnitNumber(e.target.value)} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              <input value={unitNumber} onChange={e => setUnitNumber(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Area (m²)</label>
-              <input value={area} onChange={e => setArea(e.target.value)} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              <input value={area} onChange={e => setArea(e.target.value)} className={inputCls} />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Unit Price (EGP) <span className="text-danger-500">*</span></label>
-              <input type="number" min={0} value={unitPrice || ""} onChange={e => setUnitPrice(Number(e.target.value))} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+              <input type="number" min={0} value={unitPrice || ""} onChange={e => setUnitPrice(Number(e.target.value))} className={inputCls + " tabular-nums"} />
             </div>
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Reservation Date</label>
-            <DatePicker value={reservationDate} onChange={v => setReservationDate(v ?? todayStr())} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+            <DatePicker value={reservationDate} onChange={v => setReservationDate(v ?? todayStr())} className={inputCls} />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Notes</label>
-            <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+            <textarea value={notes} onChange={e => setNotes(e.target.value)} rows={3} className={inputCls} />
           </div>
         </div>
 
         <div className="flex justify-end gap-2 border-t border-brand-50 p-5 dark:border-slate-700/60">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button onClick={handleSubmit} disabled={saving || !projectName || !developerName || unitPrice <= 0} className="bg-brand-700 hover:bg-brand-800 text-white">
-            {saving ? "Submitting…" : "Submit for Approval"}
+            {saving ? "Submitting…" : isResubmit ? "Resubmit for Approval" : "Submit for Approval"}
           </Button>
         </div>
       </div>
@@ -787,7 +804,12 @@ function ApproveDealModal({
     ));
   }
 
+  const hasSalesParty = parties.some(p => p.role === "Sales");
+  const overAllocated = totalPct > 100;
+  const canApprove = devPct > 0 && hasSalesParty && !overAllocated;
+
   function handleApprove() {
+    if (!canApprove) return;
     approveDeal(deal.id, {
       developerCommissionPct: devPct,
       developerCommissionAmount: devCommission,
@@ -877,9 +899,18 @@ function ApproveDealModal({
           </div>
         </div>
 
+        {/* Validation errors */}
+        {(!hasSalesParty || overAllocated || devPct <= 0) && (
+          <div className="mx-5 mb-1 space-y-1">
+            {devPct <= 0 && <p className="text-xs text-danger-500">Developer commission % is required.</p>}
+            {!hasSalesParty && <p className="text-xs text-danger-500">A Sales Rep party is required.</p>}
+            {overAllocated && <p className="text-xs text-danger-500">Total allocated % exceeds 100% — reduce one of the party percentages.</p>}
+          </div>
+        )}
+
         <div className="flex justify-end gap-2 border-t border-brand-50 p-5 dark:border-slate-700/60">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
-          <Button onClick={handleApprove} disabled={devPct <= 0 || totalPct > 100} className="bg-emerald-600 hover:bg-emerald-700 text-white">
+          <Button onClick={handleApprove} disabled={!canApprove} className="bg-emerald-600 hover:bg-emerald-700 text-white">
             <CheckCircle2 className="h-4 w-4" /> Approve → Reservation
           </Button>
         </div>

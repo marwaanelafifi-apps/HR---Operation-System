@@ -53,11 +53,13 @@ export interface Deal {
 
   notes: string;
 
-  // Manager return note (set when manager returns a "Pending approval" deal back to broker)
+  // Current manager return note (set when the deal is returned; cleared on resubmit)
   returnNote?: string;
   returnedAt?: string;
   returnedById?: string;
   returnedByName?: string;
+  // History of past return notes (each prior returnNote is appended here on resubmit)
+  returnHistory?: Array<{ note: string; returnedAt: string; returnedById: string; returnedByName: string }>;
 
   // Metadata
   createdAt: string;
@@ -158,6 +160,35 @@ export function returnDeal(
     returnedById,
     returnedByName,
   });
+}
+
+/** Broker resubmits a returned deal with corrected fields. Archives the return note to history. */
+export function resubmitDeal(
+  id: string,
+  patch: Pick<Deal, "projectName" | "developerName" | "unitType" | "unitNumber" | "area" | "unitPrice" | "reservationDate" | "notes">
+): void {
+  const deals = loadDeals();
+  const existing = deals.find(d => d.id === id);
+  if (!existing) return;
+  const prevHistory = existing.returnHistory ?? [];
+  const archiveEntry = existing.returnNote
+    ? [{ note: existing.returnNote, returnedAt: existing.returnedAt ?? "", returnedById: existing.returnedById ?? "", returnedByName: existing.returnedByName ?? "" }]
+    : [];
+  updateDeal(id, {
+    ...patch,
+    dealStatus: "Pending approval",
+    returnNote: undefined,
+    returnedAt: undefined,
+    returnedById: undefined,
+    returnedByName: undefined,
+    returnHistory: [...prevHistory, ...archiveEntry],
+  });
+}
+
+/** True when a deal may still be edited by the broker who submitted it.
+ *  Only "Pending approval" deals that have been returned (have a returnNote) are editable. */
+export function isBrokerEditable(deal: Deal): boolean {
+  return deal.dealStatus === "Pending approval" && !!deal.returnNote;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────

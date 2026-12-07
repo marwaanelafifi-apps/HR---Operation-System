@@ -15,6 +15,7 @@ export type NavBadgeInput = {
   vacations: ReadonlyArray<{ status: Status }>;
   letters: ReadonlyArray<{ status: Status }>;
   leads: ReadonlyArray<{ status: string; assignedToId?: string | null; assignmentUrgent?: boolean; assignmentViewed?: boolean }>;
+  deals: ReadonlyArray<{ dealStatus: string }>;
   chatUnread: number;
 };
 
@@ -48,6 +49,11 @@ export function computeNavBadges(input: NavBadgeInput): Record<string, NavBadge>
       const n = input.leads.filter(l => l.assignedToId === input.employeeId && l.assignmentUrgent && !l.assignmentViewed).length;
       if (n > 0) out["/leads"] = { count: n, tone: "attention", label: "urgent leads to open" };
     }
+  }
+
+  if (can("/deals")) {
+    const n = input.deals.filter(d => d.dealStatus === "Pending approval").length;
+    if (n > 0) out["/deals"] = { count: n, tone: "attention", label: "deals awaiting approval" };
   }
 
   return out;

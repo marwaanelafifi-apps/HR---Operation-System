@@ -106,7 +106,7 @@ describe("mobile bottom nav", () => {
 
 describe("nav badges", () => {
   const base = {
-    employeeId: "me", chatUnread: 0, visits: [], excuses: [], vacations: [], letters: [], leads: [],
+    employeeId: "me", chatUnread: 0, visits: [], excuses: [], vacations: [], letters: [], leads: [], deals: [],
   };
 
   it("counts waiting meeting approvals only for roles that can open /approvals", () => {
