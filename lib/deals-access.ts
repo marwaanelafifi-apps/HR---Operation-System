@@ -20,6 +20,10 @@ export interface DealsAccess {
   commissions: CommissionView;
   /** Create, edit and delete deals (only roles that see full commissions). */
   canManage: boolean;
+  /** Submit a deal for manager approval (Broker only). */
+  canSubmitDeal: boolean;
+  /** Approve or return pending deals (management only). */
+  canApproveDeal: boolean;
 }
 
 export function dealsAccessFor(role: string): DealsAccess {
@@ -27,15 +31,15 @@ export function dealsAccessFor(role: string): DealsAccess {
     case ROLE.CEO:
     case ROLE.SALES_MANAGER:
     case ROLE.FINANCE:
-      return { scope: "all", commissions: "full", canManage: true };
+      return { scope: "all", commissions: "full", canManage: true, canSubmitDeal: false, canApproveDeal: role !== ROLE.FINANCE };
     case ROLE.OPS_ADMIN:
-      return { scope: "all", commissions: "hidden", canManage: false };
+      return { scope: "all", commissions: "hidden", canManage: false, canSubmitDeal: false, canApproveDeal: false };
     case ROLE.BROKER:
-      return { scope: "broker", commissions: "own-line", canManage: false };
+      return { scope: "broker", commissions: "own-line", canManage: false, canSubmitDeal: true, canApproveDeal: false };
     case ROLE.MARKETEER:
-      return { scope: "marketeer", commissions: "own-line", canManage: false };
+      return { scope: "marketeer", commissions: "own-line", canManage: false, canSubmitDeal: false, canApproveDeal: false };
     default:
-      return { scope: "none", commissions: "hidden", canManage: false };
+      return { scope: "none", commissions: "hidden", canManage: false, canSubmitDeal: false, canApproveDeal: false };
   }
 }
 
@@ -64,7 +68,9 @@ export function canSeeDeal(deal: Deal, viewer: DealViewer, submittedLeadIds: Rea
   const { scope } = dealsAccessFor(viewer.role);
   if (scope === "all") return true;
   if (scope === "broker") {
-    return deal.parties.some(p => p.employeeId === viewer.employeeId && BROKER_PARTY_ROLES.has(p.role));
+    // Broker sees deals they are a party to, plus pending deals they submitted
+    return deal.parties.some(p => p.employeeId === viewer.employeeId && BROKER_PARTY_ROLES.has(p.role))
+      || (deal.dealStatus === "Pending approval" && deal.createdById === viewer.employeeId);
   }
   if (scope === "marketeer") {
     return submittedLeadIds.has(deal.leadId)

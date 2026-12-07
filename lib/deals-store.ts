@@ -5,7 +5,7 @@ import { loadEmployees, type Employee } from "@/lib/employees-store";
 import { uid } from "./ids";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
-export type DealStatus = "Reservation" | "Contract" | "Paid" | "Cancelled";
+export type DealStatus = "Pending approval" | "Reservation" | "Contract" | "Paid" | "Cancelled";
 export type CommissionRole = "Sales" | "TeamLeader" | "Supervisor" | "MarketingAgent";
 
 export interface CommissionParty {
@@ -52,6 +52,12 @@ export interface Deal {
   contractDate: string;
 
   notes: string;
+
+  // Manager return note (set when manager returns a "Pending approval" deal back to broker)
+  returnNote?: string;
+  returnedAt?: string;
+  returnedById?: string;
+  returnedByName?: string;
 
   // Metadata
   createdAt: string;
@@ -103,6 +109,55 @@ export function deleteDeal(id: string) {
 
 export function getDealByLeadId(leadId: string): Deal | undefined {
   return loadDeals().find(d => d.leadId === leadId);
+}
+
+/** Broker submits a deal for manager review. No commission fields required. */
+export function submitDealFromLead(
+  draft: Pick<Deal, "leadId" | "clientName" | "clientNumber" | "projectName" | "developerName" | "unitType" | "unitNumber" | "area" | "unitPrice" | "reservationDate" | "notes" | "createdById" | "createdByName">
+): Deal {
+  const newDeal: Deal = {
+    ...draft,
+    id: uid("deal"),
+    developerCommissionPct: 0,
+    developerCommissionAmount: 0,
+    parties: [],
+    companyNet: 0,
+    dealStatus: "Pending approval",
+    contractDate: "",
+    createdAt: new Date().toISOString(),
+  };
+  saveDeals([newDeal, ...loadDeals()]);
+  return newDeal;
+}
+
+/** Manager approves a pending deal (optionally completing the commission split). Advances to Reservation. */
+export function approveDeal(
+  id: string,
+  patch: {
+    developerCommissionPct: number;
+    developerCommissionAmount: number;
+    parties: CommissionParty[];
+    companyNet: number;
+    reservationDate?: string;
+    notes?: string;
+  }
+): void {
+  updateDeal(id, { ...patch, dealStatus: "Reservation", returnNote: undefined });
+}
+
+/** Manager returns a pending deal to the broker with a note. */
+export function returnDeal(
+  id: string,
+  note: string,
+  returnedById: string,
+  returnedByName: string
+): void {
+  updateDeal(id, {
+    returnNote: note,
+    returnedAt: new Date().toISOString(),
+    returnedById,
+    returnedByName,
+  });
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -222,7 +277,7 @@ export function salesProgressForPeriod(
   return people.map(emp => {
     let value = 0;
     for (const d of deals) {
-      if (d.dealStatus === "Cancelled") continue;
+      if (d.dealStatus === "Cancelled" || d.dealStatus === "Pending approval") continue;
       if (!d.parties.some(p => p.role === "Sales" && p.employeeId === emp.id)) continue;
       const iso = dealDate(d);
       if (!iso) continue;
@@ -251,7 +306,7 @@ export function salesTargetProgress(deals: Deal[], reference: Date = new Date())
     let monthValue = 0;
     let quarterValue = 0;
     for (const d of deals) {
-      if (d.dealStatus === "Cancelled") continue;
+      if (d.dealStatus === "Cancelled" || d.dealStatus === "Pending approval") continue;
       const salesParty = d.parties.find(p => p.role === "Sales" && p.employeeId === emp.id);
       if (!salesParty) continue;
       const iso = dealDate(d);
@@ -279,11 +334,13 @@ export interface DealStats {
   byStatus: Record<DealStatus, number>;
 }
 export function dealStats(deals: Deal[]): DealStats {
-  const byStatus = { Reservation: 0, Contract: 0, Paid: 0, Cancelled: 0 };
+  const byStatus: Record<DealStatus, number> = {
+    "Pending approval": 0, Reservation: 0, Contract: 0, Paid: 0, Cancelled: 0,
+  };
   let totalRevenue = 0, totalCompanyNet = 0;
   for (const d of deals) {
     byStatus[d.dealStatus]++;
-    if (d.dealStatus !== "Cancelled") {
+    if (d.dealStatus !== "Cancelled" && d.dealStatus !== "Pending approval") {
       totalRevenue += d.developerCommissionAmount;
       totalCompanyNet += d.companyNet;
     }

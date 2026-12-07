@@ -8,6 +8,7 @@ import { loadWorkSchedule, loadHolidayNotices } from "./work-schedule";
 import { loadEmployees, hasLoginCredential, WELCOME_TOKEN_TTL_DAYS } from "./employees-store";
 import { todayISO, relTime } from "./format";
 import { loadApplications, loadLinks } from "./job-applications-store";
+import { loadDeals } from "./deals-store";
 import type { GlobalIdentity } from "./identity-store";
 import { canAccessRoute } from "./access";
 
@@ -198,6 +199,57 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         });
       });
   }
+
+  // 6b. Deal notifications
+  try {
+    const deals = loadDeals();
+    // Broker: manager approved or returned a deal I submitted
+    if (identity.employeeRole === "Broker") {
+      deals
+        .filter(d => d.createdById === identity.employeeId)
+        .forEach(d => {
+          if (d.dealStatus !== "Pending approval" && d.dealStatus !== "Cancelled" && isRecent(d.createdAt)) {
+            notifications.push({
+              id: `deal-approved-${d.id}`,
+              title: "Deal approved",
+              desc: `${d.clientName} · ${d.projectName} — moved to ${d.dealStatus}`,
+              time: relTime(d.createdAt),
+              unread: true,
+              href: "/deals",
+              tone: "success",
+              _ts: ts(d.createdAt),
+            });
+          }
+          if (d.returnNote && d.returnedAt && isRecent(d.returnedAt)) {
+            notifications.push({
+              id: `deal-returned-${d.id}`,
+              title: "Deal returned — needs update",
+              desc: `${d.clientName} · ${d.projectName}: ${d.returnNote}`,
+              time: relTime(d.returnedAt),
+              unread: true,
+              href: "/deals",
+              tone: "warning",
+              _ts: ts(d.returnedAt),
+            });
+          }
+        });
+    }
+    // Management: pending deals awaiting approval
+    if (MANAGEMENT_ROLES.has(identity.employeeRole)) {
+      const pending = deals.filter(d => d.dealStatus === "Pending approval");
+      if (pending.length > 0) {
+        notifications.push({
+          id: "pending-deals",
+          title: `${pending.length} deal${pending.length > 1 ? "s" : ""} awaiting approval`,
+          desc: pending.slice(0, 3).map(d => `${d.clientName} · ${d.projectName}`).join(", ") + (pending.length > 3 ? ` +${pending.length - 3} more` : ""),
+          time: "now",
+          unread: true,
+          href: "/deals",
+          tone: "warning",
+        });
+      }
+    }
+  } catch { /* storage unavailable */ }
 
   // 7. Holiday notices
   try {

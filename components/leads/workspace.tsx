@@ -10,7 +10,7 @@ import {
   Eye, UserPlus, Clock, Search, CalendarDays, RefreshCw,
   Megaphone, CheckCircle2, XCircle, Loader2,
 } from "lucide-react";
-import { CreateDealFromLead } from "@/components/deals-workspace";
+import { CreateDealFromLead, SubmitDealFromLead } from "@/components/deals-workspace";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 
@@ -36,6 +36,7 @@ import { addDaysISO, todayISO, toWhatsAppNumber, fmtDateGB, nameInitials } from 
 import { canExportLeads, isLeadsReadOnly } from "@/lib/access";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { dealsAccessFor } from "@/lib/deals-access";
+import { getDealByLeadId } from "@/lib/deals-store";
 
 import {
   addLeadAsk, closeLeadAsk, getActiveAsk, onLeadAsksChanged,
@@ -957,6 +958,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
   const [showLogRequest, setShowLogRequest]     = useState(false);
   const [showLogMeeting, setShowLogMeeting]     = useState(false);
   const [showCreateDeal, setShowCreateDeal]     = useState(false);
+  const [showSubmitDeal, setShowSubmitDeal]     = useState(false);
   const [replyTo, setReplyTo]       = useState<string | null>(null);
   const [replyText, setReplyText]   = useState("");
   const [noteText, setNoteText]     = useState("");
@@ -984,13 +986,14 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
       if (showLogRequest) { setShowLogRequest(false); return; }
       if (showLogMeeting) { setShowLogMeeting(false); return; }
       if (showCreateDeal) { setShowCreateDeal(false); return; }
+      if (showSubmitDeal) { setShowSubmitDeal(false); return; }
       if (replyTo) { setReplyTo(null); return; }
       if (menuOpen) { setMenuOpen(false); return; }
       if (statusOpen) { setStatusOpen(false); return; }
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [showAction, showAssign, showEdit, showLogRequest, showLogMeeting, showCreateDeal, replyTo, menuOpen, statusOpen]);
+  }, [showAction, showAssign, showEdit, showLogRequest, showLogMeeting, showCreateDeal, showSubmitDeal, replyTo, menuOpen, statusOpen]);
 
   function refresh() {
     setActions(getLeadActions(lead.id));
@@ -1117,11 +1120,22 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
                   className="flex items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-sm font-medium text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
                   <UserPlus className="h-4 w-4" /> Assign
                 </button>
-                {lead.status === "Won" && dealsAccessFor(identity.employeeRole).canManage && (
+                {lead.status === "Won" && dealsAccessFor(identity.employeeRole).canManage && !getDealByLeadId(lead.id) && (
                   <button onClick={() => setShowCreateDeal(true)}
                     className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50">
                     <Handshake className="h-4 w-4" /> Create Deal
                   </button>
+                )}
+                {lead.status === "Won" && dealsAccessFor(identity.employeeRole).canSubmitDeal && !getDealByLeadId(lead.id) && (
+                  <button onClick={() => setShowSubmitDeal(true)}
+                    className="flex items-center gap-1.5 rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400 dark:hover:bg-emerald-900/50">
+                    <Handshake className="h-4 w-4" /> Submit Deal
+                  </button>
+                )}
+                {lead.status === "Won" && dealsAccessFor(identity.employeeRole).canSubmitDeal && getDealByLeadId(lead.id)?.dealStatus === "Pending approval" && (
+                  <span className="flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-1.5 text-sm font-medium text-amber-700 dark:border-amber-700 dark:bg-amber-900/30 dark:text-amber-400">
+                    <Clock className="h-4 w-4" /> Deal pending review
+                  </span>
                 )}
                 <button onClick={() => setShowAction(true)}
                   className="flex items-center gap-1.5 rounded-lg bg-brand-700 px-3.5 py-1.5 text-sm font-semibold text-white hover:bg-brand-800">
@@ -1640,6 +1654,7 @@ function LeadDetail({ lead, identity, onBack, onRefresh }: {
       {showLogRequest  && <LogRequestModal lead={lead} identity={identity} onDone={refresh} onClose={() => setShowLogRequest(false)} />}
       {showLogMeeting  && <LogMeetingModal lead={lead} identity={identity} onDone={refresh} onClose={() => setShowLogMeeting(false)} />}
       {showCreateDeal  && <CreateDealFromLead lead={lead} onSave={() => { refresh(); onRefresh(); setShowCreateDeal(false); }} onClose={() => setShowCreateDeal(false)} />}
+      {showSubmitDeal  && <SubmitDealFromLead lead={lead} identity={identity} onSave={() => { refresh(); onRefresh(); setShowSubmitDeal(false); }} onClose={() => setShowSubmitDeal(false)} />}
     </div>
   );
 }
