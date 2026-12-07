@@ -18,6 +18,7 @@ const STATUS_TONE: Record<string, Tone> = {
   Disqualified: "danger",
 
   // Deals
+  "Pending approval": "orange",
   Reservation: "info",
   Contract:    "brand",
   Paid:        "success",

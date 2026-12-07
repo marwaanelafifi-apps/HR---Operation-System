@@ -3,6 +3,9 @@
 import { useEffect, useState } from "react";
 import { AlertCircle, CheckCircle2, FileText, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
+import { StatTile } from "@/components/ui/stat-tile";
+import { Toolbar, ToolbarSearch, ToolbarFilter } from "@/components/ui/toolbar";
 import { cn } from "@/lib/utils";
 import {
   deleteDeal, loadDeals, dealStats,
@@ -43,68 +46,86 @@ export function DealsWorkspace() {
 
   const active = myDeals.filter(d => d.dealStatus !== "Cancelled");
   const stats = dealStats(deals.filter(d => d.dealStatus !== "Cancelled"));
-  const tiles: { label: string; value: string | number; color: string }[] = [
-    { label: "Active Deals", value: active.length, color: "text-slate-900 dark:text-white" },
-    { label: "Reservations", value: active.filter(d => d.dealStatus === "Reservation").length, color: "text-amber-700 dark:text-amber-400" },
+  const tiles: { label: string; value: string | number }[] = [
+    { label: "Active Deals", value: active.length },
+    { label: "Reservations", value: active.filter(d => d.dealStatus === "Reservation").length },
     ...(access.commissions === "full" ? [
-      { label: "Total Revenue", value: fmtEGP(stats.totalRevenue), color: "text-brand-700 dark:text-brand-300" },
-      { label: "Company Net", value: fmtEGP(stats.totalCompanyNet), color: "text-emerald-700 dark:text-emerald-400" },
+      { label: "Total Revenue", value: fmtEGP(stats.totalRevenue) },
+      { label: "Company Net", value: fmtEGP(stats.totalCompanyNet) },
     ] : access.commissions === "own-line" ? [
-      { label: "My Commission", value: fmtEGP(active.reduce((sum, d) => sum + (d.myCommission ?? 0), 0)), color: "text-brand-700 dark:text-brand-300" },
+      { label: "My Commission", value: fmtEGP(active.reduce((sum, d) => sum + (d.myCommission ?? 0), 0)) },
     ] : [
-      { label: "Paid", value: active.filter(d => d.dealStatus === "Paid").length, color: "text-emerald-700 dark:text-emerald-400" },
+      { label: "Paid", value: active.filter(d => d.dealStatus === "Paid").length },
     ]),
   ];
 
+  const statusOptions = [
+    { value: "All", label: "All statuses" },
+    ...(access.canApproveDeal ? [{ value: "Pending approval", label: "Pending approval" }] : []),
+    { value: "Reservation", label: "Reservation" },
+    { value: "Contract", label: "Contract" },
+    { value: "Paid", label: "Paid" },
+    { value: "Cancelled", label: "Cancelled" },
+  ] as { value: string; label: string }[];
+
+  const peopleOptions = [
+    { value: "all", label: "All People" },
+    ...Array.from(
+      new Map(myDeals.flatMap(d => d.parties).filter(p => p.employeeId).map(p => [p.employeeId, p.employeeName]))
+    ).map(([id, name]) => ({ value: id, label: name })),
+  ];
+
+  const toneMap: Record<string, "default" | "warning" | "info" | "success" | "brand"> = {
+    "Active Deals": "default",
+    "Reservations": "warning",
+    "Total Revenue": "brand",
+    "Company Net": "success",
+    "My Commission": "brand",
+    "Paid": "success",
+  };
+
   return (
     <div className="pb-10">
-      <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">Management</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Deals</h1>
-        <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">Track won deals, commission splits, and revenue.</p>
-      </header>
+      <PageHeader
+        title="Deals"
+        description="Track won deals, commission splits, and revenue."
+        actions={access.canManage ? (
+          <Button onClick={() => setShowForm(true)} className="bg-brand-700 hover:bg-brand-800 text-white">
+            <Plus className="h-4 w-4" /> New Deal
+          </Button>
+        ) : undefined}
+      />
 
       <div className={cn("mb-6 grid grid-cols-2 gap-3", tiles.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
-        {tiles.map(({ label, value, color }) => (
-          <div key={label} className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{label}</p>
-            <p className={cn("mt-1.5 text-xl font-bold", color)}>{value}</p>
-          </div>
+        {tiles.map(({ label, value }) => (
+          <StatTile key={label} label={label} value={value} tone={toneMap[label] ?? "default"} />
         ))}
       </div>
 
-      <div className="mb-5 flex flex-wrap items-center gap-3">
-        <input value={searchQ} onChange={e => setSearchQ(e.target.value)}
+      <Toolbar className="mb-5">
+        <ToolbarSearch
+          value={searchQ}
+          onChange={setSearchQ}
           placeholder="Search client, project, developer…"
-          className="flex-1 max-w-xs rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
-        <select value={filterStatus} onChange={e => setFilterStatus(e.target.value as typeof filterStatus)}
-          className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-          <option value="All">All statuses</option>
-          {access.canApproveDeal && <option value="Pending approval">Pending approval</option>}
-          <option value="Reservation">Reservation</option>
-          <option value="Contract">Contract</option>
-          <option value="Paid">Paid</option>
-          <option value="Cancelled">Cancelled</option>
-        </select>
-        <select value={filterEmp} onChange={e => setFilterEmp(e.target.value)}
-          className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100">
-          <option value="all">All People</option>
-          {Array.from(
-            new Map(myDeals.flatMap(d => d.parties).filter(p => p.employeeId).map(p => [p.employeeId, p.employeeName]))
-          ).map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-        </select>
-        <span className="text-sm text-slate-400">{visible.length} deal{visible.length !== 1 && "s"}</span>
-        {access.canManage && (
-          <Button onClick={() => setShowForm(true)} className="ml-auto bg-brand-700 hover:bg-brand-800 text-white">
-            <Plus className="h-4 w-4" /> New Deal
-          </Button>
-        )}
-      </div>
+          className="flex-1 max-w-xs"
+        />
+        <ToolbarFilter
+          value={filterStatus}
+          onChange={v => setFilterStatus(v as typeof filterStatus)}
+          options={statusOptions}
+        />
+        <ToolbarFilter
+          value={filterEmp}
+          onChange={setFilterEmp}
+          options={peopleOptions}
+        />
+        <span className="ml-auto text-sm text-muted">{visible.length} deal{visible.length !== 1 && "s"}</span>
+      </Toolbar>
 
       {visible.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-brand-100 bg-white p-12 text-center dark:border-slate-700 dark:bg-slate-900">
-          <FileText className="mx-auto mb-3 h-10 w-10 text-slate-300" />
-          <p className="text-slate-400">
+        <div className="rounded-2xl border border-dashed border-border bg-surface-card p-12 text-center">
+          <FileText className="mx-auto mb-3 h-10 w-10 text-muted" />
+          <p className="text-muted">
             {access.canManage ? "No deals yet. Create one from a won lead or use the button above." : "No deals to show yet. Deals you are part of will appear here."}
           </p>
         </div>
