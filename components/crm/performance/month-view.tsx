@@ -144,7 +144,8 @@ export function MonthView({
     return "bg-rose-50 dark:bg-rose-950/30";
   }
 
-  const DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const DOW_FULL = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const DOW_COMPACT = ["S", "M", "T", "W", "T", "F", "S"];
   const periodLabel = summaryPeriod === "month" ? "this month" : summaryPeriod === "year" ? "this year" : `this ${summaryPeriod}`;
 
   const statTiles = [
@@ -158,6 +159,20 @@ export function MonthView({
     { label: "Total bonuses", value: summary.adj.bonus > 0 ? `+${fmtD(summary.adj.bonus)}` : "—", sub: periodLabel, tone: summary.adj.bonus > 0 ? "text-emerald-700 dark:text-emerald-400" : undefined },
     { label: "Net balance", value: netLabel(summary.adj.net), sub: "bonuses − deductions", tone: netTone(summary.adj.net) },
   ];
+
+  // Shared cell data builder used by both calendar layouts
+  function dayData(d: number) {
+    const date = isoDate(year, month, d);
+    const isToday = date === today;
+    const isFuture = date > today;
+    const weekend = isWeekend(year, month, d);
+    const perf = perfByDay[d];
+    const dayAdj = adjByDay[date] ?? [];
+    const hasDeduction = (perf?.deductions.length ?? 0) > 0 || dayAdj.some(a => a.kind === "deduction");
+    const hasBonus = dayAdj.some(a => a.kind === "bonus");
+    const isClickable = !weekend && !isFuture;
+    return { date, isToday, isFuture, weekend, perf, hasDeduction, hasBonus, isClickable };
+  }
 
   return (
     <div className="space-y-6">
@@ -173,73 +188,101 @@ export function MonthView({
         ))}
       </div>
 
-      {/* Calendar grid */}
-      <div className="overflow-x-auto">
-        <div className="min-w-[560px] overflow-hidden rounded-2xl border border-border">
-          <div className="grid grid-cols-7 border-b border-border">
-            {DOW.map(d => (
-              <div key={d} className="border-r border-border bg-brand-25 py-2 text-center text-xs font-semibold text-muted last:border-r-0 dark:bg-slate-800">{d}</div>
-            ))}
-          </div>
-          <div className="grid grid-cols-7">
-            {Array.from({ length: firstDow }).map((_, i) => (
-              <div key={`empty-${i}`} className="min-h-[72px] border-b border-r border-border bg-slate-50 dark:bg-slate-800/20 last:border-r-0" />
-            ))}
-            {Array.from({ length: dim }).map((_, i) => {
-              const d = i + 1;
-              const date = isoDate(year, month, d);
-              const isToday = date === today;
-              const isFuture = date > today;
-              const weekend = isWeekend(year, month, d);
-              const perf = perfByDay[d];
-              const dayAdj = adjByDay[date] ?? [];
-              const hasDeduction = (perf?.deductions.length ?? 0) > 0 || dayAdj.some(a => a.kind === "deduction");
-              const hasBonus = dayAdj.some(a => a.kind === "bonus");
-              const isClickable = !weekend && !isFuture;
-              const CellTag = isClickable ? "button" : "div";
+      {/* ── Mobile calendar: compact 7-col grid, fits 360 px, no horizontal scroll ── */}
+      <div className="md:hidden overflow-hidden rounded-2xl border border-border">
+        <div className="grid grid-cols-7 border-b border-border">
+          {DOW_COMPACT.map((d, i) => (
+            <div key={i} className="bg-brand-25 py-1.5 text-center text-[10px] font-semibold text-muted dark:bg-slate-800">{d}</div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7">
+          {Array.from({ length: firstDow }).map((_, i) => (
+            <div key={`empty-${i}`} className="min-h-[44px] border-b border-r border-border bg-slate-50 dark:bg-slate-800/20 last:border-r-0" />
+          ))}
+          {Array.from({ length: dim }).map((_, i) => {
+            const d = i + 1;
+            const { date, isToday, weekend, perf, hasDeduction, hasBonus, isClickable } = dayData(d);
+            const CellTag = isClickable ? "button" : "div";
+            return (
+              <CellTag
+                key={d}
+                {...(isClickable ? { type: "button" as const, onClick: () => onDayClick(date) } : {})}
+                className={`flex min-h-[44px] flex-col items-center gap-0.5 border-b border-r border-border p-1 last:border-r-0 ${cellColor(d)} ${isClickable ? "cursor-pointer active:opacity-70" : ""}`}
+              >
+                <span className={`flex h-5 w-5 items-center justify-center rounded-full text-[10px] font-semibold ${isToday ? "bg-brand-700 text-white" : weekend ? "text-muted" : "text-primary"}`}>{d}</span>
+                {!weekend && perf && (
+                  <div className="flex flex-wrap justify-center gap-0.5">
+                    {perf.requestsCount > 0 && <span className="h-1 w-1 rounded-full bg-emerald-500" />}
+                    {perf.meetingsDone && <span className="h-1 w-1 rounded-full bg-blue-500" />}
+                    {perf.knowledgeTaskDone && <span className="h-1 w-1 rounded-full bg-amber-500" />}
+                    {perf.adsTaskDone && <span className={`h-1 w-1 rounded-full ${CATEGORY_DOT.orange}`} />}
+                    {perf.callsTaskDone && <span className="h-1 w-1 rounded-full bg-sky-500" />}
+                    {hasDeduction && <span className="h-1 w-1 rounded-full bg-rose-500" />}
+                    {hasBonus && <span className="h-1 w-1 rounded-full bg-emerald-600" />}
+                  </div>
+                )}
+              </CellTag>
+            );
+          })}
+        </div>
+      </div>
 
-              return (
-                <CellTag
-                  key={d}
-                  {...(isClickable ? { type: "button" as const, onClick: () => onDayClick(date) } : {})}
-                  className={`relative min-h-[80px] w-full border-b border-r border-border p-2 text-left last:border-r-0 ${cellColor(d)} ${isClickable ? "cursor-pointer hover:ring-2 hover:ring-inset hover:ring-brand-700/30 dark:hover:ring-brand-600/40" : ""}`}
-                >
-                  <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${isToday ? "bg-brand-700 text-white" : weekend ? "text-muted" : "text-primary"}`}>{d}</span>
-                  {!weekend && !isFuture && perf && (
-                    <>
-                      <div className="mt-1 space-y-0.5">
-                        <div className="flex items-center gap-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          <span className={`text-[10px] font-semibold leading-none ${perf.requestsCount >= perf.requestsTarget ? "text-emerald-700 dark:text-emerald-400" : perf.requestsCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted"}`}>
-                            {perf.requestsCount}/{perf.requestsTarget}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
-                          <span className={`text-[10px] font-semibold leading-none ${perf.meetingsDone ? "text-blue-700 dark:text-blue-400" : perf.meetingsCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted"}`}>
-                            {perf.meetingsCount}/1
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <span title="Projects in Market" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                          <span className={`text-[10px] font-semibold leading-none ${perf.knowledgeTaskDone ? "text-amber-700 dark:text-amber-400" : perf.knowledgeCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted"}`}>
-                            {perf.knowledgeCount}/{perf.knowledgeTarget}
-                          </span>
-                        </div>
+      {/* ── Desktop calendar: detailed grid, hidden on mobile ── */}
+      <div className="hidden md:block overflow-hidden rounded-2xl border border-border">
+        <div className="grid grid-cols-7 border-b border-border">
+          {DOW_FULL.map(d => (
+            <div key={d} className="border-r border-border bg-brand-25 py-2 text-center text-xs font-semibold text-muted last:border-r-0 dark:bg-slate-800">{d}</div>
+          ))}
+        </div>
+        <div className="grid grid-cols-7">
+          {Array.from({ length: firstDow }).map((_, i) => (
+            <div key={`empty-${i}`} className="min-h-[72px] border-b border-r border-border bg-slate-50 dark:bg-slate-800/20 last:border-r-0" />
+          ))}
+          {Array.from({ length: dim }).map((_, i) => {
+            const d = i + 1;
+            const { date, isToday, isFuture, weekend, perf, hasDeduction, hasBonus, isClickable } = dayData(d);
+            const CellTag = isClickable ? "button" : "div";
+            return (
+              <CellTag
+                key={d}
+                {...(isClickable ? { type: "button" as const, onClick: () => onDayClick(date) } : {})}
+                className={`relative min-h-[80px] w-full border-b border-r border-border p-2 text-left last:border-r-0 ${cellColor(d)} ${isClickable ? "cursor-pointer hover:ring-2 hover:ring-inset hover:ring-brand-700/30 dark:hover:ring-brand-600/40" : ""}`}
+              >
+                <span className={`inline-flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold ${isToday ? "bg-brand-700 text-white" : weekend ? "text-muted" : "text-primary"}`}>{d}</span>
+                {!weekend && !isFuture && perf && (
+                  <>
+                    <div className="mt-1 space-y-0.5">
+                      <div className="flex items-center gap-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        <span className={`text-[10px] font-semibold leading-none ${perf.requestsCount >= perf.requestsTarget ? "text-emerald-700 dark:text-emerald-400" : perf.requestsCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted"}`}>
+                          {perf.requestsCount}/{perf.requestsTarget}
+                        </span>
                       </div>
-                      <div className="mt-1 flex flex-wrap gap-0.5">
-                        {perf.adsTaskDone && <span title="Ads" className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT.orange}`} />}
-                        {perf.callsTaskDone && <span title="Calls" className="h-1.5 w-1.5 rounded-full bg-sky-500" />}
-                        {perf.rotationTaskDone && <span title="Rotation" className="h-1.5 w-1.5 rounded-full bg-teal-500" />}
-                        {hasDeduction && <span title="Deduction" className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
-                        {hasBonus && <span title="Bonus" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />}
+                      <div className="flex items-center gap-1">
+                        <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+                        <span className={`text-[10px] font-semibold leading-none ${perf.meetingsDone ? "text-blue-700 dark:text-blue-400" : perf.meetingsCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted"}`}>
+                          {perf.meetingsCount}/1
+                        </span>
                       </div>
-                    </>
-                  )}
-                </CellTag>
-              );
-            })}
-          </div>
+                      <div className="flex items-center gap-1">
+                        <span title="Projects in Market" className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                        <span className={`text-[10px] font-semibold leading-none ${perf.knowledgeTaskDone ? "text-amber-700 dark:text-amber-400" : perf.knowledgeCount > 0 ? "text-amber-600 dark:text-amber-400" : "text-muted"}`}>
+                          {perf.knowledgeCount}/{perf.knowledgeTarget}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="mt-1 flex flex-wrap gap-0.5">
+                      {perf.adsTaskDone && <span title="Ads" className={`h-1.5 w-1.5 rounded-full ${CATEGORY_DOT.orange}`} />}
+                      {perf.callsTaskDone && <span title="Calls" className="h-1.5 w-1.5 rounded-full bg-sky-500" />}
+                      {perf.rotationTaskDone && <span title="Rotation" className="h-1.5 w-1.5 rounded-full bg-teal-500" />}
+                      {hasDeduction && <span title="Deduction" className="h-1.5 w-1.5 rounded-full bg-rose-500" />}
+                      {hasBonus && <span title="Bonus" className="h-1.5 w-1.5 rounded-full bg-emerald-600" />}
+                    </div>
+                  </>
+                )}
+              </CellTag>
+            );
+          })}
         </div>
       </div>
 

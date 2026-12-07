@@ -100,13 +100,14 @@ export function CRMPerformanceWorkspace() {
           <DatePicker value={selectedDate} max={today} onChange={setSelectedDate} className="w-48" />
         ) : (
           <>
-            <div className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-card p-1">
+            {/* Month navigator */}
+            <div className="flex items-center gap-1 rounded-2xl border border-border bg-surface-card p-1">
               <button onClick={prevMonth} className="rounded-xl p-2 text-secondary transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800"><ChevronLeft className="h-4 w-4" /></button>
-              <span className="min-w-36 text-center text-sm font-semibold text-primary">{MONTH_NAMES[viewMonth]} {viewYear}</span>
+              <span className="min-w-32 text-center text-sm font-semibold text-primary">{MONTH_NAMES[viewMonth]} {viewYear}</span>
               <button onClick={nextMonth} className="rounded-xl p-2 text-secondary transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800"><ChevronRight className="h-4 w-4" /></button>
             </div>
-            {/* Summary period tabs */}
-            <div className="flex flex-wrap gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-card p-1">
+            {/* Summary period tabs — flex-wrap prevents horizontal scroll on mobile */}
+            <div className="flex flex-wrap gap-1 rounded-2xl border border-border bg-surface-card p-1">
               {(["month", "Q1", "Q2", "Q3", "Q4", "year"] as SummaryPeriod[]).map(p => (
                 <button key={p} onClick={() => setSummaryPeriod(p)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${summaryPeriod === p ? "bg-brand-700 text-white" : "text-secondary hover:text-brand-700 dark:text-slate-400"}`}>
