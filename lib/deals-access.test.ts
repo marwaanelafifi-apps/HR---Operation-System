@@ -93,6 +93,29 @@ describe("commission redaction", () => {
     expect([ROLE.OPS_ADMIN, ROLE.BROKER, ROLE.MARKETEER].some(r => dealsAccessFor(r).canManage)).toBe(false);
   });
 
+  it("Finance sees FULL commission figures (Decision 2 in RULES.md)", () => {
+    const access = dealsAccessFor(ROLE.FINANCE);
+    expect(access.commissions).toBe("full");
+    expect(access.scope).toBe("all");
+    // Finance is not an approver (backlog item) but can manage and sees all figures
+    expect(access.canManage).toBe(true);
+    // Verify redact passes through all figures unchanged for Finance
+    const v = redactDeal(d1, { employeeId: "finance-user", role: ROLE.FINANCE });
+    expect(v.developerCommissionAmount).toBe(200_000);
+    expect(v.companyNet).toBe(110_000);
+    expect(v.parties.every(p => p.amount !== null && p.pct !== null)).toBe(true);
+  });
+
+  it("Operations Admin sees all deals but NO commission figures", () => {
+    const access = dealsAccessFor(ROLE.OPS_ADMIN);
+    expect(access.commissions).toBe("hidden");
+    expect(access.scope).toBe("all");
+    const v = redactDeal(d1, { employeeId: "ops-user", role: ROLE.OPS_ADMIN });
+    expect(v.developerCommissionAmount).toBeNull();
+    expect(v.companyNet).toBeNull();
+    expect(v.parties.every(p => p.amount === null && p.pct === null)).toBe(true);
+  });
+
   it("only Broker may submit deals", () => {
     expect(dealsAccessFor(ROLE.BROKER).canSubmitDeal).toBe(true);
     expect([ROLE.CEO, ROLE.SALES_MANAGER, ROLE.FINANCE, ROLE.OPS_ADMIN, ROLE.MARKETEER].every(r => !dealsAccessFor(r).canSubmitDeal)).toBe(true);
