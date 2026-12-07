@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   loadDeals, salesProgressForPeriod, onDealsChanged,
   QUARTERLY_SALES_TARGET_EGP, MONTHLY_SALES_TARGET_EGP, YEARLY_SALES_TARGET_EGP,
@@ -101,18 +102,17 @@ export function SalesTargetWorkspace() {
   const displayLabel = periodDisplayLabel(period, year, month);
 
   return (
-    <div className="space-y-6 px-4 py-8">
+    <div className="space-y-6 pb-8">
       {/* Header */}
-      <div>
-        <p className="text-xs font-bold uppercase tracking-wider text-brand-700">Management</p>
-        <h1 className="text-2xl font-bold text-slate-950 dark:text-white">Sales Targets</h1>
-        <p className="mt-1 text-sm text-slate-500">Individual and team revenue progress against targets.</p>
-      </div>
+      <PageHeader
+        title="Sales Targets"
+        description="Individual and team revenue progress against targets."
+      />
 
       {/* Controls row */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Period tabs */}
-        <div className="flex gap-1 rounded-xl border border-brand-100 bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex flex-wrap gap-1 rounded-2xl border border-border bg-surface-card p-1">
           {PERIODS.map(p => (
             <button key={p.key} onClick={() => setPeriod(p.key)}
               className={cn("rounded-lg px-3 py-1.5 text-sm font-medium transition-colors",
@@ -184,7 +184,7 @@ export function SalesTargetWorkspace() {
             accent: "text-amber-600 dark:text-amber-400",
           },
         ].map(s => (
-          <div key={s.label} className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
+          <div key={s.label} className="rounded-2xl border border-border bg-surface-card p-4">
             <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">{s.label}</p>
             <p className={cn("mt-1 text-xl font-bold", s.accent)}>{s.value}</p>
             <p className="mt-0.5 text-xs text-slate-400">{s.sub}</p>
@@ -196,7 +196,7 @@ export function SalesTargetWorkspace() {
       <div className={cn("grid gap-4", empFilter === "all" ? "sm:grid-cols-2" : "grid-cols-1 max-w-xl")}>
         {visible.map(t => (
           <div key={t.employeeId}
-            className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
+            className="rounded-2xl border border-border bg-surface-card p-5">
             {/* Card header */}
             <div className="mb-4 flex items-start justify-between gap-3">
               <div>
@@ -227,7 +227,7 @@ export function SalesTargetWorkspace() {
 
             {/* Breakdown (single-employee view: quarter→months or year→quarters) */}
             {empFilter !== "all" && breakdown && breakdown.length > 0 && (
-              <div className="mt-5 border-t border-brand-100 pt-4 dark:border-slate-700">
+              <div className="mt-5 border-t border-border pt-4">
                 <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-slate-400">
                   {period === "year" ? "Quarterly breakdown" : "Monthly breakdown"}
                 </p>
