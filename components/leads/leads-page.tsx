@@ -33,6 +33,7 @@ import { loadEmployees } from "@/lib/employees-store";
 import { getActiveAsk, onLeadAsksChanged, type LeadAsk as LeadAskType } from "@/lib/lead-ask-store";
 
 import { deriveLeadsIdentity, isLRNote, parseLRNote } from "./helpers";
+import { isOverdue, matchesQuickFilter, sortLeads, quickFilterCounts, type SortKey, type QuickFilter } from "@/lib/leads-filters";
 import { LeadDetail } from "./lead-detail";
 import { LeadForm } from "./lead-form";
 import { CsvImportModal } from "./import-export";
@@ -41,13 +42,6 @@ import { QuickAssignModal } from "./quick-assign";
 import { AskSalesDialog } from "./ask-dialog";
 import { AskResponsesPanel } from "./ask-responses";
 import { LeadsDashboard } from "./leads-dashboard";
-
-const todayStr = todayISO;
-
-type SortKey = "createdAt" | "nextActionDate" | "starRating" | "status" | "assignee" | "clientName";
-type QuickFilter = "overdue" | "unassigned" | "urgent" | "today" | null;
-
-function isOverdue(l: Lead): boolean { return !!l.nextActionDate && new Date(l.nextActionDate) < new Date(); }
 
 function nextActionLabel(d: string | undefined): { text: string; cls: string } | null {
   if (!d) return null;
@@ -108,7 +102,7 @@ export function LeadsWorkspace() {
     };
     check();
     return onLeadAsksChanged(check);
-  }, [identity]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [identity]);
 
   useEffect(() => {
     const derived = deriveLeadsIdentity(globalIdentity.employeeId, globalIdentity.employeeName, globalIdentity.employeeRole);
@@ -131,7 +125,7 @@ export function LeadsWorkspace() {
     const urgentForMe = (l: Lead) => identity.isSales && l.assignedToId === identity.employeeId && !!l.assignmentUrgent;
     const blocked = mine.some(l => urgentForMe(l) && !l.assignmentViewed) && !urgentForMe(target);
     if (!blocked) openDetail(target);
-  }, [identity]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [identity]);
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -145,13 +139,13 @@ export function LeadsWorkspace() {
     const handler = () => { setView(identity?.isFullAccess || identity?.isManager ? "dashboard" : "list"); setSelectedLead(null); };
     window.addEventListener("workspace:reset:/leads", handler);
     return () => window.removeEventListener("workspace:reset:/leads", handler);
-  }, [identity]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [identity]);
 
   useEffect(() => {
     const handler = () => { if ((identity?.isManager || identity?.isFullAccess) && !isLeadsReadOnly(identity?.employeeRole ?? "")) setShowAskResponses(true); };
     window.addEventListener("leads:open-responses", handler);
     return () => window.removeEventListener("leads:open-responses", handler);
-  }, [identity]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [identity]);
 
   useEffect(() => {
     const handler = (e: KeyboardEvent) => {
@@ -210,45 +204,24 @@ export function LeadsWorkspace() {
   const blockingLeads      = newlyAssignedLeads.filter(l => !l.assignmentViewed);
 
   // Quick filter chip data
-  const qfCounts = {
-    overdue:    leads.filter(l => isOverdue(l)).length,
-    unassigned: leads.filter(l => !l.assignedToId).length,
-    urgent:     leads.filter(l => !!l.assignmentUrgent).length,
-    today:      leads.filter(l => l.nextActionDate?.slice(0, 10) === todayStr()).length,
-  };
+  const qfCounts = quickFilterCounts(leads);
 
-  const visible = leads.filter(l => {
+  const preFiltered = leads.filter(l => {
     if (!identity.isFullAccess && !hasPermission(identity.employeeRole, "manage_all_leads")) {
       if (l.assignedToId !== identity.employeeId && l.submittedById !== identity.employeeId) return false;
     }
     if (filterTeam   !== "All" && l.channel !== filterTeam) return false;
     if (filterStatus !== "All" && l.status  !== filterStatus) return false;
     if (filterRep    !== "All" && l.assignedToId !== filterRep && l.submittedById !== filterRep) return false;
-    if (quickFilter === "overdue")    return isOverdue(l);
-    if (quickFilter === "unassigned") return !l.assignedToId;
-    if (quickFilter === "urgent")     return !!l.assignmentUrgent;
-    if (quickFilter === "today")      return l.nextActionDate?.slice(0, 10) === todayStr();
-    if (searchQ) {
+    if (!matchesQuickFilter(l, quickFilter)) return false;
+    if (quickFilter === null && searchQ) {
       const haystack = [l.clientName, l.clientNumber, l.project, l.interestType, l.interestDetails, l.unitType, l.status, l.source, l.assignedToName, l.submittedByName, l.channel, l.notes].filter(Boolean).join(" ").toLowerCase();
       const words = searchQ.toLowerCase().trim().split(/\s+/);
       if (!words.every(w => haystack.includes(w))) return false;
     }
     return true;
-  }).sort((a, b) => {
-    const aU = !!a.assignmentUrgent, bU = !!b.assignmentUrgent;
-    if (aU !== bU) return aU ? -1 : 1;
-    const dir = sortDir === "asc" ? 1 : -1;
-    if (sortBy === "clientName") return dir * a.clientName.localeCompare(b.clientName);
-    if (sortBy === "status")     return dir * a.status.localeCompare(b.status);
-    if (sortBy === "assignee")   return dir * (a.assignedToName ?? "").localeCompare(b.assignedToName ?? "");
-    if (sortBy === "nextActionDate") {
-      const aOver = isOverdue(a), bOver = isOverdue(b);
-      if (aOver !== bOver) return aOver ? -1 : 1;
-      return dir * (a.nextActionDate ?? "9999").localeCompare(b.nextActionDate ?? "9999");
-    }
-    if (sortBy === "starRating") return dir * ((b.starRating ?? 0) - (a.starRating ?? 0));
-    return dir * b.createdAt.localeCompare(a.createdAt);
   });
+  const visible = sortLeads(preFiltered, sortBy, sortDir);
 
   const allRepOptions         = employees.filter(e => e.status !== "Inactive").map(e => [e.id, e.name] as [string, string]);
   const filteredRepOptions    = repSearch.trim() ? allRepOptions.filter(([, name]) => name.toLowerCase().includes(repSearch.toLowerCase())) : allRepOptions;

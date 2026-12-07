@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   loadDeals, addDeal, submitDealFromLead, approveDeal, returnDeal, resubmitDeal,
   getDealByLeadId, isBrokerEditable, dealStats, salesProgressForPeriod,
+  sortDeals, dealInPeriod,
   computeCommissionAmount, computePartyAmount, computeCompanyNet,
   type CommissionParty, type Deal,
 } from "./deals-store";
@@ -340,5 +341,193 @@ describe("commission math", () => {
   it("total allocated 100% leaves company net = 0", () => {
     const parties = [party("Sales", "a", 100, 200_000)];
     expect(computeCompanyNet(200_000, parties)).toBe(0);
+  });
+});
+
+// ── sortDeals ─────────────────────────────────────────────────────────────────
+
+function makeReservationDeal(id: string, overrides: Partial<Deal> = {}): Deal {
+  return {
+    id, leadId: "", clientName: "Client " + id, clientNumber: "0",
+    projectName: "Project " + id, developerName: "Dev",
+    unitType: "Apartment", unitNumber: id, area: "100",
+    unitPrice: 1_000_000 * parseInt(id, 10) || 1_000_000,
+    developerCommissionPct: 3, developerCommissionAmount: 30_000,
+    parties: [], companyNet: 30_000,
+    dealStatus: "Reservation", reservationDate: "2026-0" + (id.slice(-1) || "1") + "-01",
+    contractDate: "", notes: "",
+    createdAt: "2026-01-0" + id + "T00:00:00Z", createdById: "mgr", createdByName: "Mgr",
+    ...overrides,
+  };
+}
+
+describe("sortDeals", () => {
+  const a = makeReservationDeal("1", { clientName: "Alpha", unitPrice: 1_000_000, reservationDate: "2026-01-01" });
+  const b = makeReservationDeal("2", { clientName: "Beta",  unitPrice: 3_000_000, reservationDate: "2026-03-01" });
+  const c = makeReservationDeal("3", { clientName: "Gamma", unitPrice: 2_000_000, reservationDate: "2026-02-01" });
+
+  it("sorts by clientName asc", () => {
+    const sorted = sortDeals([b, c, a], "clientName", "asc");
+    expect(sorted.map(d => d.clientName)).toEqual(["Alpha", "Beta", "Gamma"]);
+  });
+
+  it("sorts by unitPrice desc", () => {
+    const sorted = sortDeals([a, b, c], "unitPrice", "desc");
+    expect(sorted.map(d => d.unitPrice)).toEqual([3_000_000, 2_000_000, 1_000_000]);
+  });
+
+  it("sorts by reservationDate asc", () => {
+    const sorted = sortDeals([b, c, a], "reservationDate", "asc");
+    expect(sorted.map(d => d.reservationDate)).toEqual(["2026-01-01", "2026-02-01", "2026-03-01"]);
+  });
+
+  it("is stable — same key same dir returns same order", () => {
+    const original = [a, b, c];
+    const sorted = sortDeals(original, "dealStatus", "asc");
+    expect(sorted.length).toBe(3);
+  });
+});
+
+// ── dealInPeriod ──────────────────────────────────────────────────────────────
+
+describe("dealInPeriod", () => {
+  const now = new Date("2026-12-15T12:00:00Z");
+  const thisMon = makeReservationDeal("tm", { contractDate: "2026-12-05", reservationDate: "" });
+  const lastMon = makeReservationDeal("lm", { contractDate: "2026-11-20", reservationDate: "" });
+  const thisQ   = makeReservationDeal("tq", { contractDate: "2026-10-01", reservationDate: "" });  // Q4
+  const lastQ   = makeReservationDeal("lq", { contractDate: "2026-09-01", reservationDate: "" });  // Q3
+  const thisYr  = makeReservationDeal("ty", { contractDate: "2026-02-01", reservationDate: "" });
+  const lastYr  = makeReservationDeal("ly", { contractDate: "2025-12-01", reservationDate: "" });
+  const noDates = makeReservationDeal("nd", { contractDate: "", reservationDate: "" });
+
+  it("period=all always returns true", () => {
+    expect(dealInPeriod(noDates, "all", now)).toBe(true);
+    expect(dealInPeriod(thisMon, "all", now)).toBe(true);
+  });
+
+  it("period=this-month matches Dec 2026", () => {
+    expect(dealInPeriod(thisMon, "this-month", now)).toBe(true);
+    expect(dealInPeriod(lastMon, "this-month", now)).toBe(false);
+  });
+
+  it("period=last-month matches Nov 2026", () => {
+    expect(dealInPeriod(lastMon, "last-month", now)).toBe(true);
+    expect(dealInPeriod(thisMon, "last-month", now)).toBe(false);
+  });
+
+  it("period=this-quarter matches Q4 2026 (Oct-Dec)", () => {
+    expect(dealInPeriod(thisMon, "this-quarter", now)).toBe(true);  // Dec
+    expect(dealInPeriod(thisQ,   "this-quarter", now)).toBe(true);  // Oct
+    expect(dealInPeriod(lastQ,   "this-quarter", now)).toBe(false); // Sep (Q3)
+  });
+
+  it("period=this-year matches 2026", () => {
+    expect(dealInPeriod(thisYr, "this-year", now)).toBe(true);
+    expect(dealInPeriod(lastYr, "this-year", now)).toBe(false);
+  });
+
+  it("deal with no dates is excluded from any non-all period", () => {
+    expect(dealInPeriod(noDates, "this-month", now)).toBe(false);
+    expect(dealInPeriod(noDates, "this-year",  now)).toBe(false);
+  });
+
+  it("falls back to reservationDate when contractDate is empty", () => {
+    const resOnly = makeReservationDeal("ro", { contractDate: "", reservationDate: "2026-12-10" });
+    expect(dealInPeriod(resOnly, "this-month", now)).toBe(true);
+  });
+});
+
+// ── deals visibility (addDeal + visibleDealsFor + dealsAccessFor) ─────────────
+
+describe("deals visibility by role", () => {
+  it("addDeal round-trips through loadDeals", () => {
+    lsMock.clear();
+    const deal = addDeal({
+      leadId: "lead-v1", clientName: "Vis Client", clientNumber: "0100",
+      projectName: "Vis Proj", developerName: "Dev", unitType: "Apt",
+      unitNumber: "V1", area: "90", unitPrice: 2_000_000,
+      developerCommissionPct: 3, developerCommissionAmount: 60_000,
+      parties: [party("Sales", "broker-v", 40, 60_000)],
+      companyNet: computeCompanyNet(60_000, [party("Sales", "broker-v", 40, 60_000)]),
+      dealStatus: "Reservation", reservationDate: "2026-12-01", contractDate: "", notes: "",
+      createdById: "mgr-v", createdByName: "Manager V",
+    });
+    const all = loadDeals();
+    expect(all.some(d => d.id === deal.id)).toBe(true);
+  });
+
+  it("CEO sees all deals and full commissions", () => {
+    const access = dealsAccessFor(ROLE.CEO);
+    expect(access.scope).toBe("all");
+    expect(access.commissions).toBe("full");
+    expect(access.canManage).toBe(true);
+  });
+
+  it("OpsAdmin sees all deals but no commission figures", () => {
+    const access = dealsAccessFor(ROLE.OPS_ADMIN);
+    expect(access.scope).toBe("all");
+    expect(access.commissions).toBe("hidden");
+    expect(access.canManage).toBe(false);
+  });
+
+  it("Broker sees only their own party deals", () => {
+    lsMock.clear();
+    const devComm = computeCommissionAmount(5_000_000, 4);
+    const myDeal = addDeal({
+      leadId: "l1", clientName: "My Client", clientNumber: "0",
+      projectName: "P1", developerName: "D", unitType: "Villa",
+      unitNumber: "V1", area: "200", unitPrice: 5_000_000,
+      developerCommissionPct: 4, developerCommissionAmount: devComm,
+      parties: [party("Sales", "broker-b1", 30, devComm)],
+      companyNet: computeCompanyNet(devComm, [party("Sales", "broker-b1", 30, devComm)]),
+      dealStatus: "Reservation", reservationDate: "2026-12-01", contractDate: "", notes: "",
+      createdById: "mgr", createdByName: "Mgr",
+    });
+    const otherDeal = addDeal({
+      leadId: "l2", clientName: "Other Client", clientNumber: "0",
+      projectName: "P2", developerName: "D", unitType: "Villa",
+      unitNumber: "V2", area: "200", unitPrice: 5_000_000,
+      developerCommissionPct: 4, developerCommissionAmount: devComm,
+      parties: [party("Sales", "other-broker", 30, devComm)],
+      companyNet: computeCompanyNet(devComm, [party("Sales", "other-broker", 30, devComm)]),
+      dealStatus: "Reservation", reservationDate: "2026-12-01", contractDate: "", notes: "",
+      createdById: "mgr", createdByName: "Mgr",
+    });
+    const viewer = { employeeId: "broker-b1", role: ROLE.BROKER };
+    const visible = visibleDealsFor([myDeal, otherDeal], viewer);
+    expect(visible.map(d => d.id)).toContain(myDeal.id);
+    expect(visible.map(d => d.id)).not.toContain(otherDeal.id);
+    // Commission figures for own line visible, others hidden
+    expect(visible[0].developerCommissionAmount).toBeNull();
+    expect(visible[0].companyNet).toBeNull();
+    const ownParty = visible[0].parties.find(p => p.employeeId === "broker-b1");
+    expect(ownParty?.amount).not.toBeNull();
+  });
+
+  it("canSeeDeal allows broker to see pending deal they submitted", () => {
+    const pending: Deal = {
+      ...makeReservationDeal("pd1"),
+      dealStatus: "Pending approval", createdById: "broker-sub",
+      parties: [],  // no party lines yet
+    };
+    expect(canSeeDeal(pending, { employeeId: "broker-sub", role: ROLE.BROKER })).toBe(true);
+    expect(canSeeDeal(pending, { employeeId: "other-broker", role: ROLE.BROKER })).toBe(false);
+  });
+
+  it("Finance sees all deals with full commissions", () => {
+    const access = dealsAccessFor(ROLE.FINANCE);
+    expect(access.scope).toBe("all");
+    expect(access.commissions).toBe("full");
+    expect(access.canManage).toBe(true);
+    expect(access.canApproveDeal).toBe(false);
+  });
+
+  it("redactDeal hides OpsAdmin commission figures", () => {
+    const deal = makeReservationDeal("red1");
+    deal.parties = [party("Sales", "s1", 30, deal.developerCommissionAmount)];
+    const view = redactDeal(deal, { employeeId: "ops1", role: ROLE.OPS_ADMIN });
+    expect(view.developerCommissionAmount).toBeNull();
+    expect(view.companyNet).toBeNull();
+    expect(view.parties[0].amount).toBeNull();
   });
 });

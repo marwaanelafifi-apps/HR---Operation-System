@@ -11,8 +11,8 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { EmptyState } from "@/components/ui/empty-state";
 import { cn } from "@/lib/utils";
 import {
-  deleteDeal, loadDeals, dealStats,
-  type Deal, type DealStatus,
+  deleteDeal, loadDeals, dealStats, sortDeals, dealInPeriod,
+  type Deal, type DealStatus, type DealSortKey, type DealPeriodFilter,
 } from "@/lib/deals-store";
 import { loadLeads } from "@/lib/leads-store";
 import { useIdentity } from "@/components/identity-context";
@@ -23,36 +23,7 @@ import { DealForm } from "./deal-form";
 import { ApproveDealModal, ReturnDealModal } from "./approve-deal";
 import { DealDetailSheet } from "./deal-detail";
 
-type SortKey = "clientName" | "projectName" | "dealStatus" | "unitPrice" | "reservationDate";
-type PeriodFilter = "all" | "this-month" | "last-month" | "this-quarter" | "this-year";
-
-function sortDeals(deals: DealView[], key: SortKey, dir: "asc" | "desc"): DealView[] {
-  const d = dir === "asc" ? 1 : -1;
-  return [...deals].sort((a, b) => {
-    switch (key) {
-      case "clientName":    return d * a.clientName.localeCompare(b.clientName);
-      case "projectName":   return d * a.projectName.localeCompare(b.projectName);
-      case "dealStatus":    return d * a.dealStatus.localeCompare(b.dealStatus);
-      case "unitPrice":     return d * (a.unitPrice - b.unitPrice);
-      case "reservationDate": return d * (a.reservationDate || "").localeCompare(b.reservationDate || "");
-      default: return 0;
-    }
-  });
-}
-
-function inPeriod(deal: DealView, period: PeriodFilter): boolean {
-  if (period === "all") return true;
-  const dateStr = deal.contractDate || deal.reservationDate;
-  if (!dateStr) return false;
-  const d = new Date(dateStr);
-  const now = new Date();
-  const y = now.getFullYear(), m = now.getMonth();
-  if (period === "this-month")   return d.getFullYear() === y && d.getMonth() === m;
-  if (period === "last-month")   { const lm = m === 0 ? 11 : m - 1, ly = m === 0 ? y - 1 : y; return d.getFullYear() === ly && d.getMonth() === lm; }
-  if (period === "this-quarter") { const q = Math.floor(m / 3); return d.getFullYear() === y && Math.floor(d.getMonth() / 3) === q; }
-  if (period === "this-year")    return d.getFullYear() === y;
-  return true;
-}
+// sortDeals and dealInPeriod are imported from deals-store (pure, testable)
 
 export function DealsWorkspace() {
   const identity = useIdentity();
@@ -65,16 +36,16 @@ export function DealsWorkspace() {
   const [detailDeal, setDetailDeal]     = useState<{ view: DealView; raw: Deal } | null>(null);
   const [filterStatus, setFilterStatus] = useState<DealStatus | "All">("All");
   const [filterEmp, setFilterEmp]       = useState("all");
-  const [filterPeriod, setFilterPeriod] = useState<PeriodFilter>("all");
+  const [filterPeriod, setFilterPeriod] = useState<DealPeriodFilter>("all");
   const [quickPending, setQuickPending] = useState(false);
   const [searchQ, setSearchQ]           = useState("");
-  const [sortKey, setSortKey]           = useState<SortKey>("reservationDate");
+  const [sortKey, setSortKey]           = useState<DealSortKey>("reservationDate");
   const [sortDir, setSortDir]           = useState<"asc" | "desc">("desc");
 
   useEffect(() => { refresh(); }, []);
   function refresh() { setDeals(loadDeals()); }
 
-  function toggleSort(key: SortKey) {
+  function toggleSort(key: DealSortKey) {
     if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
     else { setSortKey(key); setSortDir("desc"); }
   }
@@ -89,7 +60,7 @@ export function DealsWorkspace() {
       .filter(d => filterStatus === "All" || d.dealStatus === filterStatus)
       .filter(d => filterEmp === "all" || d.parties.some(p => p.employeeId === filterEmp))
       .filter(d => !quickPending || d.dealStatus === "Pending approval")
-      .filter(d => inPeriod(d, filterPeriod))
+      .filter(d => dealInPeriod(d, filterPeriod))
       .filter(d => !searchQ || d.clientName.toLowerCase().includes(searchQ.toLowerCase()) || d.projectName.toLowerCase().includes(searchQ.toLowerCase()) || d.developerName.toLowerCase().includes(searchQ.toLowerCase())),
     sortKey, sortDir,
   );
@@ -133,7 +104,7 @@ export function DealsWorkspace() {
 
   const pendingCount = myDeals.filter(d => d.dealStatus === "Pending approval").length;
 
-  function SortIcon({ col }: { col: SortKey }) {
+  function SortIcon({ col }: { col: DealSortKey }) {
     if (sortKey !== col) return <span className="ml-1 opacity-30">↕</span>;
     return <span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>;
   }
@@ -173,7 +144,7 @@ export function DealsWorkspace() {
         <ToolbarSearch value={searchQ} onChange={setSearchQ} placeholder="Search client, project, developer…" className="flex-1 max-w-xs" />
         <ToolbarFilter value={filterStatus} onChange={v => setFilterStatus(v as typeof filterStatus)} options={statusOptions} />
         <ToolbarFilter value={filterEmp} onChange={setFilterEmp} options={peopleOptions} />
-        <ToolbarFilter value={filterPeriod} onChange={v => setFilterPeriod(v as PeriodFilter)} options={periodOptions} />
+        <ToolbarFilter value={filterPeriod} onChange={v => setFilterPeriod(v as DealPeriodFilter)} options={periodOptions} />
         <span className="ml-auto text-sm text-muted">{filtered.length} deal{filtered.length !== 1 && "s"}</span>
       </Toolbar>
 

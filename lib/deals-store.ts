@@ -378,3 +378,47 @@ export function dealStats(deals: Deal[]): DealStats {
   }
   return { total: deals.length, totalRevenue, totalCompanyNet, byStatus };
 }
+
+// ── Table filter / sort helpers (pure, used by DealsWorkspace + tests) ─────────
+
+export type DealSortKey = "clientName" | "projectName" | "dealStatus" | "unitPrice" | "reservationDate";
+export type DealPeriodFilter = "all" | "this-month" | "last-month" | "this-quarter" | "this-year";
+
+/** Minimal shape required by sort/filter — satisfied by both Deal and DealView. */
+interface DealSortable {
+  clientName: string; projectName: string; dealStatus: DealStatus;
+  unitPrice: number; reservationDate: string; contractDate: string;
+}
+
+export function sortDeals<T extends DealSortable>(deals: T[], key: DealSortKey, dir: "asc" | "desc"): T[] {
+  const d = dir === "asc" ? 1 : -1;
+  return [...deals].sort((a, b) => {
+    switch (key) {
+      case "clientName":    return d * a.clientName.localeCompare(b.clientName);
+      case "projectName":   return d * a.projectName.localeCompare(b.projectName);
+      case "dealStatus":    return d * a.dealStatus.localeCompare(b.dealStatus);
+      case "unitPrice":     return d * (a.unitPrice - b.unitPrice);
+      case "reservationDate": return d * (a.reservationDate || "").localeCompare(b.reservationDate || "");
+      default: return 0;
+    }
+  });
+}
+
+export function dealInPeriod(deal: DealSortable, period: DealPeriodFilter, now: Date = new Date()): boolean {
+  if (period === "all") return true;
+  const dateStr = deal.contractDate || deal.reservationDate;
+  if (!dateStr) return false;
+  const d = new Date(dateStr);
+  const y = now.getFullYear(), m = now.getMonth();
+  if (period === "this-month")   return d.getFullYear() === y && d.getMonth() === m;
+  if (period === "last-month")   {
+    const lm = m === 0 ? 11 : m - 1, ly = m === 0 ? y - 1 : y;
+    return d.getFullYear() === ly && d.getMonth() === lm;
+  }
+  if (period === "this-quarter") {
+    const q = Math.floor(m / 3);
+    return d.getFullYear() === y && Math.floor(d.getMonth() / 3) === q;
+  }
+  if (period === "this-year")    return d.getFullYear() === y;
+  return true;
+}
