@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import { BadgeDollarSign, Building2, Check, Plus, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { FormField } from "@/components/ui/form-field";
 import { DatePicker } from "@/components/ui/date-picker";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
 import {
   addDeal, updateDeal, getSalesEmployees,
@@ -125,21 +128,15 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
   const availableRoles: CommissionRole[] = ["TeamLeader", "Supervisor", "MarketingAgent"];
   const addableRoles = availableRoles.filter(r => !parties.some(p => p.role === r));
 
-  const inputCls = "w-full rounded-xl border border-brand-100 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
-  const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
+  const selectCls = "flex h-10 w-full rounded-md border border-border bg-surface-card px-3 py-2 text-sm text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1 transition-colors duration-fast";
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" onClick={onClose}>
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-2xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-brand-100 px-6 py-4 dark:border-slate-700">
-          <div>
-            <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{isEdit ? "Edit Deal" : "New Deal"}</h2>
-            {prefill?.clientName && (
-              <p className="text-sm text-slate-500">{prefill.clientName} · {prefill.clientNumber}</p>
-            )}
-          </div>
-          <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-slate-400 transition hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
-        </div>
+    <Dialog open onOpenChange={v => { if (!v) onClose(); }}>
+      <DialogContent className="max-h-[90vh] max-w-2xl overflow-hidden p-0 flex flex-col">
+        <DialogHeader className="border-b border-border px-6 py-4">
+          <DialogTitle>{isEdit ? "Edit Deal" : "New Deal"}</DialogTitle>
+          {prefill?.clientName && <p className="text-sm text-muted mt-0.5">{prefill.clientName} · {prefill.clientNumber}</p>}
+        </DialogHeader>
 
         <div className="flex-1 overflow-y-auto">
           <div className="space-y-6 p-6">
@@ -149,43 +146,35 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
                 <Building2 className="h-3.5 w-3.5" /> Property
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className={labelCls}>Project Name *</label>
-                  <input value={projectName} onChange={e => setProjectName(e.target.value)} placeholder="e.g. Mazaya 3" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Developer *</label>
-                  <input value={developerName} onChange={e => setDeveloperName(e.target.value)} placeholder="e.g. Ora Developers" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Unit Type</label>
-                  <input value={unitType} onChange={e => setUnitType(e.target.value)} placeholder="e.g. Apartment 2BR" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Unit Number</label>
-                  <input value={unitNumber} onChange={e => setUnitNumber(e.target.value)} placeholder="e.g. B4-301" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Area (m²)</label>
-                  <input value={area} onChange={e => setArea(e.target.value)} placeholder="e.g. 120" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Deal Status</label>
-                  <select value={dealStatus} onChange={e => setDealStatus(e.target.value as DealStatus)} className={inputCls}>
+                <FormField label="Project Name" required htmlFor="deal-project">
+                  <Input id="deal-project" value={projectName} onChange={e => setProjectName(e.target.value)} placeholder="e.g. Mazaya 3" />
+                </FormField>
+                <FormField label="Developer" required htmlFor="deal-developer">
+                  <Input id="deal-developer" value={developerName} onChange={e => setDeveloperName(e.target.value)} placeholder="e.g. Ora Developers" />
+                </FormField>
+                <FormField label="Unit Type" htmlFor="deal-unit-type">
+                  <Input id="deal-unit-type" value={unitType} onChange={e => setUnitType(e.target.value)} placeholder="e.g. Apartment 2BR" />
+                </FormField>
+                <FormField label="Unit Number" htmlFor="deal-unit-number">
+                  <Input id="deal-unit-number" value={unitNumber} onChange={e => setUnitNumber(e.target.value)} placeholder="e.g. B4-301" />
+                </FormField>
+                <FormField label="Area (m²)" htmlFor="deal-area">
+                  <Input id="deal-area" value={area} onChange={e => setArea(e.target.value)} placeholder="e.g. 120" />
+                </FormField>
+                <FormField label="Deal Status" htmlFor="deal-status">
+                  <select id="deal-status" value={dealStatus} onChange={e => setDealStatus(e.target.value as DealStatus)} className={selectCls}>
                     <option value="Reservation">Reservation</option>
                     <option value="Contract">Contract</option>
                     <option value="Paid">Paid</option>
                     <option value="Cancelled">Cancelled</option>
                   </select>
-                </div>
-                <div>
-                  <label className={labelCls}>Reservation Date</label>
+                </FormField>
+                <FormField label="Reservation Date" htmlFor="deal-res-date">
                   <DatePicker value={reservationDate} onChange={setReservationDate} />
-                </div>
-                <div>
-                  <label className={labelCls}>Contract Date</label>
+                </FormField>
+                <FormField label="Contract Date" htmlFor="deal-contract-date">
                   <DatePicker value={contractDate} onChange={setContractDate} />
-                </div>
+                </FormField>
               </div>
             </div>
 
@@ -194,20 +183,18 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
                 <BadgeDollarSign className="h-3.5 w-3.5" /> Pricing & Developer Commission
               </p>
               <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className={labelCls}>Unit Price (EGP) *</label>
-                  <input type="number" min={0} value={unitPrice || ""} onChange={e => handleUnitPriceChange(Number(e.target.value))} placeholder="0" className={inputCls} />
-                </div>
-                <div>
-                  <label className={labelCls}>Developer Commission %</label>
-                  <input type="number" min={0} max={100} step={0.1} value={devPct || ""} onChange={e => handleDevPctChange(Number(e.target.value))} placeholder="e.g. 2.5" className={inputCls} />
-                </div>
+                <FormField label="Unit Price (EGP)" required htmlFor="deal-unit-price">
+                  <Input id="deal-unit-price" type="number" min={0} value={unitPrice || ""} onChange={e => handleUnitPriceChange(Number(e.target.value))} placeholder="0" />
+                </FormField>
+                <FormField label="Developer Commission %" htmlFor="deal-dev-pct">
+                  <Input id="deal-dev-pct" type="number" min={0} max={100} step={0.1} value={devPct || ""} onChange={e => handleDevPctChange(Number(e.target.value))} placeholder="e.g. 2.5" />
+                </FormField>
               </div>
               {unitPrice > 0 && devPct > 0 && (
-                <div className="mt-3 flex items-center gap-2 rounded-xl border border-brand-100 bg-brand-25 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-                  <BadgeDollarSign className="h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" />
-                  <span className="text-sm text-slate-600 dark:text-slate-300">Developer commission =</span>
-                  <span className="text-sm font-bold text-brand-700 dark:text-brand-300">{fmtEGP(devCommission)}</span>
+                <div className="mt-3 flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-25 px-4 py-3 dark:border-brand-800/40 dark:bg-brand-950/20">
+                  <BadgeDollarSign className="h-4 w-4 shrink-0 text-brand-700" />
+                  <span className="text-sm text-secondary">Developer commission =</span>
+                  <span className="text-sm font-bold text-brand-700 tabular-nums">{fmtEGP(devCommission)}</span>
                 </div>
               )}
             </div>
@@ -231,7 +218,7 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
 
               <div className="space-y-3">
                 {parties.map((party, idx) => (
-                  <div key={party.role} className={cn("rounded-xl border p-4", party.role === "Sales" ? "border-brand-100 bg-brand-25 dark:border-slate-700 dark:bg-slate-800/50" : "border-slate-200 bg-white dark:border-slate-700 dark:bg-slate-900")}>
+                  <div key={party.role} className={cn("rounded-xl border p-4", party.role === "Sales" ? "border-brand-200 bg-brand-25 dark:border-brand-800/40 dark:bg-brand-950/20" : "border-border bg-surface-raised")}>
                     <div className="mb-2 flex items-center justify-between">
                       <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", ROLE_COLORS[party.role])}>
                         {ROLE_LABELS[party.role]}
@@ -243,48 +230,42 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
                       )}
                     </div>
                     <div className="grid gap-2 sm:grid-cols-3">
-                      <div className="sm:col-span-2">
-                        <label className={labelCls}>Employee</label>
-                        <select value={party.employeeId} onChange={e => updateParty(idx, "employeeId", e.target.value)} className={inputCls}>
+                      <FormField label="Employee" htmlFor={`deal-party-emp-${idx}`} className="sm:col-span-2">
+                        <select id={`deal-party-emp-${idx}`} value={party.employeeId} onChange={e => updateParty(idx, "employeeId", e.target.value)} className={selectCls}>
                           <option value="">Select…</option>
                           {salesPeople.map(e => <option key={e.id} value={e.id}>{e.name} — {e.role}</option>)}
                         </select>
-                      </div>
-                      <div>
-                        <label className={labelCls}>% of Dev. Commission</label>
-                        <input type="number" min={0} max={100} step={0.5} value={party.pct || ""}
+                      </FormField>
+                      <FormField label="% of Dev. Commission" htmlFor={`deal-party-pct-${idx}`} help={party.pct > 0 && devCommission > 0 ? fmtEGP(party.amount) : undefined}>
+                        <Input id={`deal-party-pct-${idx}`} type="number" min={0} max={100} step={0.5} value={party.pct || ""}
                           onChange={e => updateParty(idx, "pct", Number(e.target.value))}
-                          placeholder="0"
-                          className={inputCls} />
-                        {party.pct > 0 && devCommission > 0 && (
-                          <p className="mt-1 text-xs font-semibold text-brand-700 dark:text-brand-300">{fmtEGP(party.amount)}</p>
-                        )}
-                      </div>
+                          placeholder="0" />
+                      </FormField>
                     </div>
                   </div>
                 ))}
               </div>
 
               {devCommission > 0 && parties.length > 0 && (
-                <div className="mt-3 rounded-xl border border-brand-100 bg-white dark:border-slate-700 dark:bg-slate-900">
-                  <div className="grid divide-x divide-brand-100 dark:divide-slate-700" style={{ gridTemplateColumns: `repeat(${overAllocated ? 2 : 3}, 1fr)` }}>
+                <div className="mt-3 rounded-xl border border-border bg-surface-card">
+                  <div className="grid divide-x divide-border" style={{ gridTemplateColumns: `repeat(${overAllocated ? 2 : 3}, 1fr)` }}>
                     <div className="px-4 py-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Allocated</p>
-                      <p className={cn("text-sm font-bold", overAllocated ? "text-rose-600" : "text-slate-900 dark:text-white")}>{totalPct.toFixed(1)}%</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Allocated</p>
+                      <p className={cn("text-sm font-bold", overAllocated ? "text-danger-600" : "text-primary")}>{totalPct.toFixed(1)}%</p>
                     </div>
                     {!overAllocated && (
                       <div className="px-4 py-3">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Company Net</p>
-                        <p className="text-sm font-bold text-emerald-700 dark:text-emerald-400">{fmtEGP(companyNet)}</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Company Net</p>
+                        <p className="text-sm font-bold text-success-700">{fmtEGP(companyNet)}</p>
                       </div>
                     )}
                     <div className="px-4 py-3">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">Dev. Commission</p>
-                      <p className="text-sm font-bold text-slate-900 dark:text-white">{fmtEGP(devCommission)}</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Dev. Commission</p>
+                      <p className="text-sm font-bold text-primary tabular-nums">{fmtEGP(devCommission)}</p>
                     </div>
                   </div>
                   {overAllocated && (
-                    <p className="border-t border-rose-100 px-4 py-2 text-xs font-semibold text-rose-600 dark:border-rose-900">
+                    <p className="border-t border-danger-100 px-4 py-2 text-xs font-semibold text-danger-600 dark:border-danger-900/30">
                       Total split exceeds 100% — please reduce percentages before saving.
                     </p>
                   )}
@@ -292,17 +273,16 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
               )}
             </div>
 
-            <div>
-              <label className={labelCls}>Notes</label>
-              <textarea rows={3} value={notes} onChange={e => setNotes(e.target.value)}
+            <FormField label="Notes" htmlFor="deal-notes">
+              <textarea id="deal-notes" rows={3} value={notes} onChange={e => setNotes(e.target.value)}
                 placeholder="Any deal notes, payment plan details, etc."
-                className={cn(inputCls, "resize-none")} />
-            </div>
+                className="flex w-full resize-none rounded-md border border-border bg-surface-card px-3 py-2 text-sm text-primary placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1 transition-colors duration-fast" />
+            </FormField>
 
           </div>
         </div>
 
-        <div className="flex justify-end gap-3 border-t border-brand-100 px-6 py-4 dark:border-slate-700">
+        <DialogFooter className="border-t border-border px-6 py-4">
           <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
             disabled={!projectName.trim() || !developerName.trim() || overAllocated || !parties.some(p => p.role === "Sales" && p.employeeId)}
@@ -311,8 +291,8 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
           >
             <Check className="h-4 w-4" /> {isEdit ? "Save Changes" : "Create Deal"}
           </Button>
-        </div>
-      </div>
-    </div>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

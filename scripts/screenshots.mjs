@@ -1,13 +1,13 @@
 /**
- * Phase 4 shell screenshots: desktop expanded, collapsed, dark, command palette, notifications,
- * and mobile (broker bottom nav + menu sheet).
+ * Phase 5a screenshots: leads, deals, shell (desktop expanded/collapsed/dark, command palette,
+ * notifications) and mobile (broker bottom nav + menu sheet).
  *
  * Requires a running build and Playwright (not a project dependency):
  *   npm run build && npx next start -p 3100
  *   npm install --no-save playwright
  *   BASE=http://localhost:3100 node scripts/screenshots.mjs
  * Uses the installed Google Chrome (channel "chrome"); set PW_CHANNEL="" to use Playwright's own.
- * Output: docs/screenshots/phase-4/
+ * Output: docs/screenshots/phase-5a/
  *
  * Screenshot harness only: it signs in by writing a session into ITS OWN throwaway browser
  * profile and, there, skips the seed account's first-login password change (the seed list comes
@@ -23,7 +23,7 @@ import { register } from "module";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, "..");
 const BASE = process.env.BASE ?? "http://localhost:3000";
-const OUT = join(ROOT, "docs", "screenshots", "phase-4");
+const OUT = join(ROOT, "docs", "screenshots", "phase-5a");
 const CHANNEL = process.env.PW_CHANNEL ?? "chrome";
 mkdirSync(OUT, { recursive: true });
 
@@ -68,6 +68,9 @@ async function run() {
     await page.goto(`${BASE}/leads`, { waitUntil: "networkidle" });
     await shot(page, "desktop-expanded-leads");
 
+    await page.goto(`${BASE}/client-lifecycle?tab=deals`, { waitUntil: "networkidle" });
+    await shot(page, "desktop-expanded-deals");
+
     await page.keyboard.press("Control+k");
     await page.keyboard.type("om");
     await shot(page, "desktop-command-palette");
@@ -82,10 +85,12 @@ async function run() {
     await shot(page, "desktop-collapsed-hr");
 
     await page.getByRole("button", { name: "Expand sidebar" }).click();
-    await page.getByRole("button", { name: "Dark mode" }).click();
+    await page.waitForTimeout(400);
+    // Inject dark mode via class rather than clicking the button (avoids timing/selector flakiness)
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
     await shot(page, "desktop-dark-hr");
     await page.goto(`${BASE}/`, { waitUntil: "networkidle" });
-    await page.getByRole("button", { name: "Dark mode" }).click();
+    await page.evaluate(() => document.documentElement.classList.add("dark"));
     await shot(page, "desktop-dark-home");
     await ctx.close();
   }
@@ -125,7 +130,7 @@ async function run() {
   }
 
   await browser.close();
-  console.log(`\nDone. Screenshots in docs/screenshots/phase-4/`);
+  console.log(`\nDone. Screenshots in docs/screenshots/phase-5a/`);
 }
 
 run().catch((e) => {
