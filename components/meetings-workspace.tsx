@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CalendarDays, Check, CheckCircle2, Clock3, ExternalLink, Hash, Link2, LoaderCircle, Lock, MapPin, Phone, Plus, StickyNote, User, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { WAIcon } from "@/components/ui/wa-icon";
 import { closeVisit, loadRequests, onRequestsChanged, requestCancellation, requestReschedule, startMeeting, updateLiveLocation, type VisitRequest } from "@/lib/requests-store";
 import { readAttendanceRecord, recordMeetingCheckOut, writeAttendanceRecord } from "@/lib/attendance-store";
@@ -226,20 +227,15 @@ export function MeetingsWorkspace() {
       )}
 
       {/* Header */}
-      <header className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">Sales</p>
-          <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Meetings</h1>
-          <p className="mt-1.5 max-w-xl text-sm leading-6 text-slate-500 dark:text-slate-400">
-            Submit client meeting requests, track approvals, and close every meeting with its outcome.
-          </p>
-        </div>
-        {canRequest && (
-          <Button onClick={() => setShowForm(true)} className="bg-brand-700 text-white hover:bg-brand-800">
+      <PageHeader
+        title="Meetings"
+        description="Submit client meeting requests, track approvals, and close every meeting with its outcome."
+        actions={canRequest ? (
+          <Button onClick={() => setShowForm(true)}>
             <Plus className="h-4 w-4" />New Client Meeting
           </Button>
-        )}
-      </header>
+        ) : undefined}
+      />
 
       {/* Closure reminder */}
       {openClosures.length > 0 && (
@@ -264,7 +260,7 @@ export function MeetingsWorkspace() {
       </section>
 
       {/* Tabs */}
-      <div role="tablist" aria-label="Filter meetings" className="mb-4 flex w-full gap-1 overflow-x-auto rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900 sm:w-fit">
+      <div role="tablist" aria-label="Filter meetings" className="mb-4 flex w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-card p-1 sm:w-fit">
         <TabButton label="Upcoming" count={counts.upcoming} active={tab === "upcoming"} onClick={() => setTab("upcoming")} />
         <TabButton label="Pending" count={counts.pending} active={tab === "pending"} onClick={() => setTab("pending")} />
         <TabButton label="All" count={counts.all} active={tab === "all"} onClick={() => setTab("all")} />
@@ -297,7 +293,7 @@ export function MeetingsWorkspace() {
       {list.length === 0 ? (
         <EmptyState tab={tab} onNew={canRequest ? () => setShowForm(true) : undefined} />
       ) : (
-        <div className="overflow-hidden rounded-3xl border border-brand-100 bg-white shadow-sm dark:border-slate-800 dark:bg-slate-900">
+        <div className="overflow-hidden rounded-2xl border border-border bg-surface-card shadow-sm">
           <div className="overflow-x-auto">
             <table className="min-w-full text-sm">
               <thead className="bg-brand-25 text-left dark:bg-slate-800/60">

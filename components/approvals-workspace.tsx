@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, Check, Clock3, Eye, LogIn, MapPin, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageHeader } from "@/components/ui/page-header";
 import { approveReschedule, decide, loadRequests, onRequestsChanged, type VisitRequest } from "@/lib/requests-store";
 import { logAuditEvent } from "@/lib/audit-log";
 import { useIdentity } from "@/components/identity-context";
@@ -19,7 +20,7 @@ const statusFilters: { key: StatusFilter; label: string }[] = [
 
 function TabBar<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+    <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-border bg-surface-card p-1">
       {options.map((o) => (
         <button
           key={o.key}
@@ -58,18 +59,15 @@ export function ApprovalsWorkspace() {
 
   return (
     <div className="space-y-5 pb-8">
-      <header>
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">For CEO and GM</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">Meeting Approvals</h1>
-        <p className="mt-1.5 text-sm text-slate-500">
-          {ready && waiting > 0 ? `${waiting} meeting${waiting !== 1 ? "s" : ""} waiting for a decision.` : "No meetings waiting for a decision."}
-        </p>
-      </header>
+      <PageHeader
+        title="Meeting Approvals"
+        description={ready && waiting > 0 ? `${waiting} meeting${waiting !== 1 ? "s" : ""} waiting for a decision.` : "No meetings waiting for a decision."}
+      />
 
       <TabBar options={statusFilters} value={statusFilter} onChange={setStatusFilter} />
 
       {ready && items.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-brand-100 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
+        <div className="rounded-2xl border border-dashed border-border bg-surface-card p-10 text-center">
           <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No meetings here</p>
           <p className="mt-1 text-sm text-slate-500">No meetings match this filter.</p>
         </div>
