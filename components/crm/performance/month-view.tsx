@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { CATEGORY_DOT } from "@/lib/category-palette";
 import { Badge } from "@/components/ui/badge";
+import { StatTile } from "@/components/ui/stat-tile";
 import {
   adjustmentsForEmployeeInMonth, adjustmentTotals, deleteExtraTask,
   getDayPerformance, loadExtraTasks, type CRMAdjustment,
@@ -160,14 +161,15 @@ export function MonthView({
 
   return (
     <div className="space-y-6">
-      {/* Summary cards — max 3 columns to avoid unreadable 9-col stretch */}
+      {/* Summary tiles — max 3 columns */}
       <div className="grid gap-3 sm:grid-cols-3">
         {statTiles.map(({ label, value, sub, tone }) => (
-          <div key={label} className="rounded-2xl border border-border bg-surface-card p-4">
-            <p className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</p>
-            <p className={`mt-1.5 text-2xl font-semibold tabular-nums ${tone ?? "text-primary"}`}>{value}</p>
-            <p className="mt-0.5 text-xs text-muted">{sub}</p>
-          </div>
+          <StatTile
+            key={label}
+            label={label}
+            value={tone ? <span className={tone}>{value}</span> : value}
+            sub={sub}
+          />
         ))}
       </div>
 

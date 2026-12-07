@@ -6,7 +6,8 @@ import {
   loadDeals,
   MONTHLY_SALES_TARGET_EGP, QUARTERLY_SALES_TARGET_EGP, YEARLY_SALES_TARGET_EGP,
 } from "@/lib/deals-store";
-import { MONTH_LABELS_SHORT, fmtEGPCompact, liveSalesProgress } from "./helpers";
+import { fmtEGP } from "@/lib/format";
+import { MONTH_LABELS_SHORT, liveSalesProgress } from "./helpers";
 import { type SummaryPeriod } from "./types";
 
 export function PerfTargetBar({ label, value, target, pct }: { label: string; value: number; target: number; pct: number }) {
@@ -14,10 +15,10 @@ export function PerfTargetBar({ label, value, target, pct }: { label: string; va
   return (
     <div>
       <div className="flex items-baseline justify-between gap-2 text-[11px]">
-        <span className="font-semibold uppercase tracking-wide text-slate-500">{label}</span>
-        <span className="tabular-nums text-slate-600 dark:text-slate-300">
-          {fmtEGPCompact(value)} <span className="text-slate-400">/ {fmtEGPCompact(target)}</span>
-          <span className={`ml-1.5 font-semibold ${pct >= 100 ? "text-emerald-600" : "text-slate-500"}`}>{pct}%</span>
+        <span className="font-semibold uppercase tracking-wide text-muted">{label}</span>
+        <span className="tabular-nums text-secondary">
+          {fmtEGP(value)} <span className="text-muted">/ {fmtEGP(target)}</span>
+          <span className={`ml-1.5 font-semibold ${pct >= 100 ? "text-emerald-600 dark:text-emerald-400" : "text-muted"}`}>{pct}%</span>
         </span>
       </div>
       <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
@@ -185,9 +186,9 @@ export function PerfSalesTargets({
         <div>
           <h2 className="text-base font-bold text-primary">Sales Targets</h2>
           <p className="mt-0.5 text-xs text-muted">
-            Monthly: <b className="text-link">{fmtEGPCompact(MONTHLY_SALES_TARGET_EGP)}</b>
-            {" · "}Quarterly: <b className="text-link">{fmtEGPCompact(QUARTERLY_SALES_TARGET_EGP)}</b>
-            {" · "}Yearly: <b className="text-link">{fmtEGPCompact(YEARLY_SALES_TARGET_EGP)}</b>
+            Monthly: <b className="text-link">{fmtEGP(MONTHLY_SALES_TARGET_EGP)}</b>
+            {" · "}Quarterly: <b className="text-link">{fmtEGP(QUARTERLY_SALES_TARGET_EGP)}</b>
+            {" · "}Yearly: <b className="text-link">{fmtEGP(YEARLY_SALES_TARGET_EGP)}</b>
           </p>
         </div>
         <span className="text-[11px] font-semibold uppercase tracking-wider text-muted">{periodHeader}</span>

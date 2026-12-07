@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
+import { useState } from "react";
+import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { addAdjustment, addExtraTask } from "@/lib/crm-store";
 import { todayISO } from "@/lib/format";
 import { type Employee } from "@/lib/employees-store";
@@ -26,12 +27,6 @@ export function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; 
   const [reason, setReason] = useState("");
   const [deduction, setDeduction] = useState<number>(0);
   const [bonus, setBonus] = useState<number>(0);
-
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
 
   const hasTask = task.trim().length > 0;
   const hasReason = reason.trim().length > 0;
@@ -65,13 +60,12 @@ export function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/50 p-4" onClick={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className="w-full max-w-lg rounded-2xl border border-border bg-surface-card shadow-lg">
-        <div className="flex items-center justify-between border-b border-border px-6 py-4">
-          <h2 className="text-lg font-semibold text-primary">Extra Task · Deduction · Bonus — {emp.name}</h2>
-          <button onClick={onClose} className="grid h-8 w-8 place-items-center rounded-lg text-muted transition hover:bg-brand-25"><X className="h-4 w-4" /></button>
-        </div>
-        <div className="space-y-4 p-6">
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className="max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Extra Task · Deduction · Bonus — {emp.name}</DialogTitle>
+        </DialogHeader>
+        <div className="space-y-4">
           <div>
             <label className={labelCls}>Date</label>
             <DatePicker value={date} onChange={setDate} max={todayISO()} />
@@ -130,7 +124,7 @@ export function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; 
             </Button>
           </div>
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }

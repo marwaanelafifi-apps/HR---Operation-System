@@ -17,20 +17,20 @@ export function AdjustmentsPanel({
   const totals = adjustmentTotals(items);
 
   return (
-    <div className="rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex flex-wrap items-center gap-3 border-b border-brand-100 px-5 py-3.5 dark:border-slate-700">
-        <Scale className="h-4 w-4 text-slate-400" />
-        <h3 className="text-sm font-semibold text-slate-900 dark:text-white">{title}</h3>
+    <div className="rounded-2xl border border-border bg-surface-card">
+      <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3.5">
+        <Scale className="h-4 w-4 text-muted" />
+        <h3 className="text-sm font-semibold text-primary">{title}</h3>
         <div className="ml-auto flex items-center gap-4 text-xs">
-          <span className="text-slate-400">
-            Deductions <span className="font-semibold text-rose-600 dark:text-rose-400">{fmtD(totals.deduction)}</span>
+          <span className="text-muted">
+            Deductions <span className="font-semibold tabular-nums text-rose-600 dark:text-rose-400">{fmtD(totals.deduction)}</span>
           </span>
-          <span className="text-slate-400">
-            Bonuses <span className="font-semibold text-emerald-700 dark:text-emerald-400">{fmtD(totals.bonus)}</span>
+          <span className="text-muted">
+            Bonuses <span className="font-semibold tabular-nums text-emerald-700 dark:text-emerald-400">{fmtD(totals.bonus)}</span>
           </span>
           <span className="rounded-lg bg-brand-25 px-2.5 py-1 dark:bg-slate-800">
-            <span className="text-slate-400">Net </span>
-            <span className={`font-semibold ${netTone(totals.net)}`}>{netLabel(totals.net)}</span>
+            <span className="text-muted">Net </span>
+            <span className={`font-semibold tabular-nums ${netTone(totals.net)}`}>{netLabel(totals.net)}</span>
           </span>
           {onAdd && (
             <Button size="sm" variant="outline" onClick={onAdd}>
@@ -41,9 +41,9 @@ export function AdjustmentsPanel({
       </div>
 
       {items.length === 0 ? (
-        <p className="px-5 py-5 text-sm text-slate-400">{emptyHint ?? "No deductions or bonuses recorded."}</p>
+        <p className="px-5 py-5 text-sm text-muted">{emptyHint ?? "No deductions or bonuses recorded."}</p>
       ) : (
-        <div className="divide-y divide-brand-100 dark:divide-slate-800">
+        <div className="divide-y divide-border">
           {items.map(a => {
             const isBonus = a.kind === "bonus";
             return (
@@ -56,15 +56,15 @@ export function AdjustmentsPanel({
                     <span className={`text-sm font-semibold ${isBonus ? "text-emerald-700 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}`}>
                       {isBonus ? "Bonus" : "Deduction"} · {fmtDays(a.days)}
                     </span>
-                    <span className="text-xs text-slate-400">{fmtWeekdayDate(a.date)}</span>
+                    <span className="text-xs text-muted">{fmtWeekdayDate(a.date)}</span>
                   </div>
-                  <p className="mt-0.5 text-sm leading-6 text-slate-700 dark:text-slate-200" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}>{a.note}</p>
-                  <p className="mt-0.5 text-xs text-slate-400">By {a.createdBy} · {new Date(a.createdAt).toLocaleDateString()}</p>
+                  <p className="mt-0.5 text-sm leading-6 text-primary" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}>{a.note}</p>
+                  <p className="mt-0.5 text-xs text-muted">By {a.createdBy} · {new Date(a.createdAt).toLocaleDateString()}</p>
                 </div>
                 <button
                   onClick={() => deleteAdjustment(a.id)}
                   aria-label="Delete record"
-                  className="mt-0.5 text-slate-300 transition hover:text-rose-500 dark:text-slate-600"
+                  className="mt-0.5 text-muted transition hover:text-rose-500"
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

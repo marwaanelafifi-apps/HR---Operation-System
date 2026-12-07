@@ -1,14 +1,15 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { ChevronDown, ChevronUp } from "lucide-react";
 import { adjustmentsForEmployeeInMonth, adjustmentsForEmployeeOnDate, adjustmentTotals, getDayPerformance } from "@/lib/crm-store";
 import { loadCRMTaskConfig } from "@/lib/crm-task-config";
 import { loadDeals } from "@/lib/deals-store";
 import { loadLeads } from "@/lib/leads-store";
-import { todayISO, isoDate, daysInMonth } from "@/lib/format";
+import { todayISO, isoDate, daysInMonth, fmtEGP } from "@/lib/format";
 import {
   fmtD, netLabel, netTone, isWeekend, periodMonthsFor,
-  useSalesEmployees, liveSalesProgress, fmtEGPCompact, countMeetingsForEmployee,
+  useSalesEmployees, liveSalesProgress, countMeetingsForEmployee,
 } from "./helpers";
 import { type SummaryPeriod } from "./types";
 
@@ -91,6 +92,47 @@ export function AllMonthView({
     return "text-rose-600 dark:text-rose-400";
   }
 
+  type SortKey = "tasks" | "projects" | "calls" | "requests" | "meetings" | "deals" | "target" | "deduction" | "bonus" | "net";
+  const [sortKey, setSortKey] = useState<SortKey>("tasks");
+  const [sortAsc, setSortAsc] = useState(false);
+
+  function handleSort(key: SortKey) {
+    if (sortKey === key) setSortAsc(a => !a);
+    else { setSortKey(key); setSortAsc(false); }
+  }
+
+  const sortedRows = useMemo(() => {
+    const copy = [...rows];
+    copy.sort((a, b) => {
+      let va = 0, vb = 0;
+      if (sortKey === "tasks") { va = pct(a.tasksDone, a.tasksTotal); vb = pct(b.tasksDone, b.tasksTotal); }
+      else if (sortKey === "projects") { va = pct(a.knowledgeTotal, a.knowledgeTarget); vb = pct(b.knowledgeTotal, b.knowledgeTarget); }
+      else if (sortKey === "calls") { va = a.callsTotal; vb = b.callsTotal; }
+      else if (sortKey === "requests") { va = pct(a.reqTotal, a.reqTarget); vb = pct(b.reqTotal, b.reqTarget); }
+      else if (sortKey === "meetings") { va = a.meetingsDone; vb = b.meetingsDone; }
+      else if (sortKey === "deals") { va = a.dealsCount; vb = b.dealsCount; }
+      else if (sortKey === "target") { va = a.target?.pct ?? 0; vb = b.target?.pct ?? 0; }
+      else if (sortKey === "deduction") { va = a.adj.deduction; vb = b.adj.deduction; }
+      else if (sortKey === "bonus") { va = a.adj.bonus; vb = b.adj.bonus; }
+      else if (sortKey === "net") { va = a.adj.net; vb = b.adj.net; }
+      return sortAsc ? va - vb : vb - va;
+    });
+    return copy;
+  }, [rows, sortKey, sortAsc]);
+
+  function SortTh({ label, k }: { label: string; k?: SortKey }) {
+    if (!k) return <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted">{label}</th>;
+    const active = sortKey === k;
+    return (
+      <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted">
+        <button onClick={() => handleSort(k)} className={`inline-flex items-center gap-1 hover:text-primary ${active ? "text-primary" : ""}`}>
+          {label}
+          {active ? (sortAsc ? <ChevronUp className="h-3 w-3" /> : <ChevronDown className="h-3 w-3" />) : <ChevronDown className="h-3 w-3 opacity-30" />}
+        </button>
+      </th>
+    );
+  }
+
   return (
     <div className="space-y-3">
       <div className="overflow-hidden rounded-2xl border border-border">
@@ -98,13 +140,21 @@ export function AllMonthView({
           <table className="w-full min-w-[900px] text-sm">
             <thead>
               <tr className="border-b border-border bg-brand-25 dark:bg-slate-800">
-                {["Employee", "Tasks", "Projects in Market", "Calls", "Requests", "Meetings", "Deals", "Target", "Deduction", "Bonus", "Net"].map(h => (
-                  <th key={h} className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted">{h}</th>
-                ))}
+                <th className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-muted">Employee</th>
+                <SortTh label="Tasks" k="tasks" />
+                <SortTh label="Projects in Market" k="projects" />
+                <SortTh label="Calls" k="calls" />
+                <SortTh label="Requests" k="requests" />
+                <SortTh label="Meetings" k="meetings" />
+                <SortTh label="Deals" k="deals" />
+                <SortTh label="Target" k="target" />
+                <SortTh label="Deduction" k="deduction" />
+                <SortTh label="Bonus" k="bonus" />
+                <SortTh label="Net" k="net" />
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
-              {rows.map(({ emp, reqTotal, reqTarget, meetingsDone, workdays, knowledgeTotal, knowledgeTarget, tasksDone, tasksTotal, adj, target, dealsCount, callsTotal }) => (
+              {sortedRows.map(({ emp, reqTotal, reqTarget, meetingsDone, workdays, knowledgeTotal, knowledgeTarget, tasksDone, tasksTotal, adj, target, dealsCount, callsTotal }) => (
                 <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-brand-25 dark:hover:bg-slate-800/50">
                   <td className="px-5 py-3">
                     <p className="font-semibold text-primary">{emp.name}</p>
@@ -137,9 +187,9 @@ export function AllMonthView({
                     {target ? (
                       <>
                         <span className={`font-semibold tabular-nums ${target.pct >= 100 ? "text-emerald-700 dark:text-emerald-400" : target.pct >= 50 ? "text-amber-600 dark:text-amber-400" : target.value > 0 ? "text-primary" : "text-muted"}`}>
-                          {fmtEGPCompact(target.value)}
+                          {fmtEGP(target.value)}
                         </span>
-                        <span className="text-muted">/{fmtEGPCompact(target.target)}</span>
+                        <span className="text-muted">/{fmtEGP(target.target)}</span>
                         <p className="text-[11px] tabular-nums text-muted">{target.pct}%</p>
                       </>
                     ) : <span className="text-muted">—</span>}
@@ -244,9 +294,9 @@ export function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (em
                       <div>
                         <div className="flex items-baseline gap-0.5 text-xs">
                           <span className={`font-bold tabular-nums ${target.pct >= 100 ? "text-emerald-700 dark:text-emerald-400" : target.pct >= 50 ? "text-amber-600 dark:text-amber-400" : target.value > 0 ? "text-primary" : "text-muted"}`}>
-                            {fmtEGPCompact(target.value)}
+                            {fmtEGP(target.value)}
                           </span>
-                          <span className="text-muted">/{fmtEGPCompact(target.target)}</span>
+                          <span className="text-muted">/{fmtEGP(target.target)}</span>
                         </div>
                         <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                           <div className={`h-full rounded-full ${target.pct >= 100 ? "bg-emerald-500" : target.pct >= 50 ? "bg-amber-400" : "bg-slate-300"}`}

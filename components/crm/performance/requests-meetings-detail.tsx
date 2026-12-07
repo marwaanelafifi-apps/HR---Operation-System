@@ -14,34 +14,34 @@ export function RequestsDetail({ requests, target }: { requests: CRMRequest[]; t
   const tone = count >= target ? "success" : count > 0 ? "warning" : "default";
   const label = count >= target ? "On target" : count > 0 ? "Partial" : "None";
   return (
-    <div className="mb-3 rounded-xl border border-brand-100 dark:border-slate-700">
+    <div className="mb-3 rounded-xl border border-border bg-surface-card">
       <button
         onClick={() => { if (count > 0) setOpen(o => !o); }}
         className={`flex w-full items-center gap-3 p-3 ${count > 0 ? "cursor-pointer" : "cursor-default"}`}
       >
         <div className="flex-1 text-left">
-          <p className="text-xs text-slate-400">Client Requests</p>
-          <p className="text-xl font-semibold text-slate-900 dark:text-white">
-            {count}<span className="text-sm font-normal text-slate-400">/{target}</span>
+          <p className="text-xs text-muted">Client Requests</p>
+          <p className="text-xl font-semibold tabular-nums text-primary">
+            {count}<span className="text-sm font-normal text-muted">/{target}</span>
           </p>
         </div>
         <Badge tone={tone}>{label}</Badge>
-        {count > 0 && <span className="text-xs text-slate-400">{open ? "▲" : "▼"}</span>}
+        {count > 0 && <span className="text-xs text-muted">{open ? "▲" : "▼"}</span>}
       </button>
       {open && count > 0 && (
-        <div className="border-t border-brand-100 dark:border-slate-700">
+        <div className="border-t border-border">
           {requests.map((r, i) => (
-            <div key={r.id} className={`px-3 py-2.5 text-xs ${i < requests.length - 1 ? "border-b border-brand-100 dark:border-slate-700" : ""}`}>
+            <div key={r.id} className={`px-3 py-2.5 text-xs ${i < requests.length - 1 ? "border-b border-border" : ""}`}>
               <div className="mb-1 flex items-center gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700 dark:bg-brand-800 dark:text-brand-300">{i + 1}</span>
-                <span className="font-semibold text-slate-800 dark:text-slate-100">{r.clientName}</span>
-                <span className="text-slate-400">·</span>
-                <span className="text-slate-500">{r.clientNumber}</span>
+                <span className="font-semibold text-primary">{r.clientName}</span>
+                <span className="text-muted">·</span>
+                <span className="text-secondary">{r.clientNumber}</span>
               </div>
-              <div className="ml-7 flex flex-wrap gap-x-4 gap-y-1 text-slate-500">
-                <span><span className="font-medium text-slate-600 dark:text-slate-300">Source:</span> {r.leadSource}</span>
-                {r.budget && <span><span className="font-medium text-slate-600 dark:text-slate-300">Budget:</span> {r.budget}</span>}
-                {r.feedback && <span className="w-full"><span className="font-medium text-slate-600 dark:text-slate-300">Feedback:</span> {r.feedback}</span>}
+              <div className="ml-7 flex flex-wrap gap-x-4 gap-y-1 text-muted">
+                <span><span className="font-medium text-secondary">Source:</span> {r.leadSource}</span>
+                {r.budget && <span><span className="font-medium text-secondary">Budget:</span> {r.budget}</span>}
+                {r.feedback && <span className="w-full"><span className="font-medium text-secondary">Feedback:</span> {r.feedback}</span>}
               </div>
             </div>
           ))}
@@ -56,20 +56,20 @@ export function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; d
   const [selected, setSelected] = useState<VisitRequest | null>(null);
   const count = meetings.length;
   return (
-    <div className="mb-4 rounded-xl border border-brand-100 dark:border-slate-700">
+    <div className="mb-4 rounded-xl border border-border bg-surface-card">
       <button
         onClick={() => { if (count > 0) setOpen(o => !o); }}
         className={`flex w-full items-center gap-3 p-3 ${count > 0 ? "cursor-pointer" : "cursor-default"}`}
       >
         <div className="flex-1 text-left">
-          <p className="text-xs text-slate-400">Client Meetings</p>
-          <p className="text-xl font-semibold text-slate-900 dark:text-white">{count}</p>
+          <p className="text-xs text-muted">Client Meetings</p>
+          <p className="text-xl font-semibold tabular-nums text-primary">{count}</p>
         </div>
         <Badge tone={done ? "success" : "default"}>{done ? "Done" : "None"}</Badge>
-        {count > 0 && <span className="text-xs text-slate-400">{open ? "▲" : "▼"}</span>}
+        {count > 0 && <span className="text-xs text-muted">{open ? "▲" : "▼"}</span>}
       </button>
       {open && count > 0 && (
-        <div className="border-t border-brand-100 dark:border-slate-700">
+        <div className="border-t border-border">
           {meetings.map((m, i) => {
             const checkinLabel = m.attendanceOverride?.checkIn
               ? <span className="text-emerald-700 dark:text-emerald-400">Zone (forced)</span>
@@ -78,14 +78,14 @@ export function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; d
                 : <span>Office</span>;
             const checkoutLabel = m.checkOutSource
               ? (m.checkOutSource === "field" ? <span className="text-blue-600 dark:text-blue-400">Field</span> : <span>Office</span>)
-              : <span className="italic text-slate-400">Pending</span>;
+              : <span className="italic text-muted">Pending</span>;
             const outcome = m.outcomeNotes || m.notes;
 
             return (
-              <div key={m.id} className={`p-4 text-xs ${i < meetings.length - 1 ? "border-b border-brand-100 dark:border-slate-700" : ""}`}>
+              <div key={m.id} className={`p-4 text-xs ${i < meetings.length - 1 ? "border-b border-border" : ""}`}>
                 <div className="flex items-center gap-2">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700 dark:bg-brand-800 dark:text-brand-300">{i + 1}</span>
-                  <span className="font-semibold text-slate-800 dark:text-slate-100">{m.clientName}</span>
+                  <span className="font-semibold text-primary">{m.clientName}</span>
                   {m.startedAt && !m.closed && (
                     <a href={`/tracking/${m.id}`} target="_blank" rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700">
@@ -99,49 +99,49 @@ export function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; d
                       </Badge>
                     )}
                     <button onClick={e => { e.stopPropagation(); setSelected(m); }}
-                      className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-brand-700 hover:bg-brand-50 dark:text-brand-300 dark:hover:bg-slate-700">
+                      className="rounded-md px-2 py-0.5 text-[10px] font-semibold text-link hover:bg-brand-50 dark:hover:bg-slate-700">
                       View
                     </button>
                   </div>
                 </div>
                 <dl className="ml-7 mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
-                  {m.projectName && <div className="flex gap-1.5"><dt className="shrink-0 text-slate-400">Project</dt><dd className="font-medium text-slate-700 dark:text-slate-200">{m.projectName}</dd></div>}
-                  {m.zone && <div className="flex gap-1.5"><dt className="shrink-0 text-slate-400">Zone</dt><dd className="font-medium text-slate-700 dark:text-slate-200">{m.zone}</dd></div>}
-                  {m.time && <div className="flex gap-1.5"><dt className="shrink-0 text-slate-400">Time</dt><dd className="font-medium text-slate-700 dark:text-slate-200">{m.time}</dd></div>}
+                  {m.projectName && <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Project</dt><dd className="font-medium text-primary">{m.projectName}</dd></div>}
+                  {m.zone && <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Zone</dt><dd className="font-medium text-primary">{m.zone}</dd></div>}
+                  {m.time && <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Time</dt><dd className="font-medium text-primary">{m.time}</dd></div>}
                   {m.meetingLocation && (
                     <div className="flex gap-1.5">
-                      <dt className="shrink-0 text-slate-400">Location</dt>
+                      <dt className="shrink-0 text-muted">Location</dt>
                       <dd>{isMapsUrl(m.meetingLocation)
-                        ? <a href={m.meetingLocation} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300"><ExternalLink className="h-3 w-3" />Maps link</a>
-                        : <span className="font-medium text-slate-700 dark:text-slate-200">{m.meetingLocation}</span>}
+                        ? <a href={m.meetingLocation} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-0.5 font-medium text-link underline underline-offset-2 hover:text-link-hover"><ExternalLink className="h-3 w-3" />Maps link</a>
+                        : <span className="font-medium text-primary">{m.meetingLocation}</span>}
                       </dd>
                     </div>
                   )}
                   {m.startedAt && (
                     <>
-                      <div className="flex gap-1.5"><dt className="shrink-0 text-slate-400">Started</dt><dd className="font-medium text-slate-700 dark:text-slate-200">{formatTimestamp(m.startedAt)}</dd></div>
-                      <div className="flex gap-1.5"><dt className="shrink-0 text-slate-400">Duration</dt><dd className="font-medium text-slate-700 dark:text-slate-200">{liveDuration(m.startedAt, m.closedAt)}{!m.closed && <span className="ml-1 text-emerald-600 dark:text-emerald-400">(live)</span>}</dd></div>
+                      <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Started</dt><dd className="font-medium text-primary">{formatTimestamp(m.startedAt)}</dd></div>
+                      <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Duration</dt><dd className="font-medium text-primary">{liveDuration(m.startedAt, m.closedAt)}{!m.closed && <span className="ml-1 text-emerald-600 dark:text-emerald-400">(live)</span>}</dd></div>
                     </>
                   )}
-                  <div className="flex gap-1.5"><dt className="shrink-0 text-slate-400">Check-in</dt><dd className="font-medium">{checkinLabel}</dd></div>
-                  <div className="flex gap-1.5"><dt className="shrink-0 text-slate-400">Check-out</dt><dd className="font-medium">{checkoutLabel}</dd></div>
+                  <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Check-in</dt><dd className="font-medium">{checkinLabel}</dd></div>
+                  <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Check-out</dt><dd className="font-medium">{checkoutLabel}</dd></div>
                 </dl>
                 <div className="ml-7 mt-1.5 space-y-1">
                   {m.startLocation && (
                     <div className="flex gap-1.5">
-                      <span className="shrink-0 text-slate-400">Start GPS</span>
-                      <a href={`https://www.google.com/maps?q=${m.startLocation.lat},${m.startLocation.lng}`} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300">{m.startLocation.lat.toFixed(5)}, {m.startLocation.lng.toFixed(5)}</a>
+                      <span className="shrink-0 text-muted">Start GPS</span>
+                      <a href={`https://www.google.com/maps?q=${m.startLocation.lat},${m.startLocation.lng}`} target="_blank" rel="noopener noreferrer" className="font-medium text-link underline underline-offset-2 hover:text-link-hover">{m.startLocation.lat.toFixed(5)}, {m.startLocation.lng.toFixed(5)}</a>
                     </div>
                   )}
                   {m.closeLocation && (
                     <div className="flex gap-1.5">
-                      <span className="shrink-0 text-slate-400">Close GPS</span>
-                      <a href={`https://www.google.com/maps?q=${m.closeLocation.lat},${m.closeLocation.lng}`} target="_blank" rel="noopener noreferrer" className="font-medium text-brand-700 underline underline-offset-2 hover:text-brand-800 dark:text-brand-300">{m.closeLocation.lat.toFixed(5)}, {m.closeLocation.lng.toFixed(5)}</a>
+                      <span className="shrink-0 text-muted">Close GPS</span>
+                      <a href={`https://www.google.com/maps?q=${m.closeLocation.lat},${m.closeLocation.lng}`} target="_blank" rel="noopener noreferrer" className="font-medium text-link underline underline-offset-2 hover:text-link-hover">{m.closeLocation.lat.toFixed(5)}, {m.closeLocation.lng.toFixed(5)}</a>
                     </div>
                   )}
                   <div className="flex gap-1.5">
-                    <span className="shrink-0 text-slate-400">{m.outcomeNotes ? "Outcome" : "Notes"}</span>
-                    {outcome ? <span className="font-medium text-slate-700 dark:text-slate-200">{outcome}</span> : <span className="italic text-slate-400">No notes</span>}
+                    <span className="shrink-0 text-muted">{m.outcomeNotes ? "Outcome" : "Notes"}</span>
+                    {outcome ? <span className="font-medium text-primary">{outcome}</span> : <span className="italic text-muted">No notes</span>}
                   </div>
                 </div>
               </div>
