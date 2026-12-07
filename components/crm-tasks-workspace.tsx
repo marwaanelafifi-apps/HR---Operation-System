@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import {
   AlertTriangle, Building2, Check, ChevronRight, ClipboardList, Clock,
@@ -20,7 +21,7 @@ import {
 } from "@/lib/crm-store";
 import {
   loadCRMTaskConfig, onCRMTaskConfigChanged, customTaskAppliesToDate,
-  type CRMTasksConfig, type CustomTask,
+  type CRMTasksConfig,
 } from "@/lib/crm-task-config";
 import { useIdentity } from "@/components/identity-context";
 import { todayISO, fmtLongDate, fmtTimeShort, nameInitials } from "@/lib/format";
@@ -35,11 +36,6 @@ import { CustomTaskAckModal, PriorityAssessmentModal } from "@/components/crm/ta
 import type { ProjectType } from "@/lib/crm-store";
 
 // ── Local helpers ─────────────────────────────────────────────────────────────
-
-function countMeetingsToday(date: string, meName: string): number {
-  const visits = loadRequests().visits;
-  return visits.filter(v => v.employeeName === meName && v.date === date).length;
-}
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   useEffect(() => {
@@ -84,7 +80,6 @@ type LiveData = {
   knowledgeCount: number;
   callsTask: DailyTask | undefined;
   rotationTask: DailyTask | undefined;
-  meetingsToday: number;
   todayVisits: VisitRequest[];
   extraTasks: ExtraTask[];
   adjustments: CRMAdjustment[];
@@ -92,15 +87,18 @@ type LiveData = {
 
 const EMPTY_LIVE: LiveData = {
   requests: [], adsTask: undefined, knowledgeCount: 0,
-  callsTask: undefined, rotationTask: undefined, meetingsToday: 0,
+  callsTask: undefined, rotationTask: undefined,
   todayVisits: [], extraTasks: [], adjustments: [],
 };
 
 // ── Main workspace ────────────────────────────────────────────────────────────
 export function CRMTasksWorkspace() {
   const { employeeId: ME_ID, employeeName: ME_NAME } = useIdentity();
+  const searchParams = useSearchParams();
   const [today] = useState(todayISO);
-  const [tab, setTab] = useState<"today" | "history">("today");
+  const [tab, setTab] = useState<"today" | "history">(() =>
+    searchParams.get("tab") === "history" ? "history" : "today"
+  );
   const [modal, setModal] = useState<ModalType>(null);
   const [selectedProjectType, setSelectedProjectType] = useState<ProjectType | null>(null);
   const [customTaskModal, setCustomTaskModal] = useState<string | null>(null);
@@ -116,7 +114,6 @@ export function CRMTasksWorkspace() {
         knowledgeCount: tasksCountForEmployeeOnDate(ME_ID, today, "knowledge"),
         callsTask: taskForEmployeeOnDate(ME_ID, today, "calls"),
         rotationTask: taskForEmployeeOnDate(ME_ID, today, "rotation"),
-        meetingsToday: countMeetingsToday(today, ME_NAME),
         todayVisits: loadRequests().visits.filter(v => v.employeeName === ME_NAME && v.date === today),
         extraTasks: extraTasksForEmployee(ME_ID).filter(t => t.assignedDate === today),
         adjustments: adjustmentsForEmployeeOnDate(ME_ID, today),
@@ -133,7 +130,7 @@ export function CRMTasksWorkspace() {
 
   if (!ready || !cfg) return null;
 
-  const { requests, adsTask, knowledgeCount, callsTask, rotationTask, meetingsToday, todayVisits, extraTasks, adjustments } = live;
+  const { requests, adsTask, knowledgeCount, callsTask, rotationTask, todayVisits, extraTasks, adjustments } = live;
   const knowledgeDone = knowledgeCount >= cfg.knowledgeTarget;
 
   const todayCustomTasks = cfg.customTasks.filter(t => customTaskAppliesToDate(t, today));
@@ -196,48 +193,64 @@ export function CRMTasksWorkspace() {
             </div>
           </div>
 
-          {/* Task list */}
-          <div className="mb-8 overflow-hidden rounded-2xl border border-border bg-surface-card">
-            {tasks.map((task, idx) => {
+          {/* Task cards */}
+          <div className="mb-8 grid gap-3 sm:grid-cols-2">
+            {tasks.map((task) => {
               const isExtra = !!task.extraId;
+              const isKnowledge = task.key === "knowledge";
               const iconKey = isExtra ? "extra" : (task.key as string);
               const TaskIcon = TASK_ICONS[iconKey] ?? AlertTriangle;
+              const kPct = isKnowledge ? Math.min((knowledgeCount / cfg.knowledgeTarget) * 100, 100) : 0;
+              const callTotal = task.key === "calls" && callsTask
+                ? (() => { const d = callsTask.data as CallsTaskData; return d.freshCalls + d.oldCalls + d.delayCalls; })()
+                : 0;
               return (
-                <div key={task.key} className={`flex items-center gap-4 px-5 py-4 ${task.priority && !task.done ? "bg-warning-50 dark:bg-warning-950/20" : ""} ${idx < tasks.length - 1 ? "border-b border-border" : ""}`}>
-                  <div className="relative shrink-0">
-                    <div className={`grid h-10 w-10 place-items-center rounded-xl ${task.done ? "bg-success-50 text-success-600 dark:bg-success-950/40 dark:text-success-400" : task.priority ? "bg-warning-100 text-warning-700 dark:bg-warning-950 dark:text-warning-300" : "bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300"}`}>
-                      {task.done ? <Check className="h-5 w-5" /> : <TaskIcon className="h-5 w-5" />}
+                <div key={task.key} className={`flex flex-col rounded-2xl border p-4 ${task.done ? "border-success-200 bg-success-50/60 dark:border-success-900 dark:bg-success-950/20" : task.priority ? "border-warning-300 bg-warning-50 dark:border-warning-800 dark:bg-warning-950/20" : "border-border bg-surface-card"}`}>
+                  {/* header row */}
+                  <div className="mb-2 flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="relative shrink-0">
+                        <div className={`grid h-9 w-9 place-items-center rounded-xl ${task.done ? "bg-success-100 text-success-600 dark:bg-success-900/60 dark:text-success-400" : task.priority ? "bg-warning-100 text-warning-700 dark:bg-warning-950 dark:text-warning-300" : "bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-300"}`}>
+                          {task.done ? <Check className="h-4 w-4" /> : <TaskIcon className="h-4 w-4" />}
+                        </div>
+                        <span className={`absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold ${task.done ? "bg-success-500 text-white" : task.priority ? "bg-warning-500 text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>{task.num}</span>
+                      </div>
+                      <div className="min-w-0">
+                        <p className={`text-sm font-semibold leading-tight ${task.done ? "text-muted line-through" : "text-primary"}`}>{task.title}</p>
+                        {task.priority && !task.done && <span className="text-[10px] font-bold uppercase tracking-wide text-warning-600 dark:text-warning-400">Priority</span>}
+                        {task.dueTime && !task.done && <span className="text-[10px] font-medium text-danger-500 dark:text-danger-400"> · Due {task.dueTime}</span>}
+                      </div>
                     </div>
-                    <span className={`absolute -bottom-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-bold ${task.done ? "bg-success-500 text-white" : task.priority ? "bg-warning-500 text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>
-                      {task.num}
-                    </span>
+                    <Badge tone={task.done ? "success" : task.priority ? "warning" : "default"} className="shrink-0">
+                      {task.done ? "Done" : "To do"}
+                    </Badge>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <p className={`text-sm font-semibold ${task.done ? "text-muted line-through" : "text-primary"}`}>{task.title}</p>
-                      {task.priority && !task.done && <span className="rounded-full bg-warning-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warning-700 dark:bg-warning-950 dark:text-warning-300">Priority</span>}
-                      {task.dueTime && !task.done && <span className="text-xs font-medium text-danger-500">Due {task.dueTime}</span>}
+                  {/* progress (knowledge only) */}
+                  {isKnowledge && (
+                    <div className="mb-2 mt-1">
+                      <div className="mb-1 flex items-center justify-between text-xs">
+                        <span className="text-muted">{knowledgeCount} / {cfg.knowledgeTarget} assessments</span>
+                        <span className={`font-semibold ${knowledgeDone ? "text-success-600 dark:text-success-400" : "text-warning-600 dark:text-warning-400"}`}>{Math.round(kPct)}%</span>
+                      </div>
+                      <div className="h-1.5 overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800">
+                        <div className={`h-full rounded-full transition-all duration-700 ${knowledgeDone ? "bg-success-500" : "bg-brand-700"}`} style={{ width: `${kPct}%` }} />
+                      </div>
                     </div>
-                    <p className="text-xs text-muted">
-                      {task.key !== "knowledge" && task.done && task.completedAt ? `Completed at ${fmtTimeShort(task.completedAt)}` : task.desc}
-                    </p>
-                  </div>
-                  <div className="shrink-0 flex items-center gap-2">
-                    {task.key === "knowledge" && knowledgeCount > 0 && (
-                      <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${knowledgeDone ? "bg-success-100 text-success-700 dark:bg-success-950 dark:text-success-300" : "bg-warning-100 text-warning-700 dark:bg-warning-950 dark:text-warning-300"}`}>
-                        {knowledgeDone ? knowledgeCount : `${knowledgeCount}/${cfg.knowledgeTarget}`}
-                      </span>
-                    )}
-                    {task.key === "calls" && callsTask && (() => {
-                      const cd = callsTask.data as CallsTaskData;
-                      const total = cd.freshCalls + cd.oldCalls + cd.delayCalls;
-                      if (total === 0) return null;
-                      return <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-success-100 text-success-700 dark:bg-success-950 dark:text-success-300">{total} call{total !== 1 ? "s" : ""}</span>;
-                    })()}
-                    {task.key === "ads" && adsTask && (
-                      <span className="rounded-full px-2.5 py-0.5 text-xs font-semibold bg-info-50 text-info-700 dark:bg-info-950 dark:text-info-300">Submitted · pending verification</span>
-                    )}
-                    {task.key === "knowledge" ? (
+                  )}
+                  {/* count chips */}
+                  {task.key === "calls" && callTotal > 0 && (
+                    <span className="mb-2 self-start rounded-full bg-success-100 px-2.5 py-0.5 text-xs font-semibold text-success-700 dark:bg-success-950 dark:text-success-300">{callTotal} call{callTotal !== 1 ? "s" : ""} logged</span>
+                  )}
+                  {task.key === "ads" && adsTask && (
+                    <span className="mb-2 self-start rounded-full bg-info-50 px-2.5 py-0.5 text-xs font-semibold text-info-700 dark:bg-info-950 dark:text-info-300">Submitted · pending verification</span>
+                  )}
+                  {/* description */}
+                  <p className="flex-1 text-xs text-muted">
+                    {!isKnowledge && task.done && task.completedAt ? `Completed at ${fmtTimeShort(task.completedAt)}` : task.desc}
+                  </p>
+                  {/* action */}
+                  <div className="mt-3 flex justify-end">
+                    {isKnowledge ? (
                       <Button size="sm" onClick={() => { setSelectedProjectType(null); setModal("knowledge"); }}>
                         {knowledgeCount > 0 ? "Add more" : "Start"} <ChevronRight className="h-3 w-3" />
                       </Button>
@@ -250,9 +263,8 @@ export function CRMTasksWorkspace() {
                     ) : task.done ? null : (
                       <Button
                         size="sm"
-                        onClick={() => task.customId ? setCustomTaskModal(task.customId) : setModal(task.key)}
-                        className={task.lockMode ? "border-warning-300 bg-warning-100 text-warning-800 hover:bg-warning-200 dark:border-warning-800 dark:bg-warning-950 dark:text-warning-300 dark:hover:bg-warning-900" : ""}
                         variant={task.lockMode ? "outline" : "default"}
+                        onClick={() => task.customId ? setCustomTaskModal(task.customId) : setModal(task.key)}
                       >
                         {task.lockMode && <Lock className="h-3 w-3" />}
                         Start <ChevronRight className="h-3 w-3" />
@@ -370,7 +382,7 @@ export function CRMTasksWorkspace() {
         </TabsContent>
 
         <TabsContent value="history">
-          <CRMHistoryWorkspace />
+          <CRMHistoryWorkspace embedded />
         </TabsContent>
       </Tabs>
 

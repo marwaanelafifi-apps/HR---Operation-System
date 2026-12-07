@@ -46,8 +46,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/crm/requests", label: "Client Requests", icon: "client-requests" },
       { href: "/meetings",     label: "Meetings",        icon: "meetings" },
       { href: "/deals",        label: "Deals",           icon: "deals" },
-      // Becomes a "History" tab of Daily Tasks in Phase 5 (page body change).
-      { href: "/crm/history",  label: "Task History",    icon: "history" },
+      // /crm/history redirects to /crm/tasks?tab=history (Phase 5)
     ],
   },
   {

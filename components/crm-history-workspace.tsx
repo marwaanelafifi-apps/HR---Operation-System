@@ -407,6 +407,22 @@ function buildEntries(ME_ID: string): HistoryEntry[] {
   return entries.sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
 
+// ── Date range filter ─────────────────────────────────────────────────────────
+const DATE_RANGE_OPTIONS = [
+  { value: "today",  label: "Today" },
+  { value: "7d",     label: "Last 7 days" },
+  { value: "30d",    label: "Last 30 days" },
+  { value: "all",    label: "All time" },
+] as const;
+type DateRange = (typeof DATE_RANGE_OPTIONS)[number]["value"];
+
+function dateRangeCutoff(range: DateRange): string {
+  if (range === "today")  return todayISO();
+  if (range === "7d")     return addDaysISO(-6);
+  if (range === "30d")    return addDaysISO(-29);
+  return "0000-01-01";
+}
+
 // ── Filter options ────────────────────────────────────────────────────────────
 const FILTER_OPTIONS = [
   { value: "all",         label: "All" },
@@ -427,11 +443,12 @@ function matchesFilter(entry: HistoryEntry, filterType: string): boolean {
 }
 
 // ── Main workspace ────────────────────────────────────────────────────────────
-export function CRMHistoryWorkspace() {
+export function CRMHistoryWorkspace({ embedded }: { embedded?: boolean }) {
   const { employeeId: ME_ID } = useIdentity();
   const [ready, setReady] = useState(false);
   const [entries, setEntries] = useState<HistoryEntry[]>([]);
   const [filterType, setFilterType] = useState<string>("all");
+  const [dateRange, setDateRange] = useState<DateRange>("30d");
 
   useEffect(() => {
     function refresh() { setEntries(buildEntries(ME_ID)); }
@@ -439,11 +456,12 @@ export function CRMHistoryWorkspace() {
     setReady(true);
     const unsub = onCRMChanged(refresh);
     return unsub;
-  }, []);
+  }, [ME_ID]);
 
   if (!ready) return null;
 
-  const filtered = entries.filter(e => matchesFilter(e, filterType));
+  const cutoff = dateRangeCutoff(dateRange);
+  const filtered = entries.filter(e => e.date >= cutoff && matchesFilter(e, filterType));
 
   const byDate = filtered.reduce<Record<string, HistoryEntry[]>>((acc, e) => {
     (acc[e.date] ??= []).push(e);
@@ -451,42 +469,51 @@ export function CRMHistoryWorkspace() {
   }, {});
   const sortedDates = Object.keys(byDate).sort((a, b) => b.localeCompare(a));
 
-  const taskCount       = entries.filter(e => e.entryType === "task").length;
-  const requestCount    = entries.filter(e => e.entryType === "request").length;
-  const leadActionCount = entries.filter(e => e.entryType === "lead-action").length;
+  const taskCount       = filtered.filter(e => e.entryType === "task").length;
+  const requestCount    = filtered.filter(e => e.entryType === "request").length;
+  const leadActionCount = filtered.filter(e => e.entryType === "lead-action").length;
+
+  const pillCls = (active: boolean) =>
+    `rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${active ? "bg-brand-700 text-white dark:bg-brand-600" : "bg-brand-25 text-slate-600 hover:bg-brand-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"}`;
 
   return (
-    <div className="mx-auto max-w-2xl space-y-8 px-4 py-8">
-      {/* Header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">My History</h1>
-          <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
-            {taskCount} task{taskCount !== 1 ? "s" : ""} · {requestCount} client request{requestCount !== 1 ? "s" : ""}{leadActionCount > 0 ? ` · ${leadActionCount} lead action${leadActionCount !== 1 ? "s" : ""}` : ""}
-          </p>
+    <div className={`mx-auto max-w-2xl space-y-6 ${embedded ? "" : "px-4 py-8"}`}>
+      {/* Header — only as a full page (not embedded, where PageHeader already handles it) */}
+      {!embedded && (
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold text-slate-900 dark:text-white">My History</h1>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">
+              {taskCount} task{taskCount !== 1 ? "s" : ""} · {requestCount} client request{requestCount !== 1 ? "s" : ""}{leadActionCount > 0 ? ` · ${leadActionCount} lead action${leadActionCount !== 1 ? "s" : ""}` : ""}
+            </p>
+          </div>
+          <Badge tone={filtered.length > 0 ? "success" : "default"}>{filtered.length} total</Badge>
         </div>
-        <Badge tone={entries.length > 0 ? "success" : "default"}>
-          {entries.length} total
-        </Badge>
-      </div>
+      )}
+      {embedded && (
+        <p className="text-sm text-muted">
+          {taskCount} task{taskCount !== 1 ? "s" : ""} · {requestCount} client request{requestCount !== 1 ? "s" : ""}{leadActionCount > 0 ? ` · ${leadActionCount} lead action${leadActionCount !== 1 ? "s" : ""}` : ""}
+        </p>
+      )}
 
-      {/* Filter pills */}
-      <div className="flex flex-wrap gap-2">
-        {FILTER_OPTIONS.map(opt => (
-          <button
-            key={opt.value}
-            onClick={() => setFilterType(opt.value)}
-            className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${filterType === opt.value ? "bg-brand-700 text-white dark:bg-brand-600" : "bg-brand-25 text-slate-600 hover:bg-brand-50 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"}`}
-          >
-            {opt.label}
-          </button>
-        ))}
+      {/* Date range + type filters */}
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-2">
+          {DATE_RANGE_OPTIONS.map(opt => (
+            <button key={opt.value} onClick={() => setDateRange(opt.value)} className={pillCls(dateRange === opt.value)}>{opt.label}</button>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {FILTER_OPTIONS.map(opt => (
+            <button key={opt.value} onClick={() => setFilterType(opt.value)} className={pillCls(filterType === opt.value)}>{opt.label}</button>
+          ))}
+        </div>
       </div>
 
       {/* Entries grouped by date */}
       {sortedDates.length === 0 ? (
         <div className="rounded-2xl border border-brand-100 bg-brand-25 px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800">
-          <p className="text-slate-500 dark:text-slate-400">No entries yet.</p>
+          <p className="text-slate-500 dark:text-slate-400">No entries in this period.</p>
         </div>
       ) : (
         sortedDates.map(date => (

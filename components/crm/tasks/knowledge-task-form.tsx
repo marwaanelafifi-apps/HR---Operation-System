@@ -213,40 +213,41 @@ export function KnowledgeTaskForm({ date, onDone, fieldCfg, projectType }: { dat
 
   const residentialHidden: (keyof ProjectAssessment)[] = ["managementAndOperations", "termsOfContract"];
 
-  function renderGrid() {
-    const fields = (fieldCfg ?? []).filter(f => f.enabled && !(projectType === "Residential" && residentialHidden.includes(f.key as keyof ProjectAssessment)));
+  // 6-section grouping — keys in display order
+  const SECTIONS: { title: string; keys: string[] }[] = [
+    { title: "Project",         keys: ["projectName", "companyName", "previousWork"] },
+    { title: "Location & Size", keys: ["location", "projectArea"] },
+    { title: "Units & Prices",  keys: ["projectDetails", "unitTable", "paymentPlan"] },
+    { title: "Delivery",        keys: ["finishingType", "construction", "deliveryDate"] },
+    { title: "Operations",      keys: ["maintenance", "investorType", "managementAndOperations", "termsOfContract"] },
+    { title: "Assessment",      keys: ["sellingPoints", "weaknessPoints", "additionalNotes"] },
+  ];
+
+  function renderSection(sectionKeys: string[]) {
+    const fields = (fieldCfg ?? []).filter(
+      f => f.enabled
+        && sectionKeys.includes(f.key)
+        && !(projectType === "Residential" && residentialHidden.includes(f.key as keyof ProjectAssessment))
+    ).sort((a, b) => sectionKeys.indexOf(a.key) - sectionKeys.indexOf(b.key));
+
     const cells: React.ReactNode[] = [];
     let i = 0;
     while (i < fields.length) {
       const f = fields[i];
       if (f.layout === "full") {
-        cells.push(
-          <div key={f.key} className="sm:col-span-2">
-            <KnowledgeField {...fieldProps(f)} />
-          </div>
-        );
+        cells.push(<div key={f.key} className="sm:col-span-2"><KnowledgeField {...fieldProps(f)} /></div>);
       } else if (f.layout !== "right" && fields[i + 1]?.layout === "right") {
         i++;
         const rightGroup = [fields[i]];
         while (i + 1 < fields.length && fields[i + 1].layout === "right") { i++; rightGroup.push(fields[i]); }
         cells.push(
           <div key={f.key + "-flex-pair"} className="flex gap-3 sm:col-span-2">
-            <div className="flex flex-1 flex-col">
-              <KnowledgeField {...fieldProps(f)} stretch />
-            </div>
-            <div className="flex flex-1 flex-col gap-2">
-              {rightGroup.map(g => (
-                <KnowledgeField key={g.key} {...fieldProps(g)} />
-              ))}
-            </div>
+            <div className="flex flex-1 flex-col"><KnowledgeField {...fieldProps(f)} stretch /></div>
+            <div className="flex flex-1 flex-col gap-2">{rightGroup.map(g => <KnowledgeField key={g.key} {...fieldProps(g)} />)}</div>
           </div>
         );
       } else {
-        cells.push(
-          <div key={f.key}>
-            <KnowledgeField {...fieldProps(f)} />
-          </div>
-        );
+        cells.push(<div key={f.key}><KnowledgeField {...fieldProps(f)} /></div>);
       }
       i++;
     }
@@ -275,15 +276,24 @@ export function KnowledgeTaskForm({ date, onDone, fieldCfg, projectType }: { dat
         </div>
       )}
 
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">Project Assessment</p>
-          <span className="rounded-full bg-brand-50 px-3 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">{projectType}</span>
-        </div>
-        <div className="grid items-start gap-3 sm:grid-cols-2">
-          {renderGrid()}
-        </div>
+      <div className="flex items-center justify-between">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">Project Assessment</p>
+        <span className="rounded-full bg-brand-50 px-3 py-0.5 text-xs font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">{projectType}</span>
       </div>
+
+      {SECTIONS.map(section => {
+        const cells = renderSection(section.keys);
+        if (cells.length === 0) return null;
+        return (
+          <div key={section.title} className="space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-bold uppercase tracking-widest text-muted">{section.title}</span>
+              <div className="flex-1 border-t border-border" />
+            </div>
+            <div className="grid items-start gap-3 sm:grid-cols-2">{cells}</div>
+          </div>
+        );
+      })}
 
       <div className="flex justify-end gap-3 border-t border-border pt-4">
         <Button variant="outline" onClick={onDone}>Cancel</Button>
