@@ -9,6 +9,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
+import { PageHeader } from "@/components/ui/page-header";
 import { UnitTableView } from "@/components/ui/unit-table-editor";
 import {
   addAdjustment, addExtraTask, adjustmentsForEmployeeInMonth, adjustmentsForEmployeeOnDate,
@@ -77,7 +78,7 @@ function isWeekend(year: number, month: number, day: number) {
   return dow === 5 || dow === 6; // Friday/Saturday for Egypt
 }
 
-const inputCls = "w-full rounded-xl border border-brand-100 bg-white px-4 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
+const inputCls = "w-full rounded-xl border border-border bg-surface-card px-4 py-2.5 text-sm text-primary placeholder:text-muted focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20";
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400";
 
 // ── Sales employees list ──────────────────────────────────────────────────────
@@ -1578,11 +1579,10 @@ export function CRMPerformanceWorkspace() {
   return (
     <div className="pb-10">
       {/* Header */}
-      <header className="mb-6">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">CRM</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white sm:text-4xl">Team Performance</h1>
-        <p className="mt-1.5 text-sm text-slate-500 dark:text-slate-400">Review daily and monthly performance for each sales agent.</p>
-      </header>
+      <PageHeader
+        title="Team Performance"
+        description="Review daily and monthly performance for each sales agent."
+      />
 
       {/* Controls */}
       <div className="mb-6 flex flex-wrap items-center gap-3">
@@ -1600,7 +1600,7 @@ export function CRMPerformanceWorkspace() {
           <select
             value={selectedEmpId}
             onChange={e => setSelectedEmpId(e.target.value)}
-            className="rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900"
+            className="rounded-xl border border-border bg-surface-card px-4 py-2 text-sm font-medium text-primary"
           >
             <option value="all">All Employees</option>
             {SALES_EMPLOYEES.map(e => (
@@ -1610,7 +1610,7 @@ export function CRMPerformanceWorkspace() {
         </div>
 
         {/* Day/Month tab */}
-        <div className="flex gap-1 rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
+        <div className="flex gap-1 rounded-2xl border border-border bg-surface-card p-1">
           {(["day", "month"] as const).map(m => (
             <button key={m} onClick={() => setViewMode(m)}
               className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${viewMode === m ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}>
