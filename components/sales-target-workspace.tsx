@@ -54,7 +54,8 @@ function pctColor(pct: number) {
   return "text-rose-500 dark:text-rose-400";
 }
 
-export function SalesTargetWorkspace() {
+/** `embedded`: shown as a tab inside Team Pipeline, which owns the page heading. */
+export function SalesTargetWorkspace({ embedded = false }: { embedded?: boolean } = {}) {
   const now = new Date();
   const [deals, setDeals] = useState(() => loadDeals());
   const [period, setPeriod] = useState<Period>(() => `Q${Math.floor(now.getMonth() / 3) + 1}` as Period);
@@ -103,11 +104,12 @@ export function SalesTargetWorkspace() {
 
   return (
     <div className="space-y-6 pb-8">
-      {/* Header */}
-      <PageHeader
-        title="Sales Targets"
-        description="Individual and team revenue progress against targets."
-      />
+      {!embedded && (
+        <PageHeader
+          title="Sales Targets"
+          description="Individual and team revenue progress against targets."
+        />
+      )}
 
       {/* Controls row */}
       <div className="flex flex-wrap items-center gap-3">

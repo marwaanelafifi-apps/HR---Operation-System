@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { AlertTriangle, Building2, Check, LoaderCircle, Lock, MapPin } from "lucide-react";
+import { AlertTriangle, Building2, Check, LoaderCircle, Lock, MapPin, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
@@ -53,14 +53,24 @@ const gpsLink = (p: { lat: number; lng: number }) => (
   </a>
 );
 
-/** Full meeting summary, and the place an employee closes a started meeting with outcome notes. */
-export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitRequest; onClose: () => void; onStopWatch?: (id: string) => void }) {
+/**
+ * Full meeting summary, and the place an employee closes a started meeting with outcome notes.
+ * `readOnly` (managers in Team Pipeline) hides the close flow and adds the agent, the check-in
+ * plan and a Track live link.
+ */
+export function DetailsDialog({ visit, onClose, onStopWatch, readOnly = false }: {
+  visit: VisitRequest; onClose: () => void; onStopWatch?: (id: string) => void; readOnly?: boolean;
+}) {
   const [closeMode, setCloseMode] = useState<CloseMode>("none");
   const [outcome, setOutcome] = useState("");
   const [err, setErr] = useState<string | null>(null);
   const [fieldBusy, setFieldBusy] = useState(false);
   const status = meetingStatus(visit);
-  const awaitingClose = needsClosure(visit) && !!visit.startedAt;
+  const awaitingClose = !readOnly && needsClosure(visit) && !!visit.startedAt;
+  const live = !!visit.startedAt && !visit.closed;
+  const checkInPlan = visit.attendanceOverride?.checkIn
+    ? "At the meeting (set by the approver)"
+    : visit.checkInPreference === "field" ? "At the meeting" : "At the office";
   const writing = closeMode === "office" || closeMode === "field";
 
   const submitClose = async () => {
@@ -113,11 +123,17 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
               <span>This meeting isn&apos;t closed yet. Add outcome notes before today&apos;s checkout.</span>
             </p>
           )}
-          {needsClosure(visit) && !visit.startedAt && closeMode === "none" && (
+          {!readOnly && needsClosure(visit) && !visit.startedAt && closeMode === "none" && (
             <p className="flex items-start gap-2.5 rounded-md bg-slate-100 px-3 py-2.5 text-sm text-secondary dark:bg-slate-800">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
               <span>The meeting hasn&apos;t started. Tap <strong>Start</strong> on the meeting before you close it.</span>
             </p>
+          )}
+
+          {readOnly && (
+            <Group title="Sales agent">
+              <p className="text-sm text-primary">{visit.employeeName}</p>
+            </Group>
           )}
 
           <Group title="Client">
@@ -147,6 +163,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
               [visit.status === "approved" ? "Approved" : "Decided", visit.decidedAt],
               ["Started", visit.startedAt ? new Date(visit.startedAt).toLocaleString("en", { dateStyle: "medium", timeStyle: "short" }) : undefined],
               ["Closed", visit.closedAt],
+              ["Check-in plan", readOnly ? checkInPlan : undefined],
               ["Checked out", visit.checkOutSource ? (visit.checkOutSource === "field" ? "From the meeting" : "From the office") : undefined],
             ]} />
           </Group>
@@ -191,7 +208,18 @@ export function DetailsDialog({ visit, onClose, onStopWatch }: { visit: VisitReq
         </div>
 
         <footer className="flex flex-col-reverse gap-2 border-t border-border px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-          {writing ? (
+          {readOnly ? (
+            <>
+              {live && (
+                <Button asChild variant="outline">
+                  <a href={`/tracking/${visit.id}`} target="_blank" rel="noopener noreferrer">
+                    <Radio className="h-4 w-4" aria-hidden />Track live
+                  </a>
+                </Button>
+              )}
+              <Button variant="outline" onClick={onClose}>Done</Button>
+            </>
+          ) : writing ? (
             <>
               <Button variant="outline" onClick={() => { setCloseMode("choose"); setErr(null); }}>Back</Button>
               <Button onClick={submitClose} disabled={fieldBusy}>

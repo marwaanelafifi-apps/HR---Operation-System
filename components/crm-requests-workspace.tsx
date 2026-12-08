@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import {
-  Check, ChevronDown, ChevronUp, Phone, Plus, TrendingUp, Users,
+  Check, Plus, TrendingUp, Users,
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,8 +16,8 @@ import {
 } from "@/lib/crm-store";
 import { loadCRMTaskConfig } from "@/lib/crm-task-config";
 import { useIdentity } from "@/components/identity-context";
-import { WAIcon } from "@/components/ui/wa-icon";
-import { todayISO, fmtTimeShort, fmtWeekdayDate } from "@/lib/format";
+import { RequestCard } from "@/components/crm/request-card";
+import { todayISO, fmtWeekdayDate } from "@/lib/format";
 
 const inputCls = "w-full rounded-xl border border-border bg-surface-card px-4 py-2.5 text-sm text-primary placeholder:text-muted focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-600/20";
 const labelCls = "mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted";
@@ -97,70 +97,6 @@ function RequestForm({ date, onClose }: { date: string; onClose: () => void }) {
           <Check className="h-4 w-4" /> Submit Request
         </Button>
       </div>
-    </div>
-  );
-}
-
-// ── Request card ──────────────────────────────────────────────────────────────
-function RequestCard({ req, index }: { req: CRMRequest; index: number }) {
-  const [expanded, setExpanded] = useState(false);
-  return (
-    <div className="rounded-2xl border border-border bg-surface-card">
-      <div className="flex items-center gap-3 px-5 py-4">
-        <button onClick={() => setExpanded(e => !e)} className="flex min-w-0 flex-1 items-center gap-4 text-left transition hover:opacity-80">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-300">
-            <Users className="h-5 w-5" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-primary">{req.clientName}</p>
-              <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">#{index + 1}</span>
-            </div>
-            <p className="text-xs text-muted">{req.leadSource} · {req.budget} · {fmtTimeShort(req.submittedAt)}</p>
-          </div>
-        </button>
-        {req.clientNumber && (
-          <div className="flex shrink-0 items-center gap-1">
-            <a href={`tel:${req.clientNumber}`} className="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-900 dark:text-brand-300">
-              <Phone className="h-3.5 w-3.5" />
-            </a>
-            <a href={`https://wa.me/${req.clientNumber.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" className="grid h-8 w-8 place-items-center rounded-full bg-success-50 text-success-600 transition hover:bg-success-100 dark:bg-success-950/30 dark:text-success-400">
-              <WAIcon />
-            </a>
-          </div>
-        )}
-        <button onClick={() => setExpanded(e => !e)} className="shrink-0 pl-1" tabIndex={-1} aria-hidden="true">
-          {expanded ? <ChevronUp className="h-4 w-4 text-muted" /> : <ChevronDown className="h-4 w-4 text-muted" />}
-        </button>
-      </div>
-      {expanded && (
-        <div className="border-t border-border px-5 pb-4 pt-3">
-          <dl className="grid gap-y-2 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Phone</dt>
-              <dd className="mt-0.5 text-sm text-secondary">{req.clientNumber || "—"}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Budget</dt>
-              <dd className="mt-0.5 text-sm font-semibold text-brand-700 dark:text-brand-300">{req.budget}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Lead Source</dt>
-              <dd className="mt-0.5 text-sm text-secondary">{req.leadSource}</dd>
-            </div>
-            <div>
-              <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Submitted</dt>
-              <dd className="mt-0.5 text-sm text-secondary">{fmtTimeShort(req.submittedAt)}</dd>
-            </div>
-          </dl>
-          {req.feedback && (
-            <div className="mt-3 rounded-xl bg-surface-raised p-3">
-              <p className="text-xs font-semibold uppercase tracking-wide text-muted">Feedback / Notes</p>
-              <p className="mt-1 text-sm text-secondary">{req.feedback}</p>
-            </div>
-          )}
-        </div>
-      )}
     </div>
   );
 }

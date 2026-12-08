@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertCircle, CheckCircle2, FileText, Plus, RotateCcw } from "lucide-react";
+import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatTile } from "@/components/ui/stat-tile";
@@ -17,7 +17,7 @@ import {
 import { loadLeads } from "@/lib/leads-store";
 import { useIdentity } from "@/components/identity-context";
 import { dealsAccessFor, visibleDealsFor, type DealView } from "@/lib/deals-access";
-import { fmtEGPFull as fmtEGP, fmtDateGB, todayISO } from "@/lib/format";
+import { fmtEGPFull as fmtEGP, fmtDateGB } from "@/lib/format";
 import { DealCard } from "./deal-card";
 import { DealForm } from "./deal-form";
 import { ApproveDealModal, ReturnDealModal } from "./approve-deal";
@@ -25,7 +25,8 @@ import { DealDetailSheet } from "./deal-detail";
 
 // sortDeals and dealInPeriod are imported from deals-store (pure, testable)
 
-export function DealsWorkspace() {
+/** `embedded`: shown as a tab inside Team Pipeline, which owns the page heading. */
+export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}) {
   const identity = useIdentity();
   const access   = dealsAccessFor(identity.employeeRole);
   const [deals, setDeals]               = useState<Deal[]>([]);
@@ -105,21 +106,27 @@ export function DealsWorkspace() {
   const pendingCount = myDeals.filter(d => d.dealStatus === "Pending approval").length;
 
   function SortIcon({ col }: { col: DealSortKey }) {
-    if (sortKey !== col) return <span className="ml-1 opacity-30">↕</span>;
-    return <span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>;
+    const cls = "ml-1 inline h-3.5 w-3.5 align-[-2px]";
+    if (sortKey !== col) return <ArrowUpDown className={cn(cls, "opacity-40")} aria-hidden />;
+    return sortDir === "asc" ? <ArrowUp className={cls} aria-hidden /> : <ArrowDown className={cls} aria-hidden />;
   }
 
+  const newDealButton = access.canManage ? (
+    <Button onClick={() => setShowForm(true)} className="whitespace-nowrap">
+      <Plus className="h-4 w-4" /> New Deal
+    </Button>
+  ) : undefined;
+
   return (
-    <div className="pb-10">
-      <PageHeader
-        title="Deals"
-        description="Track won deals, commission splits, and revenue."
-        actions={access.canManage ? (
-          <Button onClick={() => setShowForm(true)} className="bg-brand-700 hover:bg-brand-800 text-white">
-            <Plus className="h-4 w-4" /> New Deal
-          </Button>
-        ) : undefined}
-      />
+    <div className={embedded ? "" : "pb-10"}>
+      {!embedded && (
+        <PageHeader
+          title="Deals"
+          description="Track won deals, commission splits, and revenue."
+          actions={newDealButton}
+        />
+      )}
+      {embedded && newDealButton && <div className="mb-4 flex justify-end">{newDealButton}</div>}
 
       <div className={cn("mb-6 grid grid-cols-2 gap-3", tiles.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
         {tiles.map(({ label, value, tone }) => (
@@ -157,7 +164,7 @@ export function DealsWorkspace() {
       ) : (
         <>
           {/* Desktop table */}
-          <div className="mb-4 hidden sm:block rounded-2xl border border-border bg-surface-card overflow-hidden">
+          <div className="mb-4 hidden lg:block rounded-2xl border border-border bg-surface-card overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
@@ -219,8 +226,8 @@ export function DealsWorkspace() {
             </Table>
           </div>
 
-          {/* Mobile cards */}
-          <div className="sm:hidden space-y-4">
+          {/* Cards below 1024 px: no sideways scrolling */}
+          <div className="lg:hidden space-y-4">
             {filtered.map(deal => {
               const rawDeal = deals.find(d => d.id === deal.id);
               return (

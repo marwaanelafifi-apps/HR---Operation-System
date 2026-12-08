@@ -1,16 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Eye, X, Calendar, Clock, User, Phone, Tag, Wallet, FileText } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Inbox } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Toolbar, ToolbarFilter } from "@/components/ui/toolbar";
 import { loadCRMRequests, onCRMChanged, type CRMRequest } from "@/lib/crm-store";
-import { WAIcon } from "@/components/ui/wa-icon";
 import { getSalesEmployees } from "@/lib/deals-store";
+import { fmtDatePadded, fmtTimeShort, fmtWeekdayDate } from "@/lib/format";
+import { filterTeamRequests } from "@/lib/client-lifecycle";
+import { ClientContact } from "@/components/meetings/meeting-card";
+import { RequestCard } from "@/components/crm/request-card";
+import { RequestDetailsDialog } from "@/components/client-lifecycle/request-details-dialog";
 
-import { fmtDatePadded, fmtTime } from "@/lib/format";
+/** Team Pipeline › Requests: every client request across the sales team. */
 export function AllRequestsWorkspace() {
   const [requests, setRequests] = useState<CRMRequest[]>([]);
-  const [empFilter, setEmpFilter] = useState("all");
+  const [agentId, setAgentId] = useState("all");
   const [salesPeople] = useState(getSalesEmployees);
   const [ready, setReady] = useState(false);
   const [selected, setSelected] = useState<CRMRequest | null>(null);
@@ -22,155 +30,75 @@ export function AllRequestsWorkspace() {
     return onCRMChanged(refresh);
   }, []);
 
+  const rows = useMemo(() => filterTeamRequests(requests, agentId), [requests, agentId]);
+
   if (!ready) return null;
 
-  const filtered = empFilter === "all"
-    ? requests
-    : requests.filter(r => r.employeeId === empFilter);
-
-  const sorted = [...filtered].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
+  const agentOptions = [{ value: "all", label: "All sales agents" }, ...salesPeople.map(e => ({ value: e.id, label: e.name }))];
 
   return (
-    <div className="space-y-6 px-4 py-8">
-      {/* Header */}
-      <div className="flex flex-col gap-1">
-        <p className="text-xs font-bold uppercase tracking-wider text-brand-700">Management</p>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-950 dark:text-white">All Client Requests</h1>
-        <p className="text-sm text-slate-500">Every client request submitted across all sales agents.</p>
-      </div>
+    <div className="space-y-4">
+      <Toolbar>
+        <ToolbarFilter value={agentId} onChange={setAgentId} options={agentOptions} />
+        <span className="ml-auto text-sm tabular-nums text-muted">{rows.length} request{rows.length !== 1 ? "s" : ""}</span>
+      </Toolbar>
 
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <select
-          value={empFilter}
-          onChange={e => setEmpFilter(e.target.value)}
-          className="rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm text-slate-700 focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
-        >
-          <option value="all">All agents</option>
-          {salesPeople.map(e => (
-            <option key={e.id} value={e.id}>{e.name}</option>
-          ))}
-        </select>
-        <span className="ml-auto text-sm text-slate-500">
-          {sorted.length} record{sorted.length !== 1 ? "s" : ""}
-        </span>
-      </div>
-
-      {/* Table */}
-      {sorted.length === 0 ? (
-        <div className="rounded-2xl border border-brand-100 bg-brand-25 px-6 py-12 text-center dark:border-slate-700 dark:bg-slate-800">
-          <p className="text-slate-500">No client requests found.</p>
+      {rows.length === 0 ? (
+        <div className="rounded-xl border border-border bg-surface-card">
+          <EmptyState
+            icon={<Inbox className="h-6 w-6" aria-hidden />}
+            title={agentId === "all" ? "No client requests yet" : "No requests from this agent"}
+            description={agentId === "all" ? "Requests the sales team logs in CRM › Client Requests appear here." : "Pick another agent or show everyone."}
+            action={agentId !== "all" ? <Button size="sm" variant="outline" onClick={() => setAgentId("all")}>Show all agents</Button> : undefined}
+          />
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-brand-100 dark:border-slate-700">
-          <table className="w-full min-w-[800px] text-sm">
-            <thead>
-              <tr className="border-b border-brand-100 bg-brand-25 text-xs font-semibold uppercase tracking-wide text-slate-500 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-400">
-                <th className="px-4 py-3 text-left">Date</th>
-                <th className="px-4 py-3 text-left">Agent</th>
-                <th className="px-4 py-3 text-left">Client Name</th>
-                <th className="px-4 py-3 text-left">Phone</th>
-                <th className="px-4 py-3 text-left">Lead Source</th>
-                <th className="px-4 py-3 text-left">Budget</th>
-                <th className="px-4 py-3 text-left">Submitted</th>
-                <th className="px-4 py-3 text-left">Feedback</th>
-                <th className="px-4 py-3 text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sorted.map((r, i) => (
-                <tr
-                  key={r.id}
-                  onClick={() => setSelected(r)}
-                  className={`cursor-pointer border-b border-brand-100 transition last:border-0 hover:bg-brand-25 dark:border-slate-700 dark:hover:bg-slate-800/60 ${i % 2 === 0 ? "bg-white dark:bg-slate-900" : "bg-brand-25 dark:bg-slate-900/60"}`}
-                >
-                  <td className="px-4 py-3 font-medium text-slate-700 dark:text-slate-200 whitespace-nowrap">{fmtDatePadded(r.date)}</td>
-                  <td className="px-4 py-3 text-slate-700 dark:text-slate-200 whitespace-nowrap">{r.employeeName}</td>
-                  <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">{r.clientName}</td>
-                  <td className="px-4 py-3 whitespace-nowrap" onClick={e => e.stopPropagation()}>
-                    {r.clientNumber ? (
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-xs text-slate-500 dark:text-slate-400">{r.clientNumber}</span>
-                        <a href={`tel:${r.clientNumber}`}
-                          className="grid h-6 w-6 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-800 dark:text-brand-300">
-                          <Phone className="h-3 w-3" />
-                        </a>
-                        <a href={`https://wa.me/${r.clientNumber.replace(/\D/g,"")}`} target="_blank" rel="noreferrer"
-                          className="grid h-6 w-6 place-items-center rounded-full bg-emerald-50 text-emerald-600 transition hover:bg-emerald-100 dark:bg-emerald-950/30 dark:text-emerald-400">
-                          <WAIcon />
-                        </a>
-                      </div>
-                    ) : <span className="text-slate-300">—</span>}
-                  </td>
-                  <td className="px-4 py-3">
-                    <Badge tone="default">{r.leadSource}</Badge>
-                  </td>
-                  <td className="px-4 py-3 font-semibold text-brand-700 dark:text-brand-300 whitespace-nowrap">{r.budget || "—"}</td>
-                  <td className="px-4 py-3 text-slate-400 whitespace-nowrap">{fmtTime(r.submittedAt)}</td>
-                  <td className="px-4 py-3 max-w-xs text-slate-500 dark:text-slate-400">
-                    <span className="line-clamp-2">{r.feedback || "—"}</span>
-                  </td>
-                  <td className="px-4 py-3 text-right" onClick={e => e.stopPropagation()}>
-                    <button onClick={() => setSelected(r)} title="View details"
-                      className="rounded p-1.5 text-slate-400 hover:bg-brand-50 hover:text-brand-700 dark:text-slate-500 dark:hover:bg-slate-700 dark:hover:text-brand-300">
-                      <Eye className="h-4 w-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <>
+          {/* Desktop table */}
+          <div className="hidden overflow-hidden rounded-xl border border-border bg-surface-card lg:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Date</TableHead>
+                  <TableHead>Sales agent</TableHead>
+                  <TableHead>Client</TableHead>
+                  <TableHead>Source</TableHead>
+                  <TableHead>Budget</TableHead>
+                  <TableHead>Feedback</TableHead>
+                  <TableHead className="text-right"><span className="sr-only">Actions</span></TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map(r => (
+                  <TableRow key={r.id}>
+                    <TableCell className="whitespace-nowrap">
+                      <p className="font-medium tabular-nums text-primary">{fmtDatePadded(r.date)}</p>
+                      <p className="text-xs tabular-nums text-muted">{fmtTimeShort(r.submittedAt)}</p>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap text-primary">{r.employeeName}</TableCell>
+                    <TableCell className="max-w-[16rem]">
+                      <ClientContact name={r.clientName} number={r.clientNumber} size="sm" />
+                    </TableCell>
+                    <TableCell><Badge tone="default">{r.leadSource}</Badge></TableCell>
+                    <TableCell className="whitespace-nowrap font-medium tabular-nums text-primary">{r.budget || "—"}</TableCell>
+                    <TableCell className="max-w-xs text-secondary"><span className="line-clamp-2">{r.feedback || "—"}</span></TableCell>
+                    <TableCell className="text-right">
+                      <Button size="sm" variant="ghost" onClick={() => setSelected(r)} aria-label={`Details for ${r.clientName}`}>Details</Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          {/* Cards below 1024 px: the CRM request card, with the agent and day */}
+          <div className="space-y-3 lg:hidden">
+            {rows.map(r => <RequestCard key={r.id} req={r} meta={`${r.employeeName} · ${fmtWeekdayDate(r.date)}`} />)}
+          </div>
+        </>
       )}
 
-      {selected && <RequestDetailsModal req={selected} onClose={() => setSelected(null)} />}
-    </div>
-  );
-}
-
-function RequestDetailsModal({ req, onClose }: { req: CRMRequest; onClose: () => void }) {
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={onClose}>
-      <div className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-2xl bg-white shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-start justify-between border-b border-brand-100 p-5 dark:border-slate-700">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wide text-brand-700 dark:text-brand-300">Client Request</p>
-            <h2 className="mt-1 text-lg font-semibold text-slate-900 dark:text-white">{req.clientName}</h2>
-            <p className="text-xs text-slate-500">{req.clientNumber || "No phone"}</p>
-          </div>
-          <button onClick={onClose} className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800">
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-5">
-          <dl className="grid grid-cols-2 gap-4 text-sm">
-            <Field icon={Calendar} label="Date">{fmtDatePadded(req.date)}</Field>
-            <Field icon={User} label="Agent">{req.employeeName}</Field>
-            <Field icon={Phone} label="Phone">{req.clientNumber || "—"}</Field>
-            <Field icon={Tag} label="Lead Source">{req.leadSource}</Field>
-            <Field icon={Wallet} label="Budget">{req.budget || "—"}</Field>
-            <Field icon={Clock} label="Submitted">{fmtTime(req.submittedAt)}</Field>
-            {req.feedback && <Field icon={FileText} label="Feedback" wide>{req.feedback}</Field>}
-          </dl>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function Field({ icon: Icon, label, children, wide }: { icon: React.ElementType; label: string; children: React.ReactNode; wide?: boolean }) {
-  return (
-    <div className={wide ? "col-span-2" : ""}>
-      <dt className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">
-        <Icon className="h-3 w-3" />
-        {label}
-      </dt>
-      <dd className="text-slate-800 dark:text-slate-100">{children}</dd>
+      {selected && <RequestDetailsDialog req={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }
