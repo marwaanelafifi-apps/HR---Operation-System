@@ -139,7 +139,7 @@ export function SubmitDealFromLead({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Reservation Date</label>
-            <DatePicker value={reservationDate} onChange={v => setReservationDate(v ?? todayStr())} className={inputCls} />
+            <DatePicker value={reservationDate} onChange={v => setReservationDate(v ?? todayStr())} />
           </div>
 
           <div>

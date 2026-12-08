@@ -96,7 +96,7 @@ export function ApproveDealModal({
 
           <div>
             <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Reservation Date</label>
-            <DatePicker value={reservationDate} onChange={v => setReservationDate(v ?? todayStr())} className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/20 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
+            <DatePicker value={reservationDate} onChange={v => setReservationDate(v ?? todayStr())} />
           </div>
 
           <div>
