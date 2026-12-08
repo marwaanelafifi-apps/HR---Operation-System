@@ -179,7 +179,7 @@ The display formats are not interchangeable: use the one the screen already show
 **Dates:** a calendar date is always the user's *local* date. Never use `toISOString().slice(0, 10)` — that is the UTC date and is "yesterday" after midnight in Cairo.
 
 ### Other shared helpers
-- `lib/ids.ts` — `secureToken(prefix, length?)` (CSPRNG, rejection-sampled) for every link/exam/welcome token; `uid(prefix?)` for every record id. Never use `Math.random()` for tokens or ids (the one exception is the job-application id, whose last 8 characters are the candidate's reference number).
+- `lib/ids.ts` — `secureToken(prefix, length?)` (CSPRNG, rejection-sampled) for every link/exam/welcome token; `uid(prefix?)` for every record id. Visit and excuse ids in `lib/requests-store.ts` use `uid()`; ids that collided under the old `Date.now()` ids are repaired once per browser by `lib/request-id-migration.ts` (flag `opshub_request_ids_migrated_v1`, also repoints attendance `meetingId` stamps and notification read state; tested). Never use `Math.random()` for tokens or ids (the one exception is the job-application id, whose last 8 characters are the candidate's reference number).
 - `lib/csv.ts` — `toCsv`, `csvCell` (formula-safe), `downloadCsv`.
 - `lib/access.ts` — route rules and lead contact rules (see *Access control*).
 - `lib/deals-access.ts` — deal visibility and commission redaction (see *Deals*).
@@ -617,7 +617,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 6. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 7. **Broker "Submit deal"** (Phase 5 backlog in `docs/AUDIT.md`): Broker submits client/project/unit/price/reservation date/notes without commissions → "Pending approval" deal → Sales Manager completes the split and approves. Needs a new `DealStatus` (store change, to approve).
-8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. `addVisit` in `lib/requests-store.ts` builds ids from `Date.now()`, so visits created in the same millisecond (the demo seed) share an id; lists key by id + index until the store uses `uid()` (store change, to approve). Desktop Deals "Del" deletes without confirmation (cards confirm).
+8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Desktop Deals "Del" deletes without confirmation (cards confirm).
 
 ## Installed project skills
 

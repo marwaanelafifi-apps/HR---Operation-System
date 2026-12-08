@@ -2,6 +2,8 @@
 // A real backend phase replaces this with server records and role-checked approvals.
 
 import { excuseRequests, outsideMeetingRequests } from "@/lib/mock-data";
+import { uid } from "@/lib/ids";
+import { migrateDuplicateRequestIds } from "@/lib/request-id-migration";
 
 export type Status = "pending" | "approved" | "rejected" | "cancellation_pending" | "cancelled" | "reschedule_pending";
 
@@ -102,8 +104,19 @@ const seed = (): Store => {
   };
 };
 
+/** Repairs ids that collided before ids came from uid() (see lib/request-id-migration.ts). */
+let idsRepaired = false;
+function repairDuplicateIds() {
+  if (idsRepaired) return;
+  idsRepaired = true;
+  try {
+    migrateDuplicateRequestIds(window.localStorage, key, (kind) => uid(kind === "visit" ? "omr" : "exc"));
+  } catch { /* storage unavailable or unreadable: retried on the next page load */ }
+}
+
 export function loadRequests(): Store {
   try {
+    repairDuplicateIds();
     const raw = window.localStorage.getItem(key);
     if (!raw) return seed();
     const parsed = JSON.parse(raw) as Partial<Store>;
@@ -123,7 +136,7 @@ export const nowLabel = () => new Intl.DateTimeFormat("en", { dateStyle: "medium
 export function addVisit(visit: Omit<VisitRequest, "id" | "status" | "submittedAt">) {
   const store = loadRequests();
   const _d = new Date(); const _cd = `${_d.getFullYear()}-${String(_d.getMonth()+1).padStart(2,"0")}-${String(_d.getDate()).padStart(2,"0")}`;
-  save({ ...store, visits: [{ ...visit, id: `omr-${Date.now()}`, status: "pending", submittedAt: nowLabel(), createdDate: _cd }, ...store.visits] });
+  save({ ...store, visits: [{ ...visit, id: uid("omr"), status: "pending", submittedAt: nowLabel(), createdDate: _cd }, ...store.visits] });
 }
 
 export function addExcuse(excuse: Omit<ExcuseRequest, "id" | "status" | "submittedAt"> & { hoursUsed?: number; delayMinutes?: number }) {
@@ -138,7 +151,7 @@ export function addExcuse(excuse: Omit<ExcuseRequest, "id" | "status" | "submitt
   }
   const autoApproved = typeof mins === "number" && mins <= 30;
   const status: Status = autoApproved ? "approved" : "pending";
-  save({ ...store, excuses: [{ ...rest, id: `exc-${Date.now()}`, status, submittedAt: nowLabel(), hoursUsed: excuse.hoursUsed ?? 1, ...(autoApproved ? { autoApproved: true } : {}) }, ...store.excuses] });
+  save({ ...store, excuses: [{ ...rest, id: uid("exc"), status, submittedAt: nowLabel(), hoursUsed: excuse.hoursUsed ?? 1, ...(autoApproved ? { autoApproved: true } : {}) }, ...store.excuses] });
 }
 
 export function decide(
