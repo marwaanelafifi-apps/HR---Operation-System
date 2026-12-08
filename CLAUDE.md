@@ -222,6 +222,10 @@ Exports `loadMonthRecords(year, month)`, `readAttendanceRecord(dateStr?)`, `writ
 
 - The employee Meetings screen is **My meetings** only; it must not reveal other employees' meetings or assignments.
 - Managers see all meetings in Client Lifecycle › All Meetings; meeting approvals live on `/approvals`.
+- Code lives in `components/meetings/` (agenda, card, dialogs, approval card/actions, filter buttons, live-tracking hook); pure rules in `lib/meetings.ts` and form validation in `lib/meeting-form.ts` (both tested).
+- Agenda: filter buttons Upcoming / Waiting / All (All adds status filters), meetings grouped by day under **Today**, **Tomorrow**, then dates (`groupByDay`). Reschedule and cancel requests open Dialogs. "New meeting" only with `submit_outside_meeting`.
+- Live location is shown honestly with `liveLocationState()`: **consent** (permission off or not granted), **live** (last reading ≤ 90 s, the relay's stale threshold), **stale**, **unavailable**. Copy states the reading's age and never claims the person is at the meeting.
+- `canStart` opens Start 60 minutes before the meeting (`START_WINDOW_MINUTES`); the form's notice says the same.
 
 ## CRM daily tasks behaviour
 
@@ -316,7 +320,7 @@ Get-NetTCPConnection -LocalPort 3000,3001 -State Listen -ErrorAction SilentlyCon
   ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b` and optionally `--pages key1,key2`. Never create one-off screenshot scripts.
+**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b` and optionally `--pages key1,key2` (5b keys: `perf`, `meetings`, `approvals`; the meetings/approvals suites also log any sideways overflow). Never create one-off screenshot scripts.
 
 To run the currently built UI in Docker:
 
@@ -326,9 +330,9 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Meetings behaviour (additional)
 
-- `OutsideMeetingForm` enforces `min={todayDate()}` (local date) on the date picker — today or later is allowed.
+- **Date policy (final):** `OutsideMeetingForm` allows **today** as the earliest date (local date, `min={todayISO()}`); same-day requests stay allowed. `validateMeetingForm` rejects past dates and reports every invalid field at once (zone is required).
 - `MeetingForm` (quick CRM log) has an after-hours guard using `loadWorkSchedule()`: if today's current time ≥ `endHour:endMinute` for the current day, the form shows a blocked card instead of the input fields. The guard is **on**. The logged visit records the identity's real role.
-- `DetailsDialog` in `meetings-workspace.tsx` is exported so other workspaces can open the full meeting summary modal.
+- `DetailsDialog` (`components/meetings/details-dialog.tsx`, built on the Dialog primitive) is re-exported from `meetings-workspace.tsx` so other workspaces can open the full meeting summary.
 - Team Performance (`crm-performance-workspace.tsx`) meeting cards show a **View** button that opens `DetailsDialog` with the full summary (client, location, schedule timestamps, outcome notes, expenses, receipts).
 - Meeting cards in performance always show a Notes/Outcome row: `outcomeNotes` takes priority over `notes`; falls back to *No notes* italic placeholder.
 
@@ -519,9 +523,9 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 ## Meeting Approvals page (`components/approvals-workspace.tsx`)
 
 - Dedicated sidebar page at `/approvals` — **meetings only** (outside meeting visit requests).
-- Status filter TabBar: Waiting / Approved / Declined / All.
-- Card-based layout with specialized cards: `VisitCard` (approve with check-in override flow), `RescheduleCard`, `CancellationCard`.
-- Each card has an eye icon to open `MeetingDetailsModal` with full meeting details.
+- Review queue with two filter rows: status (Waiting / Approved / Declined / All) and type (All types / Meetings / Reschedules / Cancellations), with counts (`filterApprovals`, `approvalCounts`, `kindCounts`). Waiting is soonest meeting first; Approved includes approved cancellations.
+- One `ApprovalCard` per request (who, when, where, why); "All details" opens `ApprovalDetailsDialog`. `ApprovalActions` is shared: approving a meeting shows the check-in override (own preference / force meeting zone / force office); declining any request opens a Dialog that **requires a note**.
+- The sidebar badge uses the same `MEETING_WAITING_STATUSES` set as the Waiting filter (tested).
 - No leave, excuse, or HR letter requests — those are in HR Management > Approvals.
 
 ## Admin panel (`components/admin-panel.tsx`)
@@ -604,15 +608,14 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Pending / next steps
 
-1. **Outside meeting date policy** — `OutsideMeetingForm` allows today or later; decide whether same-day requests stay allowed.
-2. **CRM Performance** — verify assessment count reflects new multi-submission model.
-3. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
-4. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
-5. **Static employee lists** — Home dashboard (frozen; only with approval) and the Leads assign/rotation pickers still read the static `mock-data` employee list.
-6. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
-7. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
-8. **Broker "Submit deal"** (Phase 5 backlog in `docs/AUDIT.md`): Broker submits client/project/unit/price/reservation date/notes without commissions → "Pending approval" deal → Sales Manager completes the split and approves. Needs a new `DealStatus` (store change, to approve).
-9. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet.
+1. **CRM Performance** — verify assessment count reflects new multi-submission model.
+2. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
+3. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
+4. **Static employee lists** — Home dashboard (frozen; only with approval) and the Leads assign/rotation pickers still read the static `mock-data` employee list.
+5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
+6. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
+7. **Broker "Submit deal"** (Phase 5 backlog in `docs/AUDIT.md`): Broker submits client/project/unit/price/reservation date/notes without commissions → "Pending approval" deal → Sales Manager completes the split and approves. Needs a new `DealStatus` (store change, to approve).
+8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet.
 
 ## Installed project skills
 

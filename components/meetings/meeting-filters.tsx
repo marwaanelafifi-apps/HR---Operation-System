@@ -2,59 +2,71 @@
 
 import { CalendarDays, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { MEETING_WAITING_STATUSES, needsClosure } from "@/lib/meetings";
+import type { VisitRequest } from "@/lib/requests-store";
+import { FilterButtons } from "@/components/meetings/filter-buttons";
 
 export type Tab = "upcoming" | "pending" | "all";
 export type StatusFilter = "all" | "needs_closure" | "approved" | "closed" | "declined" | "pending";
 
-export function TabButton({ label, count, active, onClick }: { label: string; count: number; active: boolean; onClick: () => void }) {
-  return (
-    <button
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition sm:flex-initial ${active ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}
-    >
-      {label}
-      <span className={`inline-flex min-w-[20px] items-center justify-center rounded-full px-1.5 text-[11px] font-semibold ${active ? "bg-white/20 text-white" : "bg-brand-50 text-brand-700 dark:bg-slate-800 dark:text-brand-300"}`}>{count}</span>
-    </button>
-  );
-}
+export const STATUS_FILTERS: { key: StatusFilter; label: string; match: (v: VisitRequest) => boolean }[] = [
+  { key: "all", label: "All", match: () => true },
+  { key: "needs_closure", label: "Needs closure", match: v => needsClosure(v) },
+  { key: "approved", label: "Approved", match: v => v.status === "approved" && !needsClosure(v) && !v.closed },
+  { key: "closed", label: "Closed", match: v => !!v.closed },
+  { key: "pending", label: "Waiting", match: v => MEETING_WAITING_STATUSES.has(v.status) },
+  { key: "declined", label: "Declined", match: v => v.status === "rejected" },
+];
 
-export function EmptyState({ tab, onNew }: { tab: Tab; onNew?: () => void }) {
-  const copy = {
-    upcoming: { title: "No upcoming meetings", body: "Approved client meetings for today and future dates will show up here." },
-    pending: { title: "No pending requests", body: "Submitted meeting requests awaiting approval will appear here." },
-    all: { title: "No meetings yet", body: "All your meeting records — approved, closed, and declined — appear here." },
-  }[tab];
+export function MeetingFilters({ tab, onTab, counts, status, onStatus, all }: {
+  tab: Tab;
+  onTab: (t: Tab) => void;
+  counts: Record<Tab, number>;
+  status: StatusFilter;
+  onStatus: (s: StatusFilter) => void;
+  all: VisitRequest[];
+}) {
   return (
-    <div className="rounded-3xl border border-dashed border-brand-100 bg-white p-12 text-center dark:border-slate-800 dark:bg-slate-900">
-      <div className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-brand-50 dark:bg-brand-800">
-        <CalendarDays className="h-7 w-7 text-brand-700 dark:text-brand-300" />
-      </div>
-      <h3 className="mt-4 text-lg font-semibold text-slate-950 dark:text-white">{copy.title}</h3>
-      <p className="mx-auto mt-1 max-w-sm text-sm text-slate-500">{copy.body}</p>
-      {onNew && (
-        <Button onClick={onNew} className="mt-5 bg-brand-700 text-white hover:bg-brand-800">
-          <Plus className="h-4 w-4" />Request a client meeting
-        </Button>
+    <div className="mb-6 space-y-3">
+      <FilterButtons<Tab>
+        label="Show meetings"
+        value={tab}
+        onChange={onTab}
+        options={[
+          { key: "upcoming", label: "Upcoming", count: counts.upcoming },
+          { key: "pending", label: "Waiting", count: counts.pending },
+          { key: "all", label: "All", count: counts.all },
+        ]}
+      />
+      {tab === "all" && (
+        <FilterButtons<StatusFilter>
+          label="Filter by status"
+          value={status}
+          onChange={onStatus}
+          options={STATUS_FILTERS.map(f => ({ key: f.key, label: f.label, count: all.filter(f.match).length }))}
+        />
       )}
     </div>
   );
 }
 
-// ─── Metric card ──────────────────────────────────────────────────────────────
+const EMPTY: Record<Tab, { title: string; body: string }> = {
+  upcoming: { title: "No upcoming meetings", body: "Approved meetings for today and later appear here, grouped by day." },
+  pending: { title: "Nothing waiting for approval", body: "New requests, reschedules and cancellations you send appear here until management decides." },
+  all: { title: "No meetings match", body: "Every meeting you've requested appears here: approved, closed and declined." },
+};
 
-export function Metric({ label, value, detail, tone }: { label: string; value: string; detail: string; tone: "emerald" | "amber" | "slate" }) {
-  const color = { emerald: "bg-emerald-500", amber: "bg-amber-500", slate: "bg-slate-400" }[tone];
+export function MeetingsEmpty({ tab, onNew }: { tab: Tab; onNew?: () => void }) {
+  const copy = EMPTY[tab];
   return (
-    <div className="rounded-2xl border border-brand-100 bg-white px-5 py-4 shadow-sm dark:border-slate-800 dark:bg-slate-900">
-      <div className="flex items-center gap-2 text-xs font-medium text-slate-500">
-        <span className={`h-2 w-2 rounded-full ${color}`} />{label}
-      </div>
-      <div className="mt-2 flex items-end justify-between">
-        <p className="text-2xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">{value}</p>
-        <p className="text-xs text-slate-400">{detail}</p>
-      </div>
+    <div className="rounded-xl border border-dashed border-border bg-surface-card">
+      <EmptyState
+        icon={<CalendarDays className="h-8 w-8" aria-hidden />}
+        title={copy.title}
+        description={copy.body}
+        action={onNew ? <Button onClick={onNew}><Plus className="h-4 w-4" aria-hidden />New meeting</Button> : undefined}
+      />
     </div>
   );
 }

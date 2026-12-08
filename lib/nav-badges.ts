@@ -2,6 +2,7 @@
 // A badge only shows where the count is something the viewer can act on.
 
 import { canAccessRoute, isLeadsReadOnly, MANAGEMENT } from "./access";
+import { MEETING_WAITING_STATUSES } from "./meetings";
 
 export type NavBadge = { count: number; tone: "neutral" | "attention"; label: string };
 
@@ -19,8 +20,8 @@ export type NavBadgeInput = {
   chatUnread: number;
 };
 
-/** Outside-meeting statuses that wait for a manager (same list as the Approvals page). */
-const MEETING_WAITING = new Set(["pending", "cancellation_pending", "reschedule_pending"]);
+// The Approvals page's "Waiting" filter uses the same set, so the badge and the queue agree.
+const MEETING_WAITING = MEETING_WAITING_STATUSES;
 
 export function computeNavBadges(input: NavBadgeInput): Record<string, NavBadge> {
   const { role } = input;
