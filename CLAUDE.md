@@ -308,7 +308,13 @@ docker compose --env-file .env.example config
 
 The repo path contains `&`, which breaks npm's `.cmd` shims, so scripts call `node ./node_modules/...` directly. Tests are Vitest (`lib/**/*.test.ts`, node environment, `TZ=Africa/Cairo` pinned in `vitest.config.ts`).
 
-**Before any `npm run build`**: stop all running Node servers first (`taskkill /F /IM node.exe` or kill individual PIDs). Stale dev or production servers keep `.next/standalone/node_modules` DLL files locked on Windows, which silently blocks the build after the banner line. Stop them again when done to keep the machine clean between sessions.
+**Before any `npm run build`**: stop the OpsHub dev/standalone servers first. Stale servers keep `.next/standalone/node_modules` DLL files locked on Windows, which silently blocks the build after the banner line. Stop them again when done. Do **not** use `taskkill /F /IM node.exe` — it kills Claude Code, VS Code tooling, and other Node processes. Kill only the servers you started, by port:
+
+```powershell
+# Dev server runs on 3000; standalone (next start) runs on 3001.
+Get-NetTCPConnection -LocalPort 3000,3001 -State Listen -ErrorAction SilentlyContinue |
+  ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
+```
 
 **Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b` and optionally `--pages key1,key2`. Never create one-off screenshot scripts.
 
