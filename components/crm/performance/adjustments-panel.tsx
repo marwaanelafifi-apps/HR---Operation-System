@@ -1,7 +1,9 @@
 "use client";
 
+import { useState } from "react";
 import { Minus, Plus, Scale, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { adjustmentTotals, deleteAdjustment, type CRMAdjustment } from "@/lib/crm-store";
 import { fmtWeekdayDate } from "@/lib/format";
 import { fmtD, fmtDays, netTone, netLabel } from "./helpers";
@@ -15,6 +17,7 @@ export function AdjustmentsPanel({
   emptyHint?: string;
 }) {
   const totals = adjustmentTotals(items);
+  const [toDelete, setToDelete] = useState<CRMAdjustment | null>(null);
 
   return (
     <div className="rounded-2xl border border-border bg-surface-card">
@@ -62,8 +65,8 @@ export function AdjustmentsPanel({
                   <p className="mt-0.5 text-xs text-muted">By {a.createdBy} · {new Date(a.createdAt).toLocaleDateString()}</p>
                 </div>
                 <button
-                  onClick={() => deleteAdjustment(a.id)}
-                  aria-label="Delete record"
+                  onClick={() => setToDelete(a)}
+                  aria-label={`Delete ${isBonus ? "bonus" : "deduction"} for ${a.employeeName}, ${fmtWeekdayDate(a.date)}`}
                   className="mt-0.5 text-muted transition hover:text-rose-500"
                 >
                   <Trash2 className="h-4 w-4" />
@@ -73,6 +76,14 @@ export function AdjustmentsPanel({
           })}
         </div>
       )}
+      <ConfirmDialog
+        open={toDelete !== null}
+        onOpenChange={(open) => { if (!open) setToDelete(null); }}
+        title={toDelete?.kind === "bonus" ? "Delete this bonus?" : "Delete this deduction?"}
+        description={toDelete ? `${toDelete.employeeName} · ${fmtDays(toDelete.days)} · ${fmtWeekdayDate(toDelete.date)}. It stops counting in Attendance, Finance and Daily Tasks. This cannot be undone.` : undefined}
+        confirmLabel="Delete"
+        onConfirm={() => { if (toDelete) deleteAdjustment(toDelete.id); }}
+      />
     </div>
   );
 }

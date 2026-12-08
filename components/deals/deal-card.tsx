@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { fmtEGPFull as fmtEGP, fmtDateGB } from "@/lib/format";
@@ -8,8 +7,8 @@ import { StatusPill } from "@/components/ui/status-pill";
 import type { DealView } from "@/lib/deals-access";
 import { ROLE_LABELS, ROLE_COLORS } from "./helpers";
 
+/** `onDelete` must ask for confirmation (the deals page opens a ConfirmDialog). */
 export function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: () => void; onDelete?: () => void }) {
-  const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
     <div className="rounded-2xl border border-border bg-surface-card p-5">
@@ -25,14 +24,7 @@ export function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: 
         {onEdit && onDelete && (
         <div className="flex items-center gap-1">
           <button onClick={onEdit} aria-label="Edit deal" className="rounded-lg p-1.5 text-muted transition hover:bg-surface-raised hover:text-brand-700"><Pencil className="h-4 w-4" /></button>
-          {confirmDelete ? (
-            <div className="flex items-center gap-1">
-              <button onClick={onDelete} className="rounded px-2 py-1 text-xs bg-danger-500 text-white hover:bg-danger-600">Delete</button>
-              <button onClick={() => setConfirmDelete(false)} className="rounded px-2 py-1 text-xs text-muted hover:text-primary">Cancel</button>
-            </div>
-          ) : (
-            <button onClick={() => setConfirmDelete(true)} aria-label="Delete deal" className="rounded-lg p-1.5 text-muted transition hover:bg-surface-raised hover:text-danger-500"><Trash2 className="h-4 w-4" /></button>
-          )}
+          <button onClick={onDelete} aria-label="Delete deal" className="rounded-lg p-1.5 text-muted transition hover:bg-surface-raised hover:text-danger-500"><Trash2 className="h-4 w-4" /></button>
         </div>
         )}
       </div>

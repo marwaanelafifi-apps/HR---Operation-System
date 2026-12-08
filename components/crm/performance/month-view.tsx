@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AlertTriangle, Trash2 } from "lucide-react";
 import { CATEGORY_DOT } from "@/lib/category-palette";
 import { Badge } from "@/components/ui/badge";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { StatTile } from "@/components/ui/stat-tile";
 import {
   adjustmentsForEmployeeInMonth, adjustmentTotals, deleteExtraTask,
-  getDayPerformance, loadExtraTasks, type CRMAdjustment,
+  getDayPerformance, loadExtraTasks, type CRMAdjustment, type ExtraTask,
 } from "@/lib/crm-store";
 import { loadCRMTaskConfig } from "@/lib/crm-task-config";
 import { loadDeals } from "@/lib/deals-store";
@@ -24,6 +25,7 @@ function ExtraTasksList({ emp, monthPrefix }: { emp: Employee; monthPrefix?: str
     t.targetEmployeeId === emp.id &&
     (!monthPrefix || t.assignedDate.startsWith(monthPrefix))
   );
+  const [toDelete, setToDelete] = useState<ExtraTask | null>(null);
 
   if (extras.length === 0) return null;
 
@@ -43,12 +45,20 @@ function ExtraTasksList({ emp, monthPrefix }: { emp: Employee; monthPrefix?: str
               <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-300">{et.note}</p>
               <p className="mt-0.5 text-xs text-amber-500">By {et.createdBy} · {new Date(et.createdAt).toLocaleDateString()}</p>
             </div>
-            <button onClick={() => deleteExtraTask(et.id)} className="mt-0.5 text-amber-400 transition hover:text-rose-500">
+            <button onClick={() => setToDelete(et)} aria-label={`Delete extra task, ${fmtWeekdayDate(et.assignedDate)}`} className="mt-0.5 text-amber-400 transition hover:text-rose-500">
               <Trash2 className="h-4 w-4" />
             </button>
           </div>
         ))}
       </div>
+      <ConfirmDialog
+        open={toDelete !== null}
+        onOpenChange={(open) => { if (!open) setToDelete(null); }}
+        title="Delete this extra task?"
+        description={toDelete ? `${fmtWeekdayDate(toDelete.assignedDate)}: ${toDelete.note}. It disappears from ${emp.name}'s Daily Tasks, with any deduction attached to it. This cannot be undone.` : undefined}
+        confirmLabel="Delete task"
+        onConfirm={() => { if (toDelete) deleteExtraTask(toDelete.id); }}
+      />
     </div>
   );
 }

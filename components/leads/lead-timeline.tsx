@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Clock, Plus, Trash2 } from "lucide-react";
 import { CATEGORY_DOT } from "@/lib/category-palette";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import {
   type Lead, type LeadAction, type LeadNote, type LeadsIdentity, type StageChange,
@@ -46,6 +47,7 @@ export function LeadTimeline({ lead, identity, actions, notes, stageChanges, onA
   const [noteText, setNoteText] = useState("");
   const [replyTo, setReplyTo]   = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [noteToDelete, setNoteToDelete] = useState<LeadNote | null>(null);
 
   const readOnly = isLeadsReadOnly(identity.employeeRole);
   const events   = buildTimeline(lead, actions, notes, stageChanges);
@@ -155,7 +157,7 @@ export function LeadTimeline({ lead, identity, actions, notes, stageChanges, onA
                         <span className="text-xs font-medium text-primary">{note.createdByName}</span>
                         <span className="ml-auto text-[10px] text-muted">{fmtDateTime(note.createdAt)}</span>
                         {note.createdById === identity.employeeId && !readOnly && (
-                          <button onClick={() => { deleteLeadNote(note.id); onRefresh(); }}
+                          <button onClick={() => setNoteToDelete(note)} aria-label="Delete note"
                             className="rounded p-0.5 text-muted hover:text-danger-500"><Trash2 className="h-3 w-3" /></button>
                         )}
                       </div>
@@ -225,6 +227,14 @@ export function LeadTimeline({ lead, identity, actions, notes, stageChanges, onA
           </div>
         )}
       </div>
+      <ConfirmDialog
+        open={noteToDelete !== null}
+        onOpenChange={(open) => { if (!open) setNoteToDelete(null); }}
+        title="Delete this note?"
+        description={noteToDelete ? `"${noteToDelete.comment.length > 80 ? `${noteToDelete.comment.slice(0, 80)}…` : noteToDelete.comment}" is removed from this lead's timeline. This cannot be undone.` : undefined}
+        confirmLabel="Delete note"
+        onConfirm={() => { if (noteToDelete) { deleteLeadNote(noteToDelete.id); onRefresh(); } }}
+      />
     </div>
   );
 }

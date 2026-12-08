@@ -9,6 +9,7 @@ import { Toolbar, ToolbarSearch, ToolbarFilter } from "@/components/ui/toolbar";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { StatusPill } from "@/components/ui/status-pill";
 import { EmptyState } from "@/components/ui/empty-state";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import {
   deleteDeal, loadDeals, dealStats, sortDeals, dealInPeriod,
@@ -35,6 +36,7 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
   const [approveDealObj, setApproveDealObj] = useState<Deal | null>(null);
   const [returnDealObj,  setReturnDealObj]  = useState<Deal | null>(null);
   const [detailDeal, setDetailDeal]     = useState<{ view: DealView; raw: Deal } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<DealView | null>(null);
   const [filterStatus, setFilterStatus] = useState<DealStatus | "All">("All");
   const [filterEmp, setFilterEmp]       = useState("all");
   const [filterPeriod, setFilterPeriod] = useState<DealPeriodFilter>("all");
@@ -215,7 +217,7 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
                             <button onClick={e => { e.stopPropagation(); setEditDeal(rawDeal); }} className="rounded-lg border border-border px-2 py-1 text-xs text-muted hover:border-brand-700 hover:text-brand-700">Edit</button>
                           )}
                           {access.canManage && rawDeal && (
-                            <button onClick={e => { e.stopPropagation(); deleteDeal(deal.id); refresh(); }} className="rounded-lg border border-border px-2 py-1 text-xs text-muted hover:border-danger-500 hover:text-danger-500">Del</button>
+                            <button onClick={e => { e.stopPropagation(); setDeleteTarget(deal); }} aria-label={`Delete deal: ${deal.clientName}, ${deal.projectName}`} className="rounded-lg border border-border px-2 py-1 text-xs text-muted hover:border-danger-500 hover:text-danger-500">Del</button>
                           )}
                         </div>
                       </TableCell>
@@ -234,7 +236,7 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
                 <div key={deal.id}>
                   <DealCard deal={deal}
                     onEdit={access.canManage && deal.dealStatus !== "Pending approval" ? () => setEditDeal(rawDeal ?? null) : undefined}
-                    onDelete={access.canManage ? () => { deleteDeal(deal.id); refresh(); } : undefined} />
+                    onDelete={access.canManage ? () => setDeleteTarget(deal) : undefined} />
                   {deal.dealStatus === "Pending approval" && access.canApproveDeal && rawDeal && (
                     <div className="mt-1 flex items-center gap-2 rounded-b-2xl border border-t-0 border-orange-200 bg-orange-50 px-5 py-3 dark:border-orange-800 dark:bg-orange-950/30">
                       <AlertCircle className="h-4 w-4 shrink-0 text-orange-500" />
@@ -270,6 +272,14 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
       {detailDeal && (
         <DealDetailSheet deal={detailDeal.view} rawDeal={detailDeal.raw} open={true} onClose={() => setDetailDeal(null)} />
       )}
+      <ConfirmDialog
+        open={deleteTarget !== null}
+        onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}
+        title="Delete this deal?"
+        description={deleteTarget ? `${deleteTarget.clientName} · ${deleteTarget.projectName}. The deal and its commission split are removed from this browser and no longer count toward sales targets. This cannot be undone.` : undefined}
+        confirmLabel="Delete deal"
+        onConfirm={() => { if (deleteTarget) { deleteDeal(deleteTarget.id); refresh(); } }}
+      />
     </div>
   );
 }
