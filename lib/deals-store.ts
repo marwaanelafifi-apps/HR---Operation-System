@@ -265,7 +265,7 @@ export interface SalesTargetProgress {
 }
 
 /** Deal date used for target attribution: contractDate when set, else reservationDate. */
-function dealDate(d: Deal): string {
+export function dealDate(d: Deal): string {
   return d.contractDate || d.reservationDate || "";
 }
 
