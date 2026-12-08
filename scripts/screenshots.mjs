@@ -7,7 +7,7 @@
  * --phase   Output folder: docs/screenshots/phase-{value}  (default: 5a)
  * --pages   Comma-separated page keys to capture; omit to capture all for the phase.
  *           Phase 5a keys: shell, leads, deals, broker
- *           Phase 5b keys: perf
+ *           Phase 5b keys: perf, meetings, approvals
  *
  * Env vars:
  *   BASE        Server URL (default: http://localhost:3000)
@@ -216,6 +216,122 @@ async function runPerfScreenshots(browser) {
   }
 }
 
+/** Logs any sideways scroll (page or main) — mobile must have none. */
+async function checkOverflow(page, label) {
+  const o = await page.evaluate(() => {
+    const main = document.getElementById("main-content");
+    return { doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, main: main ? main.scrollWidth - main.clientWidth : 0 };
+  });
+  console.log(`  overflow ${label}: page ${o.doc}px, main ${o.main}px${o.doc > 0 || o.main > 0 ? "  <-- SIDEWAYS SCROLL" : ""}`);
+}
+
+/** Edits the demo request store in this throwaway profile, then tells the app to reload it. */
+async function editRequests(page, fn) {
+  await page.evaluate(fnSrc => {
+    const k = "opshub-demo-requests-v1";
+    const s = JSON.parse(localStorage.getItem(k) ?? "{\"visits\":[]}");
+    const iso = n => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+    new Function("s", "iso", fnSrc)(s, iso);
+    localStorage.setItem(k, JSON.stringify(s));
+    window.dispatchEvent(new Event("opshub-requests-changed"));
+  }, `(${fn.toString()})(s, iso)`);
+  await page.waitForTimeout(500);
+}
+
+/** Phase 5b B3: Meetings (broker) and Meeting Approvals (CEO). */
+async function runMeetingsScreenshots(browser) {
+  const seedAgenda = (s, iso) => {
+    const mine = s.visits.filter(v => v.employeeName === "Ahmed Khalil");
+    const walid = mine.find(v => v.clientName === "Walid Elbadry");
+    if (walid) Object.assign(walid, { startedAt: new Date(Date.now() - 25 * 60e3).toISOString(), startLocation: { lat: 30.0277, lng: 31.7366, accuracy: 12 } });
+    const noura = mine.find(v => v.clientName === "Noura Elshamy");
+    if (noura) Object.assign(noura, { status: "approved", decisionNote: "Approved." });
+    if (!s.visits.some(v => v.id === "omr-shot-1")) {
+      const base = { employeeName: "Ahmed Khalil", employeeRole: "Broker", submittedAt: "Dec 7, 2026, 4:12 PM", checkInPreference: "office" };
+      s.visits.unshift(
+        { ...base, id: "omr-shot-1", clientName: "Mona Fathy", clientNumber: "01277889900", date: iso(4), time: "14:00", zone: "Mostakbal City", projectName: "Azure Residence", meetingLocation: "https://www.google.com/maps/place/Azure+Residence/@30.03,31.62", notes: "Second viewing with her husband.", status: "approved" },
+        { ...base, id: "omr-shot-2", clientName: "Karim Adel", clientNumber: "01555667788", date: iso(3), time: "12:30", zone: "New Capital", projectName: "Il Bosco City", meetingLocation: "https://maps.app.goo.gl/abc123", notes: "", status: "pending" },
+      );
+    }
+  };
+
+  const seedQueue = (s, iso) => {
+    const open = s.visits.filter(v => v.status === "approved" && !v.closed && !v.startedAt);
+    if (open[0]) Object.assign(open[0], { status: "reschedule_pending", rescheduleDate: iso(2), rescheduleTime: "15:00", rescheduleReason: "Client asked to move it to the afternoon after work.", rescheduleRequestedAt: "Dec 8, 2026, 9:10 AM" });
+    if (open[1]) Object.assign(open[1], { status: "cancellation_pending", cancelReason: "Client travelled to Alexandria and postponed the visit to next month.", cancelRequestedAt: "Dec 8, 2026, 8:40 AM" });
+  };
+
+  const dark = page => page.evaluate(() => document.documentElement.classList.add("dark"));
+  const geo = { permissions: ["geolocation"], geolocation: { latitude: 30.0279, longitude: 31.7361, accuracy: 15 } };
+  const desktop = { viewport: { width: 1440, height: 900 }, ...geo };
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, ...geo };
+
+  if (want("meetings")) {
+    for (const [kind, opts] of [["desktop", desktop], ["mobile", mobile]]) {
+      const ctx = await browser.newContext(opts);
+      const page = await ctx.newPage();
+      await signInAs(page, "ahmed-khalil");
+      await nav(page, `${BASE}/meetings`);
+      await editRequests(page, seedAgenda);
+      await nav(page, `${BASE}/meetings`);
+      await page.waitForTimeout(1500);
+      await checkOverflow(page, `${kind} meetings`);
+      await shot(page, `${kind}-meetings-light`);
+      if (kind === "mobile") {
+        await page.evaluate(() => window.scrollTo(0, 600));
+        await shot(page, `${kind}-meetings-light-scrolled`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
+
+      await page.getByRole("button", { name: "Details for Midtown East Tower" }).first().click();
+      await shot(page, `${kind}-meetings-details-light`);
+      await page.keyboard.press("Escape");
+
+      await page.getByRole("button", { name: "New meeting" }).first().click();
+      await page.getByRole("button", { name: "Send for approval" }).click();
+      await shot(page, `${kind}-meetings-form-errors-light`);
+      await page.keyboard.press("Escape");
+
+      await dark(page);
+      await shot(page, `${kind}-meetings-dark`);
+      await page.getByRole("button", { name: "Details for Midtown East Tower" }).first().click();
+      await shot(page, `${kind}-meetings-details-dark`);
+      await ctx.close();
+    }
+  }
+
+  if (want("approvals")) {
+    for (const [kind, opts] of [["desktop", desktop], ["mobile", mobile]]) {
+      const ctx = await browser.newContext(opts);
+      const page = await ctx.newPage();
+      await signInAs(page, "karim-mansour");
+      await nav(page, `${BASE}/approvals`);
+      await editRequests(page, seedQueue);
+      await checkOverflow(page, `${kind} approvals`);
+      await shot(page, `${kind}-approvals-light`);
+
+      await page.getByRole("button", { name: "Approve", exact: true }).first().click();
+      await shot(page, `${kind}-approvals-override-light`);
+      await page.getByRole("button", { name: "Back" }).first().click();
+
+      await page.getByRole("button", { name: "Decline", exact: true }).first().click();
+      await page.getByRole("dialog").getByRole("button", { name: /Decline request|Keep/ }).click();
+      await shot(page, `${kind}-approvals-decline-light`);
+      await page.keyboard.press("Escape");
+
+      await page.getByRole("button", { name: "All details" }).first().click();
+      await shot(page, `${kind}-approvals-details-light`);
+      await page.keyboard.press("Escape");
+
+      await dark(page);
+      await shot(page, `${kind}-approvals-dark`);
+      await page.getByRole("button", { name: "Reschedules" }).click();
+      await shot(page, `${kind}-approvals-reschedules-dark`);
+      await ctx.close();
+    }
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -224,6 +340,7 @@ async function run() {
     await runPhase5a(browser);
   } else if (PHASE === "5b") {
     if (PAGES === null || PAGES.has("perf")) await runPerfScreenshots(browser);
+    if (PAGES === null || PAGES.has("meetings") || PAGES.has("approvals")) await runMeetingsScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b`);
     process.exit(1);
