@@ -35,7 +35,7 @@ export function RequestCard({ req, index, meta }: { req: CRMRequest; index?: num
             <a href={`tel:${req.clientNumber}`} aria-label={`Call ${req.clientName}`} className="grid h-8 w-8 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-900 dark:text-brand-300">
               <Phone className="h-3.5 w-3.5" />
             </a>
-            <a href={`https://wa.me/${req.clientNumber.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${req.clientName}`} className="grid h-8 w-8 place-items-center rounded-full bg-success-50 text-success-600 transition hover:bg-success-100 dark:bg-success-950/30 dark:text-success-400">
+            <a href={`https://wa.me/${req.clientNumber.replace(/\D/g, "")}`} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${req.clientName}`} className="grid h-8 w-8 place-items-center rounded-full bg-success-50 text-success-700 transition hover:bg-success-100 dark:bg-emerald-950 dark:text-emerald-300 dark:hover:bg-emerald-900">
               <WAIcon />
             </a>
           </div>
