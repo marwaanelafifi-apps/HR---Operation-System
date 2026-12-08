@@ -118,6 +118,7 @@ Radix-based primitive library. Import these instead of building ad-hoc UI.
 | `Pagination` | `pagination.tsx` | — | Page navigation |
 | `Timeline` | `timeline.tsx` | — | Vertical event timeline |
 | `Toolbar` | `toolbar.tsx` | — | Toolbar with search + filter slots |
+| `DatePicker` | `date-picker.tsx` | Popover | `YYYY-MM-DD` field + calendar: arrows / Home / End / PageUp / PageDown (Shift = year), Enter picks, Esc closes (only the calendar) and returns focus; `min` / `max`; grid logic in `lib/date-grid.ts` (tested) |
 
 ### Category palette (`lib/category-palette.ts`)
 Eight muted, non-purple hues (`teal blue cyan green amber orange rose slate`) for telling neighbouring **categories** apart: `CATEGORY_PILL` (700 on 50 / 300 on 950, AA-tested in `lib/category-palette.test.ts`), `CATEGORY_DOT`, `CATEGORY_ICON`, and `rolePillClass(role)` for employee role chips. Statuses use `<StatusPill />` (semantic tones, plus `cyan`/`orange` where a pipeline needs more stages). Neighbours never share a hue; colour is never the only signal.
@@ -221,7 +222,7 @@ Exports `loadMonthRecords(year, month)`, `readAttendanceRecord(dateStr?)`, `writ
 ## Meetings behaviour
 
 - The employee Meetings screen is **My meetings** only; it must not reveal other employees' meetings or assignments.
-- Managers see all meetings in Client Lifecycle › All Meetings; meeting approvals live on `/approvals`.
+- Managers see all meetings in Team Pipeline › Meetings (`/client-lifecycle?tab=meetings`), opening `DetailsDialog` with `readOnly` (no close flow; adds agent, check-in plan, Track live); meeting approvals live on `/approvals`.
 - Code lives in `components/meetings/` (agenda, card, dialogs, approval card/actions, filter buttons, live-tracking hook); pure rules in `lib/meetings.ts` and form validation in `lib/meeting-form.ts` (both tested).
 - Agenda: filter buttons Upcoming / Waiting / All (All adds status filters), meetings grouped by day under **Today**, **Tomorrow**, then dates (`groupByDay`). Reschedule and cancel requests open Dialogs. "New meeting" only with `submit_outside_meeting`.
 - Live location is shown honestly with `liveLocationState()`: **consent** (permission off or not granted), **live** (last reading ≤ 90 s, the relay's stale threshold), **stale**, **unavailable**. Copy states the reading's age and never claims the person is at the meeting.
@@ -320,7 +321,7 @@ Get-NetTCPConnection -LocalPort 3000,3001 -State Listen -ErrorAction SilentlyCon
   ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b` and optionally `--pages key1,key2` (5b keys: `perf`, `meetings`, `approvals`; the meetings/approvals suites also log any sideways overflow). Never create one-off screenshot scripts.
+**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b` and optionally `--pages key1,key2` (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`; the meetings/approvals/lifecycle/targets suites also log any sideways overflow, and lifecycle/targets log console errors). Never create one-off screenshot scripts.
 
 To run the currently built UI in Docker:
 
@@ -367,7 +368,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `ROUTE_ACCESS` holds one rule per route in `app/(app)` (`{ roles }` or `{ permission }`); the most specific prefix wins and **unknown routes are denied**. Add a rule whenever you add a page.
 - The app shell uses `canAccessRoute(pathname, role)` for both the sidebar and the route guard; a denied route renders `<NoAccess />`. Nothing renders until the session check (`app/(app)/layout.tsx`) and identity hydration have finished.
 - Legacy routes are server redirects (not in `ROUTE_ACCESS`): `/settings` → `/hr?tab=office-schedule`; `/employees` → `/hr?tab=employees`; `/employees/[id]` → `/profile?employeeId=[id]`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`.
-- `/client-lifecycle` honours `?tab=requests|meetings|deals|targets`.
+- `/client-lifecycle` (sidebar and page title **Team Pipeline**, `components/client-lifecycle-workspace.tsx`) reads and writes `?tab=requests|meetings|deals|targets` (`router.replace`; unknown → requests, `lib/client-lifecycle.ts`). Radix Tabs at ≥768 px, a Select below. Tab bodies render no heading of their own (`DealsWorkspace` / `SalesTargetWorkspace` take `embedded`); Requests and Meetings are a Table at ≥1024 px and cards below (`RequestCard` from `components/crm/request-card.tsx`; `ClientContact` / `MeetingPlace` / `DetailsDialog readOnly` from `components/meetings/`).
 - Notifications whose link the viewer cannot open are dropped (`getNotifications` filters by `canAccessRoute`).
 - Prototype only: rules run in the browser against the switchable identity; the backend phase must enforce them server-side.
 
@@ -457,7 +458,8 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - Targets are defined in `lib/deals-store.ts`: `QUARTERLY_SALES_TARGET_EGP = 50M`, `MONTHLY_SALES_TARGET_EGP = ~16.67M`, `YEARLY_SALES_TARGET_EGP = 200M`.
 - `salesProgressForPeriod(deals, period, year, month?)` — returns per-sales-employee `{ value, target, pct }` for month / Q1-Q4 / year.
 - `salesTargetProgress(deals, reference)` — legacy helper returning month + quarter progress side by side.
-- UI shows period picker (Month / Q1 / Q2 / Q3 / Q4 / Year), year navigator, and progress bars per salesperson. Cancelled deals are excluded.
+- Screen rules in `lib/sales-targets.ts` (tested): `periodRange`, `periodTitle`, `targetForPeriod`, `dealsInPeriod` / `dealCounts` (Cancelled and Pending approval never count; date = contract, else reservation), `teamTotals` / `totalsOf` (achieved, target, remaining, above, uncapped %), `rankByAchievement` (by % of target, then volume, then name), `progressTone`.
+- UI: period picker (Month / Q1–Q4 / Year, month select, year navigator); team total at the top (achieved / target / remaining / %); per salesperson a bar, % and full tabular EGP, ranked (no rank until they have volume). Table at ≥1024 px, cards below; `EmptyState` when no deal counts in the period; one person selected adds a month/quarter breakdown. `embedded` hides the PageHeader inside Team Pipeline.
 
 ## Competition leaderboard (`lib/competition-config.ts`, `components/home-competition-section.tsx`)
 
@@ -615,7 +617,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 6. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 7. **Broker "Submit deal"** (Phase 5 backlog in `docs/AUDIT.md`): Broker submits client/project/unit/price/reservation date/notes without commissions → "Pending approval" deal → Sales Manager completes the split and approves. Needs a new `DealStatus` (store change, to approve).
-8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet.
+8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. `addVisit` in `lib/requests-store.ts` builds ids from `Date.now()`, so visits created in the same millisecond (the demo seed) share an id; lists key by id + index until the store uses `uid()` (store change, to approve). Desktop Deals "Del" deletes without confirmation (cards confirm).
 
 ## Installed project skills
 

@@ -7,7 +7,7 @@
  * --phase   Output folder: docs/screenshots/phase-{value}  (default: 5a)
  * --pages   Comma-separated page keys to capture; omit to capture all for the phase.
  *           Phase 5a keys: shell, leads, deals, broker
- *           Phase 5b keys: perf, meetings, approvals
+ *           Phase 5b keys: perf, meetings, approvals, lifecycle, targets
  *
  * Env vars:
  *   BASE        Server URL (default: http://localhost:3000)
@@ -332,6 +332,111 @@ async function runMeetingsScreenshots(browser) {
   }
 }
 
+/** Phase 5b B5/B6: Team Pipeline tabs (Sales Manager), a DatePicker open state, and Sales Targets. */
+async function runLifecycleScreenshots(browser) {
+  const dark = page => page.evaluate(() => document.documentElement.classList.add("dark"));
+  const desktop = { viewport: { width: 1440, height: 900 } };
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  const TABS = ["requests", "meetings", "deals", "targets"];
+
+  /** Logs page errors and console errors so dev-overlay "Issues" are visible in the run output. */
+  const logErrors = (page, kind) => {
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", async m => {
+      if (m.type() !== "error") return;
+      const args = await Promise.all(m.args().slice(1).map(a => a.jsonValue().catch(() => "?")));
+      const where = m.text().startsWith("Failed to load resource") ? ` (${m.location().url})` : "";
+      console.log(`  ${kind} console error: ${m.text().slice(0, 120)} ${JSON.stringify(args).slice(0, 300)}${where}`);
+    });
+  };
+
+  if (want("lifecycle")) {
+    for (const [kind, opts] of [["desktop", desktop], ["mobile", mobile]]) {
+      const ctx = await browser.newContext(opts);
+      const page = await ctx.newPage();
+      logErrors(page, kind);
+      await signInAs(page, "omar-nasser");
+
+      for (const tab of TABS) {
+        await nav(page, `${BASE}/client-lifecycle?tab=${tab}`);
+        await checkOverflow(page, `${kind} lifecycle ${tab}`);
+        await shot(page, `${kind}-lifecycle-${tab}-light`);
+      }
+
+      // Changing tab must write ?tab= (desktop: tab strip; mobile: the Select).
+      await nav(page, `${BASE}/client-lifecycle`);
+      if (kind === "desktop") {
+        await page.getByRole("tab", { name: "Meetings" }).click();
+      } else {
+        await page.getByRole("combobox", { name: "Section" }).click();
+        await shot(page, `${kind}-lifecycle-section-select-light`);
+        await page.getByRole("option", { name: "Meetings" }).click();
+      }
+      await page.waitForTimeout(500);
+      console.log(`  ${kind} tab switch -> ${new URL(page.url()).search}`);
+
+      await page.getByRole("button", { name: /^Details for/ }).first().click();
+      await shot(page, `${kind}-lifecycle-meeting-details-light`);
+      await page.keyboard.press("Escape");
+
+      // DatePicker open state inside the New Deal dialog, after two keyboard moves.
+      await nav(page, `${BASE}/client-lifecycle?tab=deals`);
+      await page.getByRole("button", { name: "New Deal" }).first().click();
+      await page.locator('[role="dialog"] button[aria-haspopup="dialog"]').first().click();
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowDown");
+      await checkOverflow(page, `${kind} datepicker open`);
+      await shot(page, `${kind}-datepicker-open-light`);
+      await page.keyboard.press("Escape");
+      const formStillOpen = await page.getByRole("heading", { name: "New Deal" }).isVisible();
+      console.log(`  ${kind} Esc closes only the calendar: ${formStillOpen ? "yes" : "NO - form closed too"}`);
+      await page.locator('[role="dialog"] button[aria-haspopup="dialog"]').first().click();
+      await dark(page);
+      await shot(page, `${kind}-datepicker-open-dark`);
+      await page.keyboard.press("Escape");
+      await page.keyboard.press("Escape");
+
+      for (const tab of TABS) {
+        await nav(page, `${BASE}/client-lifecycle?tab=${tab}`);
+        await dark(page);
+        await shot(page, `${kind}-lifecycle-${tab}-dark`);
+      }
+      await ctx.close();
+    }
+  }
+
+  if (want("targets")) {
+    for (const [kind, opts] of [["desktop", desktop], ["mobile", mobile]]) {
+      const ctx = await browser.newContext(opts);
+      const page = await ctx.newPage();
+      logErrors(page, kind);
+      await signInAs(page, "omar-nasser");
+      await nav(page, `${BASE}/sales-target`);
+      await checkOverflow(page, `${kind} targets`);
+      await shot(page, `${kind}-targets-light`);
+      if (kind === "mobile") {
+        await page.evaluate(() => window.scrollTo(0, 700));
+        await shot(page, `${kind}-targets-light-scrolled`);
+        await page.evaluate(() => window.scrollTo(0, 0));
+      }
+
+      await page.getByRole("button", { name: "Year", exact: true }).click();
+      await checkOverflow(page, `${kind} targets year`);
+      await shot(page, `${kind}-targets-year-light`);
+
+      await page.getByRole("button", { name: "Next year" }).click();
+      await shot(page, `${kind}-targets-empty-light`);
+      await page.getByRole("button", { name: "Previous year" }).click();
+
+      await dark(page);
+      await shot(page, `${kind}-targets-year-dark`);
+      await page.getByRole("button", { name: "Month", exact: true }).click();
+      await shot(page, `${kind}-targets-month-dark`);
+      await ctx.close();
+    }
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -341,6 +446,7 @@ async function run() {
   } else if (PHASE === "5b") {
     if (PAGES === null || PAGES.has("perf")) await runPerfScreenshots(browser);
     if (PAGES === null || PAGES.has("meetings") || PAGES.has("approvals")) await runMeetingsScreenshots(browser);
+    if (PAGES === null || PAGES.has("lifecycle") || PAGES.has("targets")) await runLifecycleScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b`);
     process.exit(1);
