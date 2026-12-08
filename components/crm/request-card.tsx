@@ -16,7 +16,7 @@ export function RequestCard({ req, index, meta }: { req: CRMRequest; index?: num
     <div className="rounded-2xl border border-border bg-surface-card">
       <div className="flex items-center gap-3 px-5 py-4">
         <button onClick={() => setExpanded(e => !e)} aria-expanded={expanded} className="flex min-w-0 flex-1 items-center gap-4 text-left transition hover:opacity-80">
-          <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-300">
+          <span className="hidden h-10 w-10 shrink-0 place-items-center rounded-xl bg-brand-50 sm:grid text-brand-700 dark:bg-brand-900 dark:text-brand-300">
             <Users className="h-5 w-5" />
           </span>
           <div className="min-w-0 flex-1">
@@ -26,7 +26,7 @@ export function RequestCard({ req, index, meta }: { req: CRMRequest; index?: num
                 <span className="rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">#{index + 1}</span>
               )}
             </div>
-            {meta && <p className="truncate text-xs font-medium text-secondary">{meta}</p>}
+            {meta && <p className="text-xs font-medium text-secondary">{meta}</p>}
             <p className="text-xs text-muted">{req.leadSource} · {req.budget} · {fmtTimeShort(req.submittedAt)}</p>
           </div>
         </button>

@@ -60,7 +60,7 @@ export function AllRequestsWorkspace() {
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
                   <TableHead>Date</TableHead>
-                  <TableHead>Sales agent</TableHead>
+                  <TableHead className="whitespace-nowrap">Sales agent</TableHead>
                   <TableHead>Client</TableHead>
                   <TableHead>Source</TableHead>
                   <TableHead>Budget</TableHead>
@@ -79,7 +79,7 @@ export function AllRequestsWorkspace() {
                     <TableCell className="max-w-[16rem]">
                       <ClientContact name={r.clientName} number={r.clientNumber} size="sm" />
                     </TableCell>
-                    <TableCell><Badge tone="default">{r.leadSource}</Badge></TableCell>
+                    <TableCell className="whitespace-nowrap"><Badge tone="default">{r.leadSource}</Badge></TableCell>
                     <TableCell className="whitespace-nowrap font-medium tabular-nums text-primary">{r.budget || "—"}</TableCell>
                     <TableCell className="max-w-xs text-secondary"><span className="line-clamp-2">{r.feedback || "—"}</span></TableCell>
                     <TableCell className="text-right">

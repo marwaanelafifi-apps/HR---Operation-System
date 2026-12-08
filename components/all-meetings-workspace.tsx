@@ -94,10 +94,10 @@ export function AllMeetingsWorkspace() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {rows.map(m => {
+                {rows.map((m, i) => {
                   const st = meetingStatus(m);
                   return (
-                    <TableRow key={m.id}>
+                    <TableRow key={`${m.id}-${i}`}>
                       <TableCell className="whitespace-nowrap">
                         <p className="font-medium tabular-nums text-primary">{fmtDatePadded(m.date)}</p>
                         <p className="text-xs tabular-nums text-muted">{m.time ? timeLabel(m.time) : "—"}</p>
@@ -129,10 +129,10 @@ export function AllMeetingsWorkspace() {
 
           {/* Cards below 1024 px: no sideways scrolling */}
           <ul className="space-y-3 lg:hidden">
-            {rows.map(m => {
+            {rows.map((m, i) => {
               const st = meetingStatus(m);
               return (
-                <li key={m.id} className="rounded-xl border border-border bg-surface-card p-4">
+                <li key={`${m.id}-${i}`} className="rounded-xl border border-border bg-surface-card p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <StatusPill status={st.label} tone={st.tone} />
                     <span className="text-xs tabular-nums text-muted">{fmtDatePadded(m.date)}{m.time ? ` · ${timeLabel(m.time)}` : ""}</span>

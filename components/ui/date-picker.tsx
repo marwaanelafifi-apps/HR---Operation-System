@@ -125,6 +125,8 @@ export function DatePicker({
           collisionPadding={12}
           aria-label="Choose a date"
           onOpenAutoFocus={e => { e.preventDefault(); focusDay(focusISO); }}
+          // Esc closes only the calendar: some forms close themselves on any window Escape.
+          onEscapeKeyDown={e => e.stopPropagation()}
           className="z-50 w-[19rem] max-w-[calc(100vw-1.5rem)] rounded-lg border border-border bg-surface-card p-3 text-primary shadow-lg focus:outline-none"
         >
           <div className="mb-2 flex items-center justify-between gap-2">
