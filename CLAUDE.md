@@ -617,6 +617,9 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## Pending / next steps
 
+Phase 5b (Sales surfaces) is closed: checklist, behaviour changes, per-role manual tests and open items in `docs/PHASE-5B.md`.
+
+
 1. **CRM Performance** — verify assessment count reflects new multi-submission model.
 2. **History workspace** — old submissions with legacy field names gracefully show only filled fields (confirmed by filter `([, v]) => v`).
 3. **Live location — mobile integration** — `postLiveLocation` / `fetchLiveLocation` are wired for the web demo; the mobile app will use the same API endpoints unchanged.
