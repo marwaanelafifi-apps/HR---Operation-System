@@ -295,6 +295,13 @@ Exports `loadMonthRecords(year, month)`, `readAttendanceRecord(dateStr?)`, `writ
 
 `LEAD_SOURCES` in `lib/leads-store.ts` (flat list): Facebook Ad, Instagram Ad, TikTok, Snapchat, WhatsApp Campaign, Walk-in, Referral, Previous Client, Cold Call, Exhibition / Event, Other.
 
+## Client Requests (`/crm/requests`, `components/crm-requests-workspace.tsx`)
+
+- Rules in `lib/client-requests.ts` (tested): `visibleRequests` (own only; viewers who can open Team Pipeline — CEO / Owner, Sales Manager — may pick a salesperson or "All salespeople", default **My requests**), daily target status per person per day (`On target` / `In progress` today / `Missed target` past day; target = `requestsTarget` from `lib/crm-task-config.ts`), `filterRequests` (search client/phone digits/salesperson/source/budget/feedback, status, inclusive date range, salesperson), `sortRequests` (date, salesperson, client, source, budget via `parseBudget`, status), `groupByDate`.
+- UI: PageHeader + New request; today tile (team view: salespeople on target); Toolbar (search, status, From/To DatePickers, salesperson for managers, sort select below 1024 px, Clear filters); `RequestsTable` (sortable headers with `aria-sort`) at ≥1024 px, `RequestCard`s grouped by day below; detail in `RequestDetailsSheet`; EmptyStates per case; `RequestsSkeleton` while loading.
+- New request form is built on FormField / Input / Radix Select (grouped `LEAD_SOURCE_GROUPS`) / Textarea; all five fields stay required and missing ones are named instead of a silently disabled button.
+- WhatsApp in request cards goes through `ClientContact` (`toWhatsAppNumber`).
+
 ## CRM Settings
 
 - Daily Targets card: requests, meetings, projects, ads link count — 3-column grid.
@@ -321,7 +328,7 @@ Get-NetTCPConnection -LocalPort 3000,3001 -State Listen -ErrorAction SilentlyCon
   ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b` and optionally `--pages key1,key2` (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`; the meetings/approvals/lifecycle/targets suites also log any sideways overflow, and lifecycle/targets log console errors). Never create one-off screenshot scripts.
+**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b` and optionally `--pages key1,key2` (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`, `requests`; the meetings/approvals/lifecycle/targets/requests suites also log any sideways overflow, and lifecycle/targets/requests log console errors). Never create one-off screenshot scripts.
 
 To run the currently built UI in Docker:
 
@@ -368,7 +375,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `ROUTE_ACCESS` holds one rule per route in `app/(app)` (`{ roles }` or `{ permission }`); the most specific prefix wins and **unknown routes are denied**. Add a rule whenever you add a page.
 - The app shell uses `canAccessRoute(pathname, role)` for both the sidebar and the route guard; a denied route renders `<NoAccess />`. Nothing renders until the session check (`app/(app)/layout.tsx`) and identity hydration have finished.
 - Legacy routes are server redirects (not in `ROUTE_ACCESS`): `/settings` → `/hr?tab=office-schedule`; `/employees` → `/hr?tab=employees`; `/employees/[id]` → `/profile?employeeId=[id]`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`.
-- `/client-lifecycle` (sidebar and page title **Team Pipeline**, `components/client-lifecycle-workspace.tsx`) reads and writes `?tab=requests|meetings|deals|targets` (`router.replace`; unknown → requests, `lib/client-lifecycle.ts`). Radix Tabs at ≥768 px, a Select below. Tab bodies render no heading of their own (`DealsWorkspace` / `SalesTargetWorkspace` take `embedded`); Requests and Meetings are a Table at ≥1024 px and cards below (`RequestCard` from `components/crm/request-card.tsx`; `ClientContact` / `MeetingPlace` / `DetailsDialog readOnly` from `components/meetings/`).
+- `/client-lifecycle` (sidebar and page title **Team Pipeline**, `components/client-lifecycle-workspace.tsx`) reads and writes `?tab=requests|meetings|deals|targets` (`router.replace`; unknown → requests, `lib/client-lifecycle.ts`). Radix Tabs at ≥768 px, a Select below. Tab bodies render no heading of their own (`DealsWorkspace` / `SalesTargetWorkspace` take `embedded`); Requests and Meetings are a Table at ≥1024 px and cards below (Requests share `RequestsTable` / `RequestCard` / `RequestDetailsSheet` from `components/crm/` with CRM › Client Requests; `ClientContact` / `MeetingPlace` / `DetailsDialog readOnly` from `components/meetings/`).
 - Notifications whose link the viewer cannot open are dropped (`getNotifications` filters by `canAccessRoute`).
 - Prototype only: rules run in the browser against the switchable identity; the backend phase must enforce them server-side.
 

@@ -7,7 +7,7 @@
  * --phase   Output folder: docs/screenshots/phase-{value}  (default: 5a)
  * --pages   Comma-separated page keys to capture; omit to capture all for the phase.
  *           Phase 5a keys: shell, leads, deals, broker
- *           Phase 5b keys: perf, meetings, approvals, lifecycle, targets
+ *           Phase 5b keys: perf, meetings, approvals, lifecycle, targets, requests
  *
  * Env vars:
  *   BASE        Server URL (default: http://localhost:3000)
@@ -437,6 +437,66 @@ async function runLifecycleScreenshots(browser) {
   }
 }
 
+/** Phase 5b B2: Client Requests (broker's own list; Sales Manager's team view), detail Sheet, form, empty filter. */
+async function runRequestsScreenshots(browser) {
+  const dark = page => page.evaluate(() => document.documentElement.classList.add("dark"));
+  const desktop = { viewport: { width: 1440, height: 900 } };
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+
+  for (const [kind, opts] of [["desktop", desktop], ["mobile", mobile]]) {
+    const ctx = await browser.newContext(opts);
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", m => { if (m.type() === "error") console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+
+    // Broker: own requests only, no salesperson filter.
+    await signInAs(page, "ahmed-khalil");
+    await nav(page, `${BASE}/crm/requests`);
+    await checkOverflow(page, `${kind} requests broker`);
+    await shot(page, `${kind}-requests-broker-light`);
+    const brokerHasAgentFilter = await page.getByRole("combobox", { name: "Salesperson" }).count();
+    console.log(`  ${kind} broker sees salesperson filter: ${brokerHasAgentFilter ? "YES - wrong" : "no"}`);
+
+    await page.getByRole("button", { name: /^Details for/ }).first().click();
+    await checkOverflow(page, `${kind} requests sheet`);
+    await shot(page, `${kind}-requests-sheet-light`);
+    await dark(page);
+    await shot(page, `${kind}-requests-sheet-dark`);
+    await page.keyboard.press("Escape");
+    await shot(page, `${kind}-requests-broker-dark`);
+
+    // New request: submit empty to show the missing-field messages.
+    await nav(page, `${BASE}/crm/requests`);
+    await page.getByRole("button", { name: "New request" }).first().click();
+    await page.getByRole("button", { name: "Log request" }).click();
+    await checkOverflow(page, `${kind} requests form`);
+    await shot(page, `${kind}-requests-form-errors-light`);
+    await page.keyboard.press("Escape");
+
+    // Search with no match.
+    await page.getByRole("searchbox", { name: "Search requests" }).fill("zzzz");
+    await shot(page, `${kind}-requests-empty-filter-light`);
+
+    // Sales Manager: whole team.
+    await signInAs(page, "omar-nasser");
+    await nav(page, `${BASE}/crm/requests`);
+    await page.getByRole("combobox", { name: "Salesperson" }).selectOption("all");
+    await page.waitForTimeout(400);
+    await checkOverflow(page, `${kind} requests team`);
+    await shot(page, `${kind}-requests-team-light`);
+    if (kind === "desktop") {
+      await page.getByRole("button", { name: "Budget" }).click();
+      await shot(page, `${kind}-requests-team-sorted-budget-light`);
+    }
+    await page.getByRole("button", { name: /^Details for/ }).first().click();
+    await shot(page, `${kind}-requests-team-sheet-light`);
+    await page.keyboard.press("Escape");
+    await dark(page);
+    await shot(page, `${kind}-requests-team-dark`);
+    await ctx.close();
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -447,6 +507,7 @@ async function run() {
     if (PAGES === null || PAGES.has("perf")) await runPerfScreenshots(browser);
     if (PAGES === null || PAGES.has("meetings") || PAGES.has("approvals")) await runMeetingsScreenshots(browser);
     if (PAGES === null || PAGES.has("lifecycle") || PAGES.has("targets")) await runLifecycleScreenshots(browser);
+    if (PAGES === null || PAGES.has("requests")) await runRequestsScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b`);
     process.exit(1);

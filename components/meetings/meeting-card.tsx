@@ -20,12 +20,13 @@ export type MeetingCardActions = {
 
 export type DeviceLocation = { permission: GeoPermission; supported: boolean; error: boolean };
 
-export function ClientContact({ name, number, size = "md" }: { name: string; number?: string; size?: "sm" | "md" }) {
+/** Client name, number, call and WhatsApp buttons. `showName={false}` when the name is already shown next to it. */
+export function ClientContact({ name, number, size = "md", showName = true }: { name: string; number?: string; size?: "sm" | "md"; showName?: boolean }) {
   const wa = toWhatsAppNumber(number);
   const btn = size === "sm" ? "h-8 w-8" : "h-9 w-9";
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-      <span className="truncate text-sm text-primary">{name}</span>
+      {showName && <span className="truncate text-sm text-primary">{name}</span>}
       {number && (
         <span className="flex items-center gap-1">
           <span className="text-xs tabular-nums text-muted">{number}</span>

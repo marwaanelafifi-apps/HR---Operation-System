@@ -41,6 +41,8 @@ interface DatePickerProps {
   required?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  /** Names the field when there is no <label>, e.g. "From date"; the chosen date is read after it. */
+  ariaLabel?: string;
   className?: string;
 }
 
@@ -50,7 +52,7 @@ interface DatePickerProps {
  */
 export function DatePicker({
   value, onChange, min, max,
-  disabled, placeholder = "Pick a date", className,
+  disabled, placeholder = "Pick a date", ariaLabel, className,
 }: DatePickerProps) {
   const [open, setOpen] = useState(false);
   const today = todayISO();
@@ -102,6 +104,7 @@ export function DatePicker({
             type="button"
             disabled={disabled}
             aria-haspopup="dialog"
+            aria-label={ariaLabel ? `${ariaLabel}: ${value ? displayDate(value) : "not set"}` : undefined}
             className={cn(
               "flex h-11 w-full items-center gap-2.5 rounded-md border border-border bg-surface-card px-3 text-left text-base text-primary sm:h-10 sm:text-sm",
               "transition-colors duration-fast hover:border-brand-600",

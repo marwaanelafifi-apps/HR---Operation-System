@@ -16,11 +16,14 @@ export function ToolbarSearch({
   value,
   onChange,
   placeholder = "Search…",
+  ariaLabel,
   className,
 }: {
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Accessible name; defaults to the placeholder. */
+  ariaLabel?: string;
   className?: string;
 }) {
   return (
@@ -31,8 +34,10 @@ export function ToolbarSearch({
         value={value}
         onChange={e => onChange(e.target.value)}
         placeholder={placeholder}
+        aria-label={ariaLabel ?? placeholder}
         className={cn(
-          "h-9 w-full rounded-md border border-border bg-surface-card pl-8 pr-3 text-sm text-primary",
+          // 16 px below 640 px so iOS does not zoom into the field
+          "h-9 w-full rounded-md border border-border bg-surface-card pl-8 pr-3 text-base text-primary sm:text-sm",
           "placeholder:text-muted",
           "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
           "min-w-[180px]",
@@ -47,12 +52,15 @@ export function ToolbarFilter({
   value,
   options,
   onChange,
+  ariaLabel,
   className,
 }: {
   label?: string;
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
+  /** Accessible name when there is no visible `label`. */
+  ariaLabel?: string;
   className?: string;
 }) {
   return (
@@ -61,7 +69,8 @@ export function ToolbarFilter({
       <select
         value={value}
         onChange={e => onChange(e.target.value)}
-        className="h-9 rounded-md border border-border bg-surface-card px-2.5 pr-7 text-sm text-primary focus:outline-none focus:ring-2 focus:ring-brand-600"
+        aria-label={ariaLabel ?? label}
+        className="h-9 rounded-md border border-border bg-surface-card px-2.5 pr-7 text-base text-primary focus:outline-none focus:ring-2 focus:ring-brand-600 sm:text-sm"
       >
         {options.map(o => (
           <option key={o.value} value={o.value}>{o.label}</option>

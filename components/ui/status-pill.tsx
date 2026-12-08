@@ -38,6 +38,11 @@ const STATUS_TONE: Record<string, Tone> = {
   Approved: "success",
   Declined: "danger",
 
+  // Client requests: the person's day against the daily requests target
+  "On target":     "success",
+  "In progress":   "warning",
+  "Missed target": "danger",
+
   // Supplies
   "In Progress": "info",
   Done:          "success",
