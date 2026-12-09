@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import type { CRMRequest } from "./crm-store";
 import type { VisitRequest } from "./requests-store";
-import { filterTeamMeetings, filterTeamRequests, fmtDuration, parseLifecycleTab } from "./client-lifecycle";
+import { filterTeamMeetings, fmtDuration, meetingMatchesSearch, parseLifecycleTab } from "./client-lifecycle";
 
 describe("parseLifecycleTab", () => {
   it("accepts the four tabs and falls back to requests", () => {
@@ -37,12 +36,40 @@ describe("filterTeamMeetings", () => {
   });
 });
 
-describe("filterTeamRequests", () => {
-  const req = (id: string, employeeId: string, submittedAt: string) => ({ id, employeeId, submittedAt } as CRMRequest);
-  const list = [req("1", "a", "2026-12-07T10:00:00Z"), req("2", "b", "2026-12-08T09:00:00Z"), req("3", "a", "2026-12-08T12:00:00Z")];
-  it("filters by agent id and sorts by submission, newest first", () => {
-    expect(filterTeamRequests(list, "all").map(r => r.id)).toEqual(["3", "2", "1"]);
-    expect(filterTeamRequests(list, "a").map(r => r.id)).toEqual(["3", "1"]);
+describe("filterTeamMeetings: search and date range", () => {
+  const people = [{ id: "ahmed-khalil", name: "Ahmed Khalil" }];
+  const list = [
+    visit({ id: "a", date: "2026-12-01", clientName: "Mona Fathy", clientNumber: "0100 123 4567", projectName: "Midtown", zone: "New Capital" }),
+    visit({ id: "b", date: "2026-12-05", clientName: "Omar Said", clientNumber: "01155550000", projectName: "Badya", zone: "October" }),
+    visit({ id: "c", date: "2026-12-09", clientName: "Hana Ali", clientNumber: "", projectName: "Midtown Sky", zone: "New Capital", meetingLocation: "Club house" }),
+  ];
+  const f = (o: Partial<{ q: string; from: string; to: string }>) =>
+    filterTeamMeetings(list, { agentId: "all", status: "all", ...o }, people).map(m => m.id);
+
+  it("searches client, salesperson, project, zone and place, case-insensitive", () => {
+    expect(f({ q: "midtown" })).toEqual(["c", "a"]);
+    expect(f({ q: "OMAR" })).toEqual(["b"]);
+    expect(f({ q: "ahmed" })).toEqual(["c", "b", "a"]);
+    expect(f({ q: "club" })).toEqual(["c"]);
+    expect(f({ q: "october" })).toEqual(["b"]);
+  });
+  it("matches the phone by digits only, from 3 digits", () => {
+    expect(f({ q: "123 45" })).toEqual(["a"]);
+    expect(f({ q: "01" })).toEqual([]);
+  });
+  it("keeps an inclusive date range, either end optional", () => {
+    expect(f({ from: "2026-12-05" })).toEqual(["c", "b"]);
+    expect(f({ to: "2026-12-05" })).toEqual(["b", "a"]);
+    expect(f({ from: "2026-12-05", to: "2026-12-05" })).toEqual(["b"]);
+    expect(f({ from: "", to: "" })).toEqual(["c", "b", "a"]);
+  });
+  it("combines search, range, salesperson and status", () => {
+    expect(f({ q: "midtown", from: "2026-12-02" })).toEqual(["c"]);
+    expect(filterTeamMeetings(list, { agentId: "ahmed-khalil", status: "rejected", q: "midtown" }, people)).toEqual([]);
+  });
+  it("blank search matches everything", () => {
+    expect(meetingMatchesSearch(list[0], "   ")).toBe(true);
+    expect(meetingMatchesSearch(list[0], undefined)).toBe(true);
   });
 });
 

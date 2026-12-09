@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Toolbar, ToolbarFilter, ToolbarSearch } from "@/components/ui/toolbar";
 import { useIdentity } from "@/components/identity-context";
 import { RequestCard } from "@/components/crm/request-card";
+import { SalespersonFilter } from "@/components/crm/salesperson-filter";
 import { RequestDetailsSheet } from "@/components/crm/request-details-sheet";
 import { RequestsSkeleton, RequestsTable } from "@/components/crm/requests-table";
 import { canAccessRoute } from "@/lib/access";
@@ -130,6 +131,7 @@ function RequestForm({ date, onClose }: { date: string; onClose: () => void }) {
 
 // ── Page ────────────────────────────────────────────────────────────────────
 
+const MY_REQUESTS_OPTION = [{ value: "me", label: "My requests" }];
 const STATUS_OPTIONS = [{ value: "all", label: "All statuses" }, ...REQUEST_STATUSES.map(s => ({ value: s, label: s }))];
 
 /** Sort choices for the cards (the table sorts by its column headers). */
@@ -201,11 +203,7 @@ export function CRMRequestsWorkspace() {
   const pct = Math.min(100, Math.round((todayCount / Math.max(1, target)) * 100));
   const teamOnTarget = peopleOnTarget(scope, salesPeople.map(p => p.id), target, today);
 
-  const agentOptions = [
-    { value: "me", label: "My requests" },
-    { value: "all", label: "All salespeople" },
-    ...salesPeople.filter(p => p.id !== me).map(p => ({ value: p.id, label: p.name })),
-  ];
+  const otherSalesPeople = salesPeople.filter(p => p.id !== me);
   const cardSort = CARD_SORTS.find(o => o.sort.key === sort.key && o.sort.dir === sort.dir)?.value ?? "date-desc";
   const showAgent = agentId === "all";
 
@@ -269,7 +267,7 @@ export function CRMRequestsWorkspace() {
       <Toolbar>
         <ToolbarSearch value={q} onChange={setQ} placeholder="Search client, phone, notes…" ariaLabel="Search requests" className="w-full sm:w-64" />
         <ToolbarFilter ariaLabel="Daily target status" value={status} onChange={v => setStatus(v as RequestTargetStatus | "all")} options={STATUS_OPTIONS} />
-        {canSeeTeam && <ToolbarFilter ariaLabel="Salesperson" value={agent} onChange={setAgent} options={agentOptions} />}
+        {canSeeTeam && <SalespersonFilter value={agent} onChange={setAgent} people={otherSalesPeople} leading={MY_REQUESTS_OPTION} />}
         <div className="flex items-center gap-2" role="group" aria-label="Date range">
           <DatePicker value={from} onChange={setFrom} max={to || undefined} placeholder="From" ariaLabel="From date" className="w-[9.5rem]" />
           <span className="text-sm text-muted" aria-hidden>–</span>

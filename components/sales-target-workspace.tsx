@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToolbarFilter } from "@/components/ui/toolbar";
+import { SalespersonFilter } from "@/components/crm/salesperson-filter";
 import { FilterButtons } from "@/components/meetings/filter-buttons";
 import { loadDeals, onDealsChanged, salesProgressForPeriod, getSalesEmployees } from "@/lib/deals-store";
 import { fmtEGPFull } from "@/lib/format";
@@ -94,8 +95,6 @@ export function SalesTargetWorkspace({ embedded = false }: { embedded?: boolean 
     });
   }, [person, period, year, deals, salesPeople]);
 
-  const personOptions = [{ value: "all", label: "All salespeople" }, ...salesPeople.map(e => ({ value: e.id, label: e.name }))];
-
   return (
     <div className="space-y-5 pb-8">
       {!embedded && <PageHeader title="Sales Targets" description="Team and individual sales volume against target." />}
@@ -116,7 +115,7 @@ export function SalesTargetWorkspace({ embedded = false }: { embedded?: boolean 
             <ChevronRight className="h-4 w-4" aria-hidden />
           </Button>
         </div>
-        <ToolbarFilter value={personId} onChange={setPersonId} options={personOptions} />
+        <SalespersonFilter value={personId} onChange={setPersonId} people={salesPeople} />
       </div>
 
       {/* Team total vs target */}

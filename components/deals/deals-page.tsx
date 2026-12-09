@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Toolbar, ToolbarSearch, ToolbarFilter } from "@/components/ui/toolbar";
+import { SalespersonFilter } from "@/components/crm/salesperson-filter";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
 import { StatusPill } from "@/components/ui/status-pill";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -70,14 +71,20 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
 
   const active = myDeals.filter(d => d.dealStatus !== "Cancelled");
   const stats  = dealStats(deals.filter(d => d.dealStatus !== "Cancelled"));
-  const tiles: { label: string; value: string | number; tone: "default" | "warning" | "info" | "success" | "brand" }[] = [
+  // Money tiles take a full row below 640 px and never wrap "EGP" onto its own line.
+  const money = (n: number) => (
+    <span className="whitespace-nowrap">
+      {fmtEGP(n).replace(/\s*EGP$/, "")}<span className="ml-1 text-sm font-semibold text-muted">EGP</span>
+    </span>
+  );
+  const tiles: { label: string; value: ReactNode; tone: "default" | "warning" | "info" | "success" | "brand"; wide?: boolean }[] = [
     { label: "Active Deals", value: active.length, tone: "default" },
     { label: "Reservations", value: active.filter(d => d.dealStatus === "Reservation").length, tone: "warning" },
     ...(access.commissions === "full" ? [
-      { label: "Total Revenue", value: fmtEGP(stats.totalRevenue), tone: "brand" as const },
-      { label: "Company Net", value: fmtEGP(stats.totalCompanyNet), tone: "success" as const },
+      { label: "Total Revenue", value: money(stats.totalRevenue), tone: "brand" as const, wide: true },
+      { label: "Company Net", value: money(stats.totalCompanyNet), tone: "success" as const, wide: true },
     ] : access.commissions === "own-line" ? [
-      { label: "My Commission", value: fmtEGP(active.reduce((sum, d) => sum + (d.myCommission ?? 0), 0)), tone: "brand" as const },
+      { label: "My Commission", value: money(active.reduce((sum, d) => sum + (d.myCommission ?? 0), 0)), tone: "brand" as const, wide: true },
     ] : [
       { label: "Paid", value: active.filter(d => d.dealStatus === "Paid").length, tone: "success" as const },
     ]),
@@ -92,10 +99,8 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
     { value: "Cancelled", label: "Cancelled" },
   ] as { value: string; label: string }[];
 
-  const peopleOptions = [
-    { value: "all", label: "All People" },
-    ...Array.from(new Map(myDeals.flatMap(d => d.parties).filter(p => p.employeeId).map(p => [p.employeeId, p.employeeName]))).map(([id, name]) => ({ value: id, label: name })),
-  ];
+  // Everyone who is a party on a visible deal, once each.
+  const dealPeople = myDeals.flatMap(d => d.parties).map(p => ({ id: p.employeeId, name: p.employeeName }));
 
   const periodOptions = [
     { value: "all", label: "All time" },
@@ -130,9 +135,9 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
       )}
       {embedded && newDealButton && <div className="mb-4 flex justify-end">{newDealButton}</div>}
 
-      <div className={cn("mb-6 grid grid-cols-2 gap-3", tiles.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3")}>
-        {tiles.map(({ label, value, tone }) => (
-          <StatTile key={label} label={label} value={value} tone={tone} />
+      <div className={cn("mb-6 grid grid-cols-2 gap-3", tiles.length === 4 ? "xl:grid-cols-4" : "lg:grid-cols-3")}>
+        {tiles.map(({ label, value, tone, wide }) => (
+          <StatTile key={label} label={label} value={value} tone={tone} className={cn("min-w-0", wide && "col-span-2 sm:col-span-1")} />
         ))}
       </div>
 
@@ -152,7 +157,7 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
       <Toolbar className="mb-5">
         <ToolbarSearch value={searchQ} onChange={setSearchQ} placeholder="Search client, project, developer…" className="flex-1 max-w-xs" />
         <ToolbarFilter value={filterStatus} onChange={v => setFilterStatus(v as typeof filterStatus)} options={statusOptions} />
-        <ToolbarFilter value={filterEmp} onChange={setFilterEmp} options={peopleOptions} />
+        <SalespersonFilter value={filterEmp} onChange={setFilterEmp} people={dealPeople} />
         <ToolbarFilter value={filterPeriod} onChange={v => setFilterPeriod(v as DealPeriodFilter)} options={periodOptions} />
         <span className="ml-auto text-sm text-muted">{filtered.length} deal{filtered.length !== 1 && "s"}</span>
       </Toolbar>

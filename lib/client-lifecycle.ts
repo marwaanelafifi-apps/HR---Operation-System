@@ -1,5 +1,4 @@
 // Pure rules for Team Pipeline (/client-lifecycle). Tested in client-lifecycle.test.ts.
-import type { CRMRequest } from "./crm-store";
 import type { VisitRequest } from "./requests-store";
 
 export type LifecycleTab = "requests" | "meetings" | "deals" | "targets";
@@ -29,13 +28,33 @@ export const MEETING_STATUS_FILTERS: { value: string; label: string }[] = [
   { value: "cancelled",            label: "Cancelled" },
 ];
 
+export type TeamMeetingFilter = {
+  agentId: string;  // employee id or "all"
+  status: string;   // raw store status or "all"
+  q?: string;       // search text
+  from?: string;    // YYYY-MM-DD or "" (inclusive)
+  to?: string;      // YYYY-MM-DD or "" (inclusive)
+};
+
+const digitsOnly = (s: string) => s.replace(/\D/g, "");
+
+/** Search text matches client, phone (3+ digits), salesperson, project, zone or place. */
+export function meetingMatchesSearch(m: VisitRequest, q: string | undefined): boolean {
+  const needle = (q ?? "").trim().toLowerCase();
+  if (!needle) return true;
+  const hay = [m.clientName, m.employeeName, m.projectName, m.zone, m.meetingLocation].join(" ").toLowerCase();
+  if (hay.includes(needle)) return true;
+  const d = digitsOnly(needle);
+  return d.length >= 3 && digitsOnly(String(m.clientNumber ?? "")).includes(d);
+}
+
 /**
- * Team meetings for one agent (or "all") and one raw status (or "all"), newest first.
- * Visits store the agent's name only, so the agent is matched by name.
+ * Team meetings for one agent (or "all"), one raw status (or "all"), a search and an inclusive
+ * date range, newest first. Visits store the agent's name only, so the agent is matched by name.
  */
 export function filterTeamMeetings(
   meetings: VisitRequest[],
-  filter: { agentId: string; status: string },
+  filter: TeamMeetingFilter,
   people: ReadonlyArray<{ id: string; name: string }>,
 ): VisitRequest[] {
   const agent = filter.agentId === "all" ? null : people.find(p => p.id === filter.agentId);
@@ -43,16 +62,11 @@ export function filterTeamMeetings(
     .filter(m => {
       if (filter.agentId !== "all" && (!agent || agent.name.trim() !== String(m.employeeName ?? "").trim())) return false;
       if (filter.status !== "all" && String(m.status ?? "").toLowerCase().trim() !== filter.status) return false;
-      return true;
+      if (filter.from && m.date < filter.from) return false;
+      if (filter.to && m.date > filter.to) return false;
+      return meetingMatchesSearch(m, filter.q);
     })
     .sort((a, b) => b.date.localeCompare(a.date) || (b.time ?? "").localeCompare(a.time ?? ""));
-}
-
-/** Client requests for one agent (or "all"), most recently submitted first. */
-export function filterTeamRequests(requests: CRMRequest[], agentId: string): CRMRequest[] {
-  return requests
-    .filter(r => agentId === "all" || r.employeeId === agentId)
-    .sort((a, b) => b.submittedAt.localeCompare(a.submittedAt));
 }
 
 /** Meeting length so far (or in total once closed): "<1m", "25m", "1h 5m". */

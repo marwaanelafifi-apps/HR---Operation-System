@@ -8,6 +8,7 @@
  * --pages   Comma-separated page keys to capture; omit to capture all for the phase.
  *           Phase 5a keys: shell, leads, deals, broker
  *           Phase 5b keys: perf, meetings, approvals, lifecycle, targets, requests
+ *           Phase 6 keys:  lifecycle, targets, requests (Team Pipeline re-check)
  *
  * Env vars:
  *   BASE        Server URL (default: http://localhost:3000)
@@ -480,7 +481,8 @@ async function runRequestsScreenshots(browser) {
     // Sales Manager: whole team.
     await signInAs(page, "omar-nasser");
     await nav(page, `${BASE}/crm/requests`);
-    await page.getByRole("combobox", { name: "Salesperson" }).selectOption("all");
+    await page.getByRole("combobox", { name: "Salesperson" }).click();
+    await page.getByRole("option", { name: "All salespeople" }).click();
     await page.waitForTimeout(400);
     await checkOverflow(page, `${kind} requests team`);
     await shot(page, `${kind}-requests-team-light`);
@@ -508,8 +510,12 @@ async function run() {
     if (PAGES === null || PAGES.has("meetings") || PAGES.has("approvals")) await runMeetingsScreenshots(browser);
     if (PAGES === null || PAGES.has("lifecycle") || PAGES.has("targets")) await runLifecycleScreenshots(browser);
     if (PAGES === null || PAGES.has("requests")) await runRequestsScreenshots(browser);
+  } else if (PHASE === "6") {
+    // 6a re-checks the Team Pipeline leftovers with the 5b suites.
+    if (PAGES === null || PAGES.has("lifecycle") || PAGES.has("targets")) await runLifecycleScreenshots(browser);
+    if (PAGES === null || PAGES.has("requests")) await runRequestsScreenshots(browser);
   } else {
-    console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b`);
+    console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6`);
     process.exit(1);
   }
 
