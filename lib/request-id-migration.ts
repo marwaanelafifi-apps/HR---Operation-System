@@ -27,17 +27,21 @@ export type KeyValueStorage = Pick<Storage, "getItem" | "setItem" | "key" | "len
 /**
  * Keeps the first record with each id and gives every later duplicate a new id from `makeId`.
  * New ids never clash with an existing id. Order and every other field are unchanged.
+ * `scopeOf` limits "duplicate" to records in the same scope (for stores that match records
+ * by a compound key such as employee + id); without it ids must be unique across the list.
  */
 export function dedupeIds<T extends { id: string }>(
   records: T[],
   makeId: () => string,
+  scopeOf?: (record: T) => string,
 ): { records: T[]; renames: IdRename<T>[] } {
   const taken = new Set(records.map((r) => r.id));
   const kept = new Set<string>();
   const renames: IdRename<T>[] = [];
   const out = records.map((r) => {
-    if (!kept.has(r.id)) {
-      kept.add(r.id);
+    const k = scopeOf ? `${scopeOf(r)}\u0000${r.id}` : r.id;
+    if (!kept.has(k)) {
+      kept.add(k);
       return r;
     }
     let id = makeId();

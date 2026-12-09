@@ -1,6 +1,8 @@
 // Vacation and HR letter requests — stored in this browser only.
 
 import { addDaysISO } from "./format";
+import { uid } from "./ids";
+import { repairStoreIds } from "./store-id-migration";
 
 export type Status = "pending" | "approved" | "rejected";
 
@@ -132,6 +134,7 @@ const KEY = "opshub_hr_requests_v1";
 const CHANGED = "opshub-hr-requests-changed";
 
 function load(): Store {
+  repairStoreIds();
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return { vacations: [], letters: [] };
@@ -149,7 +152,7 @@ export function loadHRRequests(): Store { return load(); }
 
 export function addVacation(v: Omit<VacationRequest, "id" | "status" | "submittedAt">) {
   const store = load();
-  save({ ...store, vacations: [{ ...v, id: `vac-${Date.now()}`, status: "pending", submittedAt: new Date().toISOString() }, ...store.vacations] });
+  save({ ...store, vacations: [{ ...v, id: uid("vac"), status: "pending", submittedAt: new Date().toISOString() }, ...store.vacations] });
 }
 
 /** Days of balance-consuming leave already approved or pending for an employee in a given year. */
@@ -166,7 +169,7 @@ export function annualLeaveUsed(employeeId: string, year: number): number {
 
 export function addLetter(l: Omit<LetterRequest, "id" | "status" | "submittedAt">) {
   const store = load();
-  save({ ...store, letters: [{ ...l, id: `letter-${Date.now()}`, status: "pending", submittedAt: new Date().toISOString() }, ...store.letters] });
+  save({ ...store, letters: [{ ...l, id: uid("letter"), status: "pending", submittedAt: new Date().toISOString() }, ...store.letters] });
 }
 
 export function decideHR(

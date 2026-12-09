@@ -1,5 +1,8 @@
 // Employee required documents — stored in localStorage per employee.
 
+import { uid } from "./ids";
+import { repairStoreIds } from "./store-id-migration";
+
 /** pending = not yet actioned · requested = admin asked employee to submit · employee_submitted = employee confirmed · received = admin marked as received */
 export type DocStatus = "pending" | "requested" | "employee_submitted" | "received";
 
@@ -76,6 +79,7 @@ function collapseSplitNationalIdRows(all: EmployeeDocument[]): EmployeeDocument[
 }
 
 function load(): EmployeeDocument[] {
+  repairStoreIds();
   try {
     const raw = window.localStorage.getItem(KEY);
     const parsed = raw ? (JSON.parse(raw) as EmployeeDocument[]) : [];
@@ -197,7 +201,7 @@ export function prefillDocsFromApplication(
 
 export function addCustomDoc(doc: Omit<EmployeeDocument, "id">): EmployeeDocument {
   const all = load();
-  const newDoc: EmployeeDocument = { ...doc, id: `doc-custom-${Date.now()}` };
+  const newDoc: EmployeeDocument = { ...doc, id: uid("doc-custom") };
   save([...all, newDoc]);
   return newDoc;
 }

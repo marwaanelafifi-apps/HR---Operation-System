@@ -1,6 +1,8 @@
 // Department / group store — admin-managed, browser localStorage only.
 
+import { uid } from "@/lib/ids";
 import { employees } from "@/lib/mock-data";
+import { repairStoreIds } from "@/lib/store-id-migration";
 
 export type Department = {
   id: string;
@@ -21,6 +23,7 @@ function seed(): Department[] {
 }
 
 export function loadDepartments(): Department[] {
+  repairStoreIds();
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return seed();
@@ -42,7 +45,7 @@ export function saveDepartment(dept: Department) {
 }
 
 export function addDepartment(name: string): Department {
-  const dept: Department = { id: `dept-${Date.now()}`, name: name.trim(), memberIds: [] };
+  const dept: Department = { id: uid("dept"), name: name.trim(), memberIds: [] };
   persist([...loadDepartments(), dept]);
   return dept;
 }

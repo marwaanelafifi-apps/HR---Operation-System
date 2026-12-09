@@ -1,5 +1,8 @@
 // Announcements store — browser localStorage only (prototype).
 
+import { uid } from "./ids";
+import { repairStoreIds } from "./store-id-migration";
+
 export type AudienceKind = "all" | "department" | "specific";
 export type Priority = "normal" | "urgent";
 
@@ -39,6 +42,7 @@ function seed(): Announcement[] {
 }
 
 export function loadAnnouncements(): Announcement[] {
+  repairStoreIds();
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return seed();
@@ -53,7 +57,7 @@ function persist(list: Announcement[]) {
 
 export function postAnnouncement(a: Omit<Announcement, "id" | "postedAt">): Announcement {
   const list = loadAnnouncements();
-  const rec: Announcement = { ...a, id: `ann-${Date.now()}`, postedAt: new Date().toISOString() };
+  const rec: Announcement = { ...a, id: uid("ann"), postedAt: new Date().toISOString() };
   persist([rec, ...list]);
   return rec;
 }

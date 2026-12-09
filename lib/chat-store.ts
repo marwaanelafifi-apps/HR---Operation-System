@@ -1,6 +1,7 @@
 "use client";
 
 import { uid } from "./ids";
+import { repairStoreIds } from "./store-id-migration";
 
 // Chat store — localStorage-based prototype.
 // Messages are per-browser; identity switching in the same browser simulates cross-user messaging.
@@ -56,6 +57,7 @@ export function onChatChanged(cb: () => void): () => void {
 
 // ── Conversations ─────────────────────────────────────────────────────────────
 export function loadConversations(): Conversation[] {
+  repairStoreIds();
   try { return JSON.parse(window.localStorage.getItem(CONVS_KEY) ?? "[]"); }
   catch { return []; }
 }
@@ -86,7 +88,7 @@ export function createDirectConversation(me: ChatMember, other: ChatMember): Con
 export function createGroupConversation(name: string, members: ChatMember[], creator: ChatMember): Conversation {
   const all = members.some(m => m.id === creator.id) ? members : [creator, ...members];
   const conv: Conversation = {
-    id: `grp-${Date.now()}`,
+    id: uid("grp"),
     kind: "group",
     name,
     members: all,

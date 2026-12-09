@@ -1,6 +1,7 @@
 "use client";
 
 import { todayISO, fmtTime, fmtWeekdayDateYear, lastSeenAgo, nameInitials } from "@/lib/format";
+import { uid } from "@/lib/ids";
 import { CATEGORY_PILL, rolePillClass } from "@/lib/category-palette";
 import { ResetLinkDialog } from "@/components/reset-link-dialog";
 import { useEffect, useState } from "react";
@@ -918,7 +919,7 @@ function ZonesTab() {
 
   const add = () => {
     if (!newZone.trim()) return;
-    setZones([...zones, { id: `z-${Date.now()}`, name: newZone.trim(), active: true }]);
+    setZones([...zones, { id: uid("z"), name: newZone.trim(), active: true }]);
     setNewZone("");
     setAdding(false);
     setSaved(false);
