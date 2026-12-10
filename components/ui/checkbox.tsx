@@ -12,10 +12,11 @@ export const Checkbox = forwardRef<
   <CheckboxPrimitive.Root
     ref={ref}
     className={cn(
-      "peer h-4 w-4 shrink-0 rounded-sm border border-border",
+      // Unchecked border and checked fill use the control tokens (≥ 3:1 on every surface, light and dark).
+      "peer h-4 w-4 shrink-0 rounded-sm border border-control-off bg-surface-card",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1",
       "disabled:cursor-not-allowed disabled:opacity-50",
-      "data-[state=checked]:bg-brand-700 data-[state=checked]:border-brand-700 data-[state=checked]:text-white",
+      "data-[state=checked]:border-control-on data-[state=checked]:bg-control-on data-[state=checked]:text-control-mark",
       className,
     )}
     {...props}

@@ -65,6 +65,7 @@ All colors, radii, shadows, and motion durations are defined as CSS custom prope
 
 ### Other tokens
 - Borders: `border-default`, `border-subtle`, `border-focus` (brand-600)
+- Form controls: `control-off` (slate-500 light / slate-400 dark), `control-on` (brand-700 / brand-500), `control-mark` (white / brand-950) — used by `Checkbox` and `Switch` only
 - Radius: `radius-sm` (4px), `radius-md` (6px), `radius-lg` (10px), `radius-xl` (14px)
 - Shadows: `shadow-sm`, `shadow-md`, `shadow-lg`
 - Motion: `duration-fast` (120ms), `duration-normal` (200ms), `duration-slow` (350ms) — `prefers-reduced-motion` zeroes all
@@ -76,7 +77,7 @@ Every interactive element: `focus-visible:ring-2 ring-brand-600 ring-offset-2`. 
 Single card surface (neutral-900 with brand accents). Override variables in `.dark` block of `globals.css`.
 
 ### Contrast guarantees (`lib/contrast.test.ts`)
-26 tests verify WCAG AA compliance: text-primary/secondary/muted on white/brand-25/brand-50 (light) and slate-800/brand-950 (dark); brand-700 on light surfaces ≥ 4.5:1; white on brand-700 ≥ 4.5:1; focus ring ≥ 3:1; semantic pill text (700 on 50) ≥ 4.5:1.
+26 tests verify WCAG AA compliance: text-primary/secondary/muted on white/brand-25/brand-50 (light) and slate-800/brand-950 (dark); brand-700 on light surfaces ≥ 4.5:1; white on brand-700 ≥ 4.5:1; focus ring ≥ 3:1; semantic pill text (700 on 50) ≥ 4.5:1. Checkbox / Switch: unchecked border, off outline + thumb, checked fill and check mark ≥ 3:1 in light and dark (`--control-off/on/mark`, Tailwind `control-off/on/mark`).
 
 ## Typography
 

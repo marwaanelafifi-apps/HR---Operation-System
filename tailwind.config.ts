@@ -51,6 +51,11 @@ const config: Config = {
           sidebar: "var(--surface-sidebar)",
           overlay: "var(--surface-overlay)",
         },
+        control: {
+          off:  "var(--control-off)",
+          on:   "var(--control-on)",
+          mark: "var(--control-mark)",
+        },
       },
       textColor: {
         primary:   "var(--text-primary)",

@@ -10,11 +10,14 @@ export const Switch = forwardRef<
 >(({ className, ...props }, ref) => (
   <SwitchPrimitive.Root
     className={cn(
-      "peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent",
+      // Off: an outlined track with a smaller thumb; on: a filled track. Both use the control tokens
+      // (≥ 3:1 on every surface, light and dark), so the state never depends on a faint grey.
+      "peer inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2",
       "transition-colors duration-fast",
       "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2",
       "disabled:cursor-not-allowed disabled:opacity-50",
-      "data-[state=checked]:bg-brand-700 data-[state=unchecked]:bg-slate-200 dark:data-[state=unchecked]:bg-slate-700",
+      "data-[state=checked]:border-control-on data-[state=checked]:bg-control-on",
+      "data-[state=unchecked]:border-control-off data-[state=unchecked]:bg-surface-card",
       className,
     )}
     {...props}
@@ -22,9 +25,10 @@ export const Switch = forwardRef<
   >
     <SwitchPrimitive.Thumb
       className={cn(
-        "pointer-events-none block h-4 w-4 rounded-full bg-white shadow-sm ring-0",
-        "transition-transform duration-fast",
-        "data-[state=checked]:translate-x-4 data-[state=unchecked]:translate-x-0",
+        "pointer-events-none block rounded-full ring-0",
+        "transition-[transform,width,height] duration-fast",
+        "data-[state=checked]:h-4 data-[state=checked]:w-4 data-[state=checked]:translate-x-4 data-[state=checked]:bg-control-mark",
+        "data-[state=unchecked]:h-2.5 data-[state=unchecked]:w-2.5 data-[state=unchecked]:translate-x-[3px] data-[state=unchecked]:bg-control-off",
       )}
     />
   </SwitchPrimitive.Root>

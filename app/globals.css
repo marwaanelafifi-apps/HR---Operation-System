@@ -61,6 +61,11 @@
     --border-muted:   #E2E8F0;
     --border-focus:   var(--brand-600);
 
+    /* ── Form controls (checkbox, switch): ≥ 3:1 on every surface ─────── */
+    --control-off:  #64748B;            /* unchecked border / switch outline + thumb */
+    --control-on:   var(--brand-700);   /* checked fill */
+    --control-mark: #FFFFFF;            /* check mark / thumb on the checked fill */
+
     /* ── Radius ────────────────────────────────────────────────────────── */
     --radius-sm:   6px;
     --radius-md:   8px;
@@ -98,6 +103,10 @@
     --border-default: #334155;
     --border-muted:   #1E293B;
     --border-focus:   var(--brand-500);
+
+    --control-off:  #94A3B8;
+    --control-on:   var(--brand-500);
+    --control-mark: var(--brand-950);
 
     --shadow-sm:  none;
     --shadow-md:  none;

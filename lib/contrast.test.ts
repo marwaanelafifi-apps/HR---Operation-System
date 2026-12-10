@@ -115,3 +115,22 @@ describe("contrast: semantic pill text (700 on 50 background)", () => {
     });
   }
 });
+
+// Form controls (components/ui/checkbox.tsx, switch.tsx). Values mirror --control-* in globals.css.
+describe("contrast: checkbox and switch states ≥ 3:1 (UI component)", () => {
+  const light = { off: "#64748B", on: T["brand-700"], mark: T.white, surfaces: [T.white, T["brand-25"], T["brand-50"]] };
+  const dark = { off: "#94A3B8", on: "#3D9B93" /* brand-500 */, mark: T["brand-950"], surfaces: [T["slate-800"], T["brand-950"], T["brand-900"]] };
+  for (const [mode, c] of [["light", light], ["dark", dark]] as const) {
+    for (const bg of c.surfaces) {
+      it(`${mode}: unchecked border / off outline + thumb on ${bg} ≥ ${AA_UI}`, () => {
+        expect(contrastRatio(c.off, bg)).toBeGreaterThanOrEqual(AA_UI);
+      });
+      it(`${mode}: checked fill on ${bg} ≥ ${AA_UI}`, () => {
+        expect(contrastRatio(c.on, bg)).toBeGreaterThanOrEqual(AA_UI);
+      });
+    }
+    it(`${mode}: check mark / thumb on the checked fill ≥ ${AA_UI}`, () => {
+      expect(contrastRatio(c.mark, c.on)).toBeGreaterThanOrEqual(AA_UI);
+    });
+  }
+});
