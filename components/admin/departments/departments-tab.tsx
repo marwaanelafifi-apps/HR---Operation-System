@@ -12,6 +12,8 @@ import { Input } from "@/components/ui/input";
 import { Section } from "@/components/ui/section";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ToolbarSearch } from "@/components/ui/toolbar";
+import { useIdentity } from "@/components/identity-context";
+import { logAuditEvent } from "@/lib/audit-log";
 import { addDepartment, deleteDepartment, loadDepartments, onDepartmentsChanged, saveDepartment, type Department } from "@/lib/departments-store";
 import { loadEmployees, type Employee } from "@/lib/employees-store";
 import { cn } from "@/lib/utils";
@@ -25,6 +27,10 @@ function nameError(name: string, depts: readonly Department[], exceptId?: string
 
 /** Departments and groups used to target announcements. Every change is saved at once. */
 export function DepartmentsTab() {
+  const identity = useIdentity();
+  const [status, setStatus] = useState("");
+  const audit = (action: string, description: string, details?: string) =>
+    logAuditEvent({ category: "admin", action, actorId: identity.employeeId, actorName: identity.employeeName, description, details });
   const [depts, setDepts] = useState<Department[] | null>(null);
   const [people, setPeople] = useState<Employee[]>([]);
   const [newName, setNewName] = useState("");
@@ -53,6 +59,7 @@ export function DepartmentsTab() {
     const err = nameError(newName, depts!);
     if (err) { setNewError(err); return; }
     const d = addDepartment(newName);
+    audit("group_added", `Group added: ${d.name}`);
     setNewName(""); setNewError(""); setOpen(d.id);
   }
 
@@ -61,11 +68,16 @@ export function DepartmentsTab() {
     const err = nameError(renaming.name, depts!, renaming.dept.id);
     if (err) { setRenaming({ ...renaming, error: err }); return; }
     saveDepartment({ ...renaming.dept, name: renaming.name.trim() });
+    audit("group_renamed", `Group renamed: ${renaming.dept.name} → ${renaming.name.trim()}`);
     setRenaming(null);
   }
 
-  const toggleMember = (d: Department, id: string, on: boolean) =>
+  function toggleMember(d: Department, id: string, on: boolean) {
     saveDepartment({ ...d, memberIds: on ? [...d.memberIds, id] : d.memberIds.filter(m => m !== id) });
+    const who = people.find(p => p.id === id)?.name ?? id;
+    audit(on ? "group_member_added" : "group_member_removed", `${who} ${on ? "added to" : "removed from"} ${d.name}`);
+    setStatus(`${who} ${on ? "added to" : "removed from"} ${d.name}. Saved.`);
+  }
 
   return (
     <Section title="Departments and groups" description="Announcements can be sent to a group. Changes are saved as you make them.">
@@ -78,16 +90,17 @@ export function DepartmentsTab() {
         <Button type="submit"><Plus className="h-4 w-4" aria-hidden /> Add group</Button>
       </form>
 
+      <p role="status" aria-live="polite" className="mb-2 text-sm text-success-700 empty:hidden dark:text-emerald-300">{status}</p>
       {depts.length === 0 ? (
         <EmptyState icon={<Users className="h-8 w-8" aria-hidden />} title="No groups yet" description="Add one to target announcements at a team." />
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="-mx-4 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0">
           {depts.map(d => {
             const isOpen = open === d.id;
             const panelId = `dept-${d.id}-members`;
             return (
               <li key={d.id}>
-                <div className="flex items-center gap-2 px-3 py-2.5">
+                <div className="flex items-center gap-2 px-4 py-2.5">
                   <button type="button" onClick={() => { setOpen(isOpen ? null : d.id); setMemberQ(""); }} aria-expanded={isOpen} aria-controls={panelId}
                     className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
                     <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform duration-fast", isOpen && "rotate-180")} aria-hidden />
@@ -102,7 +115,7 @@ export function DepartmentsTab() {
                   </Button>
                 </div>
                 {isOpen && (
-                  <div id={panelId} className="border-t border-border bg-surface-page px-3 py-3">
+                  <div id={panelId} className="border-t border-border bg-surface-page px-4 py-3">
                     <ToolbarSearch value={memberQ} onChange={setMemberQ} placeholder="Search people…" ariaLabel={`Search people to add to ${d.name}`} className="mb-3 w-full sm:w-64" />
                     <fieldset>
                       <legend className="sr-only">Members of {d.name}</legend>
@@ -157,7 +170,7 @@ export function DepartmentsTab() {
           : "The group is empty. Announcements can no longer target it."}
         confirmLabel="Delete group"
         variant="danger"
-        onConfirm={() => { if (deleting) deleteDepartment(deleting.id); setDeleting(null); }}
+        onConfirm={() => { if (deleting) { deleteDepartment(deleting.id); audit("group_deleted", `Group deleted: ${deleting.name}`, `${deleting.memberIds.length} members`); } setDeleting(null); }}
       />
     </Section>
   );

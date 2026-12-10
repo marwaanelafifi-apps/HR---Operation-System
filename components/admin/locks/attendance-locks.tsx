@@ -51,9 +51,9 @@ export function AttendanceTab() {
       {shown.length === 0 ? (
         <EmptyState icon={<Users className="h-8 w-8" aria-hidden />} title="Nobody matches" description="Try another name, role or department." />
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="-mx-4 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0">
           {shown.map(r => (
-            <li key={r.id} className="flex items-center gap-3 px-3 py-2.5">
+            <li key={r.id} className="flex items-center gap-3 px-4 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-primary">{r.name}</p>
                 <p className="truncate text-xs text-muted">{r.role}{r.department ? ` · ${r.department}` : ""}</p>

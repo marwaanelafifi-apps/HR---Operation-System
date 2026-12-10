@@ -3,12 +3,17 @@
 import { KeyRound, MoreHorizontal, Pencil, Trash2, UserCheck, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import type { Employee } from "@/lib/employees-store";
+import { hasLoginCredential, type Employee } from "@/lib/employees-store";
 
 export type UserAction = "edit" | "reset" | "toggle-status" | "delete";
 
 /** Edit button plus a labelled menu for the rarer actions. */
-export function UserRowActions({ emp, onAction }: { emp: Employee; onAction: (a: UserAction, emp: Employee) => void }) {
+export function UserRowActions({ emp, onAction, blocked }: {
+  emp: Employee;
+  onAction: (a: UserAction, emp: Employee) => void;
+  /** Why delete / deactivate is not allowed for this row (yourself, the last CEO / Owner), or null. */
+  blocked: { delete: string | null; deactivate: string | null };
+}) {
   const inactive = emp.status === "Inactive";
   return (
     <div className="flex items-center justify-end gap-1">
@@ -23,18 +28,27 @@ export function UserRowActions({ emp, onAction }: { emp: Employee; onAction: (a:
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
           <DropdownMenuItem onSelect={() => onAction("reset", emp)}>
-            <KeyRound className="mr-2 h-4 w-4" aria-hidden /> Send password reset link
+            <KeyRound className="mr-2 h-4 w-4" aria-hidden /> {hasLoginCredential(emp) ? "Send password reset link" : "Send welcome link"}
           </DropdownMenuItem>
-          <DropdownMenuItem onSelect={() => onAction("toggle-status", emp)}>
-            {inactive ? <UserCheck className="mr-2 h-4 w-4" aria-hidden /> : <UserX className="mr-2 h-4 w-4" aria-hidden />}
-            {inactive ? "Activate" : "Deactivate"}
+          <DropdownMenuItem onSelect={() => onAction("toggle-status", emp)} disabled={!inactive && !!blocked.deactivate} className="items-start">
+            {inactive ? <UserCheck className="mr-2 mt-0.5 h-4 w-4" aria-hidden /> : <UserX className="mr-2 mt-0.5 h-4 w-4" aria-hidden />}
+            <MenuLabel text={inactive ? "Activate" : "Deactivate"} reason={inactive ? null : blocked.deactivate} />
           </DropdownMenuItem>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => onAction("delete", emp)} className="text-danger-700 focus:text-danger-700 dark:text-rose-300">
-            <Trash2 className="mr-2 h-4 w-4" aria-hidden /> Delete employee
+          <DropdownMenuItem onSelect={() => onAction("delete", emp)} disabled={!!blocked.delete} className="items-start text-danger-700 focus:text-danger-700 dark:text-rose-300">
+            <Trash2 className="mr-2 mt-0.5 h-4 w-4" aria-hidden /> <MenuLabel text="Delete employee" reason={blocked.delete} />
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
+  );
+}
+
+function MenuLabel({ text, reason }: { text: string; reason: string | null }) {
+  return (
+    <span className="min-w-0">
+      <span className="block">{text}</span>
+      {reason && <span className="block text-xs text-muted">{reason}</span>}
+    </span>
   );
 }

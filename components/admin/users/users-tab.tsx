@@ -53,6 +53,11 @@ export function UsersTab() {
   const roleFilter = useMemo(() => [{ value: ANY, label: "All roles" }, ...loadRoles().map(r => ({ value: r, label: r }))], []);
   const statusFilter = [{ value: ANY, label: "All statuses" }, ...STATUS_LIST.map(s => ({ value: s, label: s }))];
   const filtered = filter.q.trim() !== "" || filter.role !== ANY || filter.status !== ANY;
+  const showCreated = (emps ?? []).some(e => e.createdAt);
+  const blockedFor = (emp: Employee) => ({
+    delete: userChangeBlocked(emp, { kind: "delete" }, identity.employeeId, emps ?? []),
+    deactivate: emp.status === "Inactive" ? null : userChangeBlocked(emp, { kind: "update", role: emp.role, status: "Inactive" }, identity.employeeId, emps ?? []),
+  });
 
   if (!emps) return <UsersSkeleton />;
 
@@ -130,7 +135,7 @@ export function UsersTab() {
                   <TableHead>Status</TableHead>
                   <TableHead>Sign-in</TableHead>
                   <TableHead>Last seen</TableHead>
-                  <TableHead>Created</TableHead>
+                  {showCreated && <TableHead>Created</TableHead>}
                   <TableHead className="w-40"><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
               </TableHeader>
@@ -143,20 +148,20 @@ export function UsersTab() {
                     <TableCell><UserStatus status={emp.status} /></TableCell>
                     <TableCell className="text-secondary">{hasLoginCredential(emp) ? "Has a login" : "No login yet"}</TableCell>
                     <TableCell className="whitespace-nowrap text-secondary">{lastSeenAgo(emp.lastSeen)}</TableCell>
-                    <TableCell className="whitespace-nowrap text-secondary">{fmtDateGB(emp.createdAt)}</TableCell>
-                    <TableCell><UserRowActions emp={emp} onAction={act} /></TableCell>
+                    {showCreated && <TableCell className="whitespace-nowrap text-secondary">{fmtDateGB(emp.createdAt)}</TableCell>}
+                    <TableCell><UserRowActions emp={emp} onAction={act} blocked={blockedFor(emp)} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
           </div>
 
-          <ul className="space-y-3 lg:hidden">
+          <ul className="-mx-4 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0 lg:hidden">
             {list.map(emp => (
-              <li key={emp.id} className="rounded-md border border-border p-3">
+              <li key={emp.id} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <Person emp={emp} self={emp.id === identity.employeeId} />
-                  <UserRowActions emp={emp} onAction={act} />
+                  <UserRowActions emp={emp} onAction={act} blocked={blockedFor(emp)} />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <RolePill role={emp.role} />
@@ -173,7 +178,7 @@ export function UsersTab() {
         </>
       )}
 
-      {form && <UserFormDialog target={form} emps={emps} depts={depts} onSaved={refresh} onClose={() => setForm(null)} />}
+      {form && <UserFormDialog target={form} emps={emps} depts={depts} onSaved={refresh} onDone={text => setNotice({ tone: "ok", text })} onClose={() => setForm(null)} />}
       {resetEmp && <ResetLinkDialog employee={resetEmp} onClose={() => setResetEmp(null)} />}
       <ConfirmDialog
         open={pending?.kind === "delete"}

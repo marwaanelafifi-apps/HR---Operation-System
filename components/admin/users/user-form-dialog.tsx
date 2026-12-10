@@ -8,6 +8,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { logAuditEvent } from "@/lib/audit-log";
 import { saveDepartment, type Department } from "@/lib/departments-store";
 import { hasLoginCredential, STATUS_LIST, type Employee } from "@/lib/employees-store";
 import { nameInitials } from "@/lib/format";
@@ -21,11 +22,13 @@ import { saveUserAccount, type UserForm } from "./save-user";
 export type UserFormTarget = { mode: "add"; link?: Employee } | { mode: "edit"; emp: Employee };
 
 /** Add or edit a user's sign-in: email, optional first password (hash only), role, status, groups. */
-export function UserFormDialog({ target, emps, depts, onSaved, onClose }: {
+export function UserFormDialog({ target, emps, depts, onSaved, onDone, onClose }: {
   target: UserFormTarget;
   emps: Employee[];
   depts: Department[];
   onSaved: () => void;
+  /** Called once after a successful save with a short confirmation. */
+  onDone: (message: string) => void;
   onClose: () => void;
 }) {
   const identity = useIdentity();
@@ -41,6 +44,7 @@ export function UserFormDialog({ target, emps, depts, onSaved, onClose }: {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmDeactivate, setConfirmDeactivate] = useState(false);
 
   const roles = roleOptions(loadRoles(), form.role);
   const pickable = emps.filter(e => !hasLoginCredential(e));
@@ -54,16 +58,30 @@ export function UserFormDialog({ target, emps, depts, onSaved, onClose }: {
       const blocked = userChangeBlocked(editing, { kind: "update", role: form.role, status: form.status }, identity.employeeId, emps);
       if (blocked) { setError(blocked); return; }
     }
+    if (editing && editing.status !== "Inactive" && form.status === "Inactive" && !confirmDeactivate) {
+      setConfirmDeactivate(true);
+      setError(`${editing.name} will be marked Inactive. Press "Deactivate and save" to confirm.`);
+      return;
+    }
     if (form.password && !scorePassword(form.password).meetsMinimum) {
       setError("The password doesn't meet the minimum requirements."); return;
     }
     setError(""); setSaving(true);
     try {
       await saveUserAccount({ form, editing, linkedEmpId: linkedId, emps, actor: { id: identity.employeeId, name: identity.employeeName } });
+      const changes = editing ? userChanges(editing, form) : `${form.role} · ${form.status}`;
+      logAuditEvent({
+        category: "admin", action: editing ? "user_updated" : "user_added",
+        actorId: identity.employeeId, actorName: identity.employeeName,
+        subjectId: editing?.id ?? linkedId ?? undefined, subjectName: form.name.trim() || editing?.name,
+        description: editing ? `User updated: ${editing.name}` : `User added: ${form.name.trim()}`,
+        details: changes || undefined,
+      });
+      onDone(editing ? `${editing.name} saved.` : `${form.name.trim()} added. ${form.password ? "They must change the password at first sign-in." : "Send them a welcome link from the row menu (More actions › Send welcome link)."}`);
       onSaved();
       onClose();
     } catch {
-      setError("Something went wrong saving the user. Try again.");
+      setError("Could not save. This browser's storage may be full or unavailable; your entries are kept, try again.");
     } finally {
       setSaving(false);
     }
@@ -77,7 +95,7 @@ export function UserFormDialog({ target, emps, depts, onSaved, onClose }: {
 
   return (
     <Dialog open onOpenChange={o => { if (!o && !saving) onClose(); }}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-lg" onEscapeKeyDown={e => { if (showDrop) { e.preventDefault(); setShowDrop(false); } }}>
         <DialogHeader>
           <DialogTitle>{editing ? "Edit user" : "Add user"}</DialogTitle>
           <DialogDescription>
@@ -117,17 +135,17 @@ export function UserFormDialog({ target, emps, depts, onSaved, onClose }: {
               </Select>
             </FormField>
             <FormField label="Status">
-              <Select value={form.status} onValueChange={status => setForm(p => ({ ...p, status }))}>
+              <Select value={form.status} onValueChange={status => { setForm(p => ({ ...p, status })); setConfirmDeactivate(false); setError(""); }}>
                 <SelectTrigger aria-label="Status" className="text-base sm:text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>{STATUS_LIST.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}</SelectContent>
               </Select>
             </FormField>
           </div>
 
-          {depts.length > 0 && (
+          {depts.length > 0 && groupEmp && (
             <fieldset>
               <legend className="text-sm font-medium text-primary">Groups</legend>
-              <p className="text-xs text-muted">{groupEmp ? "Saved as you tick. The group named after their department is automatic." : "Groups can be set after the user is created."}</p>
+              <p className="text-xs text-muted">Saved as you tick, even if you cancel. The group named after their department is automatic.</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {depts.map(d => {
                   const auto = !!groupEmp && d.name.toLowerCase() === (groupEmp.department || "").toLowerCase();
@@ -150,9 +168,19 @@ export function UserFormDialog({ target, emps, depts, onSaved, onClose }: {
 
         <DialogFooter className="gap-2">
           <Button variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
-          <Button onClick={save} disabled={saving}>{saving ? "Saving…" : editing ? "Save changes" : "Add user"}</Button>
+          <Button onClick={save} disabled={saving} variant={confirmDeactivate ? "destructive" : "default"}>{saving ? "Saving…" : confirmDeactivate ? "Deactivate and save" : editing ? "Save changes" : "Add user"}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
   );
+}
+
+/** "Role Broker → Sales Manager · Status Active → Inactive · email changed · password set" */
+function userChanges(before: Employee, after: UserForm): string {
+  const out: string[] = [];
+  if (before.role !== after.role) out.push(`Role ${before.role} → ${after.role}`);
+  if (before.status !== after.status) out.push(`Status ${before.status} → ${after.status}`);
+  if ((before.email ?? "") !== after.email) out.push("email changed");
+  if (after.password) out.push("password set");
+  return out.join(" · ");
 }

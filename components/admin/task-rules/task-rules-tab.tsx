@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, RotateCcw } from "lucide-react";
 import { SaveBar } from "@/components/admin/shared/save-bar";
+import { useUnsavedGuard } from "@/components/admin/shared/unsaved-guard";
+import { useIdentity } from "@/components/identity-context";
+import { logAuditEvent } from "@/lib/audit-log";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -13,7 +16,7 @@ import {
   DEFAULT_CONFIG, loadCRMTaskConfig, onCRMTaskConfigChanged, saveCRMTaskConfig,
   type CRMTasksConfig, type CustomTask, type KnowledgeFieldConfig, type TaskAttachment, type TaskLink,
 } from "@/lib/crm-task-config";
-import { clampTarget, isConfigDirty, resetSummary, TARGET_LIMITS, type TargetKey } from "@/lib/crm-task-rules";
+import { clampTarget, configChanges, isConfigDirty, resetSummary, TARGET_LIMITS, type TargetKey } from "@/lib/crm-task-rules";
 import { todayISO } from "@/lib/format";
 import { uid } from "@/lib/ids";
 import { AssessmentFields } from "./assessment-fields";
@@ -35,6 +38,7 @@ const TARGETS: { key: TargetKey; label: string }[] = [
 
 /** Settings › CRM Task Rules (was /crm/settings). Edits stay local until Save. */
 export function TaskRulesTab() {
+  const identity = useIdentity();
   const [saved, setSaved] = useState<CRMTasksConfig | null>(null);
   const [config, setConfig] = useState<CRMTasksConfig>(DEFAULT_CONFIG);
   const [open, setOpen] = useState<Set<string>>(new Set());
@@ -46,6 +50,7 @@ export function TaskRulesTab() {
 
   const dirty = saved !== null && isConfigDirty(saved, config);
   dirtyRef.current = dirty;
+  const guard = useUnsavedGuard(dirty);
 
   useEffect(() => {
     const c = loadCRMTaskConfig();
@@ -75,6 +80,7 @@ export function TaskRulesTab() {
   function save() {
     try {
       saveCRMTaskConfig(config);
+      if (saved) logAuditEvent({ category: "crm", action: "crm_task_rules_saved", actorId: identity.employeeId, actorName: identity.employeeName, description: "CRM task rules changed", details: configChanges(saved, config) });
       setSaved(config);
       setJustSaved(true);
       window.setTimeout(() => setJustSaved(false), 2500);
@@ -135,16 +141,17 @@ export function TaskRulesTab() {
       <Section
         title="Custom tasks"
         description="Extra tasks every salesperson sees from the start date, once or on repeat."
-        actions={<Button size="sm" onClick={addTask}><Plus className="h-4 w-4" aria-hidden /> Add task</Button>}
+        actions={<Button size="sm" className="whitespace-nowrap" onClick={addTask}><Plus className="h-4 w-4" aria-hidden /> Add task</Button>}
       >
         {config.customTasks.length === 0 ? (
           <EmptyState title="No custom tasks" description="Add one for a recurring report or a one-off assignment." />
         ) : (
-          <ul className="space-y-3">
+          <ul className="-mx-4 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0">
             {config.customTasks.map(t => (
               <CustomTaskCard
                 key={t.id}
                 task={t}
+                onOpenLocks={() => guard.goToTab("locks")}
                 open={open.has(t.id)}
                 onToggleOpen={() => setOpen(prev => { const n = new Set(prev); if (n.has(t.id)) n.delete(t.id); else n.add(t.id); return n; })}
                 onChange={patch => patchTask(t.id, x => ({ ...x, ...patch }))}
@@ -164,7 +171,7 @@ export function TaskRulesTab() {
         <Button variant="ghost" size="sm" onClick={() => setConfirmReset(true)}><RotateCcw className="h-4 w-4" aria-hidden /> Reset to defaults</Button>
       </div>
 
-      <SaveBar dirty={dirty} saved={justSaved} error={error} onSave={save} onDiscard={() => { setConfig(saved); setError(""); }} note="switching tabs discards them" />
+      <SaveBar dirty={dirty} saved={justSaved} error={error} onSave={save} onDiscard={() => { setConfig(saved); setError(""); }}  />
 
       <ConfirmDialog
         open={confirmReset}

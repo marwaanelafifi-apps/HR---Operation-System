@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { SaveBar } from "@/components/admin/shared/save-bar";
+import { useUnsavedGuard } from "@/components/admin/shared/unsaved-guard";
 import { useIdentity } from "@/components/identity-context";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -48,6 +49,7 @@ export function PermissionsTab() {
   }, []);
 
   const changes = changedSwitches(saved, perms);
+  useUnsavedGuard(changes > 0);
   useEffect(() => {
     if (changes === 0) return;
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
@@ -145,7 +147,7 @@ export function PermissionsTab() {
       </Section>
 
       <SaveBar dirty={changes > 0} saved={justSaved} onSave={save} onDiscard={() => setPerms(saved)} saveLabel="Save permissions"
-        note={`${changes} switch${changes === 1 ? "" : "es"} changed; switching tabs discards them`} />
+        note={`${changes} switch${changes === 1 ? "" : "es"} changed`} />
 
       <Dialog open={renaming !== null} onOpenChange={o => { if (!o) setRenaming(null); }}>
         <DialogContent className="sm:max-w-sm">

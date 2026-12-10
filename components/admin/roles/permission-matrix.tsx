@@ -23,7 +23,7 @@ type Props = {
 /** Roles × permissions grid for ≥768 px. The permission column stays put while roles scroll sideways. */
 export function PermissionMatrixTable({ roles, perms, saved, holders, onToggle, onRename, onDelete }: Props) {
   return (
-    <div className="overflow-x-auto rounded-md border border-border">
+    <div className="-mx-4 -mb-4 overflow-x-auto">
       <table className="w-full border-separate border-spacing-0 text-sm">
         <caption className="sr-only">Permissions by role. Each row names the screen it controls.</caption>
         <thead>
@@ -109,13 +109,13 @@ export function PermissionList({ role, perms, saved, onToggle }: { role: string;
       {GROUPS.map(g => (
         <fieldset key={g.label}>
           <legend className="text-xs font-semibold text-secondary">{g.label}</legend>
-          <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+          <ul className="-mx-4 mt-2 divide-y divide-border border-y border-border">
             {g.defs.map(def => {
               const on = !!perms[role]?.[def.key];
               const changed = on !== !!saved[role]?.[def.key];
               const id = `perm-${def.key}`;
               return (
-                <li key={def.key} className={cn("flex items-start gap-3 px-3 py-3", changed && "bg-warning-50 dark:bg-amber-950")}>
+                <li key={def.key} className={cn("flex items-start gap-3 px-4 py-3", changed && "bg-warning-50 dark:bg-amber-950")}>
                   <label htmlFor={id} className="min-w-0 flex-1">
                     <span className="block text-sm font-medium text-primary">{def.label}</span>
                     <span className="block text-xs text-muted">Applies to: {def.appliesTo}</span>

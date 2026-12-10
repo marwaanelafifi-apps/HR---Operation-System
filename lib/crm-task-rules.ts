@@ -57,3 +57,20 @@ export function resetSummary(current: CRMTasksConfig): string {
   const tasks = n === 0 ? "" : ` and delete ${n} custom task${n === 1 ? "" : "s"}`;
   return `Targets, active tasks and assessment fields go back to their defaults${tasks}. Nothing is saved until you press Save.`;
 }
+
+/** Short before → after summary for the Audit Trail, e.g. "Client requests 3 → 4 · Calls off · 1 custom task added". */
+export function configChanges(before: CRMTasksConfig, after: CRMTasksConfig): string {
+  const out: string[] = [];
+  const t: [TargetKey, string][] = [["requestsTarget", "Client requests"], ["meetingsTarget", "Meetings"], ["knowledgeTarget", "Projects in Market"]];
+  for (const [k, label] of t) if (before[k] !== after[k]) out.push(`${label} ${before[k]} → ${after[k]}`);
+  if (before.ads.linkCount !== after.ads.linkCount) out.push(`Ads links ${before.ads.linkCount} → ${after.ads.linkCount}`);
+  for (const k of ["ads", "knowledge", "calls", "rotation"] as const) {
+    if (before[k].enabled !== after[k].enabled) out.push(`${k === "knowledge" ? "Projects in Market" : k[0].toUpperCase() + k.slice(1)} ${after[k].enabled ? "on" : "off"}`);
+  }
+  if (JSON.stringify(before.knowledge.fields) !== JSON.stringify(after.knowledge.fields)) out.push("form fields changed");
+  const added = after.customTasks.length - before.customTasks.length;
+  if (added > 0) out.push(`${added} custom task${added === 1 ? "" : "s"} added`);
+  else if (added < 0) out.push(`${-added} custom task${added === -1 ? "" : "s"} removed`);
+  else if (JSON.stringify(before.customTasks) !== JSON.stringify(after.customTasks)) out.push("custom tasks edited");
+  return out.join(" · ") || "no visible change";
+}

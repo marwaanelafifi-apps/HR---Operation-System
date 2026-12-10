@@ -38,9 +38,9 @@ export function AssessmentLocksTab() {
       {sorted.length === 0 ? (
         <EmptyState icon={<Lock className="h-8 w-8" aria-hidden />} title="No locked assessments" description="Everyone can submit their tasks." />
       ) : (
-        <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+        <ul className={status ? "-mx-4 mt-2 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0" : "-mx-4 -mt-4 divide-y divide-border border-b border-border last:-mb-4 last:border-b-0"}>
           {sorted.map(l => (
-            <li key={`${l.employeeId}-${l.taskId}-${l.date}`} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+            <li key={`${l.employeeId}-${l.taskId}-${l.date}`} className="flex flex-wrap items-center gap-3 px-4 py-2.5">
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium text-primary">{l.employeeName || l.employeeId}</p>
                 <p className="text-xs text-muted">

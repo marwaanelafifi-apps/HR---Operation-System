@@ -1,8 +1,10 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useIdentity } from "@/components/identity-context";
+import { UnsavedGuardContext, type UnsavedGuard } from "@/components/admin/shared/unsaved-guard";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { PageHeader } from "@/components/ui/page-header";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -45,16 +47,30 @@ export function AdminPanel() {
   // Follow the URL when it changes underneath us (Back / Forward, notifications, redirects).
   useEffect(() => { setTab(parseAdminTab(searchParams.get("tab"), tabs)); }, [searchParams, tabs]);
 
-  function changeTab(value: string) {
-    const next = parseAdminTab(value, tabs);
+  const dirtyRef = useRef(false);
+  const [pendingTab, setPendingTab] = useState<AdminTab | null>(null);
+
+  const go = useCallback((next: AdminTab) => {
+    dirtyRef.current = false;
     setTab(next);
     router.replace(`${pathname}?${adminTabQuery(searchParams.toString(), next)}`, { scroll: false });
-  }
+  }, [pathname, router, searchParams]);
+
+  // A tab with unsaved edits asks before it is left (its edits would be lost on unmount).
+  const changeTab = useCallback((value: string) => {
+    const next = parseAdminTab(value, tabs);
+    if (next === tab) return;
+    if (dirtyRef.current) setPendingTab(next);
+    else go(next);
+  }, [go, tab, tabs]);
+
+  const guard = useMemo<UnsavedGuard>(() => ({ setDirty: d => { dirtyRef.current = d; }, goToTab: t => changeTab(t) }), [changeTab]);
 
   return (
     <div className="pb-8">
       <PageHeader title="Settings" description="Users, roles and the rules OpsHub runs on. Changes are saved in this browser only." />
 
+      <UnsavedGuardContext.Provider value={guard}>
       <Tabs value={tab} onValueChange={changeTab}>
         <div className="mb-4 md:hidden">
           <Select value={tab} onValueChange={changeTab}>
@@ -77,6 +93,17 @@ export function AdminPanel() {
           </TabsContent>
         ))}
       </Tabs>
+      </UnsavedGuardContext.Provider>
+
+      <ConfirmDialog
+        open={pendingTab !== null}
+        onOpenChange={o => { if (!o) setPendingTab(null); }}
+        title="Discard unsaved changes?"
+        description="This tab has changes you haven't saved. Leaving it throws them away. Choose Cancel to go back and save them."
+        confirmLabel="Discard and leave"
+        variant="danger"
+        onConfirm={() => { if (pendingTab) go(pendingTab); setPendingTab(null); }}
+      />
     </div>
   );
 }

@@ -26,7 +26,7 @@ export function PasswordField({ value, onChange, showPw, onToggleShow }: {
           type={showPw ? "text" : "password"}
           autoComplete="new-password"
           aria-describedby="user-password-help"
-          placeholder="Leave blank to send a welcome link"
+          placeholder="Leave blank, then send a welcome link"
           className="pr-11 text-base sm:text-sm"
         />
         <button

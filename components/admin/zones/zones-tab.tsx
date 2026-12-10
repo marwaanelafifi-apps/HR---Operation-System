@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, Plus, Trash2 } from "lucide-react";
+import { Info, MapPin, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -32,8 +32,8 @@ export function ZonesTab() {
 
   return (
     <Section title="Meeting zones" description={`${zones.filter(z => z.active).length} of ${zones.length} zones offered`}>
-      <p className="mb-4 rounded-md border border-info-500/30 bg-info-50 px-3 py-2 text-sm text-info-700 dark:bg-blue-950 dark:text-blue-200">
-        Preview only: changes here reset when you reload, and the meeting forms keep using the default list. Saving zones is available after the backend phase.
+      <p className="mb-4 flex gap-2 text-sm text-info-700 dark:text-blue-300"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
+        <span>Preview only: changes here reset when you reload, and the meeting forms keep using the default list. Saving zones is available after the backend phase.</span>
       </p>
 
       <form onSubmit={add} className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start">
@@ -48,9 +48,9 @@ export function ZonesTab() {
       {zones.length === 0 ? (
         <EmptyState icon={<MapPin className="h-8 w-8" aria-hidden />} title="No zones" description="Add the areas salespeople meet clients in." />
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="-mx-4 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0">
           {zones.map(z => (
-            <li key={z.id} className="flex items-center gap-3 px-3 py-2.5">
+            <li key={z.id} className="flex items-center gap-3 px-4 py-2.5">
               <MapPin className="h-4 w-4 shrink-0 text-muted" aria-hidden />
               <span className="min-w-0 flex-1 truncate text-sm font-medium text-primary">{z.name}</span>
               <span className="text-xs text-muted">{z.active ? "Offered" : "Hidden"}</span>

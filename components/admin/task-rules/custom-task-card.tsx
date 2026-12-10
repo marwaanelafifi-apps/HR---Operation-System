@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { ChevronDown, Lock, Mic, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -26,12 +25,12 @@ export type CustomTaskHandlers = {
 };
 
 /** One custom task: a summary row that expands into its form. */
-export function CustomTaskCard({ task: t, open, onToggleOpen, ...h }: { task: CustomTask; open: boolean; onToggleOpen: () => void } & CustomTaskHandlers) {
+export function CustomTaskCard({ task: t, open, onToggleOpen, onOpenLocks, ...h }: { task: CustomTask; open: boolean; onToggleOpen: () => void; onOpenLocks: () => void } & CustomTaskHandlers) {
   const name = t.labelEn.trim() || "Untitled task";
   const bodyId = `task-${t.id}-body`;
   return (
-    <li className={cn("rounded-md border border-border", !t.enabled && "bg-surface-page")}>
-      <div className="flex items-center gap-3 p-3">
+    <li className={cn(!t.enabled && "bg-surface-page")}>
+      <div className="flex items-center gap-3 px-4 py-3">
         <button
           type="button"
           onClick={onToggleOpen}
@@ -98,7 +97,7 @@ export function CustomTaskCard({ task: t, open, onToggleOpen, ...h }: { task: Cu
 
           <OptionRow icon={<Lock className="h-4 w-4" aria-hidden />} title="Integrity lock" checked={!!t.lockMode} onChange={v => h.onChange({ lockMode: v })} label={`${name} integrity lock`}>
             Leaving the app or switching tabs during this task locks the submission. A locked person waits until an admin unlocks them in{" "}
-            <Link href="/admin?tab=locks" className="font-medium text-link underline-offset-2 hover:text-link-hover hover:underline">Locks</Link>.
+            <button type="button" onClick={onOpenLocks} className="rounded-sm font-medium text-link underline-offset-2 hover:text-link-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">Locks</button>.
           </OptionRow>
           <OptionRow icon={<Mic className="h-4 w-4" aria-hidden />} title="Voice answer" checked={!!t.allowVoice} onChange={v => h.onChange({ allowVoice: v })} label={`${name} voice answer`}>
             The salesperson may record a spoken answer instead of typing. Works in Chrome and Edge.

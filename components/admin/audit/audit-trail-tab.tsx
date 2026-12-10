@@ -47,12 +47,12 @@ export function AuditTrailTab() {
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {(entries.length > 0 || filtered) && <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <StatTile label={filtered ? "Matching events" : "All events"} value={stats.total} icon={<Activity className="h-4 w-4" aria-hidden />} />
         <StatTile label="Recent" sub="Last 24 hours" value={stats.today} icon={<Clock className="h-4 w-4" aria-hidden />} tone="info" />
         <StatTile label="Failed sign-ins" sub="Last 7 days" value={stats.failedLogins7d} icon={<Shield className="h-4 w-4" aria-hidden />} tone={stats.failedLogins7d > 0 ? "danger" : "default"} />
         <StatTile label="HR decisions" value={stats.hrDecisions} icon={<Users className="h-4 w-4" aria-hidden />} tone="success" />
-      </div>
+      </div>}
 
       <Section
         title="Events"
@@ -103,9 +103,9 @@ export function AuditTrailTab() {
                 </TableBody>
               </Table>
             </div>
-            <ul className="divide-y divide-border rounded-md border border-border lg:hidden">
+            <ul className="-mx-4 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0 lg:hidden">
               {shown.map(e => (
-                <li key={e.id} className="px-3 py-3">
+                <li key={e.id} className="px-4 py-3">
                   <div className="flex items-center justify-between gap-2">
                     <CategoryPill c={e.category} />
                     <span className="text-xs text-muted">{auditWhen(e.at)}</span>

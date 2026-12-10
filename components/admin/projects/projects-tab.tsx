@@ -52,7 +52,7 @@ export function KnowledgeSubmissionsTab() {
           ? <EmptyState icon={<Building2 className="h-8 w-8" aria-hidden />} title="No submissions match" description="Try another search, person or date range." action={<Button variant="outline" size="sm" onClick={() => setFilter(NO_FILTER)}>Clear filters</Button>} />
           : <EmptyState icon={<Building2 className="h-8 w-8" aria-hidden />} title="No submissions yet" description="Assessments appear here as salespeople complete their Projects in Market task." />
       ) : (
-        <ul className="divide-y divide-border rounded-md border border-border">
+        <ul className="-mx-4 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0">
           {list.map(t => {
             const kd = t.data as KnowledgeTaskData;
             const voice = !!kd.voiceNoteTranscript;
@@ -62,7 +62,7 @@ export function KnowledgeSubmissionsTab() {
             return (
               <li key={t.id}>
                 <button type="button" onClick={() => setOpen(isOpen ? null : t.id)} aria-expanded={isOpen} aria-controls={panelId}
-                  className="flex w-full items-start gap-3 px-3 py-3 text-left hover:bg-brand-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 dark:hover:bg-slate-800">
+                  className="flex w-full items-start gap-3 px-4 py-3 text-left hover:bg-brand-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 dark:hover:bg-slate-800">
                   <ChevronDown className={cn("mt-0.5 h-4 w-4 shrink-0 text-muted transition-transform duration-fast", isOpen && "rotate-180")} aria-hidden />
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-primary">
@@ -74,7 +74,7 @@ export function KnowledgeSubmissionsTab() {
                   {voice && <Badge tone="info"><Mic className="mr-1 h-3 w-3" aria-hidden />Voice</Badge>}
                 </button>
                 {isOpen && (
-                  <div id={panelId} className="space-y-4 border-t border-border bg-surface-page px-3 py-4 sm:px-10">
+                  <div id={panelId} className="space-y-4 border-t border-border bg-surface-page px-4 py-4 sm:px-11">
                     {voice ? (
                       <div>
                         <p className="text-xs font-semibold text-secondary">Voice note · {kd.voiceNoteLanguage === "ar" ? "Arabic" : "English"}</p>

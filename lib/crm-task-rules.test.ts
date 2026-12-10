@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { DEFAULT_CONFIG } from "./crm-task-config";
-import { clampTarget, customTaskSchedule, fieldTypeLabel, formatBytes, isConfigDirty, resetSummary } from "./crm-task-rules";
+import { clampTarget, configChanges, customTaskSchedule, fieldTypeLabel, formatBytes, isConfigDirty, resetSummary } from "./crm-task-rules";
 
 describe("crm task rules", () => {
   it("clamps targets to the limits the page always used", () => {
@@ -34,5 +34,11 @@ describe("crm task rules", () => {
     const withTasks = { ...DEFAULT_CONFIG, customTasks: ["a", "b", "c"].map((id) => ({ id })) } as unknown as typeof DEFAULT_CONFIG;
     expect(resetSummary(withTasks)).toContain("delete 3 custom tasks");
     expect(resetSummary(DEFAULT_CONFIG)).not.toContain("delete");
+  });
+
+  it("summarises what changed for the audit trail", () => {
+    const after = { ...DEFAULT_CONFIG, requestsTarget: DEFAULT_CONFIG.requestsTarget + 1, calls: { ...DEFAULT_CONFIG.calls, enabled: !DEFAULT_CONFIG.calls.enabled } };
+    expect(configChanges(DEFAULT_CONFIG, after)).toBe(`Client requests ${DEFAULT_CONFIG.requestsTarget} → ${DEFAULT_CONFIG.requestsTarget + 1} · Calls ${after.calls.enabled ? "on" : "off"}`);
+    expect(configChanges(DEFAULT_CONFIG, DEFAULT_CONFIG)).toBe("no visible change");
   });
 });

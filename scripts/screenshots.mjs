@@ -540,6 +540,13 @@ async function runAdminScreenshots(browser) {
     await page.getByRole("button", { name: /^Raise client requests/ }).click();
     await checkOverflow(page, `${kind} admin task rules dirty`);
     await shot(page, `${kind}-admin-task-rules-unsaved-light`);
+    if (kind === "desktop") {
+      await page.getByRole("tab", { name: "Users" }).click();
+      const asked = await page.getByRole("alertdialog").or(page.getByRole("dialog")).count();
+      console.log(`  ${kind} leaving unsaved task rules asks first: ${asked ? "yes" : "NO - edits lost"}`);
+      await shot(page, `${kind}-admin-unsaved-guard-light`);
+      await page.keyboard.press("Escape");
+    }
 
     await nav(page, `${BASE}/crm/settings`);
     console.log(`  ${kind} /crm/settings lands on: ${new URL(page.url()).pathname}${new URL(page.url()).search}`);

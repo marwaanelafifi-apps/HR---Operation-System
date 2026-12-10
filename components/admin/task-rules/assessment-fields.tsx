@@ -54,9 +54,9 @@ export function AssessmentFields({ fields, onToggle, onLabel }: Props) {
         </Table>
       </div>
 
-      <ol className="space-y-3 lg:hidden">
+      <ol className="-mx-4 divide-y divide-border border-y border-border last:-mb-4 last:border-b-0 lg:hidden">
         {fields.map((f, i) => (
-          <li key={f.key} className={cn("rounded-md border border-border p-3", !f.enabled && "bg-surface-page")}>
+          <li key={f.key} className={cn("px-4 py-3", !f.enabled && "bg-surface-page")}>
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-primary"><span className="tabular-nums text-muted">{i + 1}.</span> {f.labelEn || "Untitled field"}</p>
