@@ -387,7 +387,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `lib/seed-credentials.ts` holds digests for one demo account per role; all have `mustChangePassword: true`. The shared demo password is handed out of band, never committed.
 - Any plaintext `password` left by older builds is hashed and deleted on load (`migrateLegacyPasswords`, `lib/password-migration.ts`); those accounts must change their password.
 - "Has a login" is derived from the digest (`hasLoginCredential`), never from a stored flag (`hasUserAccount` is deprecated and unread).
-- `/forgot-password` shows the same neutral message for every input. Admin › Users › key icon opens `ResetLinkDialog`: it issues a single-use reset link (welcome token) and sends it on WhatsApp.
+- `/forgot-password` shows the same neutral message for every input. Settings › Users › row menu › "Send password reset link" opens `ResetLinkDialog`: it issues a single-use reset link (welcome token) and sends it on WhatsApp.
 
 ## Leads CRM (`lib/leads-store.ts`, `components/leads-workspace.tsx`)
 

@@ -43,7 +43,7 @@ const FIELD_TYPE_LABEL: Record<NonNullable<KnowledgeFieldConfig["fieldType"]>, s
 };
 
 export function fieldTypeLabel(f: Pick<KnowledgeFieldConfig, "fieldType">): string {
-  return FIELD_TYPE_LABEL[f.fieldType ?? "textarea"];
+  return FIELD_TYPE_LABEL[f.fieldType ?? "text"]; // the form renders a one-line input when no type is set
 }
 
 /** True when the edited config differs from the saved one. */

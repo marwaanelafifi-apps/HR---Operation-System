@@ -499,6 +499,54 @@ async function runRequestsScreenshots(browser) {
   }
 }
 
+/** Phase 6a: Settings (/admin), every tab, desktop + 390 px, light + dark, plus key states. */
+const ADMIN_TABS = ["users", "permissions", "departments", "audit", "zones", "locks", "projects", "task-rules"];
+async function runAdminScreenshots(browser) {
+  const dark = page => page.evaluate(() => document.documentElement.classList.add("dark"));
+  const light = page => page.evaluate(() => document.documentElement.classList.remove("dark"));
+  const full = async (page, name) => {
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true });
+    console.log(`  saved ${name}.png`);
+  };
+  const desktop = { viewport: { width: 1440, height: 900 } };
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+
+  for (const [kind, opts] of [["desktop", desktop], ["mobile", mobile]]) {
+    const ctx = await browser.newContext(opts);
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", m => { if (m.type() === "error") console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+    await signInAs(page, "karim-mansour");
+
+    for (const tab of ADMIN_TABS) {
+      await nav(page, `${BASE}/admin?tab=${tab}`);
+      await checkOverflow(page, `${kind} admin ${tab}`);
+      await full(page, `${kind}-admin-${tab}-light`);
+      await dark(page);
+      await checkOverflow(page, `${kind} admin ${tab} dark`);
+      await full(page, `${kind}-admin-${tab}-dark`);
+      await light(page);
+    }
+
+    // States: add-user dialog, unsaved task rules, legacy redirect.
+    await nav(page, `${BASE}/admin?tab=users`);
+    await page.getByRole("button", { name: "Add user" }).first().click();
+    await checkOverflow(page, `${kind} admin user form`);
+    await shot(page, `${kind}-admin-users-form-light`);
+    await page.keyboard.press("Escape");
+
+    await nav(page, `${BASE}/admin?tab=task-rules`);
+    await page.getByRole("button", { name: /^Raise client requests/ }).click();
+    await checkOverflow(page, `${kind} admin task rules dirty`);
+    await shot(page, `${kind}-admin-task-rules-unsaved-light`);
+
+    await nav(page, `${BASE}/crm/settings`);
+    console.log(`  ${kind} /crm/settings lands on: ${new URL(page.url()).pathname}${new URL(page.url()).search}`);
+    await ctx.close();
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -514,6 +562,7 @@ async function run() {
     // 6a re-checks the Team Pipeline leftovers with the 5b suites.
     if (PAGES === null || PAGES.has("lifecycle") || PAGES.has("targets")) await runLifecycleScreenshots(browser);
     if (PAGES === null || PAGES.has("requests")) await runRequestsScreenshots(browser);
+    if (PAGES === null || PAGES.has("admin")) await runAdminScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6`);
     process.exit(1);

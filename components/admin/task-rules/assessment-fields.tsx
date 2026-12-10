@@ -30,7 +30,7 @@ export function AssessmentFields({ fields, onToggle, onLabel }: Props) {
               <TableHead className="w-12">#</TableHead>
               <TableHead>English label</TableHead>
               <TableHead>Arabic label</TableHead>
-              <TableHead className="w-32">Type</TableHead>
+              <TableHead className="w-44">Type</TableHead>
               <TableHead className="w-24 text-right">Shown</TableHead>
             </TableRow>
           </TableHeader>
@@ -79,7 +79,7 @@ export function AssessmentFields({ fields, onToggle, onLabel }: Props) {
 
 function FieldType({ field }: { field: KnowledgeFieldConfig }) {
   return (
-    <span className="inline-flex flex-wrap items-center gap-1.5 text-xs text-secondary">
+    <span className="inline-flex items-center gap-1.5 whitespace-nowrap text-xs text-secondary">
       {fieldTypeLabel(field)}
       {field.required && <Badge tone="default">Required</Badge>}
     </span>
