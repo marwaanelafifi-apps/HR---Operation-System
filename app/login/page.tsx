@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Eye, EyeOff, LogIn } from "lucide-react";
 import { authenticateUser, setSession, getSession, loadEmployees } from "@/lib/employees-store";
+import { SIGN_IN_FAILED_MESSAGE, signInFailureDetail } from "@/lib/sign-in";
 import { saveIdentity } from "@/lib/identity-store";
 import { logAuthEvent } from "@/lib/auth-audit";
 
@@ -16,10 +17,15 @@ export default function LoginPage() {
   const [showPw, setShowPw] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [notice, setNotice] = useState("");
 
   // Already logged in → redirect to home
   useEffect(() => {
-    if (getSession()) router.replace("/");
+    if (getSession()) { router.replace("/"); return; }
+    // Sent here because the session was ended (e.g. the account was deactivated). Neutral wording.
+    if (new URLSearchParams(window.location.search).get("ended") === "1") {
+      setNotice("You have been signed out. Contact HR if you need access.");
+    }
   }, [router]);
 
   async function handleSubmit(e: React.FormEvent) {
@@ -29,8 +35,9 @@ export default function LoginPage() {
 
     const trimmedEmail = email.trim();
     try {
-      const emp = await authenticateUser(trimmedEmail, password);
-      if (emp) {
+      const result = await authenticateUser(trimmedEmail, password);
+      if (result.ok) {
+        const emp = result.employee;
         setSession(emp.id, rememberMe);
         saveIdentity(emp.id);
         logAuthEvent({
@@ -50,15 +57,16 @@ export default function LoginPage() {
         }
         router.replace(emp.mustChangePassword ? "/change-password" : "/");
       } else {
-        // Try to attribute the failure to a real employee record so the audit log has an id.
-        const guess = loadEmployees().find(x => x.email?.toLowerCase() === trimmedEmail.toLowerCase());
+        // Attribute the failure to a real employee record so the audit log has an id. The screen
+        // shows one neutral message whatever the reason (no account, wrong password, inactive).
+        const guess = result.employee ?? loadEmployees().find(x => x.email?.toLowerCase() === trimmedEmail.toLowerCase());
         logAuthEvent({
           employeeId: guess?.id ?? "unknown",
           employeeName: guess?.name ?? trimmedEmail,
           action: "login_failed",
-          details: guess ? "wrong password" : "unknown email",
+          details: signInFailureDetail(result.reason),
         });
-        setError("Incorrect email or password.");
+        setError(SIGN_IN_FAILED_MESSAGE);
         setLoading(false);
       }
     } catch {
@@ -133,6 +141,13 @@ export default function LoginPage() {
             />
             Keep me signed in for 30 days on this device
           </label>
+
+          {/* Session ended notice */}
+          {notice && !error && (
+            <p role="status" className="rounded-xl border border-info-500/30 bg-info-50 px-3.5 py-2.5 text-xs font-medium text-info-700">
+              {notice}
+            </p>
+          )}
 
           {/* Error */}
           {error && (

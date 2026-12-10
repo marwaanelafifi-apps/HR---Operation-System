@@ -387,6 +387,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `lib/seed-credentials.ts` holds digests for one demo account per role; all have `mustChangePassword: true`. The shared demo password is handed out of band, never committed.
 - Any plaintext `password` left by older builds is hashed and deleted on load (`migrateLegacyPasswords`, `lib/password-migration.ts`); those accounts must change their password.
 - "Has a login" is derived from the digest (`hasLoginCredential`), never from a stored flag (`hasUserAccount` is deprecated and unread).
+- Inactive employees cannot sign in: `authenticateUser` → `verifySignIn` (`lib/sign-in.ts`, tested) checks the password first, then the status; the screen always says "Incorrect email or password." and only the auth audit names the reason. `app/(app)/layout.tsx` re-checks the session with `sessionGate` on load, on focus, on `storage` changes and every 30 s: a deactivated employee's session is cleared (`session_ended_inactive` audit event) and they land on `/login?ended=1`; a deleted employee's session counts as signed out.
 - `/forgot-password` shows the same neutral message for every input. Settings › Users › row menu › "Send password reset link" opens `ResetLinkDialog`: it issues a single-use reset link (welcome token) and sends it on WhatsApp.
 
 ## Leads CRM (`lib/leads-store.ts`, `components/leads-workspace.tsx`)
@@ -638,7 +639,7 @@ Phase 5b (Sales surfaces) is closed: checklist, behaviour changes, per-role manu
 5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 6. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 7. ~~**Broker "Submit deal"**~~ — **CLOSED.** Built in Phase 5a (`e27be4f` submit + approve/return flow, `3b87581` post-review fixes): Broker submits without commissions → "Pending approval" deal → Sales Manager completes the split and approves.
-8. **Known issues** — Sign-in does not check `status`, so an Inactive employee can still sign in (the Settings › Users deactivate confirmation says so; fix in `authenticateUser` or with the backend phase). `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Deletes that still lack a confirmation on pages not yet redesigned (Phase 6): HR › Office & Schedule › Holidays remove (`components/hr/holidays/holidays-tab.tsx` `handleRemove`) and Profile › Documents › remove attachment (`employee-profile.tsx`). Every delete on a redesigned page asks first through `ConfirmDialog`.
+8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Deletes that still lack a confirmation on pages not yet redesigned (Phase 6): HR › Office & Schedule › Holidays remove (`components/hr/holidays/holidays-tab.tsx` `handleRemove`) and Profile › Documents › remove attachment (`employee-profile.tsx`). Every delete on a redesigned page asks first through `ConfirmDialog`.
 
 ## Installed project skills
 

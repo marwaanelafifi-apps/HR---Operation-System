@@ -193,7 +193,7 @@ export function UsersTab() {
         open={pending?.kind === "deactivate"}
         onOpenChange={o => { if (!o) setPending(null); }}
         title={`Deactivate ${pending?.emp.name ?? "this user"}?`}
-        description="They are marked Inactive across OpsHub; their record and history stay and you can activate them again. In this prototype an inactive person can still sign in; blocking that comes with the backend phase."
+        description="They are marked Inactive across OpsHub; their record and history stay and you can activate them again. They can no longer sign in, and a session they have open ends within a minute."
         confirmLabel="Deactivate"
         onConfirm={() => { if (pending) setStatus(pending.emp, "Inactive"); setPending(null); }}
       />

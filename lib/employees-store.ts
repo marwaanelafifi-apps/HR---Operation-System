@@ -1,9 +1,10 @@
 // Employees — persisted to localStorage, seeded from mock-data
 
 import { employees as SEED_EMPLOYEES } from "@/lib/mock-data";
-import { hashPassword, verifyPassword, type PasswordDigest } from "@/lib/password";
+import { hashPassword } from "@/lib/password";
 import { secureToken } from "@/lib/ids";
 import { migratePlaintextPasswords } from "@/lib/password-migration";
+import { verifySignIn, type SignInResult } from "@/lib/sign-in";
 
 const EMPLOYEES_KEY = "opshub_employees";
 
@@ -309,18 +310,12 @@ export function clearSession() {
 
 // ── Authentication ───────────────────────────────────────────────────────────
 
-/** Verify an email/password pair against the stored PBKDF2 digest. Plaintext is never compared. */
-export async function authenticateUser(email: string, password: string): Promise<Employee | null> {
+/**
+ * Verify an email/password pair against the stored PBKDF2 digest. Plaintext is never compared.
+ * Inactive employees are refused (rules in lib/sign-in.ts); callers show one neutral message for
+ * every failure.
+ */
+export async function authenticateUser(email: string, password: string): Promise<SignInResult<Employee>> {
   await migrateLegacyPasswords();
-  const emp = loadEmployees().find(e =>
-    hasLoginCredential(e) &&
-    e.email?.toLowerCase() === email.toLowerCase(),
-  );
-  if (!emp?.passwordHash || !emp.passwordSalt) return null;
-  const digest: PasswordDigest = {
-    hash: emp.passwordHash,
-    salt: emp.passwordSalt,
-    iterations: emp.passwordIterations ?? 100_000,
-  };
-  return (await verifyPassword(password, digest)) ? emp : null;
+  return verifySignIn(loadEmployees(), email, password);
 }

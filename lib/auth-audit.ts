@@ -14,6 +14,7 @@ export type AuthAction =
   | "login_success"
   | "login_failed"
   | "session_expired"
+  | "session_ended_inactive"
   | "forced_change_required"
   | "reset_link_issued";
 
@@ -69,6 +70,7 @@ export function describeAction(action: AuthAction): string {
     case "login_success":          return "Signed in";
     case "login_failed":           return "Failed sign-in";
     case "session_expired":        return "Session expired";
+    case "session_ended_inactive": return "Signed out: account deactivated";
     case "forced_change_required": return "Forced password change required";
     case "reset_link_issued":      return "Password reset link issued";
   }
