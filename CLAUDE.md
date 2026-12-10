@@ -538,11 +538,14 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - The sidebar badge uses the same `MEETING_WAITING_STATUSES` set as the Waiting filter (tested).
 - No leave, excuse, or HR letter requests — those are in HR Management > Approvals.
 
-## Admin panel (`components/admin-panel.tsx`)
+## Admin panel (`components/admin/`)
+
+- Split in Phase 6a: `components/admin/admin-panel.tsx` composes one folder per tab (`zones/`, `locks/`, `roles/`, `users/`, `departments/`, `projects/`, `audit/`). Users' save routine is `components/admin/users/save-user.ts`.
+- The HR-owned tabs live in `components/hr/` (`holidays/`, `office-schedule/`, `profiles/`) and are imported by `hr-workspace.tsx`; their redesign is Phase 6c.
 
 - Tabbed workspace at `/admin` with 7 tabs: Zones, Locks, Roles, Users, Departments, Projects in Market, Audit Trail. Zones and Locks › Attendance follow their permission switches.
 - HR-related tabs (HR Profiles, Office & Schedule, Holidays, Announcements) removed — these live in the HR Management page (`/hr`).
-- `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are still exported for use by `hr-workspace.tsx`.
+- `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are exported from `components/hr/` for `hr-workspace.tsx`.
 
 ## Recruitment (`lib/job-applications-store.ts`, `components/job-applications-workspace.tsx`)
 
@@ -628,7 +631,7 @@ Phase 5b (Sales surfaces) is closed: checklist, behaviour changes, per-role manu
 5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 6. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 7. ~~**Broker "Submit deal"**~~ — **CLOSED.** Built in Phase 5a (`e27be4f` submit + approve/return flow, `3b87581` post-review fixes): Broker submits without commissions → "Pending approval" deal → Sales Manager completes the split and approves.
-8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Deletes that still lack a confirmation on pages not yet redesigned (Phase 6): HR › Office & Schedule › Holidays remove (`admin-panel.tsx` `handleRemove`) and Profile › Documents › remove attachment (`employee-profile.tsx`). Every delete on a redesigned page asks first through `ConfirmDialog`.
+8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Deletes that still lack a confirmation on pages not yet redesigned (Phase 6): HR › Office & Schedule › Holidays remove (`components/hr/holidays/holidays-tab.tsx` `handleRemove`) and Profile › Documents › remove attachment (`employee-profile.tsx`). Every delete on a redesigned page asks first through `ConfirmDialog`.
 
 ## Installed project skills
 

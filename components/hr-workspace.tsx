@@ -8,7 +8,9 @@ import {
 } from "lucide-react";
 import { loadEmployees, type Employee } from "@/lib/employees-store";
 import { loadEmployeeDocs } from "@/lib/employee-documents-store";
-import { HRProfilesTab, OfficeScheduleTab, HolidaysTab } from "@/components/admin-panel";
+import { HolidaysTab } from "@/components/hr/holidays/holidays-tab";
+import { OfficeScheduleTab } from "@/components/hr/office-schedule/office-schedule-tab";
+import { HRProfilesTab } from "@/components/hr/profiles/hr-profiles-tab";
 import { AnnouncementsWorkspace } from "@/components/announcements-workspace";
 import { JobApplicationsWorkspace } from "@/components/job-applications-workspace";
 import { decide, loadRequests, onRequestsChanged, type ExcuseRequest } from "@/lib/requests-store";
