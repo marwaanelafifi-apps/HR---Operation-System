@@ -1,2 +1,14 @@
 import { cn } from "@/lib/utils";
-export function Avatar({ name, className }: { name: string; className?: string }) { const words = name.split(" "); const initials = `${words[0]?.[0] ?? ""}${words.at(-1)?.[0] ?? ""}`; return <span aria-label={name} className={cn("inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-brand-600 to-brand-700 text-xs font-bold text-white", className)}>{initials}</span>; }
+import { avatarBg, nameInitials } from "@/lib/format";
+
+/** Initials on the deterministic, token-based avatar colour for this name (`avatarBg`). */
+export function Avatar({ name, className }: { name: string; className?: string }) {
+  return (
+    <span
+      aria-label={name}
+      className={cn("inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold", avatarBg(name), className)}
+    >
+      {nameInitials(name)}
+    </span>
+  );
+}

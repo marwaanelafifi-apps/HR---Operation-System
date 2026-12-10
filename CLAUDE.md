@@ -47,6 +47,8 @@ Use `public/Logo.png` as the brand asset. The visual system is formal and modern
 
 Product name constant: `PRODUCT_NAME` from `lib/brand.ts` → `"B Investment OpsHub"`.
 
+Browser icons are Next.js file conventions generated from the "B" mark in `public/Logo.png`: `app/favicon.ico` (32 px), `app/icon.png` (512 px, transparent corners, white letter) and `app/apple-icon.png` (180 px, opaque white tile). Without `favicon.ico` every page logged a console 404 for the browser's automatic `/favicon.ico` request.
+
 ## Design tokens (`app/globals.css`, `tailwind.config.ts`)
 
 All colors, radii, shadows, and motion durations are defined as CSS custom properties and mapped to Tailwind utilities. **Never use hardcoded hex values** — use the token classes instead.

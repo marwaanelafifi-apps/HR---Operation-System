@@ -139,7 +139,7 @@ export function Sidebar({
             <TooltipContent side="right">{PROTOTYPE_NOTE}</TooltipContent>
           </Tooltip>
         ) : (
-          <p className="px-2 pt-1 text-[11px] leading-4 text-brand-300">{PROTOTYPE_NOTE}</p>
+          <p className="px-2 pt-1 text-xs leading-4 text-brand-300">{PROTOTYPE_NOTE}</p>
         )}
       </div>
     </div>
