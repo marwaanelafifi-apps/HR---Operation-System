@@ -1,7 +1,7 @@
 import {
   Bell, BarChart3, Briefcase, CalendarDays, CircleCheckBig, Clock3, Contact, FileText, GitMerge,
   Handshake, History, House, ListChecks, Megaphone, Menu, MessageSquare, Package, Receipt, Settings2,
-  SlidersHorizontal, Target, UserRound, Users, type LucideIcon,
+  Target, UserRound, Users, type LucideIcon,
 } from "lucide-react";
 import type { NavIconName } from "@/lib/nav-config";
 
@@ -25,7 +25,6 @@ export const NAV_ICONS: Record<NavIconName, LucideIcon> = {
   hr: Briefcase,
   finance: Receipt,
   admin: Settings2,
-  "task-rules": SlidersHorizontal,
   notifications: Bell,
   announcements: Megaphone,
   more: Menu,

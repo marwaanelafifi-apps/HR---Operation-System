@@ -14,7 +14,7 @@ The present user-facing scope is:
 - CRM requests and meetings (unified card, per-employee targets)
 - CRM performance tracking and task history
 - Finance dashboard: tabbed view — Employees Attendance (per-employee stats, calendar, all-employees table) and Office Supplies Expenses (period cost tiles, recent fulfilled)
-- Admin panel: Zones, Locks, Roles, Users, Departments, Projects in Market (HR/schedule/holidays/announcements removed — live in HR Management)
+- Settings (`/admin`): Users, Roles, Departments, Audit Trail, Zones, Locks, Projects in Market, CRM Task Rules (HR/schedule/holidays/announcements live in HR Management)
 - Admin-assigned extra tasks appear as numbered task cards in employee CRM daily tasks
 - Manager deduction & bonus system (`CRMAdjustment`) with per-employee notes
 - Bonuses and deductions reflected in attendance calendar, finance dashboard, and CRM daily tasks
@@ -303,11 +303,12 @@ Exports `loadMonthRecords(year, month)`, `readAttendanceRecord(dateStr?)`, `writ
 - WhatsApp in request cards goes through `ClientContact` (`toWhatsAppNumber`).
 - **Salesperson filter (everywhere):** `<SalespersonFilter />` (`components/crm/salesperson-filter.tsx`, Radix Select) with options from `salespersonOptions()` (`lib/salesperson-filter.ts`, tested): optional leading options, then the one label **All salespeople** (value `all`), then each person once. Used by Client Requests, Team Pipeline › Requests / Meetings, Deals and Sales Targets.
 
-## CRM Settings
+## CRM Task Rules (Settings › CRM Task Rules)
 
-- Daily Targets card: requests, meetings, projects, ads link count — 3-column grid.
-- Ads & WhatsApp links config is inside the Daily Targets card (divider-separated).
-- Locked Assessments removed from CRM settings — lives in Admin panel only.
+- Lives at `/admin?tab=task-rules` (`components/admin/task-rules/`); `/crm/settings` redirects there and has no sidebar item. Pure rules in `lib/crm-task-rules.ts` (tested): target limits (requests 1–20, meetings 1–10, Projects in Market 2–10, ads links 1–5), schedule summary, unsaved-change check, reset summary.
+- Sections: Daily targets (named steppers; ads links only while Ads is active), Active tasks (Switch), Projects in Market form (table ≥1024 px, cards below), Custom tasks (collapsible cards; recurrence radiogroup; integrity lock links to Settings › Locks). Ids from `uid()`.
+- Edits stay local until **Save** in the sticky `SaveBar` (`components/admin/shared/save-bar.tsx`, Discard, leave-page warning). Reset and task delete ask first (`ConfirmDialog`); the config shape and storage key are unchanged.
+- Locked Assessments live in Settings › Locks.
 
 ## Validation and commands
 
@@ -375,7 +376,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 - `ROUTE_ACCESS` holds one rule per route in `app/(app)` (`{ roles }` or `{ permission }`); the most specific prefix wins and **unknown routes are denied**. Add a rule whenever you add a page.
 - The app shell uses `canAccessRoute(pathname, role)` for both the sidebar and the route guard; a denied route renders `<NoAccess />`. Nothing renders until the session check (`app/(app)/layout.tsx`) and identity hydration have finished.
-- Legacy routes are server redirects (not in `ROUTE_ACCESS`): `/settings` → `/hr?tab=office-schedule`; `/employees` → `/hr?tab=employees`; `/employees/[id]` → `/profile?employeeId=[id]`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`.
+- Legacy routes are HTTP redirects from `next.config.ts` (list and tests in `lib/legacy-redirects.ts`; the page files keep a `redirect()` fallback; not in `ROUTE_ACCESS`): `/crm/settings` → `/admin?tab=task-rules`; `/settings` → `/hr?tab=office-schedule`; `/employees` → `/hr?tab=employees`; `/employees/[id]` → `/profile?employeeId=[id]`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`.
 - `/client-lifecycle` (sidebar and page title **Team Pipeline**, `components/client-lifecycle-workspace.tsx`) reads and writes `?tab=requests|meetings|deals|targets` (`router.replace`; unknown → requests, `lib/client-lifecycle.ts`). Radix Tabs at ≥768 px, a Select below. Requests and Meetings tabs have search + From/To date range + Clear filters (`filterRequests`; `filterTeamMeetings` / `meetingMatchesSearch` in `lib/client-lifecycle.ts`) and a Skeleton while loading. Tab bodies render no heading of their own (`DealsWorkspace` / `SalesTargetWorkspace` take `embedded`); Requests and Meetings are a Table at ≥1024 px and cards below (Requests share `RequestsTable` / `RequestCard` / `RequestDetailsSheet` from `components/crm/` with CRM › Client Requests; `ClientContact` / `MeetingPlace` / `DetailsDialog readOnly` from `components/meetings/`).
 - Notifications whose link the viewer cannot open are dropped (`getNotifications` filters by `canAccessRoute`).
 - Prototype only: rules run in the browser against the switchable identity; the backend phase must enforce them server-side.
@@ -543,7 +544,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - Split in Phase 6a: `components/admin/admin-panel.tsx` composes one folder per tab (`zones/`, `locks/`, `roles/`, `users/`, `departments/`, `projects/`, `audit/`). Users' save routine is `components/admin/users/save-user.ts`.
 - The HR-owned tabs live in `components/hr/` (`holidays/`, `office-schedule/`, `profiles/`) and are imported by `hr-workspace.tsx`; their redesign is Phase 6c.
 
-- Tabbed workspace at `/admin` with 7 tabs: Zones, Locks, Roles, Users, Departments, Projects in Market, Audit Trail. Zones and Locks › Attendance follow their permission switches.
+- Page title **Settings** (`PageHeader`, no eyebrow or banner). Radix Tabs synced with `?tab=` (`lib/admin-tabs.ts`, tested; `router.replace`; unknown or hidden → `users`), a Select below 768 px. 8 tabs: Users, Roles (`?tab=permissions`), Departments, Audit Trail, Zones, Locks, Projects in Market, CRM Task Rules (`?tab=task-rules`). Zones and Locks › Attendance follow their permission switches. `?linkEmployee=` (Users) is dropped when switching to another tab.
 - HR-related tabs (HR Profiles, Office & Schedule, Holidays, Announcements) removed — these live in the HR Management page (`/hr`).
 - `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are exported from `components/hr/` for `hr-workspace.tsx`.
 

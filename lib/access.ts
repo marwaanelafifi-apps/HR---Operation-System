@@ -69,7 +69,6 @@ export const ROUTE_ACCESS: ReadonlyArray<{ path: string; rule: AccessRule }> = [
   { path: "/hr",                   rule: { roles: HR_ROLES } },
   { path: "/finance",              rule: { roles: FINANCE_ROLES } },
   { path: "/admin",                rule: { roles: ADMIN_ROLES } },
-  { path: "/crm/settings",         rule: { roles: ADMIN_ROLES } },
 ];
 
 function matches(pathname: string, path: string): boolean {

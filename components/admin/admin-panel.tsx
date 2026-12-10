@@ -1,56 +1,82 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useIdentity } from "@/components/identity-context";
+import { PageHeader } from "@/components/ui/page-header";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { adminTabQuery, parseAdminTab, visibleAdminTabs, type AdminTab } from "@/lib/admin-tabs";
 import { hasPermission } from "@/lib/permissions-store";
 import { AuditTrailTab } from "@/components/admin/audit/audit-trail-tab";
 import { DepartmentsTab } from "@/components/admin/departments/departments-tab";
 import { LocksTab } from "@/components/admin/locks/locks-tab";
 import { KnowledgeSubmissionsTab } from "@/components/admin/projects/projects-tab";
 import { PermissionsTab } from "@/components/admin/roles/roles-tab";
+import { TaskRulesTab } from "@/components/admin/task-rules/task-rules-tab";
 import { UsersTab } from "@/components/admin/users/users-tab";
 import { ZonesTab } from "@/components/admin/zones/zones-tab";
 
-type Tab = "zones" | "locks" | "permissions" | "users" | "departments" | "projects" | "audit";
+const PANELS: Record<AdminTab, () => ReactNode> = {
+  users: () => <UsersTab />,
+  permissions: () => <PermissionsTab />,
+  departments: () => <DepartmentsTab />,
+  audit: () => <AuditTrailTab />,
+  zones: () => <ZonesTab />,
+  locks: () => <LocksTab />,
+  projects: () => <KnowledgeSubmissionsTab />,
+  "task-rules": () => <TaskRulesTab />,
+};
 
-const ADMIN_TABS: [Tab, string][] = [["zones", "Zones"], ["locks", "Locks"], ["permissions", "Roles"], ["users", "Users"], ["departments", "Departments"], ["projects", "Projects in Market"], ["audit", "Audit Trail"]];
-
+/**
+ * Settings (/admin). The tab lives in `?tab=` so Back, refresh, notifications and shared links
+ * land on the same tab. Below 768 px the tab strip becomes a Select so nothing scrolls sideways.
+ * Only the open tab is mounted.
+ */
 export function AdminPanel() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const { employeeRole } = useIdentity();
-  // Zones are behind the Admin › Roles switch "Manage zones".
-  const visibleTabs = ADMIN_TABS.filter(([key]) => key !== "zones" || hasPermission(employeeRole, "manage_zones"));
-  const [requested, setTab] = useState<Tab>("zones");
-  const tab: Tab = visibleTabs.some(([key]) => key === requested) ? requested : visibleTabs[0][0];
+  const canManageZones = hasPermission(employeeRole, "manage_zones");
+  const tabs = useMemo(() => visibleAdminTabs(canManageZones), [canManageZones]);
+  const [tab, setTab] = useState<AdminTab>(() => parseAdminTab(searchParams.get("tab"), tabs));
 
-  // Honor ?tab=<key> on first mount so notifications and inbound links can land on a specific tab.
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const q = new URLSearchParams(window.location.search).get("tab");
-    if (q && ADMIN_TABS.some(([key]) => key === q)) setTab(q as Tab);
-  }, []);
+  // Follow the URL when it changes underneath us (Back / Forward, notifications, redirects).
+  useEffect(() => { setTab(parseAdminTab(searchParams.get("tab"), tabs)); }, [searchParams, tabs]);
+
+  function changeTab(value: string) {
+    const next = parseAdminTab(value, tabs);
+    setTab(next);
+    router.replace(`${pathname}?${adminTabQuery(searchParams.toString(), next)}`, { scroll: false });
+  }
 
   return (
-    <div>
-      {/* Tab bar */}
-      <div className="mb-6 flex max-w-full gap-1 overflow-x-auto rounded-2xl border border-brand-100 bg-white p-1 shadow-sm dark:border-slate-800 dark:bg-slate-900 w-fit">
-        {visibleTabs.map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setTab(key)}
-            className={`rounded-xl px-4 py-2 text-sm font-semibold transition ${tab === key ? "bg-brand-700 text-white shadow-sm" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+    <div className="pb-8">
+      <PageHeader title="Settings" description="Users, roles and the rules OpsHub runs on. Changes are saved in this browser only." />
 
-      {tab === "zones" && <ZonesTab />}
-      {tab === "locks" && <LocksTab />}
-      {tab === "permissions" && <PermissionsTab />}
-      {tab === "users" && <UsersTab />}
-      {tab === "departments" && <DepartmentsTab />}
-      {tab === "projects" && <KnowledgeSubmissionsTab />}
-      {tab === "audit" && <AuditTrailTab />}
+      <Tabs value={tab} onValueChange={changeTab}>
+        <div className="mb-4 md:hidden">
+          <Select value={tab} onValueChange={changeTab}>
+            <SelectTrigger aria-label="Settings section" className="h-11 text-base">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {tabs.map(t => <SelectItem key={t.key} value={t.key}>{t.label}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        <TabsList aria-label="Settings sections" className="mb-4 hidden h-auto flex-wrap justify-start gap-1 md:inline-flex">
+          {tabs.map(t => <TabsTrigger key={t.key} value={t.key} className="px-3.5">{t.label}</TabsTrigger>)}
+        </TabsList>
+
+        {tabs.map(t => (
+          <TabsContent key={t.key} value={t.key} className="mt-0">
+            <p className="mb-5 text-sm text-secondary">{t.description}</p>
+            {PANELS[t.key]()}
+          </TabsContent>
+        ))}
+      </Tabs>
     </div>
   );
 }

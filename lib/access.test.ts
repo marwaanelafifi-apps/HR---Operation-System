@@ -17,7 +17,6 @@ describe("canAccessRoute", () => {
     expect(canAccessRoute("/admin", ROLE.BROKER)).toBe(false);
     expect(canAccessRoute("/hr", ROLE.BROKER)).toBe(false);
     expect(canAccessRoute("/finance", ROLE.BROKER)).toBe(false);
-    expect(canAccessRoute("/crm/settings", ROLE.BROKER)).toBe(false);
     expect(canAccessRoute("/crm/performance", ROLE.BROKER)).toBe(false);
   });
 
@@ -28,10 +27,16 @@ describe("canAccessRoute", () => {
     expect(canAccessRoute("/leads", ROLE.BROKER)).toBe(true);
   });
 
-  it("uses the most specific rule (/crm/settings is stricter than /crm/tasks)", () => {
-    expect(canAccessRoute("/crm/tasks", ROLE.SALES_MANAGER)).toBe(true);
-    expect(canAccessRoute("/crm/settings", ROLE.SALES_MANAGER)).toBe(false);
-    expect(canAccessRoute("/crm/settings", ROLE.OPS_ADMIN)).toBe(true);
+  it("uses the most specific rule (/crm/performance is stricter than /crm/tasks)", () => {
+    expect(canAccessRoute("/crm/tasks", ROLE.BROKER)).toBe(true);
+    expect(canAccessRoute("/crm/performance", ROLE.BROKER)).toBe(false);
+    expect(canAccessRoute("/crm/performance", ROLE.SALES_MANAGER)).toBe(true);
+  });
+
+  it("treats /crm/settings as a redirect-only legacy route (CRM Task Rules is Settings › CRM Task Rules)", () => {
+    // The page redirects to /admin?tab=task-rules on the server; it has no rule of its own.
+    expect(canAccessRoute("/crm/settings", ROLE.OPS_ADMIN)).toBe(false);
+    expect(canAccessRoute("/admin", ROLE.OPS_ADMIN)).toBe(true);
   });
 
   it("keeps Finance out of Leads entirely; Ops Admin may open it", () => {

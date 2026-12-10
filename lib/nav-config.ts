@@ -14,7 +14,7 @@ export type NavIconName =
   | "home" | "attendance" | "requests" | "chat" | "supplies" | "profile"
   | "tasks" | "leads" | "client-requests" | "meetings" | "history" | "deals"
   | "performance" | "pipeline" | "approvals" | "targets"
-  | "hr" | "finance" | "admin" | "task-rules"
+  | "hr" | "finance" | "admin"
   | "notifications" | "announcements" | "more";
 
 export type NavItem = { href: string; label: string; icon: NavIconName };
@@ -66,8 +66,6 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/hr",           label: "HR",              icon: "hr" },
       { href: "/finance",      label: "Finance",         icon: "finance" },
       { href: "/admin",        label: "Settings",        icon: "admin" },
-      // Moves into Settings as a tab in Phase 6 (page body change).
-      { href: "/crm/settings", label: "CRM Task Rules",  icon: "task-rules" },
     ],
   },
 ];

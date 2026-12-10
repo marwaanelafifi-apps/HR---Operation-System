@@ -53,9 +53,10 @@ describe("visibleNavGroups (filtered by lib/access only)", () => {
     expect(h).not.toContain("/hr");
   });
 
-  it("Operations Admin: Leads (read-only), HR, Settings, CRM Task Rules; no Team Performance", () => {
+  it("Operations Admin: Leads (read-only), HR, Settings; no Team Performance", () => {
     const h = hrefs(ROLE.OPS_ADMIN);
-    expect(h).toEqual(expect.arrayContaining(["/leads", "/hr", "/admin", "/crm/settings"]));
+    expect(h).toEqual(expect.arrayContaining(["/leads", "/hr", "/admin"]));
+    expect(h).not.toContain("/crm/settings"); // CRM Task Rules is a Settings tab now
     expect(h).not.toContain("/crm/performance");
     expect(h).not.toContain("/finance");
   });

@@ -1,2 +1,6 @@
-import { CRMTaskSettings } from "@/components/crm-task-settings";
-export default function CRMSettingsPage() { return <CRMTaskSettings />; }
+import { redirect } from "next/navigation";
+
+// CRM Task Rules moved into Settings (Phase 6a).
+export default function CRMSettingsPage() {
+  redirect("/admin?tab=task-rules");
+}
