@@ -368,8 +368,8 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `DEFAULT_PERMISSIONS` maps every default role to its baseline flags. Saved overrides in `localStorage` are merged on load so admin edits survive reloads.
 - `loadRoles()` returns the live roles list (default roles + any user-added roles stored under `opshub_roles`).
 - `hasPermission(role, key)` is the single truth-check used by components.
-- Every switch is enforced; `PERMISSION_DEFS[].appliesTo` names the screen and is shown in Admin › Roles:
-  `submit_outside_meeting` → Client Meetings "New" buttons · `submit_excuse` / `submit_leave` → Excuse / Vacation tabs in HR & Attendance · `approve_outside_meeting` → `/approvals` route · `approve_excuse` → excuse rows in HR › Approvals · `view_team_attendance` → Finance › Employees Attendance · `manage_zones` → Admin › Zones · `unlock_attendance` → Admin › Locks › Attendance · `manage_all_leads` → Leads edit/delete · `view_lead_timeline` / `view_lead_rating` → lead detail · `supplies_*` → Office Supplies.
+- Every switch is enforced; `PERMISSION_DEFS[].appliesTo` names the screen and is shown in Settings › Roles:
+  `submit_outside_meeting` → Client Meetings "New" buttons · `submit_excuse` / `submit_leave` → Excuse / Vacation tabs in HR & Attendance · `approve_outside_meeting` → `/approvals` route · `approve_excuse` → excuse rows in HR › Approvals · `view_team_attendance` → Finance › Employees Attendance · `manage_zones` → Settings › Zones · `unlock_attendance` → Settings › Locks › Attendance · `manage_all_leads` → Leads edit/delete · `view_lead_timeline` / `view_lead_rating` → lead detail · `supplies_*` → Office Supplies.
 - A new switch must be wired to a screen in the same change, or hidden with the note "Available after backend phase".
 
 ## Access control (`lib/access.ts`)
@@ -546,6 +546,12 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 - Page title **Settings** (`PageHeader`, no eyebrow or banner). Radix Tabs synced with `?tab=` (`lib/admin-tabs.ts`, tested; `router.replace`; unknown or hidden → `users`), a Select below 768 px. 8 tabs: Users, Roles (`?tab=permissions`), Departments, Audit Trail, Zones, Locks, Projects in Market, CRM Task Rules (`?tab=task-rules`). Zones and Locks › Attendance follow their permission switches. `?linkEmployee=` (Users) is dropped when switching to another tab.
 - HR-related tabs (HR Profiles, Office & Schedule, Holidays, Announcements) removed — these live in the HR Management page (`/hr`).
+- Redesign (Phase 6a): every tab is `Section` + primitives, a Skeleton while loading, `EmptyState`, `ConfirmDialog` for every delete, a table at ≥1024 px with cards below, 0 px sideways overflow at 390 px. Pure rules (all tested): `lib/user-admin.ts` (self / last CEO / Owner guards, filters, role options), `lib/role-matrix.ts` (permission groups, built-in roles, role names), `lib/attendance-bypass.ts`, `lib/project-submissions.ts`, `lib/audit-view.ts` (stats, tone, CSV via `lib/csv.ts`), `lib/crm-task-rules.ts`.
+- **Users**: Toolbar (search, role, status), Edit + row menu (reset link, activate / deactivate, delete). Nobody deletes or deactivates themselves; the last active CEO / Owner cannot be deleted, deactivated or moved to another role. Delete says the whole employee record goes; activate / deactivate are audit-logged. Groups are set in the user form.
+- **Roles**: roles × permissions grid grouped by area with "Applies to", sticky first column; below 768 px a role Select + list. The six built-in roles cannot be renamed or deleted; custom roles show a holder count (rename moves holders). Switches save with the `SaveBar`; adding / renaming / deleting a role saves only that change. Role and permission changes are audit-logged.
+- **Zones**: preview only — the list resets on reload and the meeting forms use the default list (saving zones is available after the backend phase).
+- **Locks**: Attendance lists every active employee from the live store (unlock map in `lib/office-location.ts` unchanged), each change audit-logged; Locked assessments unlock with feedback and an audit event.
+- **Projects in Market**: search, salesperson, From/To; unit rows render through `UnitTableView`.
 - `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are exported from `components/hr/` for `hr-workspace.tsx`.
 
 ## Recruitment (`lib/job-applications-store.ts`, `components/job-applications-workspace.tsx`)
@@ -632,7 +638,7 @@ Phase 5b (Sales surfaces) is closed: checklist, behaviour changes, per-role manu
 5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 6. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 7. ~~**Broker "Submit deal"**~~ — **CLOSED.** Built in Phase 5a (`e27be4f` submit + approve/return flow, `3b87581` post-review fixes): Broker submits without commissions → "Pending approval" deal → Sales Manager completes the split and approves.
-8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Deletes that still lack a confirmation on pages not yet redesigned (Phase 6): HR › Office & Schedule › Holidays remove (`components/hr/holidays/holidays-tab.tsx` `handleRemove`) and Profile › Documents › remove attachment (`employee-profile.tsx`). Every delete on a redesigned page asks first through `ConfirmDialog`.
+8. **Known issues** — Sign-in does not check `status`, so an Inactive employee can still sign in (the Settings › Users deactivate confirmation says so; fix in `authenticateUser` or with the backend phase). `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Deletes that still lack a confirmation on pages not yet redesigned (Phase 6): HR › Office & Schedule › Holidays remove (`components/hr/holidays/holidays-tab.tsx` `handleRemove`) and Profile › Documents › remove attachment (`employee-profile.tsx`). Every delete on a redesigned page asks first through `ConfirmDialog`.
 
 ## Installed project skills
 

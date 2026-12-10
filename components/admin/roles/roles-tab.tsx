@@ -1,142 +1,191 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Check, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
+import { SaveBar } from "@/components/admin/shared/save-bar";
+import { useIdentity } from "@/components/identity-context";
 import { Button } from "@/components/ui/button";
-import { PERMISSION_DEFS, DEFAULT_PERMISSIONS, loadPermissions, savePermissions, loadRoles, saveRoles } from "@/lib/permissions-store";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Section } from "@/components/ui/section";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { logAuditEvent } from "@/lib/audit-log";
+import { loadEmployees, updateEmployee } from "@/lib/employees-store";
+import { loadPermissions, loadRoles, savePermissions, saveRoles } from "@/lib/permissions-store";
+import { addRoleTo, changedSwitches, isBuiltInRole, removeRoleFrom, renameRoleIn, roleNameError, ROLE_NAME_MAX, type PermissionMatrix } from "@/lib/role-matrix";
+import { PermissionList, PermissionMatrixTable } from "./permission-matrix";
 
-/* ── Role permissions ── */
+/**
+ * Settings › Roles. Switch changes wait for Save. Adding, renaming or deleting a custom role
+ * is saved at once and never saves pending switch changes along with it.
+ */
 export function PermissionsTab() {
-  const [roles, setRoles] = useState<string[]>([]);
-  const [perms, setPerms] = useState<Record<string, Record<string, boolean>>>(DEFAULT_PERMISSIONS);
-  const [saved, setSaved] = useState(false);
+  const identity = useIdentity();
+  const [roles, setRoles] = useState<string[] | null>(null);
+  const [saved, setSaved] = useState<PermissionMatrix>({});
+  const [perms, setPerms] = useState<PermissionMatrix>({});
+  const [holders, setHolders] = useState<Record<string, number>>({});
+  const [mobileRole, setMobileRole] = useState("");
   const [newRole, setNewRole] = useState("");
-  const [renaming, setRenaming] = useState<string | null>(null);
-  const [renameVal, setRenameVal] = useState("");
-  const [confirmDel, setConfirmDel] = useState<string | null>(null);
+  const [newRoleError, setNewRoleError] = useState("");
+  const [renaming, setRenaming] = useState<{ from: string; to: string; error: string } | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const [justSaved, setJustSaved] = useState(false);
 
-  function refresh() { setRoles(loadRoles()); setPerms(loadPermissions()); }
-  useEffect(() => { refresh(); }, []);
+  function countHolders() {
+    const counts: Record<string, number> = {};
+    for (const e of loadEmployees()) counts[e.role] = (counts[e.role] ?? 0) + 1;
+    setHolders(counts);
+  }
+  useEffect(() => {
+    const r = loadRoles();
+    const p = loadPermissions();
+    setRoles(r); setSaved(p); setPerms(p); setMobileRole(r[0] ?? "");
+    countHolders();
+  }, []);
 
-  const toggle = (role: string, perm: string) => {
-    setPerms(p => ({ ...p, [role]: { ...p[role], [perm]: !p[role]?.[perm] } }));
-    setSaved(false);
-  };
+  const changes = changedSwitches(saved, perms);
+  useEffect(() => {
+    if (changes === 0) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [changes]);
+
+  if (!roles) return <Skeleton className="h-96 w-full" aria-label="Loading roles" />;
+
+  const audit = (action: string, description: string, details?: string) => logAuditEvent({
+    category: "admin", action, actorId: identity.employeeId, actorName: identity.employeeName, description, details,
+  });
+
+  /** Structural change: apply to the saved matrix (and persist it) and to the edited one. */
+  function structural(nextRoles: string[], fn: (m: PermissionMatrix) => PermissionMatrix) {
+    const nextSaved = fn(saved);
+    saveRoles(nextRoles);
+    savePermissions(nextSaved);
+    setRoles(nextRoles); setSaved(nextSaved); setPerms(fn(perms));
+  }
 
   function addRole() {
     const name = newRole.trim();
-    if (!name || roles.includes(name)) return;
-    const nextRoles = [...roles, name];
-    const nextPerms = { ...perms, [name]: Object.fromEntries(PERMISSION_DEFS.map(p => [p.key, false])) };
-    saveRoles(nextRoles); savePermissions(nextPerms);
-    setRoles(nextRoles); setPerms(nextPerms); setNewRole(""); setSaved(false);
+    const err = roleNameError(name, roles!);
+    if (err) { setNewRoleError(err); return; }
+    structural([...roles!, name], m => addRoleTo(m, name));
+    audit("role_added", `Role added: ${name}`);
+    setNewRole(""); setNewRoleError(""); setMobileRole(name);
   }
 
-  function renameRole(old: string) {
-    const name = renameVal.trim();
-    if (!name || name === old) { setRenaming(null); return; }
-    const nextRoles = roles.map(r => r === old ? name : r);
-    const nextPerms: Record<string, Record<string, boolean>> = {};
-    for (const r of nextRoles) nextPerms[r] = r === name ? (perms[old] ?? {}) : (perms[r] ?? {});
-    saveRoles(nextRoles); savePermissions(nextPerms);
-    setRoles(nextRoles); setPerms(nextPerms); setRenaming(null); setSaved(false);
+  function renameRole() {
+    if (!renaming) return;
+    const to = renaming.to.trim();
+    if (to === renaming.from) { setRenaming(null); return; }
+    const err = roleNameError(to, roles!, renaming.from);
+    if (err) { setRenaming({ ...renaming, error: err }); return; }
+    structural(roles!.map(r => r === renaming.from ? to : r), m => renameRoleIn(m, renaming.from, to));
+    for (const e of loadEmployees()) if (e.role === renaming.from) updateEmployee(e.id, { role: to });
+    audit("role_renamed", `Role renamed: ${renaming.from} → ${to}`);
+    if (mobileRole === renaming.from) setMobileRole(to);
+    countHolders();
+    setRenaming(null);
   }
 
   function deleteRole(role: string) {
-    const nextRoles = roles.filter(r => r !== role);
-    const nextPerms = { ...perms };
-    delete nextPerms[role];
-    saveRoles(nextRoles); savePermissions(nextPerms);
-    setRoles(nextRoles); setPerms(nextPerms); setConfirmDel(null); setSaved(false);
+    const next = roles!.filter(r => r !== role);
+    structural(next, m => removeRoleFrom(m, role));
+    audit("role_deleted", `Role deleted: ${role}`, `${holders[role] ?? 0} people held it`);
+    if (mobileRole === role) setMobileRole(next[0] ?? "");
   }
 
+  function save() {
+    savePermissions(perms);
+    audit("permissions_saved", "Role permissions changed", `${changes} switch${changes === 1 ? "" : "es"}`);
+    setSaved(perms); setJustSaved(true);
+    window.setTimeout(() => setJustSaved(false), 2500);
+  }
+
+  const toggle = (role: string, key: string, on: boolean) => {
+    setPerms(p => ({ ...p, [role]: { ...p[role], [key]: on } }));
+    setJustSaved(false);
+  };
+  const deletingHolders = deleting ? holders[deleting] ?? 0 : 0;
+
   return (
-    <div className="space-y-6 p-6">
-      {/* Add new role */}
-      <div className="flex items-center gap-3">
-        <input value={newRole} onChange={e => setNewRole(e.target.value)}
-          onKeyDown={e => e.key === "Enter" && addRole()}
-          placeholder="New role name…"
-          className="w-56 rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-        <Button onClick={addRole} disabled={!newRole.trim()} className="bg-brand-700 text-white hover:bg-brand-800">
-          <Plus className="h-4 w-4 mr-1" /> Add role
-        </Button>
-      </div>
-
-      <div className="overflow-x-auto rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
-        <table className="w-full min-w-[700px] text-sm">
-          <thead>
-            <tr className="border-b border-brand-100 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/50">
-              <th className="px-6 py-3 text-left text-xs font-semibold uppercase tracking-widest text-slate-500 w-64">Permission</th>
-              {roles.map(role => (
-                <th key={role} className="px-3 py-3 text-center text-xs font-semibold uppercase tracking-widest text-slate-500 whitespace-nowrap">
-                  <div className="flex flex-col items-center gap-1.5">
-                    <span>{role}</span>
-                    <div className="flex items-center gap-0.5">
-                      <button onClick={() => { setRenaming(role); setRenameVal(role); }}
-                        className="rounded p-0.5 text-slate-300 hover:text-brand-700" title="Rename">
-                        <svg xmlns="http://www.w3.org/2000/svg" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>
-                      </button>
-                      {confirmDel === role ? (
-                        <>
-                          <button onClick={() => deleteRole(role)} className="rounded px-1 py-0.5 text-[10px] bg-rose-500 text-white hover:bg-rose-600">Del</button>
-                          <button onClick={() => setConfirmDel(null)} className="rounded px-1 py-0.5 text-[10px] text-slate-400 hover:text-slate-600">×</button>
-                        </>
-                      ) : (
-                        <button onClick={() => setConfirmDel(role)} className="rounded p-0.5 text-slate-300 hover:text-rose-500" title="Delete">
-                          <Trash2 className="h-2.5 w-2.5" />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
-            {PERMISSION_DEFS.map(perm => (
-              <tr key={perm.key} className="transition hover:bg-brand-25 dark:hover:bg-slate-800/50">
-                <td className="px-6 py-3.5"><p className="font-medium text-slate-900 dark:text-white">{perm.label}</p><p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{perm.appliesTo}</p></td>
-                {roles.map(role => (
-                  <td key={role} className="px-3 py-3.5 text-center">
-                    <button onClick={() => toggle(role, perm.key)}
-                      className={`mx-auto grid h-6 w-6 place-items-center rounded-lg transition ${
-                        perms[role]?.[perm.key]
-                          ? "bg-brand-700 text-white hover:bg-brand-800"
-                          : "border border-brand-100 text-transparent hover:border-brand-700 dark:border-slate-700"
-                      }`}>
-                      <Check className="h-3.5 w-3.5" />
-                    </button>
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      <div className="flex items-center gap-3">
-        <Button onClick={() => { savePermissions(perms); setSaved(true); }} className="bg-brand-700 text-white hover:bg-brand-800">
-          {saved ? <><Check className="h-4 w-4" /> Saved</> : "Save permissions"}
-        </Button>
-        <span className="text-xs text-slate-400">Changes are saved to this browser and take effect immediately.</span>
-      </div>
-
-      {/* Rename modal */}
-      {renaming !== null && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4" onClick={() => setRenaming(null)}>
-          <div className="w-full max-w-sm rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-            <h3 className="mb-4 text-base font-bold text-slate-900 dark:text-white">Rename role</h3>
-            <input autoFocus value={renameVal} onChange={e => setRenameVal(e.target.value)}
-              onKeyDown={e => { if (e.key === "Enter") renameRole(renaming); if (e.key === "Escape") setRenaming(null); }}
-              className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            <div className="mt-4 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setRenaming(null)}>Cancel</Button>
-              <Button onClick={() => renameRole(renaming)} disabled={!renameVal.trim()} className="bg-brand-700 text-white hover:bg-brand-800">Save</Button>
-            </div>
-          </div>
+    <div className="space-y-6">
+      <Section title="Permissions" description="Tick what each role may do. Built-in roles can't be renamed or deleted; their pages are fixed until the backend phase.">
+        <div className="hidden md:block">
+          <PermissionMatrixTable roles={roles} perms={perms} saved={saved} holders={holders} onToggle={toggle}
+            onRename={r => setRenaming({ from: r, to: r, error: "" })} onDelete={setDeleting} />
         </div>
-      )}
+        <div className="space-y-4 md:hidden">
+          <FormField label="Role">
+            <Select value={mobileRole} onValueChange={setMobileRole}>
+              <SelectTrigger aria-label="Role" className="h-11 text-base"><SelectValue /></SelectTrigger>
+              <SelectContent>{roles.map(r => <SelectItem key={r} value={r}>{r} ({holders[r] ?? 0})</SelectItem>)}</SelectContent>
+            </Select>
+          </FormField>
+          {mobileRole && <PermissionList role={mobileRole} perms={perms} saved={saved} onToggle={toggle} />}
+          {mobileRole && (
+            <MobileRoleActions role={mobileRole} onRename={r => setRenaming({ from: r, to: r, error: "" })} onDelete={setDeleting} />
+          )}
+        </div>
+      </Section>
+
+      <Section title="Add a role" description="A new role starts with every switch off. Roles added here open no pages until the backend phase.">
+        <form className="flex flex-col gap-2 sm:flex-row sm:items-start" onSubmit={e => { e.preventDefault(); addRole(); }}>
+          <div className="w-full sm:max-w-xs">
+            <Input value={newRole} maxLength={ROLE_NAME_MAX + 10} onChange={e => { setNewRole(e.target.value); setNewRoleError(""); }}
+              placeholder="e.g. Team Leader" aria-label="New role name" aria-invalid={!!newRoleError} aria-describedby={newRoleError ? "new-role-error" : undefined} className="text-base sm:text-sm" />
+            {newRoleError && <p id="new-role-error" className="mt-1 text-xs text-danger-700 dark:text-rose-300">{newRoleError}</p>}
+          </div>
+          <Button type="submit"><Plus className="h-4 w-4" aria-hidden /> Add role</Button>
+        </form>
+      </Section>
+
+      <SaveBar dirty={changes > 0} saved={justSaved} onSave={save} onDiscard={() => setPerms(saved)} saveLabel="Save permissions"
+        note={`${changes} switch${changes === 1 ? "" : "es"} changed; switching tabs discards them`} />
+
+      <Dialog open={renaming !== null} onOpenChange={o => { if (!o) setRenaming(null); }}>
+        <DialogContent className="sm:max-w-sm">
+          <DialogHeader>
+            <DialogTitle>Rename role</DialogTitle>
+            <DialogDescription>{renaming && (holders[renaming.from] ?? 0) > 0 ? `The ${holders[renaming.from]} people who hold it move to the new name.` : "Nobody holds this role yet."}</DialogDescription>
+          </DialogHeader>
+          <form onSubmit={e => { e.preventDefault(); renameRole(); }}>
+            <FormField label="Role name" htmlFor="rename-role" error={renaming?.error || undefined}>
+              <Input id="rename-role" autoFocus value={renaming?.to ?? ""} onChange={e => renaming && setRenaming({ ...renaming, to: e.target.value, error: "" })} className="text-base sm:text-sm" />
+            </FormField>
+            <DialogFooter className="mt-4 gap-2">
+              <Button type="button" variant="outline" onClick={() => setRenaming(null)}>Cancel</Button>
+              <Button type="submit">Rename</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={o => { if (!o) setDeleting(null); }}
+        title={`Delete the role "${deleting ?? ""}"?`}
+        description={deletingHolders > 0
+          ? `${deletingHolders} ${deletingHolders === 1 ? "person still holds" : "people still hold"} it and will keep the name with no permissions. Move them to another role in Users first if they need access.`
+          : "Nobody holds this role. Its permissions are removed."}
+        confirmLabel="Delete role"
+        variant="danger"
+        onConfirm={() => { if (deleting) deleteRole(deleting); setDeleting(null); }}
+      />
+    </div>
+  );
+}
+
+function MobileRoleActions({ role, onRename, onDelete }: { role: string; onRename: (r: string) => void; onDelete: (r: string) => void }) {
+  if (isBuiltInRole(role)) return <p className="text-xs text-muted">{role} is a built-in role: it can&rsquo;t be renamed or deleted.</p>;
+  return (
+    <div className="flex gap-2">
+      <Button variant="outline" size="sm" onClick={() => onRename(role)}>Rename role</Button>
+      <Button variant="outline" size="sm" className="text-danger-700 dark:text-rose-300" onClick={() => onDelete(role)}>Delete role</Button>
     </div>
   );
 }

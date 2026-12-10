@@ -1,188 +1,134 @@
 "use client";
 
-import { todayISO } from "@/lib/format";
-import { CATEGORY_PILL } from "@/lib/category-palette";
 import { useEffect, useState } from "react";
-import { Activity, Clock, Download, Filter, Search, Shield, Users } from "lucide-react";
-import { loadAuditLog, type AuditEntry, type AuditCategory } from "@/lib/audit-log";
+import { Activity, Clock, Download, Shield, Users } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Section } from "@/components/ui/section";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StatTile } from "@/components/ui/stat-tile";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Toolbar, ToolbarFilter, ToolbarSearch } from "@/components/ui/toolbar";
+import { loadAuditLog, type AuditCategory, type AuditEntry } from "@/lib/audit-log";
+import { AUDIT_CATEGORY_LABEL, auditCsv, auditStats, auditTone, auditWhen } from "@/lib/audit-view";
+import { CATEGORY_PILL } from "@/lib/category-palette";
+import { downloadCsv } from "@/lib/csv";
+import { todayISO } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-// ── Audit Trail Tab ───────────────────────────────────────────────────────────
+const PILL: Record<AuditCategory, string> = {
+  auth: CATEGORY_PILL.slate, hr: CATEGORY_PILL.green, recruitment: CATEGORY_PILL.orange, admin: CATEGORY_PILL.blue,
+  crm: CATEGORY_PILL.amber, leads: CATEGORY_PILL.cyan, documents: CATEGORY_PILL.teal,
+};
+const TONE = { danger: "text-danger-700 dark:text-rose-300", success: "text-success-700 dark:text-emerald-300", neutral: "text-primary" };
+const PAGE = 100;
 
+/** Everything logged in this browser: sign-ins, HR decisions, recruitment and Settings changes. */
 export function AuditTrailTab() {
-  const [entries, setEntries] = useState<AuditEntry[]>([]);
+  const [entries, setEntries] = useState<AuditEntry[] | null>(null);
   const [category, setCategory] = useState<AuditCategory | "all">("all");
-  const [search, setSearch] = useState("");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [limit, setLimit] = useState(100);
+  const [q, setQ] = useState("");
+  const [from, setFrom] = useState("");
+  const [to, setTo] = useState("");
+  const [limit, setLimit] = useState(PAGE);
 
-  function reload() {
-    setEntries(loadAuditLog({
-      category: category === "all" ? undefined : category,
-      search: search.trim() || undefined,
-      from: dateFrom || undefined,
-      to: dateTo || undefined,
-    }));
-    setLimit(100);
-  }
+  useEffect(() => {
+    setEntries(loadAuditLog({ category: category === "all" ? undefined : category, search: q.trim() || undefined, from: from || undefined, to: to || undefined }));
+    setLimit(PAGE);
+  }, [category, q, from, to]);
 
-  useEffect(() => { reload(); }, [category, search, dateFrom, dateTo]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!entries) return <Skeleton className="h-96 w-full" aria-label="Loading audit trail" />;
 
-  const now = Date.now();
-  const todayCount = entries.filter(e => now - new Date(e.at).getTime() < 86_400_000).length;
-  const failedLogins = entries.filter(e => e.action === "login_failed" && now - new Date(e.at).getTime() < 7 * 86_400_000).length;
-  const hrActions = entries.filter(e => ["leave_approved","leave_declined","excuse_approved","excuse_declined","outside_meeting_approved","outside_meeting_declined"].includes(e.action)).length;
-
-  const catMeta: Record<AuditCategory, { label: string; cls: string }> = {
-    auth:        { label: "Security",    cls: CATEGORY_PILL.slate },
-    hr:          { label: "HR",          cls: CATEGORY_PILL.green },
-    recruitment: { label: "Recruitment", cls: CATEGORY_PILL.orange },
-    admin:       { label: "Admin",       cls: CATEGORY_PILL.blue },
-    crm:         { label: "CRM",         cls: CATEGORY_PILL.amber },
-    leads:       { label: "Leads",       cls: CATEGORY_PILL.cyan },
-    documents:   { label: "Docs",        cls: CATEGORY_PILL.teal },
-  };
-
-  function descTone(e: AuditEntry): string {
-    if (e.action === "login_failed" || e.action.includes("declined") || e.action.includes("rejected") || e.action === "employee_deleted") return "text-rose-600 dark:text-rose-400";
-    if (e.action === "login_success" || e.action.includes("approved") || e.action.includes("accepted") || e.action === "employee_created" || e.action === "employee_onboarded") return "text-emerald-600 dark:text-emerald-400";
-    return "text-slate-800 dark:text-slate-100";
-  }
-
-  function exportCSV() {
-    const hdr = ["Timestamp","Category","Event","Actor","Subject","Details"];
-    const rows = entries.map(e => [
-      new Date(e.at).toLocaleString(), e.category, e.description,
-      e.actorName ?? "", e.subjectName ?? "", e.details ?? "",
-    ]);
-    const csv = [hdr, ...rows].map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = `audit-log-${todayISO()}.csv`;
-    a.click(); URL.revokeObjectURL(url);
-  }
-
+  const stats = auditStats(entries);
+  const filtered = category !== "all" || q !== "" || from !== "" || to !== "";
+  const clear = () => { setCategory("all"); setQ(""); setFrom(""); setTo(""); };
   const shown = entries.slice(0, limit);
 
   return (
-    <div className="space-y-5">
-      {/* Stats tiles */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {[
-          { label: "Total events", value: entries.length, icon: Activity, cls: "text-brand-700 dark:text-brand-300" },
-          { label: "Events today", value: todayCount, icon: Clock, cls: "text-blue-600 dark:text-blue-400" },
-          { label: "Failed logins (7d)", value: failedLogins, icon: Shield, cls: "text-rose-600 dark:text-rose-400" },
-          { label: "HR decisions", value: hrActions, icon: Users, cls: "text-emerald-600 dark:text-emerald-400" },
-        ].map(({ label, value, icon: Icon, cls }) => (
-          <div key={label} className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-            <div className="mb-1 flex items-center gap-2">
-              <Icon className={`h-4 w-4 ${cls}`} />
-              <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
-            </div>
-            <p className={`text-2xl font-bold ${cls}`}>{value}</p>
-          </div>
-        ))}
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <StatTile label={filtered ? "Matching events" : "All events"} value={stats.total} icon={<Activity className="h-4 w-4" aria-hidden />} />
+        <StatTile label="Recent" sub="Last 24 hours" value={stats.today} icon={<Clock className="h-4 w-4" aria-hidden />} tone="info" />
+        <StatTile label="Failed sign-ins" sub="Last 7 days" value={stats.failedLogins7d} icon={<Shield className="h-4 w-4" aria-hidden />} tone={stats.failedLogins7d > 0 ? "danger" : "default"} />
+        <StatTile label="HR decisions" value={stats.hrDecisions} icon={<Users className="h-4 w-4" aria-hidden />} tone="success" />
       </div>
 
-      {/* Filters */}
-      <div className="rounded-2xl border border-brand-100 bg-white p-4 dark:border-slate-800 dark:bg-slate-900">
-        <div className="flex flex-wrap items-center gap-3">
-          <Filter className="h-4 w-4 shrink-0 text-slate-400" />
+      <Section
+        title="Events"
+        description="Newest first. Saved in this browser only."
+        actions={<Button variant="outline" size="sm" className="shrink-0 whitespace-nowrap" disabled={entries.length === 0} onClick={() => downloadCsv(`audit-log-${todayISO()}.csv`, auditCsv(entries))}><Download className="h-4 w-4" aria-hidden /> Export CSV</Button>}
+      >
+        <Toolbar className="mb-4">
+          <ToolbarSearch value={q} onChange={setQ} placeholder="Search actor or subject…" ariaLabel="Search events" className="w-full sm:w-64" />
+          <ToolbarFilter value={category} onChange={v => setCategory(v as AuditCategory | "all")} ariaLabel="Category"
+            options={[{ value: "all", label: "All categories" }, ...(Object.keys(AUDIT_CATEGORY_LABEL) as AuditCategory[]).map(c => ({ value: c, label: AUDIT_CATEGORY_LABEL[c] }))]} />
+          <DatePicker value={from} onChange={setFrom} max={to || todayISO()} ariaLabel="From date" placeholder="From" className="w-full sm:w-40" />
+          <DatePicker value={to} onChange={setTo} min={from || undefined} max={todayISO()} ariaLabel="To date" placeholder="To" className="w-full sm:w-40" />
+          {filtered && <Button variant="ghost" size="sm" onClick={clear}>Clear filters</Button>}
+          <p className="ml-auto text-sm text-muted" aria-live="polite">{entries.length} event{entries.length === 1 ? "" : "s"}</p>
+        </Toolbar>
 
-          <select value={category} onChange={e => setCategory(e.target.value as AuditCategory | "all")}
-            className="rounded-xl border border-brand-100 bg-transparent px-3 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
-            <option value="all">All categories</option>
-            {(Object.keys(catMeta) as AuditCategory[]).map(c => (
-              <option key={c} value={c}>{catMeta[c].label}</option>
-            ))}
-          </select>
-
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-            <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Actor or subject…"
-              className="w-48 rounded-xl border border-brand-100 bg-transparent py-1.5 pl-7 pr-3 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <input type="date" value={dateFrom} onChange={e => setDateFrom(e.target.value)}
-              className="rounded-xl border border-brand-100 bg-transparent px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
-            <span className="text-xs text-slate-400">to</span>
-            <input type="date" value={dateTo} onChange={e => setDateTo(e.target.value)}
-              className="rounded-xl border border-brand-100 bg-transparent px-2.5 py-1.5 text-sm text-slate-700 outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200" />
-          </div>
-
-          {(category !== "all" || search || dateFrom || dateTo) && (
-            <button onClick={() => { setCategory("all"); setSearch(""); setDateFrom(""); setDateTo(""); }}
-              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:border-slate-700 dark:text-slate-400 transition">
-              Clear
-            </button>
-          )}
-
-          <div className="ml-auto flex items-center gap-2">
-            <span className="text-xs text-slate-400">{entries.length} event{entries.length !== 1 ? "s" : ""}</span>
-            <button onClick={exportCSV}
-              className="flex items-center gap-1.5 rounded-xl border border-brand-100 px-3 py-1.5 text-xs font-semibold text-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:text-brand-300 dark:hover:bg-brand-800 transition">
-              <Download className="h-3.5 w-3.5" /> Export CSV
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* Table */}
-      <div className="overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800">
         {entries.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 py-16 text-center">
-            <Activity className="h-8 w-8 text-slate-300 dark:text-slate-600" />
-            <p className="text-sm text-slate-400">No events recorded yet.</p>
-            <p className="text-xs text-slate-300 dark:text-slate-600">Events appear as users sign in, HR makes decisions, and admin actions are taken.</p>
-          </div>
+          filtered
+            ? <EmptyState icon={<Activity className="h-8 w-8" aria-hidden />} title="No events match" description="Try another search, category or date range." action={<Button variant="outline" size="sm" onClick={clear}>Clear filters</Button>} />
+            : <EmptyState icon={<Activity className="h-8 w-8" aria-hidden />} title="No events yet" description="Events appear as people sign in, HR decides requests and Settings change." />
         ) : (
           <>
-            <div className="overflow-x-auto">
-              <table className="w-full text-sm">
-                <thead className="border-b border-brand-100 bg-brand-50 dark:border-slate-800 dark:bg-slate-900">
-                  <tr>
-                    {["Timestamp", "Category", "Event", "Actor", "Subject / Details"].map(h => (
-                      <th key={h} className="px-4 py-3 text-left text-[11px] font-semibold uppercase tracking-wide text-slate-500 dark:text-slate-400">{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-brand-100 bg-white dark:divide-slate-800 dark:bg-slate-950">
+            <div className="hidden lg:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead className="w-44">Time</TableHead>
+                    <TableHead className="w-32">Category</TableHead>
+                    <TableHead>Event</TableHead>
+                    <TableHead>Actor</TableHead>
+                    <TableHead>Subject and details</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
                   {shown.map(e => (
-                    <tr key={e.id} className="hover:bg-brand-50 dark:hover:bg-slate-900 transition">
-                      <td className="whitespace-nowrap px-4 py-3 text-xs text-slate-400">
-                        {new Date(e.at).toLocaleString("en", { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" })}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`inline-flex items-center rounded-md px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${catMeta[e.category as AuditCategory]?.cls ?? "bg-slate-100 text-slate-600"}`}>
-                          {catMeta[e.category as AuditCategory]?.label ?? e.category}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3">
-                        <p className={`font-medium ${descTone(e)}`}>{e.description}</p>
-                      </td>
-                      <td className="px-4 py-3 text-xs text-slate-600 dark:text-slate-300">{e.actorName ?? "—"}</td>
-                      <td className="px-4 py-3">
-                        {e.subjectName && <p className="text-xs font-medium text-slate-700 dark:text-slate-200">{e.subjectName}</p>}
-                        {e.details && <p className="mt-0.5 text-[11px] text-slate-400">{e.details}</p>}
-                        {!e.subjectName && !e.details && <span className="text-slate-300 dark:text-slate-600">—</span>}
-                      </td>
-                    </tr>
+                    <TableRow key={e.id}>
+                      <TableCell className="whitespace-nowrap text-secondary">{auditWhen(e.at)}</TableCell>
+                      <TableCell><CategoryPill c={e.category} /></TableCell>
+                      <TableCell className={cn("font-medium", TONE[auditTone(e.action)])}>{e.description}</TableCell>
+                      <TableCell className="text-secondary">{e.actorName ?? "—"}</TableCell>
+                      <TableCell>
+                        {e.subjectName && <span className="block text-primary">{e.subjectName}</span>}
+                        {e.details && <span className="block text-xs text-muted">{e.details}</span>}
+                        {!e.subjectName && !e.details && <span className="text-muted">—</span>}
+                      </TableCell>
+                    </TableRow>
                   ))}
-                </tbody>
-              </table>
+                </TableBody>
+              </Table>
             </div>
+            <ul className="divide-y divide-border rounded-md border border-border lg:hidden">
+              {shown.map(e => (
+                <li key={e.id} className="px-3 py-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <CategoryPill c={e.category} />
+                    <span className="text-xs text-muted">{auditWhen(e.at)}</span>
+                  </div>
+                  <p className={cn("mt-1.5 text-sm font-medium", TONE[auditTone(e.action)])}>{e.description}</p>
+                  <p className="mt-0.5 text-xs text-secondary">
+                    {[e.actorName && `By ${e.actorName}`, e.subjectName, e.details].filter(Boolean).join(" · ") || "—"}
+                  </p>
+                </li>
+              ))}
+            </ul>
             {entries.length > limit && (
-              <div className="border-t border-brand-100 bg-white p-3 text-center dark:border-slate-800 dark:bg-slate-950">
-                <button onClick={() => setLimit(l => l + 100)}
-                  className="text-xs font-semibold text-brand-700 hover:underline dark:text-brand-300">
-                  Load more ({entries.length - limit} remaining)
-                </button>
+              <div className="mt-3 text-center">
+                <Button variant="outline" size="sm" onClick={() => setLimit(l => l + PAGE)}>Show {Math.min(PAGE, entries.length - limit)} more ({entries.length - limit} left)</Button>
               </div>
             )}
           </>
         )}
-      </div>
+      </Section>
     </div>
   );
+}
+
+function CategoryPill({ c }: { c: AuditCategory }) {
+  return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", PILL[c] ?? CATEGORY_PILL.slate)}>{AUDIT_CATEGORY_LABEL[c] ?? c}</span>;
 }

@@ -1,79 +1,57 @@
 "use client";
 
-import { fmtWeekdayDateYear } from "@/lib/format";
 import { useEffect, useState } from "react";
+import { Lock, Unlock } from "lucide-react";
+import { useIdentity } from "@/components/identity-context";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Section } from "@/components/ui/section";
+import { logAuditEvent } from "@/lib/audit-log";
 import { loadAssessmentLocks, unlockAssessment, type AssessmentLock } from "@/lib/crm-store";
-import { Lock, RefreshCw, Unlock } from "lucide-react";
+import { fmtTimeShort, fmtWeekdayDateYear } from "@/lib/format";
 
-/* ── Assessment Locks ── */
+/** Integrity-locked custom tasks (the person left the app mid-task). Unlocking lets them try again. */
 export function AssessmentLocksTab() {
+  const identity = useIdentity();
   const [locks, setLocks] = useState<AssessmentLock[]>([]);
+  const [status, setStatus] = useState("");
 
-  function refresh() { setLocks(loadAssessmentLocks()); }
+  useEffect(() => { setLocks(loadAssessmentLocks()); }, []);
 
-  useEffect(() => { refresh(); }, []);
-
-  function handleUnlock(lock: AssessmentLock) {
-    unlockAssessment(lock.employeeId, lock.taskId, lock.date);
-    refresh();
-  }
-
-  function formatLockedAt(iso: string | undefined) {
-    if (!iso) return "Unknown time";
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return "Unknown time";
-    return d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit", hour12: true });
+  function unlock(l: AssessmentLock) {
+    unlockAssessment(l.employeeId, l.taskId, l.date);
+    logAuditEvent({
+      category: "admin", action: "assessment_unlocked",
+      actorId: identity.employeeId, actorName: identity.employeeName,
+      subjectId: l.employeeId, subjectName: l.employeeName || l.employeeId,
+      description: `Assessment unlocked: ${l.taskLabel || l.taskId}`, details: l.date,
+    });
+    setLocks(loadAssessmentLocks());
+    setStatus(`${l.employeeName || l.employeeId} can retry "${l.taskLabel || l.taskId}".`);
   }
 
   const sorted = [...locks].sort((a, b) => (b.lockedAt ?? "").localeCompare(a.lockedAt ?? ""));
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h2 className="text-base font-semibold text-slate-900 dark:text-white">Locked Assessments</h2>
-          <p className="mt-1 text-sm text-slate-500">Users whose priority assessment was locked because they switched apps or tabs mid-task. Unlock to allow them to retry.</p>
-        </div>
-        <button onClick={refresh} className="flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-100 px-3 py-1.5 text-xs font-semibold text-slate-600 transition hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:text-slate-300">
-          <RefreshCw className="h-3 w-3" /> Refresh
-        </button>
-      </div>
-
+    <Section title="Locked assessments" description="People who left the app during a task with the integrity lock on. Unlock to let them try again.">
+      <p role="status" aria-live="polite" className="text-sm text-success-700 empty:hidden dark:text-emerald-300">{status}</p>
       {sorted.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-brand-100 py-10 text-center dark:border-slate-700">
-          <Lock className="mx-auto mb-3 h-8 w-8 text-slate-300 dark:text-slate-600" />
-          <p className="text-sm font-medium text-slate-500">No locked assessments</p>
-          <p className="mt-1 text-xs text-slate-400">All users are free to submit their assessments.</p>
-        </div>
+        <EmptyState icon={<Lock className="h-8 w-8" aria-hidden />} title="No locked assessments" description="Everyone can submit their tasks." />
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-800">
-          {sorted.map((lock, idx) => (
-            <div key={`${lock.employeeId}-${lock.taskId}-${lock.date}`}
-              className={`flex items-center gap-4 px-5 py-4 ${idx < sorted.length - 1 ? "border-b border-brand-100 dark:border-slate-800" : ""}`}>
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-rose-100 dark:bg-rose-950">
-                <Lock className="h-4 w-4 text-rose-600 dark:text-rose-400" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                  {lock.employeeName || lock.employeeId}
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  {lock.taskLabel || lock.taskId} · {fmtWeekdayDateYear(lock.date)}
-                </p>
-                <p className="text-xs text-rose-500">
-                  Left screen at {formatLockedAt(lock.lockedAt)}
+        <ul className="mt-2 divide-y divide-border rounded-md border border-border">
+          {sorted.map(l => (
+            <li key={`${l.employeeId}-${l.taskId}-${l.date}`} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-primary">{l.employeeName || l.employeeId}</p>
+                <p className="text-xs text-muted">
+                  {l.taskLabel || l.taskId} · {fmtWeekdayDateYear(l.date)}{l.lockedAt ? ` · left at ${fmtTimeShort(l.lockedAt)}` : ""}
                 </p>
               </div>
-              <button
-                onClick={() => handleUnlock(lock)}
-                className="flex shrink-0 items-center gap-1.5 rounded-xl border border-brand-100 bg-white px-3 py-1.5 text-xs font-semibold text-brand-700 transition hover:border-brand-700 hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300 dark:hover:border-brand-600 dark:hover:bg-brand-900"
-              >
-                <Unlock className="h-3 w-3" /> Unlock
-              </button>
-            </div>
+              <Button variant="outline" size="sm" onClick={() => unlock(l)}><Unlock className="h-3.5 w-3.5" aria-hidden /> Unlock</Button>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
-    </div>
+    </Section>
   );
 }

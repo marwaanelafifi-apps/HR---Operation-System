@@ -33,8 +33,8 @@ export const PERMISSION_DEFS = [
   { key: "approve_outside_meeting",label: "Approve outside meeting requests",  appliesTo: "Meeting Approvals page" },
   { key: "approve_excuse",         label: "Approve excuse requests",           appliesTo: "HR › Approvals (excuse rows)" },
   { key: "view_team_attendance",   label: "View team attendance",              appliesTo: "Finance › Employees Attendance" },
-  { key: "manage_zones",           label: "Manage zones",                      appliesTo: "Admin › Zones" },
-  { key: "unlock_attendance",      label: "Unlock employee attendance",        appliesTo: "Admin › Locks › Attendance" },
+  { key: "manage_zones",           label: "Manage zones",                      appliesTo: "Settings › Zones" },
+  { key: "unlock_attendance",      label: "Unlock employee attendance",        appliesTo: "Settings › Locks › Attendance" },
   // CRM / Leads
   { key: "manage_all_leads",       label: "Manage all leads (edit & delete any lead)", appliesTo: "Leads › Edit lead, delete column" },
   { key: "view_lead_timeline",     label: "View lead timeline log",            appliesTo: "Leads › lead detail" },
