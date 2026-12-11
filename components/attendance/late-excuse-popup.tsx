@@ -27,6 +27,8 @@ type Props = {
   submitted: boolean;
   onSubmitted: () => void;
   owner: RequestOwner;
+  /** Where focus goes when the dialog closes (the status heading). */
+  returnFocusTo?: () => void;
 };
 
 /** Saves the reason on today's record so the calendar and Finance can show it. */
@@ -40,7 +42,7 @@ function saveNote(kind: "in" | "out", reason: string) {
  * Late arrival / early departure: send an excuse (HR decides) or use the excuse balance now.
  * "Decide later" closes it: the stamp is already saved and nothing else is recorded.
  */
-export function LateExcusePopup({ popup, setPopup, submitted, onSubmitted, owner }: Props) {
+export function LateExcusePopup({ popup, setPopup, submitted, onSubmitted, owner, returnFocusTo }: Props) {
   const reasonId = useId();
   const remaining = getRemainingExcuseHours(owner);
   const maxHours = Math.min(remaining, 4);
@@ -72,13 +74,15 @@ export function LateExcusePopup({ popup, setPopup, submitted, onSubmitted, owner
 
   return (
     <Dialog open onOpenChange={o => { if (!o) close(); }}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="sm:max-w-md"
+        onOpenAutoFocus={e => { e.preventDefault(); document.getElementById(reasonId)?.focus(); }}
+        onCloseAutoFocus={e => { if (returnFocusTo) { e.preventDefault(); returnFocusTo(); } }}>
         {submitted ? (
           <>
             <DialogHeader>
               <CheckCircle2 className="h-8 w-8 text-success-700 dark:text-emerald-300" aria-hidden />
               <DialogTitle>Excuse sent</DialogTitle>
-              <DialogDescription>HR decides. If they approve it, the deduction is taken back. You will see the decision in My requests and the bell.</DialogDescription>
+              <DialogDescription>HR decides; you will see the decision in My requests and the bell. In this prototype the late-arrival deduction on your month stays as shown until payroll is connected.</DialogDescription>
             </DialogHeader>
             <DialogFooter><Button onClick={close}>Done</Button></DialogFooter>
           </>
@@ -126,10 +130,11 @@ export function LateExcusePopup({ popup, setPopup, submitted, onSubmitted, owner
               </div>
             </div>
 
+            {canExcuse && <p id={`${reasonId}-cost`} className="text-xs text-muted">Accepting also uses up to {Math.round(Math.min(popup.delayMinutes, remaining * 60))} min of this month&apos;s excuse time.</p>}
             <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
               <Button variant="ghost" onClick={close}>Decide later</Button>
               <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                <Button variant="outline" onClick={accept}>Accept deduction</Button>
+                <Button variant="outline" onClick={accept} aria-describedby={`${reasonId}-cost`}>Accept deduction</Button>
                 <Button onClick={sendExcuse} disabled={!canExcuse || !reason}>Send excuse</Button>
               </div>
             </DialogFooter>

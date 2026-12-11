@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Lock, LoaderCircle, LogOut, MapPin, ShieldCheck, Unlock } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -63,6 +63,8 @@ export function AttendanceWorkspace() {
   const [excuseSubmitted, setExcuseSubmitted] = useState(false);
   const [pendingTasks, setPendingTasks] = useState<DailyTaskType[]>([]);
   const [pendingExcuses, setPendingExcuses] = useState<ExcuseRequest[]>([]);
+  const statusHeading = useRef<HTMLHeadingElement>(null);
+  const focusStatus = () => statusHeading.current?.focus();
 
   const requiresCRMTasks = EMPLOYEE_DEPT === "Sales";
   const owner = useMemo(() => ({ employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME }), [EMPLOYEE_ID, EMPLOYEE_NAME]);
@@ -188,6 +190,8 @@ export function AttendanceWorkspace() {
       };
       setRawRecord(next);
       writeAttendanceRecord(next);
+      // The pressed button is replaced: keep keyboard and screen-reader users on the new status.
+      window.setTimeout(focusStatus, 0);
       if (fromField && visit) confirmFieldCheckIn(visit.id);
     } catch (failure) {
       setBlocked({ kind: failure as GeoFailure });
@@ -256,7 +260,7 @@ export function AttendanceWorkspace() {
                     {(holiday || dayOff) && <Badge>{holiday ? "Holiday" : "Day off"}</Badge>}
                     {unlocked && <Badge tone="warning"><Unlock className="mr-1 h-3 w-3" aria-hidden />Location check waived by admin</Badge>}
                   </div>
-                  <h2 id="today-status" className="mt-4 text-2xl font-semibold tracking-[-0.02em] text-primary sm:text-3xl">
+                  <h2 id="today-status" ref={statusHeading} tabIndex={-1} className="mt-4 focus:outline-none text-2xl font-semibold tracking-[-0.02em] text-primary sm:text-3xl">
                     {done ? "Done for today" : inside ? `Checked in at ${clockLabel(record.checkIn!.at)}` : "Not checked in yet"}
                   </h2>
                   <p className="mt-1.5 text-pretty text-sm text-secondary">{statusLine()}</p>
@@ -325,7 +329,7 @@ export function AttendanceWorkspace() {
       </Tabs>
 
       {latePopup && (
-        <LateExcusePopup popup={latePopup} setPopup={setLatePopup} submitted={excuseSubmitted} onSubmitted={() => setExcuseSubmitted(true)} owner={owner} />
+        <LateExcusePopup popup={latePopup} setPopup={setLatePopup} submitted={excuseSubmitted} onSubmitted={() => setExcuseSubmitted(true)} owner={owner} returnFocusTo={focusStatus} />
       )}
     </div>
   );

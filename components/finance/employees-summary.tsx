@@ -69,7 +69,7 @@ export function EmployeesSummary({ rows, selectedId, onSelect }: { rows: Summary
               <TableCell className="font-semibold text-primary">Total · {rows.length} people</TableCell>
               <TableCell className="text-right tabular-nums">{totals.present}</TableCell>
               <TableCell className="text-right tabular-nums">{totals.late}</TableCell>
-              <TableCell className="text-right tabular-nums">{totals.absent}</TableCell>
+              <TableCell className="text-right tabular-nums">{totals.absent ?? <span className="text-muted" title="Unknown for people with no check-ins on this device">—</span>}</TableCell>
               <TableCell className="text-right tabular-nums">{totals.hours.toFixed(1)}</TableCell>
               <TableCell className="text-right tabular-nums">{minus(totals.deduction)}</TableCell>
               <TableCell className="text-right tabular-nums">{plus(totals.bonus)}</TableCell>

@@ -42,12 +42,17 @@ export function dayAriaLabel(c: CalendarDay): string {
 export function CalendarLegend() {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-secondary" aria-label="Calendar key">
-      {(Object.keys(KIND_HUE) as CalendarKind[]).filter(k => KIND_HUE[k]).map(k => (
-        <li key={k} className="flex items-center gap-1.5">
-          <span className={cn("h-2.5 w-2.5 rounded-full", CATEGORY_DOT[KIND_HUE[k]!])} aria-hidden />
-          {CALENDAR_LABEL[k]}
-        </li>
-      ))}
+      {(Object.keys(KIND_HUE) as CalendarKind[]).filter(k => KIND_HUE[k] || k === "unknown").map(k => {
+        const Icon = KIND_ICON[k];
+        const hue = KIND_HUE[k];
+        return (
+          <li key={k} className="flex items-center gap-1.5">
+            <span className={cn("h-2.5 w-2.5 rounded-full", hue ? CATEGORY_DOT[hue] : "border border-current")} aria-hidden />
+            {Icon && <Icon className="h-3.5 w-3.5" aria-hidden />}
+            {CALENDAR_LABEL[k]}
+          </li>
+        );
+      })}
       <li className="flex items-center gap-1.5"><span className="font-semibold text-danger-700 dark:text-rose-300">−Xd</span> deduction</li>
       <li className="flex items-center gap-1.5"><span className="font-semibold text-success-700 dark:text-emerald-300">+Xd</span> bonus</li>
     </ul>
@@ -82,14 +87,14 @@ export function MonthCalendar({ year, month, days, onOpen, selected }: {
                 type="button"
                 onClick={() => onOpen(c.day)}
                 aria-label={dayAriaLabel(c)}
-                aria-current={c.kind === "today" ? "date" : undefined}
+                aria-current={c.isToday ? "date" : undefined}
                 aria-pressed={selected === c.day}
                 className={cn(
                   "flex h-full min-h-14 w-full min-w-0 flex-col items-center gap-0.5 rounded-md border p-1 text-center transition-colors sm:min-h-20 sm:items-start sm:p-2 sm:text-left",
                   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2",
                   hue ? CATEGORY_PILL[hue] : "bg-surface-card text-secondary",
                   hue ? "border-transparent" : "border",
-                  c.kind === "today" && "ring-2 ring-blue-600 dark:ring-blue-400",
+                  c.isToday && "ring-2 ring-info-500",
                   selected === c.day && "outline outline-2 outline-offset-1 outline-brand-700 dark:outline-brand-300",
                   "hover:brightness-95 dark:hover:brightness-110",
                 )}

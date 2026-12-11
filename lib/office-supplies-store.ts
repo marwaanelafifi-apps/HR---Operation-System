@@ -1,4 +1,5 @@
 "use client";
+import { localDateISO } from "./format";
 
 import { uid } from "./ids";
 
@@ -93,7 +94,7 @@ export function updateRequestStatus(
 /** Returns total cost of Done requests within a date range (ISO date strings). */
 export function supplyExpenses(from: string, to: string): number {
   return loadRequests()
-    .filter(r => r.status === "Done" && r.cost != null && r.updatedAt.slice(0, 10) >= from && r.updatedAt.slice(0, 10) <= to)
+    .filter(r => { const day = localDateISO(new Date(r.updatedAt)); return r.status === "Done" && r.cost != null && day >= from && day <= to; })
     .reduce((sum, r) => sum + (r.cost ?? 0), 0);
 }
 

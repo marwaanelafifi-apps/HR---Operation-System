@@ -6,6 +6,7 @@ import { Package } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Section } from "@/components/ui/section";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { expensePeriods, recentFulfilled } from "@/lib/finance-view";
@@ -27,8 +28,9 @@ export function SuppliesExpenseSection() {
   return (
     <div className="space-y-6">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        {periods.map(p => {
-          const value = requests ? supplyExpenses(p.from, p.to) : 0;
+        {requests === null && periods.map(p => <Skeleton key={p.key} className="h-24 w-full" />)}
+        {requests !== null && periods.map(p => {
+          const value = supplyExpenses(p.from, p.to);
           return <StatTile key={p.key} label={p.label} value={value > 0 ? fmtEGPFull(value) : "0 EGP"} sub={p.key === "today" ? "Fulfilled today" : "Fulfilled in this period"} />;
         })}
       </div>

@@ -20,10 +20,11 @@ export function StatTile({
 }) {
   const toneClasses = {
     default: "border-border",
-    success: "border-success-500/20",
-    warning: "border-warning-500/20",
-    danger:  "border-danger-500/20",
-    info:    "border-info-500/20",
+    // Palette shades: opacity modifiers on var() tokens generate no CSS.
+    success: "border-emerald-200 dark:border-emerald-900",
+    warning: "border-amber-200 dark:border-amber-900",
+    danger:  "border-rose-200 dark:border-rose-900",
+    info:    "border-blue-200 dark:border-blue-900",
     brand:   "border-brand-100",
   };
 

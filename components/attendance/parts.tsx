@@ -21,7 +21,7 @@ export function Line({ label, value, note }: { label: string; value: string; not
 /** Why a check-in did not happen, and what to do next. */
 export function BlockedMessage({ blocked }: { blocked: Blocked }) {
   const copy = blocked.kind === "outside"
-    ? { title: "You are too far from the office", body: `Your reading puts you about ${formatDistance(blocked.distance)} away (±${Math.round(blocked.accuracy)} m). Check-in works within ${blocked.radius} m. If you are working elsewhere today, ask the CEO / Owner or Operations Admin to unlock your attendance, or send an excuse.` }
+    ? { title: "You are too far from the office", body: `Your reading puts you about ${formatDistance(blocked.distance)} away (±${Math.round(blocked.accuracy)} m). Check-in works within ${blocked.radius} m. If you are working elsewhere today, ask the CEO / Owner or Operations Admin to unlock your check-in. An excuse does not check you in; it explains a late arrival or early departure.` }
     : blocked.kind === "imprecise"
       ? { title: "Your location is not precise enough", body: `Your device located you only to within about ${formatDistance(blocked.accuracy)}, and check-in needs ${blocked.limit} m or better. Computers often locate by Wi-Fi or internet address and can be kilometres off. Try again on your phone with precise location turned on.` }
     : blocked.kind === "denied"

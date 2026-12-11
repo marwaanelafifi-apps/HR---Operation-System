@@ -4,7 +4,7 @@ import type { CRMDeduction } from "./crm-store";
 import {
   adjustmentsOn, attendanceCsvRows, ATTENDANCE_CSV_HEADER, calendarDay, dayStatus, delayMinutesFor, hoursWorked, isFutureDay,
   locationView, mapRecords, monthStats, netDaysLabel, ownRecord, parseAttendanceTab, parseFinanceTab, payrollTotals, recordFor,
-  monthCalendar, shiftMonth, sortSummary, stampSource, workingDaysSoFar, summaryRow, summaryTotals, unattributedDays, withTab, workedLabel,
+  monthCalendar, shiftMonth, unattributedDaySet, sortSummary, stampSource, workingDaysSoFar, summaryRow, summaryTotals, unattributedDays, withTab, workedLabel,
 } from "./attendance-view";
 import { DEFAULT_SCHEDULE, isDayOff, offDaysInMonth } from "./work-schedule";
 
@@ -102,15 +102,26 @@ describe("payroll totals", () => {
 });
 
 describe("attendanceCsvRows", () => {
-  it("writes one row per day with status, delay and deduction", () => {
+  const off = offDaysInMonth(2026, 11, S);
+  const hol = (ds: string) => (ds === "2026-12-24" ? "Holiday X" : null);
+  it("writes one row per day with the screen's words, delay and adjustments", () => {
     const records: Record<number, DayRecord> = { 2: rec(2, 11, 20, 19) };
-    const rows = attendanceCsvRows("Sara Ali", records, 2026, 11, d => isDayOff(d, S), S, [adj("2026-12-02", 0.5), adj("2026-12-02", 1, "bonus")], NOW);
+    const rows = attendanceCsvRows("Sara Ali", records, 2026, 11, off, hol, S, [adj("2026-12-02", 0.5), adj("2026-12-02", 1, "bonus")], NOW);
     expect(rows).toHaveLength(31);
     expect(rows.every(r => r.length === ATTENDANCE_CSV_HEADER.length)).toBe(true);
     expect(rows[1]).toEqual(["Sara Ali", "2026-12-02", "Wed", "11:20 AM", "7:00 PM", "7.67", "20", "¼ day", "0.5", "1", "Late"]);
     expect(rows[0][10]).toBe("Absent");
-    expect(rows[3][10]).toBe("Weekend"); // Friday 4 Dec
+    expect(rows[3][10]).toBe("Day off"); // Friday 4 Dec
+    expect(rows[9][10]).toBe("Today");
     expect(rows[20][10]).toBe(""); // future
+    expect(rows[23][10]).toBe("Holiday (Holiday X)");
+  });
+  it("says No record instead of Absent when nothing names the person", () => {
+    const rows = attendanceCsvRows("Badr", {}, 2026, 11, off, hol, S, [], NOW, true);
+    expect(rows[0][10]).toBe("No record");
+    const some = attendanceCsvRows("Badr", { 2: rec(2, 11, 0) }, 2026, 11, off, hol, S, [], NOW, new Set([1]));
+    expect(some[0][10]).toBe("No record");
+    expect(some[2][10]).toBe("Absent");
   });
 });
 
@@ -242,5 +253,26 @@ describe("month helpers", () => {
     expect(workingDaysSoFar(2026, 10, offDaysInMonth(2026, 10, S), NOW)).toBeGreaterThan(20); // November, all of it
     expect(shiftMonth(2026, 0, -1)).toEqual({ year: 2025, month: 11 });
     expect(shiftMonth(2026, 11, 1)).toEqual({ year: 2027, month: 0 });
+  });
+});
+
+describe("days whose stamp names nobody", () => {
+  const off = offDaysInMonth(2026, 11, S);
+  it("are neither credited nor charged as absences", () => {
+    const named = (iso: string) => ({ at: iso, distance: 5, waived: false, employeeId: "sara" });
+    const raw: Record<number, DayRecord> = { 1: { checkIn: { at: at(1, 11), distance: 5, waived: false } }, 2: { checkIn: named(at(2, 10, 50)), checkOut: named(at(2, 19)) } };
+    const unknown = unattributedDaySet(raw);
+    expect([...unknown]).toEqual([1]);
+    const mine = { 1: {}, 2: raw[2] };
+    expect(monthStats(mine, 2026, 11, off, S, NOW).absent).toBe(1);
+    expect(monthStats(mine, 2026, 11, off, S, NOW, unknown).absent).toBe(0);
+    expect(monthCalendar(2026, 11, mine, off, () => null, S, [], NOW, unknown)[0].kind).toBe("unknown");
+  });
+  it("totals say unknown when any person is unknown, and today stays marked", () => {
+    const a = summaryRow({ id: "a", name: "A", role: "Broker" }, { 2: rec(2, 10, 50, 19) }, [], 2026, 11, off, S, NOW);
+    const b = summaryRow({ id: "b", name: "B", role: "Broker" }, {}, [], 2026, 11, off, S, NOW);
+    expect(summaryTotals([a]).absent).toBe(a.absent);
+    expect(summaryTotals([a, b]).absent).toBeNull();
+    expect(calendarDay(10, 2026, 11, rec(10, 10, 50), off, null, S, [], NOW)).toMatchObject({ kind: "present", isToday: true });
   });
 });

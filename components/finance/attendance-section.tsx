@@ -9,12 +9,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { ATTENDANCE_CHANGED, loadMonthRecords, type DayRecord } from "@/lib/attendance-store";
 import {
   ATTENDANCE_CSV_HEADER, attendanceCsvRows, mapRecords, monthCalendar, monthStats, payrollTotals, recordFor, summaryRow,
-  hasAnyStamp, unattributedDays, workingDaysSoFar,
+  hasAnyStamp, sortSummary, unattributedDays, unattributedDaySet, workingDaysSoFar,
 } from "@/lib/attendance-view";
 import { deductionsForEmployeeInMonth, onCRMChanged, type CRMDeduction } from "@/lib/crm-store";
 import { downloadCsv, toCsv } from "@/lib/csv";
 import { loadEmployees, type Employee } from "@/lib/employees-store";
-import { getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
+import { getHolidayName, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
 import { DaySheet } from "@/components/attendance/day-sheet";
 import { CalendarLegend, MonthCalendar } from "@/components/attendance/month-calendar";
 import { MonthNav, monthTitle } from "@/components/attendance/month-nav";
@@ -27,6 +27,7 @@ const ym = (year: number, month: number) => `${year}-${String(month + 1).padStar
 export function AttendanceSection() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [chosen, setChosen] = useState(false);
   const [view, setView] = useState(() => { const n = new Date(); return { year: n.getFullYear(), month: n.getMonth() }; });
   const [schedule, setSchedule] = useState<WorkSchedule | null>(null);
   const [deviceRecords, setDeviceRecords] = useState<Record<number, DayRecord>>({});
@@ -38,7 +39,8 @@ export function AttendanceSection() {
 
   useEffect(() => {
     // Active people first, then the rest (their past months still matter for payroll).
-    const list = loadEmployees().slice().sort((a, b) => Number(b.status === "Active") - Number(a.status === "Active") || a.name.localeCompare(b.name));
+    // Inactive people last (their past months still matter for payroll); "In field" is a working status.
+    const list = loadEmployees().slice().sort((a, b) => Number(a.status === "Inactive") - Number(b.status === "Inactive") || a.name.localeCompare(b.name));
     setEmployees(list);
     setSelectedId(id => id || list[0]?.id || "");
     setSchedule(loadWorkSchedule());
@@ -60,20 +62,30 @@ export function AttendanceSection() {
   const records = useMemo(() => mapRecords(deviceRecords, r => recordFor(r, selectedId)), [deviceRecords, selectedId]);
   const adjustments = adjMap[selectedId] ?? [];
   const unattributed = unattributedDays(deviceRecords);
+  // Days whose stamps name nobody: no one is credited and no one is charged an absence.
+  const unknownDays = useMemo(() => unattributedDaySet(deviceRecords), [deviceRecords]);
 
   const rows = useMemo(() => (schedule
-    ? employees.map(e => summaryRow(e, mapRecords(deviceRecords, r => recordFor(r, e.id)), adjMap[e.id] ?? [], year, month, offDays, schedule))
-    : []), [employees, deviceRecords, adjMap, year, month, offDays, schedule]);
+    ? employees.map(e => summaryRow(e, mapRecords(deviceRecords, r => recordFor(r, e.id)), adjMap[e.id] ?? [], year, month, offDays, schedule, undefined, unknownDays))
+    : []), [employees, deviceRecords, adjMap, year, month, offDays, schedule, unknownDays]);
+
+  // Until the viewer picks someone, show the person with the most days taken off pay.
+  useEffect(() => {
+    if (!chosen && rows.length) setSelectedId(sortSummary(rows, { key: "net", dir: "desc" })[0].id);
+  }, [rows, chosen]);
 
   if (!schedule || !person) {
     return <div className="space-y-3"><Skeleton className="h-11 w-full sm:w-80" /><Skeleton className="h-28 w-full" /><Skeleton className="h-80 w-full" /></div>;
   }
 
-  const stats = monthStats(records, year, month, offDays, schedule);
+  const stats = monthStats(records, year, month, offDays, schedule, undefined, unknownDays);
   const pay = payrollTotals(adjustments, stats.delayDeductDays);
   const noRecords = !hasAnyStamp(records);
-  const days = monthCalendar(year, month, records, offDays, ds => getHolidayName(ds, schedule), schedule, adjustments, undefined, noRecords);
-  const csvFor = (e: Employee) => attendanceCsvRows(e.name, mapRecords(deviceRecords, r => recordFor(r, e.id)), year, month, d => isDayOff(d, schedule), schedule, adjMap[e.id] ?? []);
+  const days = monthCalendar(year, month, records, offDays, ds => getHolidayName(ds, schedule), schedule, adjustments, undefined, noRecords || unknownDays);
+  const csvFor = (e: Employee) => {
+    const own = mapRecords(deviceRecords, r => recordFor(r, e.id));
+    return attendanceCsvRows(e.name, own, year, month, offDays, ds => getHolidayName(ds, schedule), schedule, adjMap[e.id] ?? [], undefined, hasAnyStamp(own) ? unknownDays : true);
+  };
 
   function exportCsv(scope: "one" | "all") {
     const list = scope === "one" ? [person!] : employees;
@@ -85,6 +97,7 @@ export function AttendanceSection() {
 
   function selectPerson(id: string) {
     setSelectedId(id);
+    setChosen(true);
     setOpenDay(null);
     personHeading.current?.scrollIntoView({ behavior: "smooth", block: "start" });
     personHeading.current?.focus({ preventScroll: true });
@@ -96,17 +109,17 @@ export function AttendanceSection() {
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
           <div className="min-w-0">
             <label htmlFor="finance-employee" className="mb-1 block text-sm font-medium text-primary">Employee</label>
-            <Select value={selectedId} onValueChange={id => { setSelectedId(id); setOpenDay(null); }}>
+            <Select value={selectedId} onValueChange={id => { setSelectedId(id); setChosen(true); setOpenDay(null); }}>
               <SelectTrigger id="finance-employee" className="h-11 w-full sm:w-72"><SelectValue /></SelectTrigger>
               <SelectContent>
-                {employees.map(e => <SelectItem key={e.id} value={e.id}>{e.name} · {e.role}{e.status !== "Active" ? ` (${e.status})` : ""}</SelectItem>)}
+                {employees.map(e => <SelectItem key={e.id} value={e.id}>{e.name} · {e.role}{e.status === "Inactive" ? " (inactive)" : ""}</SelectItem>)}
               </SelectContent>
             </Select>
           </div>
           <MonthNav year={year} month={month} onChange={v => { setView(v); setOpenDay(null); }} />
         </div>
         <div className="flex flex-col gap-2 sm:flex-row">
-          <Button variant="outline" className="h-11" onClick={() => exportCsv("one")}><Download className="h-4 w-4" />Export {person.name.split(" ")[0]}</Button>
+          <Button variant="outline" className="h-11" onClick={() => exportCsv("one")}><Download className="h-4 w-4" />Export {person.name}</Button>
           <Button className="h-11" onClick={() => exportCsv("all")}><Download className="h-4 w-4" />Export everyone</Button>
         </div>
       </div>

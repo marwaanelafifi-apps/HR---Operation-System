@@ -3,14 +3,13 @@
 
 import type { DayRecord } from "./attendance-store";
 import type { CRMDeduction } from "./crm-store";
-import { daysInMonth, isoDate, localDateISO, parseLocalDate } from "./format";
+import { daysInMonth, fmtTimeShort, isoDate, localDateISO, parseLocalDate } from "./format";
 import { calcDelayMinutes, deductionForDelay, deductionLabel, type WorkSchedule } from "./work-schedule";
 
 export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
 /** "9:05 AM" for an ISO timestamp, in the viewer's local time. */
-export const clockLabel = (iso: string) =>
-  new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
+export const clockLabel = (iso: string) => fmtTimeShort(iso);
 
 /** Minutes late for the day's check-in (0 with no check-in, on time or a day off). */
 export function delayMinutesFor(record: DayRecord, schedule: WorkSchedule): number {
@@ -70,6 +69,8 @@ export function monthStats(
   offDays: Set<number>,
   schedule: WorkSchedule,
   now: Date = new Date(),
+  /** Days whose stamp names nobody: no check-in is credited, and no absence is charged. */
+  unknownDays: ReadonlySet<number> = new Set(),
 ): MonthStats {
   const acc: MonthStats = { present: 0, presentOnDaysOff: 0, late: 0, absent: 0, lateMinTotal: 0, hoursTotal: 0, delayDeductDays: 0 };
   for (const [dayStr, r] of Object.entries(records)) {
@@ -86,7 +87,7 @@ export function monthStats(
         acc.lateMinTotal += dm;
         acc.delayDeductDays += deductionForDelay(dm, schedule);
       }
-    } else if (isWorkday && !isToday) {
+    } else if (isWorkday && !isToday && !unknownDays.has(d)) {
       acc.absent++; // today is still open, not an absence
     }
     acc.hoursTotal += hoursWorked(r);
@@ -137,44 +138,39 @@ export const ATTENDANCE_CSV_HEADER = [
   "Employee", "Date", "Day", "Check-In", "Check-Out", "Hours Worked", "Delay (min)", "Late deduction", "Manager deduction (days)", "Bonus (days)", "Status",
 ] as const;
 
-/** One CSV row per day of the month for one employee. */
+/**
+ * One CSV row per day of the month for one employee, with the same day words as the screen
+ * ("No record", "Today", "Holiday", "Day off"). `unknown`: the person has no stamp this month (true),
+ * or the days whose stamp names nobody.
+ */
 export function attendanceCsvRows(
   employeeName: string,
   records: Record<number, DayRecord>,
   year: number,
   month: number,
-  isOff: (date: Date) => boolean,
+  offDays: Set<number>,
+  holidayOf: (ds: string) => string | null,
   schedule: WorkSchedule,
   adjustments: CRMDeduction[] = [],
   now: Date = new Date(),
+  unknown: boolean | ReadonlySet<number> = false,
 ): string[][] {
-  const rows: string[][] = [];
-  for (let d = 1; d <= daysInMonth(year, month); d++) {
-    const ds = isoDate(year, month, d);
-    const date = parseLocalDate(ds);
-    const r = records[d] ?? {};
-    const delay = delayMinutesFor(r, schedule);
-    const hrs = hoursWorked(r);
-    const status = dayStatus(r, !isOff(date), isFutureDay(ds, now), schedule);
-    const deduct = delay > 0 ? deductionForDelay(delay, schedule) : 0;
-    const day = adjustmentsOn(adjustments, ds);
-    const managerDays = sumDays(day.deductions);
-    const bonusDays = sumDays(day.bonuses);
-    rows.push([
+  return monthCalendar(year, month, records, offDays, holidayOf, schedule, adjustments, now, unknown).map(c => {
+    const r = records[c.day] ?? {};
+    return [
       employeeName,
-      ds,
-      WEEKDAY_SHORT[date.getDay()],
+      c.ds,
+      WEEKDAY_SHORT[parseLocalDate(c.ds).getDay()],
       r.checkIn ? clockLabel(r.checkIn.at) : "",
       r.checkOut ? clockLabel(r.checkOut.at) : "",
-      hrs > 0 ? hrs.toFixed(2) : "",
-      delay > 0 ? String(delay) : "",
-      deduct > 0 ? deductionLabel(deduct) : "",
-      managerDays > 0 ? String(managerDays) : "",
-      bonusDays > 0 ? String(bonusDays) : "",
-      status === "weekend" ? "Weekend" : status === "future" ? "" : status.charAt(0).toUpperCase() + status.slice(1),
-    ]);
-  }
-  return rows;
+      c.hours > 0 ? c.hours.toFixed(2) : "",
+      c.delay > 0 ? String(c.delay) : "",
+      c.delayDeduct > 0 ? deductionLabel(c.delayDeduct) : "",
+      c.deductionDays > 0 ? String(c.deductionDays) : "",
+      c.bonusDays > 0 ? String(c.bonusDays) : "",
+      c.kind === "future" ? "" : CALENDAR_LABEL[c.kind] + (c.holidayName ? ` (${c.holidayName})` : ""),
+    ];
+  });
 }
 
 // ── Calendar ─────────────────────────────────────────────────────────────────
@@ -184,6 +180,7 @@ export type CalendarKind = "present" | "late" | "absent" | "unknown" | "holiday"
 export type CalendarDay = {
   day: number;
   ds: string;
+  isToday: boolean;
   kind: CalendarKind;
   holidayName: string | null;
   isDayOff: boolean;
@@ -209,7 +206,7 @@ export function calendarDay(
   schedule: WorkSchedule,
   adjustments: CRMDeduction[] = [],
   now: Date = new Date(),
-  /** No stamp on this device names the person this month: a missing check-in proves nothing. */
+  /** No stamp on this device names the person (this month, or this day): a missing check-in proves nothing. */
   noRecords = false,
 ): CalendarDay {
   const ds = isoDate(year, month, day);
@@ -226,7 +223,7 @@ export function calendarDay(
     : noRecords ? "unknown"
     : "absent";
   return {
-    day, ds, kind, holidayName, isDayOff: isOff, delay,
+    day, ds, isToday: ds === today, kind, holidayName, isDayOff: isOff, delay,
     delayDeduct: delay > 0 ? deductionForDelay(delay, schedule) : 0,
     hours: hoursWorked(record),
     deductionDays: sumDays(deductions),
@@ -340,6 +337,13 @@ export function hasAnyStamp(records: Record<number, DayRecord>): boolean {
   return Object.values(records).some(r => r.checkIn || r.checkOut);
 }
 
+/** Day numbers whose stamps name nobody (older check-ins on this device). */
+export function unattributedDaySet(records: Record<number, DayRecord>): Set<number> {
+  const out = new Set<number>();
+  for (const [d, r] of Object.entries(records)) if ((r.checkIn && !r.checkIn.employeeId) || (r.checkOut && !r.checkOut.employeeId)) out.add(Number(d));
+  return out;
+}
+
 /** Days with a stamp that names nobody (older check-ins on this device). */
 export function unattributedDays(records: Record<number, DayRecord>): number {
   return Object.values(records).filter(r => (r.checkIn && !r.checkIn.employeeId) || (r.checkOut && !r.checkOut.employeeId)).length;
@@ -412,8 +416,9 @@ export function summaryRow(
   offDays: Set<number>,
   schedule: WorkSchedule,
   now: Date = new Date(),
+  unknownDays: ReadonlySet<number> = new Set(),
 ): SummaryRow {
-  const s = monthStats(records, year, month, offDays, schedule, now);
+  const s = monthStats(records, year, month, offDays, schedule, now, unknownDays);
   const pay = payrollTotals(adjustments, s.delayDeductDays);
   const absent = hasAnyStamp(records) ? s.absent : null;
   return { id: person.id, name: person.name, role: person.role, present: s.present, late: s.late, absent, hours: s.hoursTotal, deduction: pay.deduction, bonus: pay.bonus, net: pay.net };
@@ -427,11 +432,12 @@ export function sortSummary(rows: SummaryRow[], sort: { key: SummarySortKey; dir
   });
 }
 
+/** Column totals; Absent is null as soon as one person's absences are unknown. */
 export function summaryTotals(rows: SummaryRow[]): Omit<SummaryRow, "id" | "name" | "role"> {
   const t = { present: 0, late: 0, absent: 0, hours: 0, deduction: 0, bonus: 0, net: 0 };
   for (const r of rows) for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k] ?? 0;
   for (const k of ["deduction", "bonus", "net"] as const) t[k] = +t[k].toFixed(2);
-  return t;
+  return { ...t, absent: rows.some(r => r.absent === null) ? null : t.absent };
 }
 
 /** Every day of the month as a calendar cell. */
@@ -444,11 +450,11 @@ export function monthCalendar(
   schedule: WorkSchedule,
   adjustments: CRMDeduction[] = [],
   now: Date = new Date(),
-  noRecords = false,
+  noRecords: boolean | ReadonlySet<number> = false,
 ): CalendarDay[] {
   return Array.from({ length: daysInMonth(year, month) }, (_, i) => {
     const day = i + 1;
-    return calendarDay(day, year, month, records[day] ?? {}, offDays, holidayOf(isoDate(year, month, day)), schedule, adjustments, now, noRecords);
+    return calendarDay(day, year, month, records[day] ?? {}, offDays, holidayOf(isoDate(year, month, day)), schedule, adjustments, now, typeof noRecords === "boolean" ? noRecords : noRecords.has(day));
   });
 }
 
