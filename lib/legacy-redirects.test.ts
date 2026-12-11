@@ -19,4 +19,12 @@ describe("legacy redirects", () => {
   it("sends CRM Task Rules to its Settings tab", () => {
     expect(LEGACY_REDIRECTS.find(r => r.source === "/crm/settings")?.destination).toBe("/admin?tab=task-rules");
   });
+
+  it("sends the old HR & Attendance page to Attendance or My Requests (Home links keep working)", () => {
+    const old = LEGACY_REDIRECTS.filter(r => r.source === "/requests/excuse");
+    expect(old.map(r => r.destination)).toEqual(["/attendance", "/requests"]);
+    expect(old[0].has).toEqual([{ type: "query", key: "tab", value: "attendance" }]);
+    expect(canAccessRoute("/requests", ROLE.BROKER)).toBe(true);
+  });
 });
+

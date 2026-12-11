@@ -444,7 +444,7 @@ export function AttendanceWorkspace() {
                   </div>
                 )}
                 {record.checkIn && <button onClick={resetToday} className="mt-4 block text-xs font-semibold text-slate-500 underline-offset-4 hover:text-brand-700 hover:underline">Reset today&apos;s record (demo only)</button>}
-                <Link href="/requests/excuse" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300"><Clock3 className="h-4 w-4" />Running late? Request an excuse</Link>
+                <Link href="/requests?tab=excuse" className="mt-5 inline-flex items-center gap-2 text-sm font-semibold text-brand-700 hover:underline dark:text-brand-300"><Clock3 className="h-4 w-4" />Running late? Request an excuse</Link>
               </section>
             );
           })()}

@@ -28,8 +28,8 @@ export function saveRoles(roles: string[]) {
 // Every switch is enforced somewhere; `appliesTo` names the screen it controls (shown in Admin › Roles).
 export const PERMISSION_DEFS = [
   { key: "submit_outside_meeting", label: "Submit outside meeting request",    appliesTo: "Client Meetings › New request" },
-  { key: "submit_excuse",          label: "Submit excuse request",             appliesTo: "HR & Attendance › Excuse Request" },
-  { key: "submit_leave",           label: "Submit leave request",              appliesTo: "HR & Attendance › Vacation Request" },
+  { key: "submit_excuse",          label: "Submit excuse request",             appliesTo: "My Requests › Excuse" },
+  { key: "submit_leave",           label: "Submit leave request",              appliesTo: "My Requests › Leave" },
   { key: "approve_outside_meeting",label: "Approve outside meeting requests",  appliesTo: "Meeting Approvals page" },
   { key: "approve_excuse",         label: "Approve excuse requests",           appliesTo: "HR › Approvals (excuse rows)" },
   { key: "view_team_attendance",   label: "View team attendance",              appliesTo: "Finance › Employees Attendance" },

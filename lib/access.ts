@@ -47,7 +47,7 @@ export const ROUTE_ACCESS: ReadonlyArray<{ path: string; rule: AccessRule }> = [
   { path: "/notifications",        rule: { roles: "*" } },
   { path: "/profile",              rule: { roles: "*" } },
   { path: "/attendance",           rule: { roles: "*" } },
-  { path: "/requests/excuse",      rule: { roles: "*" } },
+  { path: "/requests",             rule: { roles: "*" } },
   { path: "/office-supplies",      rule: { roles: "*" } },
   { path: "/announcements",        rule: { roles: "*" } },
 

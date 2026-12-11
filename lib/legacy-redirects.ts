@@ -2,7 +2,8 @@
 // before the app shell's route guard runs (the guard denies unknown routes, which used to show
 // "No access" instead of following the page-level redirect()). The page files keep their
 // redirect() as a fallback. Tested in legacy-redirects.test.ts.
-export type LegacyRedirect = { source: string; destination: string };
+/** `has` limits a redirect to URLs with that query value (Next.js matches in list order). */
+export type LegacyRedirect = { source: string; destination: string; has?: { type: "query"; key: string; value: string }[] };
 
 export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { source: "/settings",            destination: "/hr?tab=office-schedule" },
@@ -15,4 +16,8 @@ export const LEGACY_REDIRECTS: readonly LegacyRedirect[] = [
   { source: "/job-applications",    destination: "/hr?tab=recruitment" },
   { source: "/crm",                 destination: "/crm/tasks" },
   { source: "/crm/settings",        destination: "/admin?tab=task-rules" },
+  // "HR & Attendance" became My Requests (Phase 6c). Attendance has its own page; the other tabs
+  // keep their ?tab= (Next.js passes the query on), and ?tab=vacation still opens Leave.
+  { source: "/requests/excuse",     destination: "/attendance", has: [{ type: "query", key: "tab", value: "attendance" }] },
+  { source: "/requests/excuse",     destination: "/requests" },
 ];

@@ -65,7 +65,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         desc: `${e.slot} · ${e.reason}${e.decisionNote ? ` — ${e.decisionNote}` : ""}`,
         time: relTime(e.decidedAt),
         unread: true,
-        href: "/requests/excuse",
+        href: "/requests?tab=history",
         tone: e.status === "approved" ? "success" : "danger",
         _ts: ts(e.decidedAt),
       });
