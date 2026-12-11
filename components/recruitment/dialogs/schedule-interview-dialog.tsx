@@ -13,7 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { WAIcon } from "@/components/ui/wa-icon";
 import { logAuditEvent } from "@/lib/audit-log";
 import { loadEmployees } from "@/lib/employees-store";
-import { addDaysISO, fmtWeekdayDateYear, timeLabel, todayISO } from "@/lib/format";
+import { addDaysISO, fmtDateGB, fmtWeekdayDateYear, timeLabel, todayISO } from "@/lib/format";
 import { loadOffice } from "@/lib/office-location";
 import { canAddNextRound, isFutureSlot, nextRoundNumber } from "@/lib/recruitment";
 import { interviewInviteLogLabel, nextRoundInviteLogLabel, nextRoundInviteText, waSendUrl } from "@/lib/recruitment-messages";
@@ -82,7 +82,7 @@ export function ScheduleInterviewDialog({ app, open, onOpenChange }: { app: JobA
   function book(s: Slot, r: number) {
     const name = nameOf(s.interviewerId);
     addInterview(app.id, { date: s.date, time: s.time, interviewerId: s.interviewerId, interviewerName: name, round: r, feedback: "", result: "Pending" }, identity.employeeName);
-    logAuditEvent({ category: "recruitment", action: "interview_scheduled", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: `Interview Round ${r} scheduled`, details: `${app.fullName} · ${app.jobTitle} — ${s.date} ${s.time} with ${name}` });
+    logAuditEvent({ category: "recruitment", action: "interview_scheduled", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: `Interview Round ${r} scheduled`, details: `${app.fullName} · ${app.jobTitle} — ${fmtDateGB(s.date)} ${timeLabel(s.time)} with ${name}` });
   }
 
   function submit() {

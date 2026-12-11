@@ -9,6 +9,7 @@ import {
 import { addCRMRequest } from "@/lib/crm-store";
 import { addVisit } from "@/lib/requests-store";
 import { todayISO } from "@/lib/format";
+import { DatePicker } from "@/components/ui/date-picker";
 
 export function LogRequestModal({ lead, identity, onDone, onClose }: { lead: Lead; identity: LeadsIdentity; onDone: () => void; onClose: () => void }) {
   const [form, setForm] = useState({ leadSource: "", budget: lead.budget || "", feedback: "" });
@@ -89,8 +90,7 @@ export function LogMeetingModal({ lead, identity, onDone, onClose }: { lead: Lea
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Date *</label>
-              <input type="date" value={form.date} onChange={e => set("date", e.target.value)}
-                className="w-full rounded-lg border border-slate-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100" />
+              <DatePicker value={form.date} onChange={v => set("date", v)} ariaLabel="Date" />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-400">Time</label>

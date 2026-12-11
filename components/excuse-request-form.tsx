@@ -1,6 +1,6 @@
 "use client";
 
-import { todayISO } from "@/lib/format";
+import { fmtDateGB, todayISO } from "@/lib/format";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Clock3, AlertTriangle } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -257,7 +257,7 @@ export function ExcuseRequestForm() {
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold text-slate-900 dark:text-white">{req.slot} slot</p>
                     <p className="text-xs text-slate-500">
-                      {req.date}
+                      {fmtDateGB(req.date)}
                       {req.fromTime && req.toTime && <> · {req.fromTime} – {req.toTime}</>}
                       {req.hoursUsed ? <> · {req.hoursUsed}h</> : null}
                     </p>

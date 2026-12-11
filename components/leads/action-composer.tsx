@@ -10,7 +10,8 @@ import {
   getLeadActions,
 } from "@/lib/leads-store";
 import { addVisit } from "@/lib/requests-store";
-import { todayISO } from "@/lib/format";
+import { fmtTimeShort, fmtWeekdayDateYear, todayISO } from "@/lib/format";
+import { DatePicker } from "@/components/ui/date-picker";
 import { loadEmployees } from "@/lib/employees-store";
 
 export const ACTION_TYPE_META: Record<LeadActionType, { Icon: React.ElementType; desc: string; autoAnswered: boolean }> = {
@@ -182,9 +183,8 @@ export function AddActionModal({ lead, identity, onDone, onClose, onFirstAction 
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="mb-1 block text-xs font-medium text-slate-500 dark:text-slate-400">Date <span className="text-rose-500">*</span></label>
-                    <input type="date" value={mtgDate} onChange={e => { setMtgDate(e.target.value); setErrors(p => ({ ...p, mtgDate: "" })); }}
-                      className={cn("w-full rounded-lg border px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100",
-                        errors.mtgDate ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
+                    <DatePicker value={mtgDate} onChange={v => { setMtgDate(v); setErrors(p => ({ ...p, mtgDate: "" })); }}
+                      ariaLabel="Meeting date" />
                     {errors.mtgDate && <p className="mt-1 text-[11px] text-rose-500">{errors.mtgDate}</p>}
                   </div>
                   <div>
@@ -252,6 +252,7 @@ export function AddActionModal({ lead, identity, onDone, onClose, onFirstAction 
                   onChange={e => { setStageDate(e.target.value); setErrors(p => ({ ...p, stageDate: "" })); }}
                   className={cn("w-full rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100",
                     errors.stageDate ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
+                {stageDate && !errors.stageDate && <p className="mt-1 text-xs text-muted">{fmtWeekdayDateYear(stageDate.slice(0, 10))} at {fmtTimeShort(stageDate)}</p>}
                 {errors.stageDate && <p className="mt-1 text-xs text-rose-500">{errors.stageDate}</p>}
                 <div className="mt-2 flex flex-wrap gap-1.5">
                   {([["In 1 hour", 1, false], ["In 2 hours", 2, false], ["Tomorrow 9am", 1, true], ["Next week", 7, true]] as [string, number, boolean][]).map(([l, h, nine]) => (

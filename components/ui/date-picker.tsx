@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import * as Popover from "@radix-ui/react-popover";
 import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { fmtLongDate, parseLocalDate, todayISO } from "@/lib/format";
+import { fmtDateGB, fmtLongDate, parseLocalDate, todayISO } from "@/lib/format";
 import {
   GRID_KEYS, initialFocus, isOutOfRange, isValidISO, monthGrid, moveFocus, shiftMonths, type GridKey,
 } from "@/lib/date-grid";
@@ -13,11 +13,9 @@ const MONTHS = ["January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December"];
 const DAYS = [["Su", "Sunday"], ["Mo", "Monday"], ["Tu", "Tuesday"], ["We", "Wednesday"], ["Th", "Thursday"], ["Fr", "Friday"], ["Sa", "Saturday"]];
 
-/** dd/mm/yyyy, the format the trigger has always shown. */
+/** "11 Dec 2026": never numeric, so 03/04 cannot be read as March or April. The value stays YYYY-MM-DD. */
 function displayDate(iso: string) {
-  return isValidISO(iso)
-    ? parseLocalDate(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "2-digit", year: "numeric" })
-    : "";
+  return isValidISO(iso) ? fmtDateGB(iso) : "";
 }
 
 const navBtn = cn(

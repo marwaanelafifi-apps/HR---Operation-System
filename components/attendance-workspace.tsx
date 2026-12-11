@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { distanceMetres, formatDistance, getPosition, loadOffice, loadUnlocks, type GeoFailure, type OfficeLocation } from "@/lib/office-location";
 import { addExcuse, autoDeductDelay, confirmFieldCheckIn, getTodayFieldVisits, getRemainingExcuseHours, onRequestsChanged, openVisitsForUser, type VisitRequest } from "@/lib/requests-store";
-import { localDateISO, timeLabel } from "@/lib/format";
+import { fmtDateGB, localDateISO, timeLabel } from "@/lib/format";
 import { ATTENDANCE_CHANGED, loadMonthRecords, readAttendanceRecord, writeAttendanceRecord, type DayRecord } from "@/lib/attendance-store";
 import { calcDelayMinutes, calcEarlyMinutes, deductionForDelay, deductionLabel, getHolidayName, loadWorkSchedule, offDaysInMonth, shiftEndHHMM, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, loadDailyTasks, type CRMDeduction, type DailyTaskType } from "@/lib/crm-store";
@@ -342,7 +342,7 @@ export function AttendanceWorkspace() {
                     <li key={v.id} className="flex items-center gap-2">
                       <span className="h-1 w-1 rounded-full bg-amber-600" />
                       <strong className="font-semibold">{v.projectName}</strong>
-                      <span>· {v.clientName} · {v.date}</span>
+                      <span>· {v.clientName} · {fmtDateGB(v.date)}</span>
                     </li>
                   ))}
                 </ul>

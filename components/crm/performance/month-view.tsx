@@ -12,7 +12,7 @@ import {
 } from "@/lib/crm-store";
 import { loadCRMTaskConfig } from "@/lib/crm-task-config";
 import { loadDeals } from "@/lib/deals-store";
-import { todayISO, isoDate, daysInMonth, fmtWeekdayDate } from "@/lib/format";
+import { todayISO, isoDate, daysInMonth, fmtDateGB, fmtWeekdayDate } from "@/lib/format";
 import { type Employee } from "@/lib/employees-store";
 import { AdjustmentsPanel } from "./adjustments-panel";
 import {
@@ -43,7 +43,7 @@ function ExtraTasksList({ emp, monthPrefix }: { emp: Employee; monthPrefix?: str
                 {et.acknowledged && <Badge tone="success">Acknowledged</Badge>}
               </div>
               <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-300">{et.note}</p>
-              <p className="mt-0.5 text-xs text-amber-500">By {et.createdBy} · {new Date(et.createdAt).toLocaleDateString()}</p>
+              <p className="mt-0.5 text-xs text-amber-500">By {et.createdBy} · {fmtDateGB(et.createdAt)}</p>
             </div>
             <button onClick={() => setToDelete(et)} aria-label={`Delete extra task, ${fmtWeekdayDate(et.assignedDate)}`} className="mt-0.5 text-amber-400 transition hover:text-rose-500">
               <Trash2 className="h-4 w-4" />

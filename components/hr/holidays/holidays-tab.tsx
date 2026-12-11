@@ -8,6 +8,7 @@ import { RevokeNoticeModal, SendNoticeModal, ShiftHolidayModal } from "./holiday
 import { useIdentity } from "@/components/identity-context";
 import { Bell, ChevronDown, Plus, RefreshCw, Trash2 } from "lucide-react";
 import { InlineConfirm } from "@/components/ui/inline-confirm";
+import { fmtDateGB } from "@/lib/format";
 
 /* ── Holidays ── */
 const FULL_ACCESS_ROLES = new Set(["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"]);
@@ -256,7 +257,7 @@ export function HolidaysTab() {
                 const notice = notices.find(n => n.holidayDate === h.date);
                 return (
                   <tr key={h.date} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                    <td className="px-5 py-3 font-mono text-xs text-slate-500">{h.date}</td>
+                    <td className="px-5 py-3 text-xs tabular-nums text-slate-500">{fmtDateGB(h.date)}</td>
                     <td className="px-3 py-3 text-slate-600 dark:text-slate-300">
                       {new Date(h.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
                     </td>

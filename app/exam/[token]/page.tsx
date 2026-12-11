@@ -5,7 +5,7 @@ import Image from "next/image";
 import {
   AlertTriangle, CheckCircle2, Clock, FileText, Loader2, Lock, Maximize, PlayCircle, Repeat, Send, ShieldCheck,
 } from "lucide-react";
-import { friendlyDate, timeLabel } from "@/lib/format";
+import { fmtDateGB, fmtTimeShort, friendlyDate, timeLabel } from "@/lib/format";
 import {
   getExamByToken, verifyExamCandidate, startExam, submitExamAnswers,
   recordExamViolation, saveExamDraft, activeViolationCount, examAllowedExits, examLockEnabled,
@@ -250,7 +250,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
               <p className="mt-1 text-sm font-bold text-slate-800">{exam.title}</p>
               <div className="mt-2 flex items-center gap-1.5 text-xs text-slate-400">
                 <Clock className="h-3.5 w-3.5" />
-                Scheduled: {new Date(exam.scheduledAt).toLocaleDateString()} at {new Date(exam.scheduledAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
+                Scheduled: {fmtDateGB(exam.scheduledAt)} at {fmtTimeShort(exam.scheduledAt)}
               </div>
             </div>
           )}

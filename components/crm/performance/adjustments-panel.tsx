@@ -5,7 +5,7 @@ import { Minus, Plus, Scale, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { adjustmentTotals, deleteAdjustment, type CRMAdjustment } from "@/lib/crm-store";
-import { fmtWeekdayDate } from "@/lib/format";
+import { fmtDateGB, fmtWeekdayDate } from "@/lib/format";
 import { fmtD, fmtDays, netTone, netLabel } from "./helpers";
 
 export function AdjustmentsPanel({
@@ -62,7 +62,7 @@ export function AdjustmentsPanel({
                     <span className="text-xs text-muted">{fmtWeekdayDate(a.date)}</span>
                   </div>
                   <p className="mt-0.5 text-sm leading-6 text-primary" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}>{a.note}</p>
-                  <p className="mt-0.5 text-xs text-muted">By {a.createdBy} · {new Date(a.createdAt).toLocaleDateString()}</p>
+                  <p className="mt-0.5 text-xs text-muted">By {a.createdBy} · {fmtDateGB(a.createdAt)}</p>
                 </div>
                 <button
                   onClick={() => setToDelete(a)}

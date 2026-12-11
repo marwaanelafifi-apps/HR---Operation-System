@@ -71,6 +71,19 @@ export function fmtDatePadded(iso: string): string {
   return parseLocalDate(iso).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" });
 }
 
+/**
+ * Two `YYYY-MM-DD` days → "5 Dec 2026" (same day), "5 – 8 Dec 2026", "28 Dec 2026 – 2 Jan 2027".
+ * Never numeric, so it cannot be read as month/day.
+ */
+export function fmtDateRange(from: string, to?: string): string {
+  if (!to || to === from) return fmtDateGB(from);
+  const a = parseLocalDate(from), b = parseLocalDate(to);
+  if (a.getFullYear() !== b.getFullYear()) return `${fmtDateGB(from)} – ${fmtDateGB(to)}`;
+  const day = (d: Date, opts: Intl.DateTimeFormatOptions) => d.toLocaleDateString("en-GB", opts);
+  if (a.getMonth() === b.getMonth()) return `${a.getDate()} – ${fmtDateGB(to)}`;
+  return `${day(a, { day: "numeric", month: "short" })} – ${fmtDateGB(to)}`;
+}
+
 /** `YYYY-MM-DD` or ISO date-time → "5 Dec 2026"; `empty` (default "—") when there is no value. */
 export function fmtDateGB(value: string | null | undefined, empty = "—"): string {
   if (!value) return empty;

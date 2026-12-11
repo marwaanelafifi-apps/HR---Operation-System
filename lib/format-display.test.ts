@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  elapsedAgo, fmtDateGB, fmtDatePadded, fmtLongDate, fmtTime, fmtTimeShort, fmtWeekdayDate,
+  elapsedAgo, fmtDateGB, fmtDatePadded, fmtDateRange, fmtLongDate, fmtTime, fmtTimeShort, fmtWeekdayDate,
   fmtWeekdayDateYear, lastSeenAgo, nameInitials, relTime,
 } from "./format";
 
@@ -40,6 +40,25 @@ describe("date formats", () => {
   it("fmtDateGB reads a bare date as the local day even west of UTC", () => {
     // new Date("2026-12-05") is UTC midnight; parsing locally keeps the calendar day.
     expect(fmtDateGB("2026-01-01")).toBe("1 Jan 2026");
+  });
+
+  it("fmtDateRange never prints a numeric date (Phase 6c)", () => {
+    expect(fmtDateRange(D)).toBe("5 Dec 2026");
+    expect(fmtDateRange(D, D)).toBe("5 Dec 2026");
+    expect(fmtDateRange(D, "2026-12-08")).toBe("5 – 8 Dec 2026");
+    expect(fmtDateRange("2026-11-29", "2026-12-02")).toBe("29 Nov – 2 Dec 2026");
+    expect(fmtDateRange("2026-12-28", "2027-01-02")).toBe("28 Dec 2026 – 2 Jan 2027");
+  });
+
+  it("displayed dates are never all-numeric (the DatePicker field uses fmtDateGB)", () => {
+    // 03/04/2026 reads as 3 April or March 4; a month name cannot be misread.
+    for (const iso of ["2026-03-04", "2026-12-11", "2027-01-02"]) {
+      for (const out of [fmtDateGB(iso), fmtDatePadded(iso), fmtDateRange(iso), fmtWeekdayDateYear(iso)]) {
+        expect(norm(out)).toMatch(/[A-Z][a-z]{2}/);
+        expect(out).not.toMatch(/\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}/);
+      }
+    }
+    expect(fmtDateGB("2026-12-11")).toBe("11 Dec 2026");
   });
 
   it("fmtWeekdayDateYear = admin-panel fmtDate / formatDate", () => {

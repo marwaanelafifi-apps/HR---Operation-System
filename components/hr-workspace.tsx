@@ -19,7 +19,7 @@ import { logAuditEvent } from "@/lib/audit-log";
 import { useIdentity } from "@/components/identity-context";
 import { hasPermission } from "@/lib/permissions-store";
 
-import { fmtWeekdayDate } from "@/lib/format";
+import { fmtDateGB, fmtWeekdayDate, timeLabel } from "@/lib/format";
 type HRTab = "employees" | "office-schedule" | "holidays" | "announcements" | "recruitment" | "approvals";
 
 const TABS: { key: HRTab; label: string; icon: typeof Users }[] = [
@@ -293,7 +293,7 @@ function ApprovalRow({ item, onDecide, canDecide }: {
   } else if (item.kind === "excuse") {
     const e = item.data as ExcuseRequest;
     details = `${e.slot} slot · ${e.reason}`;
-    dateStr = `${e.date}${e.fromTime ? ` · ${e.fromTime}` : ""}`;
+    dateStr = `${fmtDateGB(e.date)}${e.fromTime ? ` · ${timeLabel(e.fromTime)}` : ""}`;
   } else {
     const l = item.data as LetterRequest;
     details = `${l.letterType ?? "Letter"} · ${l.purpose}`;

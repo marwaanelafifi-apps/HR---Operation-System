@@ -2,6 +2,7 @@
 // All data persisted to localStorage (prototype)
 
 import { secureToken, uid } from "@/lib/ids";
+import { fmtDateGB, timeLabel } from "@/lib/format";
 
 const APPS_KEY = "opshub_job_applications_v1";
 const LINKS_KEY = "opshub_job_app_links_v1";
@@ -330,7 +331,7 @@ export function addInterview(appId: string, interview: Omit<Interview, "id">, by
   const milestone: CommLogEntry = {
     id: uid("comm-ms"),
     type: "milestone",
-    label: `Interview ${iv.round > 1 ? `Round ${iv.round} ` : ""}scheduled — ${iv.date} at ${iv.time}`,
+    label: `Interview ${iv.round > 1 ? `Round ${iv.round} ` : ""}scheduled — ${fmtDateGB(iv.date)} at ${timeLabel(iv.time)}`,
     sentAt: now,
     sentByName: byName ?? "HR",
   };
@@ -400,7 +401,7 @@ export function rescheduleInterview(appId: string, interviewId: string, newDate:
     const milestone: CommLogEntry = {
       id: uid("comm-ms"),
       type: "milestone",
-      label: `Interview rescheduled from ${iv.date} ${iv.time} → ${newDate} ${newTime}`,
+      label: `Interview rescheduled from ${fmtDateGB(iv.date)} ${timeLabel(iv.time)} → ${fmtDateGB(newDate)} ${timeLabel(newTime)}`,
       sentAt: now,
       sentByName: byName ?? "HR",
     };

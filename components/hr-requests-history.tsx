@@ -5,6 +5,7 @@ import { Clock3, FileText, Palmtree } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { loadRequests, onRequestsChanged, type ExcuseRequest } from "@/lib/requests-store";
 import { loadHRRequests, onHRRequestsChanged, type LetterRequest, type VacationRequest } from "@/lib/hr-requests-store";
+import { fmtDateGB, fmtDateRange } from "@/lib/format";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -74,7 +75,7 @@ function RequestCard({ req, showEmployee }: { req: AnyRequest; showEmployee: boo
 
   if (req.kind === "excuse") {
     const d = req.data;
-    title = `${d.slot} slot — ${d.date}`;
+    title = `${d.slot} slot — ${fmtDateGB(d.date)}`;
     details = [
       { label: "Hours", value: `${d.hoursUsed}` },
       { label: "Reason", value: d.reason },
@@ -82,7 +83,7 @@ function RequestCard({ req, showEmployee }: { req: AnyRequest; showEmployee: boo
   } else if (req.kind === "vacation") {
     const d = req.data;
     const days = Math.round((new Date(d.toDate).getTime() - new Date(d.fromDate).getTime()) / 86400000) + 1;
-    title = d.fromDate === d.toDate ? d.fromDate : `${d.fromDate} → ${d.toDate}`;
+    title = fmtDateRange(d.fromDate, d.toDate);
     details = [
       { label: "Days", value: `${days}` },
       { label: "Reason", value: d.reason },

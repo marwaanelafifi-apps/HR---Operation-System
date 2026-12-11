@@ -13,6 +13,7 @@ import {
   type LeaveType, type VacationRequest,
 } from "@/lib/hr-requests-store";
 import { loadEmployees } from "@/lib/employees-store";
+import { fmtDateRange } from "@/lib/format";
 
 type FormState = "idle" | "submitted";
 
@@ -88,7 +89,7 @@ export function VacationRequestForm() {
         <h2 className="mt-4 text-xl font-semibold text-slate-950 dark:text-white">Leave request submitted</h2>
         <p className="mt-2 text-sm leading-6 text-slate-500 dark:text-slate-400">
           Your <b>{selectedType?.labelEn}</b> request for <b>{days} day{days !== 1 ? "s" : ""}</b>{" "}
-          ({form.fromDate} → {form.toDate}) is pending approval.
+          ({fmtDateRange(form.fromDate, form.toDate)}) is pending approval.
         </p>
         <Button
           className="mt-6 bg-brand-700 text-white hover:bg-brand-800"
@@ -301,7 +302,7 @@ export function VacationRequestForm() {
                         {typeInfo?.labelEn ?? r.leaveType ?? "Leave"}
                       </p>
                       <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {r.fromDate}{r.toDate !== r.fromDate ? ` → ${r.toDate}` : ""} · {d} day{d !== 1 ? "s" : ""}
+                        {fmtDateRange(r.fromDate, r.toDate)} · {d} day{d !== 1 ? "s" : ""}
                       </p>
                       {r.reason && <p className="mt-0.5 text-xs text-slate-400 line-clamp-1">{r.reason}</p>}
                     </div>

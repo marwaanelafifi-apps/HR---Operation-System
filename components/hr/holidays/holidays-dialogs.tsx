@@ -3,6 +3,7 @@
 import { Bell, X } from "lucide-react";
 import type { PublicHoliday } from "@/lib/work-schedule";
 import { KIND_COLOR, KIND_LABEL } from "./holiday-kinds";
+import { fmtDateGB } from "@/lib/format";
 
 // Confirmation modals for Holidays (moved out of the tab unchanged; redesign is Phase 6c).
 
@@ -53,7 +54,7 @@ export function ShiftHolidayModal({ target, onDateChange, onCancel, onConfirm }:
         <div className="flex items-start justify-between mb-4">
           <div>
             <h3 className="font-semibold text-slate-900 dark:text-white text-base">Reschedule Holiday</h3>
-            <p className="text-sm text-slate-500 mt-0.5">Moving <strong className="text-slate-700 dark:text-slate-300">{target.holiday.name}</strong> from {target.holiday.date}</p>
+            <p className="text-sm text-slate-500 mt-0.5">Moving <strong className="text-slate-700 dark:text-slate-300">{target.holiday.name}</strong> from {fmtDateGB(target.holiday.date)}</p>
           </div>
           <button onClick={onCancel} className="text-slate-400 hover:text-slate-600 ml-4 flex-shrink-0">
             <X className="h-5 w-5" />
