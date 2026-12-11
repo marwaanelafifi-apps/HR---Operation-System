@@ -6,7 +6,7 @@ import {
   locationView, mapRecords, monthStats, netDaysLabel, ownRecord, parseAttendanceTab, parseFinanceTab, payrollTotals, recordFor,
   monthCalendar, shiftMonth, unattributedDaySet, sortSummary, stampSource, workingDaysSoFar, summaryRow, summaryTotals, unattributedDays, withTab, workedLabel,
 } from "./attendance-view";
-import { DEFAULT_SCHEDULE, isDayOff, offDaysInMonth } from "./work-schedule";
+import { DEFAULT_SCHEDULE, offDaysInMonth } from "./work-schedule";
 
 const S = DEFAULT_SCHEDULE; // shift 11:00, Friday off, 2nd and 4th Saturday off; ¼ day at 15 min, ½ at 30, 1 at 60
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).toISOString(); // December 2026
