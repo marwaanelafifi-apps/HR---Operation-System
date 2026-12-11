@@ -4,7 +4,7 @@ import type { EmployeeDocument } from "./employee-documents-store";
 import type { AuditEntry } from "./audit-log";
 import type { CRMDeduction } from "./crm-store";
 import {
-  DOC_STATUS_LABEL, accountStatus, docProgress, monthAdjustments, parseProfileTab, probationDecisionError, profileActivity, profileTabs,
+  DOC_STATUS_LABEL, accountStatus, docProgress, monthAdjustments, parseProfileTab, probationDecisionError, profileTabQuery, profileActivity, profileTabs,
 } from "./employee-profile";
 
 const now = new Date("2026-12-11T12:00:00");
@@ -47,5 +47,19 @@ describe("employee profile", () => {
     ] as AuditEntry[];
     const items = profileActivity(emp(), [doc({ requestedAt: "2026-12-01T09:00:00", requestedBy: "Rania" })], [], audit);
     expect(items.map(i => i.text)).toEqual(["Leave approved (by Karim)", "CV requested by Rania"]);
+  });
+});
+
+describe("profile tab in the URL (Phase 6d A8)", () => {
+  it("sets ?tab= and keeps employeeId; Overview drops it", () => {
+    expect(profileTabQuery("employeeId=ahmed", "documents")).toBe("employeeId=ahmed&tab=documents");
+    expect(profileTabQuery("employeeId=ahmed&tab=documents", "overview")).toBe("employeeId=ahmed");
+    expect(profileTabQuery("", "requests")).toBe("tab=requests");
+  });
+  it("falls back to Overview for unknown or hidden tabs", () => {
+    expect(parseProfileTab("nope", true)).toBe("overview");
+    expect(parseProfileTab("documents", false, true)).toBe("overview"); // Sales Manager's team view
+    expect(parseProfileTab("documents", false)).toBe("documents");
+    expect(profileTabs(false, true).map(t => t.key)).toEqual(["overview"]);
   });
 });

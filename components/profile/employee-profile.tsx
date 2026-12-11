@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { Lock, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -8,7 +9,7 @@ import { useIdentity } from "@/components/identity-context";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { LOGIN_MANAGER_ROLES, docProgress, profileTabs, type ProfileTab } from "@/lib/employee-profile";
+import { LOGIN_MANAGER_ROLES, docProgress, parseProfileTab, profileTabQuery, profileTabs, type ProfileTab } from "@/lib/employee-profile";
 import { profileAccess } from "@/lib/profile-access";
 import { canAccessRoute } from "@/lib/access";
 import { probationState } from "@/lib/hr-employees";
@@ -31,7 +32,6 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
   const isSelf = identity.employeeId === employeeId;
   const [emp, setEmp] = useState<Employee | null | undefined>(undefined);
   const [docs, setDocs] = useState<EmployeeDocument[]>([]);
-  const [tab, setTab] = useState<ProfileTab>("overview");
   const [editing, setEditing] = useState(false);
 
   const refresh = useCallback(() => {
@@ -40,7 +40,13 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
     setDocs(e ? loadEmployeeDocs(employeeId) : []);
   }, [employeeId]);
 
-  useEffect(() => { refresh(); setTab("overview"); return onEmployeeDocsChanged(refresh); }, [refresh]);
+  useEffect(() => { refresh(); return onEmployeeDocsChanged(refresh); }, [refresh]);
+
+  // A8: the selected tab lives in ?tab= (a reload or a shared link opens the same tab; tabs this
+  // viewer cannot see fall back to Overview).
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
 
   const access = emp ? profileAccess(identity, emp) : null;
   const hrView = !!access?.hrTools;
@@ -57,7 +63,10 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
   }
 
   const progress = docProgress(docs);
-  const tabs = profileTabs(hrView, access.level === "team");
+  const workOnly = access.level === "team";
+  const tabs = profileTabs(hrView, workOnly);
+  const tab = parseProfileTab(searchParams.get("tab"), hrView, workOnly);
+  const setTab = (next: ProfileTab) => { const q = profileTabQuery(searchParams.toString(), next); router.replace(q ? `${pathname}?${q}` : pathname, { scroll: false }); };
   const count = (k: ProfileTab) => k === "documents" && hrView && progress.toReview > 0 ? progress.toReview
     : k === "documents" && !hrView && progress.withEmployee > 0 ? progress.withEmployee
     : k === "probation" && (probationState(emp) === "ending" || probationState(emp) === "ended") ? 1 : 0;

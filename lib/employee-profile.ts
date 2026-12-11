@@ -31,6 +31,13 @@ export function parseProfileTab(q: string | null | undefined, hrView: boolean, w
   return profileTabs(hrView, workOnly).find(t => t.key === q)?.key ?? "overview";
 }
 
+/** The query string with `tab` set (Overview is the default, so it drops `tab`); other params kept. */
+export function profileTabQuery(current: string, tab: ProfileTab): string {
+  const p = new URLSearchParams(current);
+  if (tab === "overview") p.delete("tab"); else p.set("tab", tab);
+  return p.toString();
+}
+
 /** "Not requested" (never "Pending", which read as if something had been asked for). */
 export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   pending: "Not requested",

@@ -454,7 +454,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         desc: myDocs.map(d => d.name).join(", "),
         time: relTime(oldest.requestedAt),
         unread: true,
-        href: "/profile",
+        href: "/profile?tab=documents",
         tone: "warning",
         _ts: oldest.requestedAt ? new Date(oldest.requestedAt).getTime() : now,
       });
