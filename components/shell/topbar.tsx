@@ -4,16 +4,19 @@ import { useEffect, useState } from "react";
 import { Menu, PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { NotificationBell } from "./notification-bell";
+import { ChatLauncher } from "./chat-launcher";
 
 const ICON_BUTTON = "grid h-9 w-9 shrink-0 place-items-center rounded-lg text-secondary transition-colors duration-fast hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-white/[0.07] dark:hover:text-white";
 
-/** Sidebar toggle (menu on phones, collapse on md+), breadcrumbs, global search and the bell. */
-export function Topbar({ crumbs, collapsed, onToggleCollapsed, onOpenMenu, onOpenSearch }: {
+/** Sidebar toggle (menu on phones, collapse on md+), breadcrumbs, global search, chats and the bell. */
+export function Topbar({ crumbs, collapsed, onToggleCollapsed, onOpenMenu, onOpenSearch, chatOpen, onToggleChat }: {
   crumbs: string[];
   collapsed: boolean;
   onToggleCollapsed: () => void;
   onOpenMenu: () => void;
   onOpenSearch: () => void;
+  chatOpen: boolean;
+  onToggleChat: () => void;
 }) {
   const [mac, setMac] = useState(false);
   useEffect(() => { setMac(/Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)); }, []);
@@ -66,6 +69,7 @@ export function Topbar({ crumbs, collapsed, onToggleCollapsed, onOpenMenu, onOpe
         <kbd className="hidden rounded border bg-surface-card px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted sm:block">{shortcut}</kbd>
       </button>
 
+      <ChatLauncher open={chatOpen} onToggle={onToggleChat} className={ICON_BUTTON} />
       <NotificationBell />
     </header>
   );

@@ -37,6 +37,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [chatOpen, setChatOpen] = useState(false);
   const [dark, setDark] = useState(false);
 
   // Collapse choice and theme are remembered per user in this browser.
@@ -121,7 +122,8 @@ function AppShellInner({ children }: { children: ReactNode }) {
         <MobileSidebarSheet open={mobileOpen} onOpenChange={setMobileOpen} onNavigated={focusMain} sidebar={sidebarProps} />
 
         <div className={cn("flex min-h-screen min-w-0 flex-col transition-[padding] duration-normal", collapsed ? "md:pl-[72px]" : "md:pl-64")}>
-          <Topbar crumbs={crumbs} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} onOpenMenu={() => setMobileOpen(true)} onOpenSearch={() => ready && setPaletteOpen(true)} />
+          <Topbar crumbs={crumbs} collapsed={collapsed} onToggleCollapsed={toggleCollapsed} onOpenMenu={() => setMobileOpen(true)} onOpenSearch={() => ready && setPaletteOpen(true)}
+            chatOpen={chatOpen} onToggleChat={() => ready && setChatOpen(o => !o)} />
 
           <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 focus:outline-none">
             <div
@@ -130,7 +132,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
                 // On phones a page body wider than the screen scrolls sideways inside this
                 // container instead of widening the page, so the top bar, dock and bottom nav stay put.
                 "max-md:overflow-x-auto",
-                // Keeps the last row of every page clear of the floating dock (and bottom nav).
+                // Keeps the last row of every page clear of the Lead Ask banner (and bottom nav).
                 hasBottomNav ? "pb-40 md:pb-24" : "pb-24",
               )}
             >
@@ -141,7 +143,7 @@ function AppShellInner({ children }: { children: ReactNode }) {
           </main>
         </div>
 
-        {ready && <FloatingDock aboveBottomNav={hasBottomNav} />}
+        {ready && <FloatingDock aboveBottomNav={hasBottomNav} chatOpen={chatOpen} onChatOpenChange={setChatOpen} />}
         {ready && <MobileBottomNav items={bottomItems} activeHref={activeHref} badges={badges} onOpenMore={() => setMobileOpen(true)} />}
         <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} onNavigated={focusMain} />
         <LeadAskPopup />

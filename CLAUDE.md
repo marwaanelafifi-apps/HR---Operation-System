@@ -131,7 +131,7 @@ Eight muted, non-purple hues (`teal blue cyan green amber orange rose slate`) fo
 
 ## App shell (`components/app-shell.tsx`, `components/shell/`, `docs/SHELL.md`)
 
-- `app-shell.tsx` only composes: `Sidebar` (+ `SidebarGroup`, `NavItem`, `UserMenu`), `Topbar` (+ `NotificationBell`), `CommandPalette`, `MobileSidebarSheet` / `MobileBottomNav`, `FloatingDock` (`LeadAskBanner` above `FloatingChat`).
+- `app-shell.tsx` only composes: `Sidebar` (+ `SidebarGroup`, `NavItem`, `UserMenu`), `Topbar` (+ `ChatLauncher`, `NotificationBell`), `CommandPalette`, `MobileSidebarSheet` / `MobileBottomNav`, `FloatingDock` (`FloatingChat` panel under the top bar, `LeadAskBanner` bottom right). No chat button floats over page content (Phase 6c).
 - Sidebar IA lives in `lib/nav-config.ts` (Home · My Work · Sales · Sales Management · People & Operations). Visibility comes **only** from `canAccessRoute()`; never add role lists to the shell. Badges: `lib/nav-badges.ts`.
 - Collapsed sidebar is remembered per user (`lib/shell-prefs.ts`, key `opshub_sidebar_collapsed:<employeeId>`). Theme toggle is not persisted (unchanged behaviour).
 - Command palette (Ctrl/Cmd+K): `lib/command-palette.ts`, filtered by route access and `filterVisibleLeads`. Deep links: `/leads?lead=<id>` (respects the broker urgent-lead block), `/profile?employeeId=<id>`, `/hr?tab=recruitment&application=<id>`.

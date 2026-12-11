@@ -6,22 +6,22 @@ import { Check, ChevronDown, FileText, MessageSquare, Mic, MicOff, Paperclip, Sm
 import { useIdentity } from "@/components/identity-context";
 import { loadEmployees } from "@/lib/employees-store";
 import {
-  getUnreadCount as getChatUnread, onChatChanged,
+  onChatChanged,
   loadConversations, loadMessages, sendMessage, markConversationRead,
   createDirectConversation, getConversationUnread, convDisplayName,
   type Conversation, type ChatMessage, type ChatMember, type ChatAttachment,
 } from "@/lib/chat-store";
 import { nameInitials, avatarBg } from "@/lib/format";
+import { CHAT_LAUNCHER_ATTR } from "./chat-launcher";
 
-// ── Floating chat widget ──────────────────────────────────────────────────────
-// Positioned by the shell's floating dock (components/shell/floating-dock.tsx).
-export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) => void }) {
+// ── Chats panel ───────────────────────────────────────────────────────────────
+// Opened by the top bar's Chats button (./chat-launcher.tsx); positioned by ./floating-dock.tsx.
+export function FloatingChat({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const pathname = usePathname();
   const identity = useIdentity();
   const me: ChatMember = { id: identity.employeeId, name: identity.employeeName };
   const router = useRouter();
 
-  const [open, setOpen] = useState(false);
   const [convs, setConvs] = useState<Conversation[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
@@ -31,7 +31,6 @@ export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) 
   const [recording, setRecording] = useState(false);
   const [recSeconds, setRecSeconds] = useState(0);
   const [showEmoji, setShowEmoji] = useState(false);
-  const [unread, setUnread] = useState(0);
   const [showNewDM, setShowNewDM] = useState(false);
   const [dmSearch, setDmSearch] = useState("");
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -43,7 +42,14 @@ export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) 
   const audioChunksRef = useRef<Blob[]>([]);
   const recTimerRef = useRef<number | null>(null);
 
-  useEffect(() => { onOpenChange?.(open); }, [open, onOpenChange]);
+  const setOpen = onOpenChange;
+  // Each opening starts on the conversation list.
+  useEffect(() => { if (open) { setActiveId(null); setShowNewDM(false); } }, [open]);
+  /** Closing from the keyboard gives focus back to the top bar button. */
+  const closeToLauncher = () => {
+    setOpen(false);
+    document.querySelector<HTMLElement>(`[${CHAT_LAUNCHER_ATTR}]`)?.focus();
+  };
 
   // Keep ref in sync so the event-driven refresh always reads the latest activeId
   useEffect(() => { activeIdRef.current = activeId; }, [activeId]);
@@ -52,7 +58,6 @@ export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) 
     const all = loadConversations().filter(c => c.members.some(m => m.id === me.id));
     all.sort((a, b) => (b.lastMessageAt ?? b.createdAt).localeCompare(a.lastMessageAt ?? a.createdAt));
     setConvs(all);
-    setUnread(getChatUnread(me.id));
     const cur = activeIdRef.current;
     if (cur) setMessages(loadMessages(cur));
   }
@@ -67,7 +72,6 @@ export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) 
     const msgs = loadMessages(activeId);
     setMessages(msgs);
     markConversationRead(activeId, me.id);
-    setUnread(getChatUnread(me.id));
     setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "instant" }), 30);
   }, [activeId, me.id]);
 
@@ -79,21 +83,24 @@ export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) 
   useEffect(() => {
     if (!open) return;
     function handler(e: MouseEvent) {
-      if (panelRef.current && !panelRef.current.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Element;
+      // The launcher toggles the panel itself.
+      if (target.closest?.(`[${CHAT_LAUNCHER_ATTR}]`)) return;
+      if (panelRef.current && !panelRef.current.contains(target)) setOpen(false);
     }
     document.addEventListener("mousedown", handler);
     return () => document.removeEventListener("mousedown", handler);
-  }, [open]);
+  }, [open, setOpen]);
 
   // Escape closes panel
   useEffect(() => {
     if (!open) return;
     function handler(e: KeyboardEvent) {
-      if (e.key === "Escape") { if (activeId) setActiveId(null); else setOpen(false); }
+      if (e.key === "Escape") { if (activeId) setActiveId(null); else closeToLauncher(); }
     }
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);
-  }, [open, activeId]);
+  }, [open, activeId]); // eslint-disable-line react-hooks/exhaustive-deps -- closeToLauncher only reads setOpen
 
   const activeConv = convs.find(c => c.id === activeId) ?? null;
 
@@ -193,7 +200,7 @@ export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) 
   if (pathname === "/chat") return null;
 
   return (
-    <div ref={panelRef} className="flex flex-col items-end gap-3">
+    <div ref={panelRef}>
       {/* Panel */}
       {open && (
         <div role="dialog" aria-label="Chats" className="flex h-[min(480px,calc(100dvh-11rem))] w-[min(360px,calc(100vw-2rem))] flex-col overflow-hidden rounded-xl border bg-surface-card shadow-lg">
@@ -227,7 +234,7 @@ export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) 
                 </button>
               </>
             )}
-            <button onClick={() => { setOpen(false); setActiveId(null); setShowNewDM(false); }}
+            <button onClick={closeToLauncher}
               aria-label="Close chats"
               className="rounded-lg p-1 text-white/70 hover:text-white hover:bg-white/10 transition ml-1">
               <X className="h-4 w-4" />
@@ -424,23 +431,6 @@ export function FloatingChat({ onOpenChange }: { onOpenChange?: (open: boolean) 
         </div>
       )}
 
-      {/* Floating button */}
-      <button
-        onClick={() => { setOpen(o => !o); if (!open) { setActiveId(null); setShowNewDM(false); } }}
-        className="relative flex h-14 w-14 items-center justify-center rounded-full bg-brand-700 text-white shadow-lg transition-colors duration-fast hover:bg-brand-800 focus-visible:outline-offset-4"
-        aria-label={open ? "Close chats" : unread > 0 ? `Open chats, ${unread} unread` : "Open chats"}
-        aria-expanded={open}
-      >
-        {open
-          ? <X className="h-6 w-6" />
-          : <MessageSquare className="h-6 w-6" />
-        }
-        {!open && unread > 0 && (
-          <span aria-hidden className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-600 px-1 text-[10px] font-bold text-white tabular-nums ring-2 ring-surface-page">
-            {unread > 9 ? "9+" : unread}
-          </span>
-        )}
-      </button>
     </div>
   );
 }

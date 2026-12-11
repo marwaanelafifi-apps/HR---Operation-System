@@ -713,6 +713,46 @@ async function runRecruitmentScreenshots(browser) {
   }
 }
 
+/** Phase 6c: the Chats button lives in the top bar; nothing floats over page content.
+ *  Recruitment list (long table) and the broker home with the bottom nav, chats closed and open. */
+async function runShellChatScreenshots(browser) {
+  const dark = page => page.evaluate(() => document.documentElement.classList.add("dark"));
+  const light = page => page.evaluate(() => document.documentElement.classList.remove("dark"));
+  const desktop = { viewport: { width: 1440, height: 900 } };
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+  for (const [kind, opts] of [["desktop", desktop], ["mobile", mobile]]) {
+    for (const [who, url] of [["karim-mansour", "/hr?tab=recruitment"], ["ahmed-khalil", "/leads"]]) {
+      const ctx = await browser.newContext(opts);
+      const page = await ctx.newPage();
+      page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+      await signInAs(page, who);
+      await nav(page, `${BASE}${url}`);
+      // Anything fixed in the bottom-right quarter (besides the bottom nav) would cover content.
+      const floating = await page.evaluate(() => [...document.querySelectorAll("body *")].filter(el => {
+        const cs = getComputedStyle(el);
+        if (cs.position !== "fixed" || el.closest("nav")) return false;
+        const r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0 && r.right > innerWidth * 0.6 && r.bottom > innerHeight * 0.6;
+      }).map(el => el.getAttribute("aria-label") || el.className.toString().slice(0, 40)));
+      console.log(`  ${kind} ${who} fixed bottom-right elements: ${floating.length ? floating.join(" | ") + "  <-- COVERS CONTENT" : "none"}`);
+      const tag = who === "ahmed-khalil" ? "broker" : "manager";
+      await shot(page, `${kind}-shell-${tag}-chat-closed-light`);
+      const launcher = page.getByRole("button", { name: /^Chats/ });
+      await launcher.click();
+      await checkOverflow(page, `${kind} ${tag} chats open`);
+      await shot(page, `${kind}-shell-${tag}-chat-open-light`);
+      await dark(page);
+      await shot(page, `${kind}-shell-${tag}-chat-open-dark`);
+      await light(page);
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+      const back = await page.evaluate(() => document.activeElement?.hasAttribute("data-chat-launcher"));
+      console.log(`  ${kind} ${tag} Esc closes chats and focuses the Chats button: ${back ? "yes" : "NO"}`);
+      await ctx.close();
+    }
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -730,6 +770,7 @@ async function run() {
     if (PAGES === null || PAGES.has("requests")) await runRequestsScreenshots(browser);
     if (PAGES === null || PAGES.has("admin")) await runAdminScreenshots(browser);
     if (PAGES === null || PAGES.has("recruitment")) await runRecruitmentScreenshots(browser);
+    if (PAGES === null || PAGES.has("shell")) await runShellChatScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6`);
     process.exit(1);
