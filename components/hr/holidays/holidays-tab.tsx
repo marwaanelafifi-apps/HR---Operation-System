@@ -1,357 +1,218 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { loadWorkSchedule, addHoliday, removeHoliday, resetHolidays, loadHolidayNotices, sendHolidayNotice, deleteHolidayNotice, canShiftToThursday, nextThursdayFrom, shiftHolidayToDate, type WorkSchedule, type PublicHoliday, type HolidayNotice } from "@/lib/work-schedule";
-import { postAnnouncement, deleteAnnouncement, loadAnnouncements } from "@/lib/announcements-store";
-import { KIND_COLOR, KIND_LABEL } from "./holiday-kinds";
-import { RevokeNoticeModal, SendNoticeModal, ShiftHolidayModal } from "./holidays-dialogs";
+import { useEffect, useMemo, useState } from "react";
+import { Bell, BellOff, CalendarClock, CalendarPlus, Info, RotateCcw, Trash2 } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
-import { Bell, ChevronDown, Plus, RefreshCw, Trash2 } from "lucide-react";
-import { InlineConfirm } from "@/components/ui/inline-confirm";
-import { fmtDateGB } from "@/lib/format";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { postAnnouncement, deleteAnnouncement, loadAnnouncements } from "@/lib/announcements-store";
+import { CATEGORY_PILL } from "@/lib/category-palette";
+import { fmtLongDate, fmtWeekdayDateYear } from "@/lib/format";
+import {
+  HOLIDAY_KIND_HUE, HOLIDAY_KIND_LABEL, HOLIDAY_NOTICE_ROLES, defaultHolidayYear, holidayRows, holidayYears, noticesDue, whenLabel,
+  type HolidayRow,
+} from "@/lib/holidays-view";
+import {
+  addHoliday, canShiftToThursday, deleteHolidayNotice, loadHolidayNotices, loadWorkSchedule, nextThursdayFrom, removeHoliday,
+  resetHolidays, sendHolidayNotice, shiftHolidayToDate, type HolidayNotice, type PublicHoliday,
+} from "@/lib/work-schedule";
+import { cn } from "@/lib/utils";
+import { AddHolidayDialog, MoveHolidayDialog } from "./holidays-dialogs";
 
-/* ── Holidays ── */
-const FULL_ACCESS_ROLES = new Set(["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"]);
+function KindPill({ kind }: { kind: PublicHoliday["kind"] }) {
+  return <span className={cn("inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold", CATEGORY_PILL[HOLIDAY_KIND_HUE[kind]])}>{HOLIDAY_KIND_LABEL[kind]}</span>;
+}
 
+/**
+ * HR › Holidays. Every change saves at once (add, move, remove, notices), and every one that
+ * removes something asks first. Past holidays stay listed but offer no actions besides remove.
+ */
 export function HolidaysTab() {
   const identity = useIdentity();
-  const hasFullAccess = FULL_ACCESS_ROLES.has(identity.employeeRole);
-
-  const [schedule, setSchedule] = useState<WorkSchedule | null>(null);
+  const canNotify = HOLIDAY_NOTICE_ROLES.includes(identity.employeeRole);
+  const [holidays, setHolidays] = useState<PublicHoliday[] | null>(null);
   const [notices, setNotices] = useState<HolidayNotice[]>([]);
-  const [form, setForm] = useState({ date: "", name: "", kind: "civil" as PublicHoliday["kind"] });
-  const [err, setErr] = useState("");
-  const [selectedYear, setSelectedYear] = useState(String(new Date().getFullYear()));
-  const [confirmNotice, setConfirmNotice] = useState<PublicHoliday | null>(null);
-  const [shiftTarget, setShiftTarget] = useState<{ holiday: PublicHoliday; newDate: string } | null>(null);
-  const [confirmRevoke, setConfirmRevoke] = useState<string | null>(null); // holidayDate to revoke
-  const [showInfo, setShowInfo] = useState(false);
-  const [confirmReset, setConfirmReset] = useState(false);
+  const [year, setYear] = useState<string | null>(null);
+  const [adding, setAdding] = useState(false);
+  const [moving, setMoving] = useState<{ holiday: PublicHoliday; newDate: string } | null>(null);
+  const [notifying, setNotifying] = useState<PublicHoliday | null>(null);
+  const [revoking, setRevoking] = useState<PublicHoliday | null>(null);
+  const [removing, setRemoving] = useState<HolidayRow | null>(null);
+  const [resetting, setResetting] = useState(false);
 
-  useEffect(() => { setSchedule(loadWorkSchedule()); setNotices(loadHolidayNotices()); }, []);
-  useEffect(() => {
-    const handler = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (confirmRevoke) { setConfirmRevoke(null); return; }
-      if (shiftTarget) { setShiftTarget(null); return; }
-      if (confirmNotice) { setConfirmNotice(null); return; }
-    };
-    if (confirmNotice || shiftTarget || confirmRevoke) window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [confirmNotice, shiftTarget, confirmRevoke]);
+  const refresh = () => { setHolidays(loadWorkSchedule().holidays); setNotices(loadHolidayNotices()); };
+  useEffect(() => { setHolidays(loadWorkSchedule().holidays); setNotices(loadHolidayNotices()); }, []);
 
-  function refresh() { setSchedule(loadWorkSchedule()); setNotices(loadHolidayNotices()); }
+  const years = useMemo(() => holidayYears(holidays ?? []), [holidays]);
+  const activeYear = year && years.includes(year) ? year : defaultHolidayYear(holidays ?? []);
+  const rows = useMemo(() => holidayRows(holidays ?? [], notices, activeYear), [holidays, notices, activeYear]);
+  const due = canNotify ? noticesDue(holidays ?? [], notices) : [];
 
-  function handleAdd() {
-    if (!form.date) { setErr("Date is required."); return; }
-    if (!form.name.trim()) { setErr("Name is required."); return; }
-    addHoliday({ date: form.date, name: form.name.trim(), kind: form.kind });
-    setSelectedYear(form.date.slice(0, 4));
-    setForm({ date: "", name: "", kind: "civil" });
-    setErr("");
-    refresh();
-  }
-
-  function handleRemove(date: string) { removeHoliday(date); deleteHolidayNotice(date); refresh(); }
-
-  function handleReset() {
-    resetHolidays(); setConfirmReset(false); refresh();
-  }
-
-  function openShift(h: PublicHoliday) {
-    // Pre-fill with next Thursday if eligible, otherwise tomorrow
-    const thuDate = canShiftToThursday(h) ? nextThursdayFrom(h.date) : "";
-    setShiftTarget({ holiday: h, newDate: thuDate });
-  }
-
-  function handleConfirmShift() {
-    if (!shiftTarget || !shiftTarget.newDate) return;
-    shiftHolidayToDate(shiftTarget.holiday, shiftTarget.newDate);
-    setShiftTarget(null);
-    refresh();
-  }
-
-  function handleConfirmSendNotice() {
-    if (!confirmNotice) return;
-    const sentAt = new Date().toISOString();
-    // Save bell-notification record (shows within 3 days of holiday)
-    sendHolidayNotice({
-      holidayDate: confirmNotice.date,
-      holidayName: confirmNotice.name,
-      sentAt,
-      sentById: identity.employeeId,
-      sentByName: identity.employeeName,
-    });
-    // Post as a real Announcement so it appears in the Home page panel
-    const dateLabel = new Date(confirmNotice.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+  function sendNotice(h: PublicHoliday) {
+    sendHolidayNotice({ holidayDate: h.date, holidayName: h.name, sentAt: new Date().toISOString(), sentById: identity.employeeId, sentByName: identity.employeeName });
+    // Posted as a real announcement so it shows on Home.
     postAnnouncement({
-      title: `Holiday: ${confirmNotice.name}`,
-      body: `${dateLabel} is a public holiday. No attendance deductions apply.`,
-      priority: "normal",
-      pinned: false,
-      postedBy: identity.employeeName,
-      audience: "all",
-      targetIds: [],
+      title: `Holiday: ${h.name}`, body: `${fmtLongDate(h.date)} is a public holiday. No attendance deductions apply.`,
+      priority: "normal", pinned: false, postedBy: identity.employeeName, audience: "all", targetIds: [],
     });
-    setConfirmNotice(null);
     refresh();
   }
 
-  function handleRevokeNotice(date: string) {
-    setConfirmRevoke(date);
-  }
-
-  function doRevoke() {
-    if (!confirmRevoke) return;
-    deleteHolidayNotice(confirmRevoke);
-    const name = schedule?.holidays.find(h => h.date === confirmRevoke)?.name ?? "";
-    if (name) {
-      loadAnnouncements()
-        .filter(a => a.title === `Holiday: ${name}`)
-        .forEach(a => deleteAnnouncement(a.id));
-    }
-    setConfirmRevoke(null);
+  function revokeNotice(h: PublicHoliday) {
+    deleteHolidayNotice(h.date);
+    loadAnnouncements().filter(a => a.title === `Holiday: ${h.name}`).forEach(a => deleteAnnouncement(a.id));
     refresh();
   }
 
-  if (!schedule) return null;
+  function remove(row: HolidayRow) {
+    removeHoliday(row.holiday.date);
+    deleteHolidayNotice(row.holiday.date);
+    refresh();
+  }
 
-  const years = [...new Set(schedule.holidays.map(h => h.date.slice(0, 4)))].sort();
-  const activeYear = years.includes(selectedYear) ? selectedYear : (years[0] ?? selectedYear);
-  const visibleHolidays = schedule.holidays.filter(h => h.date.startsWith(activeYear));
-  const todayMs = new Date(new Date().toDateString()).getTime();
+  const openMove = (h: PublicHoliday) => setMoving({ holiday: h, newDate: canShiftToThursday(h) ? nextThursdayFrom(h.date) : "" });
 
-  // Holidays within 3 days with no notice sent — need confirmation
-  const pendingConfirmation = hasFullAccess
-    ? schedule.holidays.filter(h => {
-        if (notices.some(n => n.holidayDate === h.date)) return false;
-        const diff = Math.round((new Date(h.date + "T00:00:00").getTime() - todayMs) / 86400000);
-        return diff >= 0 && diff <= 3;
-      })
-    : [];
+  const rowActions = (r: HolidayRow) => (
+    <div className="flex flex-wrap items-center justify-end gap-1.5">
+      {!r.past && (
+        <Button variant="outline" size="sm" onClick={() => openMove(r.holiday)} aria-label={`Move ${r.holiday.name} to another date`}>
+          <CalendarClock aria-hidden className="h-4 w-4" /> Move
+        </Button>
+      )}
+      {!r.past && canNotify && (r.notice
+        ? <Button variant="outline" size="sm" onClick={() => setRevoking(r.holiday)} aria-label={`Revoke the notice for ${r.holiday.name}`}><BellOff aria-hidden className="h-4 w-4" /> Revoke notice</Button>
+        : <Button variant="outline" size="sm" onClick={() => setNotifying(r.holiday)} aria-label={`Send a notice for ${r.holiday.name}`}><Bell aria-hidden className="h-4 w-4" /> Send notice</Button>)}
+      <Button variant="ghost" size="icon" className="h-9 w-9 text-danger-700 hover:bg-danger-50 dark:text-rose-300 dark:hover:bg-rose-950"
+        onClick={() => setRemoving(r)} aria-label={`Remove ${r.holiday.name}`}>
+        <Trash2 aria-hidden className="h-4 w-4" />
+      </Button>
+    </div>
+  );
+
+  const noticeCell = (r: HolidayRow) => r.notice
+    ? <span className="text-sm text-secondary">Sent by {r.notice.sentByName}</span>
+    : r.past ? <span className="text-sm text-muted">—</span> : <span className="text-sm text-muted">Not sent</span>;
+
+  if (!holidays) return <div className="space-y-3" aria-busy="true" aria-label="Loading holidays"><Skeleton className="h-10 w-full" /><Skeleton className="h-80 w-full" /></div>;
 
   return (
-    <div className="space-y-5 p-6">
-      {/* Pending confirmation banner */}
-      {pendingConfirmation.length > 0 && (
-        <div className="rounded-2xl border border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-900/20 p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Bell className="h-4 w-4 text-amber-600 dark:text-amber-400" />
-            <p className="text-sm font-semibold text-amber-800 dark:text-amber-300">Holiday announcement needed</p>
+    <div className="space-y-4">
+      {due.length > 0 && (
+        <section aria-labelledby="notices-due" className="rounded-lg border border-amber-200 bg-warning-50 p-4 dark:border-amber-900 dark:bg-amber-950">
+          <h2 id="notices-due" className="flex items-center gap-2 text-sm font-semibold text-warning-700 dark:text-amber-200"><Bell aria-hidden className="h-4 w-4" /> Holiday notice to send</h2>
+          <ul className="mt-3 space-y-2">
+            {due.map(h => (
+              <li key={h.date} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-surface-card px-3 py-2.5 dark:border-amber-900">
+                <span>
+                  <span className="block font-semibold text-primary">{h.name}</span>
+                  <span className="block text-sm text-secondary">{fmtWeekdayDateYear(h.date)} · {whenLabel(h.date)}</span>
+                </span>
+                <Button size="sm" onClick={() => setNotifying(h)}><Bell aria-hidden className="h-4 w-4" /> Send notice</Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {years.length > 0 ? (
+          <Tabs value={activeYear} onValueChange={setYear}>
+            <TabsList aria-label="Year">
+              {years.map(y => (
+                <TabsTrigger key={y} value={y} className="gap-1.5">{y}<span className="tabular-nums text-muted">{holidays.filter(h => h.date.startsWith(y)).length}</span></TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        ) : <span />}
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" onClick={() => setResetting(true)}><RotateCcw aria-hidden className="h-4 w-4" /> Reset to defaults</Button>
+          <Button onClick={() => setAdding(true)}><CalendarPlus aria-hidden className="h-4 w-4" /> Add holiday</Button>
+        </div>
+      </div>
+
+      <details className="group rounded-md border border-border bg-surface-card text-sm">
+        <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-2.5 font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+          <Info aria-hidden className="h-4 w-4 text-muted" /> How notices and moved dates work
+        </summary>
+        <div className="max-w-[72ch] space-y-2 border-t border-border px-4 py-3 text-secondary">
+          <p><span className="font-medium text-primary">Notices.</span> From 3 days before a holiday, the people who can send notices see a reminder in their bell and here. Sending posts an announcement to everyone (Home and the bell); revoking removes it from everyone&apos;s feed.</p>
+          <p><span className="font-medium text-primary">Moving.</span> Moves the day off to any date. Egyptian labour law lets a non-Islamic holiday that falls Sunday to Wednesday be observed on the nearest Thursday, so that Thursday is suggested.</p>
+        </div>
+      </details>
+
+      {rows.length === 0 ? (
+        <EmptyState className="rounded-lg border border-border bg-surface-card" icon={<CalendarPlus className="h-8 w-8" aria-hidden />}
+          title={years.length ? `No holidays in ${activeYear}` : "No holidays yet"} description="Add one, or reset to the default Egyptian holidays."
+          action={<Button onClick={() => setAdding(true)}><CalendarPlus aria-hidden className="h-4 w-4" /> Add holiday</Button>} />
+      ) : (
+        <>
+          <div className="hidden overflow-hidden rounded-lg border border-border bg-surface-card shadow-sm lg:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead>Date</TableHead><TableHead>Holiday</TableHead><TableHead>Type</TableHead><TableHead>Notice</TableHead>
+                  <TableHead className="text-right">Actions</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {rows.map(r => (
+                  <TableRow key={r.holiday.date} className={cn(r.past && "text-muted")}>
+                    <TableCell className="whitespace-nowrap tabular-nums">
+                      <span className={r.past ? "text-muted" : "text-primary"}>{fmtWeekdayDateYear(r.holiday.date)}</span>
+                      {r.past ? <span className="ml-2 text-xs text-muted">Passed</span> : <span className="ml-2 text-xs text-secondary">{whenLabel(r.holiday.date)}</span>}
+                    </TableCell>
+                    <TableCell className={cn("font-medium", r.past ? "text-secondary" : "text-primary")} dir="auto">{r.holiday.name}</TableCell>
+                    <TableCell><KindPill kind={r.holiday.kind} /></TableCell>
+                    <TableCell>{noticeCell(r)}</TableCell>
+                    <TableCell>{rowActions(r)}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           </div>
-          {pendingConfirmation.map(h => {
-            const diff = Math.round((new Date(h.date + "T00:00:00").getTime() - todayMs) / 86400000);
-            const when = diff === 0 ? "Today" : diff === 1 ? "Tomorrow" : `in ${diff} days`;
-            return (
-              <div key={h.date} className="flex items-center justify-between gap-3 rounded-xl bg-white dark:bg-slate-900 border border-amber-200 dark:border-amber-800 px-4 py-3">
-                <div>
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{h.name}</p>
-                  <p className="text-xs text-slate-500 mt-0.5">
-                    {new Date(h.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })} · <span className="font-medium text-amber-600 dark:text-amber-400">{when}</span>
-                  </p>
+
+          <ul className="space-y-2 lg:hidden">
+            {rows.map(r => (
+              <li key={r.holiday.date} className="rounded-lg border border-border bg-surface-card p-3 shadow-sm">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <KindPill kind={r.holiday.kind} />
+                  {r.past ? <Badge className="py-0.5">Passed</Badge> : r.notice && <Badge tone="success" className="py-0.5">Notice sent</Badge>}
                 </div>
-                <button onClick={() => setConfirmNotice(h)}
-                  className="flex items-center gap-1.5 rounded-xl bg-amber-500 hover:bg-amber-600 px-3 py-1.5 text-xs font-semibold text-white transition">
-                  <Bell className="h-3.5 w-3.5" /> Confirm & Send
-                </button>
-              </div>
-            );
-          })}
-        </div>
+                <p className={cn("mt-2 font-semibold", r.past ? "text-secondary" : "text-primary")} dir="auto">{r.holiday.name}</p>
+                <p className="text-sm tabular-nums text-secondary">{fmtWeekdayDateYear(r.holiday.date)}{!r.past && ` · ${whenLabel(r.holiday.date)}`}</p>
+                <div className="mt-3 border-t border-border pt-3">{rowActions(r)}</div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
 
-      {/* Header row */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-lg font-semibold text-slate-900 dark:text-white">Public Holidays</h2>
-          <p className="text-sm text-slate-500 mt-0.5">Holidays are treated as non-working days — no delay deductions apply.</p>
-        </div>
-        <button onClick={() => setConfirmReset(true)} className="flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-          <RefreshCw className="h-3.5 w-3.5" /> Reset to defaults
-        </button>
-      </div>
-      {confirmReset && (
-        <InlineConfirm
-          message="Reset to default Egyptian holidays? Any custom holidays will be lost."
-          confirmLabel="Reset"
-          onConfirm={handleReset}
-          onCancel={() => setConfirmReset(false)}
-        />
-      )}
-
-      {/* Info panel — collapsible */}
-      <div className="rounded-2xl border border-brand-100 dark:border-slate-700 bg-brand-25 dark:bg-slate-800/60 overflow-hidden">
-        <button
-          onClick={() => setShowInfo(v => !v)}
-          className="flex w-full items-center justify-between gap-2 px-4 py-2.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-brand-100/40 dark:hover:bg-slate-700/40 transition"
-        >
-          <span className="flex items-center gap-1.5"><Bell className="h-3.5 w-3.5 text-brand-700 dark:text-brand-300" /> How notifications &amp; reschedule work</span>
-          <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showInfo ? "rotate-180" : ""}`} />
-        </button>
-        {showInfo && (
-          <div className="border-t border-brand-100 dark:border-slate-700 px-4 pb-4 pt-3 space-y-3 text-xs text-slate-600 dark:text-slate-300">
-            <div className="flex items-start gap-2.5">
-              <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-700 dark:text-brand-300" />
-              <div>
-                <p className="font-semibold text-slate-800 dark:text-slate-100">Automatic notifications</p>
-                <p className="mt-0.5 leading-relaxed text-slate-500 dark:text-slate-400">
-                  Within <strong className="text-slate-700 dark:text-slate-200">3 days</strong> of a holiday, full-access users see a confirmation alert in their bell. Once confirmed, all employees receive a notification via the bell and the Home page announcements panel — visible until the holiday passes.
-                </p>
-              </div>
-            </div>
-            <div className="border-t border-brand-100 dark:border-slate-700" />
-            <div className="flex items-start gap-2.5">
-              <span className="mt-0.5 text-sm font-bold text-amber-500">⇄</span>
-              <div>
-                <p className="font-semibold text-slate-800 dark:text-slate-100">Reschedule</p>
-                <p className="mt-0.5 leading-relaxed text-slate-500 dark:text-slate-400">
-                  Moves the holiday to any date you choose. Per <strong className="text-slate-700 dark:text-slate-200">Egyptian Labor Law</strong>, non-Islamic holidays falling on a weekday (Sun–Wed) may be observed on the nearest <strong className="text-slate-700 dark:text-slate-200">Thursday</strong> — the date picker pre-fills Thursday for eligible holidays. Any previously sent notification is <strong className="text-slate-700 dark:text-slate-200">removed</strong> automatically.
-                </p>
-              </div>
-            </div>
-            <div className="border-t border-brand-100 dark:border-slate-700" />
-            <div className="flex items-start gap-2.5">
-              <Bell className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-500" />
-              <div>
-                <p className="font-semibold text-slate-800 dark:text-slate-100">Notify button</p>
-                <p className="mt-0.5 leading-relaxed text-slate-500 dark:text-slate-400">
-                  Sends the announcement <strong className="text-slate-700 dark:text-slate-200">immediately</strong>. After confirming, the row shows a <strong className="text-rose-500">Revoke</strong> button to remove the notice from all employee feeds.
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Main card: year selector + table + add form */}
-      <div className="rounded-2xl border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
-
-        {/* Year selector bar */}
-        <div className="flex items-center gap-1 border-b border-brand-100 dark:border-slate-700 px-4 py-3 bg-slate-50 dark:bg-slate-800/50">
-          {years.map(yr => (
-            <button key={yr} onClick={() => setSelectedYear(yr)}
-              className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${activeYear === yr ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}>
-              {yr}
-              <span className="ml-1.5 text-[10px] font-normal opacity-70">
-                {schedule.holidays.filter(h => h.date.startsWith(yr)).length}
-              </span>
-            </button>
-          ))}
-          {years.length === 0 && <span className="text-sm text-slate-400">No holidays yet</span>}
-        </div>
-
-        {/* Table */}
-        {visibleHolidays.length > 0 ? (
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-brand-100 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
-                <th className="px-5 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-400 w-28">Date</th>
-                <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-400">Day</th>
-                <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-400">Holiday</th>
-                <th className="px-3 py-2.5 text-left text-xs font-semibold uppercase tracking-wide text-slate-400">Type</th>
-                <th className="px-5 py-2.5 text-right text-xs font-semibold uppercase tracking-wide text-slate-400">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
-              {visibleHolidays.map(h => {
-                const notice = notices.find(n => n.holidayDate === h.date);
-                return (
-                  <tr key={h.date} className="hover:bg-slate-50 dark:hover:bg-slate-800/40 transition">
-                    <td className="px-5 py-3 text-xs tabular-nums text-slate-500">{fmtDateGB(h.date)}</td>
-                    <td className="px-3 py-3 text-slate-600 dark:text-slate-300">
-                      {new Date(h.date + "T12:00:00").toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}
-                    </td>
-                    <td className="px-3 py-3 font-medium text-slate-800 dark:text-slate-200">{h.name}</td>
-                    <td className="px-3 py-3">
-                      <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-semibold ${KIND_COLOR[h.kind]}`}>{KIND_LABEL[h.kind]}</span>
-                    </td>
-                    <td className="px-5 py-3">
-                      <div className="flex items-center justify-end gap-2">
-                        {/* Reschedule — available on all holidays */}
-                        <button onClick={() => openShift(h)} title="Reschedule holiday to a different date"
-                          className="flex items-center gap-1 rounded-lg border border-amber-200 dark:border-amber-800 px-2 py-1 text-[10px] font-semibold text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/30 transition">
-                          ⇄ Reschedule
-                        </button>
-                        {/* Send / revoke notice */}
-                        {hasFullAccess && (
-                          notice ? (
-                            <button onClick={() => handleRevokeNotice(h.date)} title={`Revoke notice sent by ${notice.sentByName}`}
-                              className="flex items-center gap-1 rounded-lg border border-rose-200 dark:border-rose-800 px-2 py-1 text-[10px] font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/30 transition">
-                              <Bell className="h-3 w-3" /> Revoke
-                            </button>
-                          ) : (
-                            <button onClick={() => setConfirmNotice(h)} title="Send holiday notice to all employees"
-                              className="flex items-center gap-1 rounded-lg border border-slate-200 dark:border-slate-700 px-2 py-1 text-[10px] font-semibold text-slate-500 dark:text-slate-400 hover:border-brand-700 hover:text-brand-700 dark:hover:text-teal-400 transition">
-                              <Bell className="h-3 w-3" /> Notify
-                            </button>
-                          )
-                        )}
-                        <button onClick={() => handleRemove(h.date)} className="text-slate-300 hover:text-rose-500 dark:text-slate-600 dark:hover:text-rose-400 transition">
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        ) : (
-          <div className="py-10 text-center text-sm text-slate-400">No holidays for {activeYear}.</div>
-        )}
-
-        {/* Add holiday form at the bottom */}
-        <div className="border-t border-brand-100 dark:border-slate-700 px-5 py-4 bg-slate-50/60 dark:bg-slate-800/30">
-          <p className="text-xs font-semibold uppercase tracking-wide text-slate-400 mb-3">Add holiday</p>
-          <div className="flex flex-wrap gap-3 items-end">
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-500">Date</label>
-              <input type="date" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))}
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-brand-700 transition" />
-            </div>
-            <div className="flex flex-col gap-1 flex-1 min-w-[180px]">
-              <label className="text-xs text-slate-500">Name</label>
-              <input type="text" value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
-                placeholder="e.g. Eid al-Fitr"
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-brand-700 transition" />
-            </div>
-            <div className="flex flex-col gap-1">
-              <label className="text-xs text-slate-500">Type</label>
-              <select value={form.kind} onChange={e => setForm(f => ({ ...f, kind: e.target.value as PublicHoliday["kind"] }))}
-                className="rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm outline-none focus:border-brand-700 transition">
-                <option value="civil">Civil</option>
-                <option value="islamic">Islamic</option>
-                <option value="coptic">Coptic</option>
-              </select>
-            </div>
-            <button onClick={handleAdd} className="flex items-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition">
-              <Plus className="h-4 w-4" /> Add
-            </button>
-          </div>
-          {err && <p className="mt-2 text-xs text-rose-600">{err}</p>}
-        </div>
-      </div>
-
-      {confirmRevoke && (
-        <RevokeNoticeModal
-          holidayName={schedule?.holidays.find(h => h.date === confirmRevoke)?.name ?? confirmRevoke}
-          onCancel={() => setConfirmRevoke(null)}
-          onConfirm={doRevoke}
-        />
-      )}
-
-      {shiftTarget && (
-        <ShiftHolidayModal
-          target={shiftTarget}
-          onDateChange={newDate => setShiftTarget(p => p ? { ...p, newDate } : p)}
-          onCancel={() => setShiftTarget(null)}
-          onConfirm={handleConfirmShift}
-        />
-      )}
-
-      {confirmNotice && (
-        <SendNoticeModal holiday={confirmNotice} onCancel={() => setConfirmNotice(null)} onConfirm={handleConfirmSendNotice} />
-      )}
+      <AddHolidayDialog open={adding} onOpenChange={setAdding} existing={holidays}
+        onAdd={h => { addHoliday(h); setYear(h.date.slice(0, 4)); refresh(); }} />
+      <MoveHolidayDialog target={moving} onOpenChange={o => { if (!o) setMoving(null); }}
+        onDateChange={d => setMoving(m => (m ? { ...m, newDate: d } : m))}
+        onConfirm={() => { if (moving?.newDate) { shiftHolidayToDate(moving.holiday, moving.newDate); setMoving(null); refresh(); } }} />
+      <ConfirmDialog open={notifying !== null} onOpenChange={o => { if (!o) setNotifying(null); }} variant="default"
+        title={notifying ? `Send the notice for ${notifying.name}?` : ""}
+        description={notifying ? `Everyone gets a bell notification and a Home announcement now: "${fmtLongDate(notifying.date)} is a public holiday." It stays until the holiday passes.` : ""}
+        confirmLabel="Send notice" onConfirm={() => { if (notifying) sendNotice(notifying); setNotifying(null); }} />
+      <ConfirmDialog open={revoking !== null} onOpenChange={o => { if (!o) setRevoking(null); }}
+        title={revoking ? `Revoke the notice for ${revoking.name}?` : ""}
+        description="The notification and the Home announcement disappear for everyone right away. To tell people again you have to send a new notice."
+        confirmLabel="Revoke notice" onConfirm={() => { if (revoking) revokeNotice(revoking); setRevoking(null); }} />
+      <ConfirmDialog open={removing !== null} onOpenChange={o => { if (!o) setRemoving(null); }}
+        title={removing ? `Remove ${removing.holiday.name}?` : ""}
+        description={removing ? `${fmtWeekdayDateYear(removing.holiday.date)} becomes a normal working day${removing.notice ? ", and the notice already sent is revoked" : ""}. Late-arrival deductions apply again on that day.` : ""}
+        confirmLabel="Remove holiday" onConfirm={() => { if (removing) remove(removing); setRemoving(null); }} />
+      <ConfirmDialog open={resetting} onOpenChange={setResetting}
+        title="Reset to the default Egyptian holidays?"
+        description="Holidays you added or moved are replaced by the default list. Notices already sent stay."
+        confirmLabel="Reset holidays" onConfirm={() => { resetHolidays(); setResetting(false); setYear(null); refresh(); }} />
     </div>
   );
 }
