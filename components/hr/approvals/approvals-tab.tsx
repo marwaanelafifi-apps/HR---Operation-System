@@ -1,341 +1,202 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { CATEGORY_PILL } from "@/lib/category-palette";
-import { Clock3, FileText, Palmtree, X } from "lucide-react";
-import { decide, loadRequests, onRequestsChanged, type ExcuseRequest } from "@/lib/requests-store";
-import { decideHR, loadHRRequests, onHRRequestsChanged, type VacationRequest, type LetterRequest } from "@/lib/hr-requests-store";
-import { logAuditEvent } from "@/lib/audit-log";
+import { useEffect, useMemo, useState } from "react";
+import { Check, CheckCircle2, ClipboardCheck, SearchX, X } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SortableHead } from "@/components/ui/sortable-head";
+import { Table, TableBody, TableCell, TableHeader, TableRow } from "@/components/ui/table";
+import { Toolbar, ToolbarSearch } from "@/components/ui/toolbar";
+import { KindPill, RequestStatusPill } from "@/components/requests/request-pills";
+import { RequestDetailsSheet } from "@/components/requests/request-details-sheet";
+import { DecisionDialog, type Decision } from "@/components/requests/decision-dialog";
+import { logAuditEvent } from "@/lib/audit-log";
+import { fmtDateGB } from "@/lib/format";
+import {
+  DEFAULT_QUEUE_SORT, KIND_LABEL, decisionAuditAction, filterRequestItems, itemKey, requestCounts, requestSummary, requestWhen,
+  sortRequestItems, toRequestItems, toggleRequestSort, type HRRequestItem, type KindFilter, type RequestFilters, type StatusFilter,
+} from "@/lib/hr-request-items";
+import { decide, loadRequests, onRequestsChanged } from "@/lib/requests-store";
+import { decideHR, loadHRRequests, onHRRequestsChanged } from "@/lib/hr-requests-store";
 import { hasPermission } from "@/lib/permissions-store";
-import { fmtDateGB, fmtWeekdayDate, timeLabel } from "@/lib/format";
+import { cn } from "@/lib/utils";
 
-// ── Shared TabBar (same as Approvals page) ───────────────────────────────────
-function TabBar<T extends string>({ options, value, onChange }: { options: { key: T; label: string }[]; value: T; onChange: (v: T) => void }) {
-  return (
-    <div className="flex w-fit max-w-full gap-1 overflow-x-auto rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-      {options.map((o) => (
-        <button
-          key={o.key}
-          onClick={() => onChange(o.key)}
-          className={`whitespace-nowrap rounded-xl px-4 py-2 text-sm font-semibold transition ${value === o.key ? "bg-brand-700 text-white" : "text-slate-500 hover:text-brand-700 dark:text-slate-400"}`}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
-  );
-}
-
-// ── HR Approvals Tab (matches standalone Approvals page design) ──────────────
-
-type StatusFilter = "pending" | "approved" | "rejected" | "all";
-type TypeFilter = "all" | "vacation" | "excuse" | "letter";
-type Item =
-  | { kind: "vacation"; at: string; data: VacationRequest }
-  | { kind: "excuse"; at: string; data: ExcuseRequest }
-  | { kind: "letter"; at: string; data: LetterRequest };
-
-const statusFilters: { key: StatusFilter; label: string }[] = [
-  { key: "pending", label: "Waiting" },
-  { key: "approved", label: "Approved" },
-  { key: "rejected", label: "Declined" },
-  { key: "all", label: "All" },
+const STATUS_CHIPS: { key: StatusFilter; label: string }[] = [
+  { key: "pending", label: "Waiting" }, { key: "approved", label: "Approved" }, { key: "rejected", label: "Declined" }, { key: "all", label: "All" },
+];
+const KIND_OPTIONS: { key: KindFilter; label: string }[] = [
+  { key: "all", label: "All types" }, { key: "leave", label: "Leave" }, { key: "excuse", label: "Excuses" }, { key: "letter", label: "HR letters" },
 ];
 
-const typeFilters: { key: TypeFilter; label: string }[] = [
-  { key: "all", label: "All types" },
-  { key: "vacation", label: "Leave" },
-  { key: "excuse", label: "Excuses" },
-  { key: "letter", label: "HR Letters" },
-];
-
+/**
+ * HR › Approvals: one review queue for leave, excuse and HR-letter requests. Filters by type and
+ * status, sortable table (cards below 1024 px), details in a Sheet, and every decision goes
+ * through a Dialog (declining needs a reason). Excuses follow the "approve_excuse" switch.
+ */
 export function HRApprovalsTab() {
   const identity = useIdentity();
   const canApproveExcuse = hasPermission(identity.employeeRole, "approve_excuse");
-  const [vacations, setVacations] = useState<VacationRequest[]>([]);
-  const [excuses, setExcuses] = useState<ExcuseRequest[]>([]);
-  const [letters, setLetters] = useState<LetterRequest[]>([]);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("pending");
-  const [typeFilter, setTypeFilter] = useState<TypeFilter>("all");
+  const [items, setItems] = useState<HRRequestItem[]>([]);
   const [ready, setReady] = useState(false);
-
-  const refreshRef = { current: () => {} };
-  refreshRef.current = () => {
-    const { vacations: v, letters: l } = loadHRRequests();
-    setVacations(v);
-    setLetters(l);
-    const { excuses: e } = loadRequests();
-    setExcuses(e.filter(x => !x.isAutoDeducted));
-  };
+  const [filters, setFilters] = useState<RequestFilters>({ kind: "all", status: "pending", search: "" });
+  const [sort, setSort] = useState(DEFAULT_QUEUE_SORT);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [deciding, setDeciding] = useState<{ item: HRRequestItem; decision: Decision } | null>(null);
+  const [done, setDone] = useState<{ text: string; tone: "success" | "danger" } | null>(null);
 
   useEffect(() => {
-    function refresh() { refreshRef.current(); }
+    const refresh = () => {
+      const { excuses } = loadRequests();
+      const { vacations, letters } = loadHRRequests();
+      setItems(toRequestItems({ vacations, excuses, letters }));
+    };
     refresh();
     setReady(true);
-    const offHR = onHRRequestsChanged(refresh);
-    const offReq = onRequestsChanged(refresh);
-    return () => { offHR(); offReq(); };
+    const a = onHRRequestsChanged(refresh);
+    const b = onRequestsChanged(refresh);
+    return () => { a(); b(); };
   }, []);
 
-  function handleDecide(id: string, type: "vacation" | "excuse" | "letter", status: "approved" | "rejected", note: string) {
-    if (type === "excuse" && !canApproveExcuse) return;
-    if (type === "excuse") decide("excuse", id, status, note);
-    else decideHR(type, id, status, note);
+  const counts = useMemo(() => requestCounts(items, filters), [items, filters]);
+  const shown = useMemo(() => sortRequestItems(filterRequestItems(items, filters), sort), [items, filters, sort]);
+  const open = openKey ? items.find(i => itemKey(i) === openKey) ?? null : null;
+  const set = (patch: Partial<RequestFilters>) => setFilters(f => ({ ...f, ...patch }));
+  const canDecide = (i: HRRequestItem) => i.data.status === "pending" && (i.kind !== "excuse" || canApproveExcuse);
 
-    // Audit log
-    const req = type === "excuse"
-      ? excuses.find(e => e.id === id)
-      : type === "vacation"
-      ? vacations.find(v => v.id === id)
-      : letters.find(l => l.id === id);
-    if (req) {
-      const actionKey = type === "excuse"
-        ? (status === "approved" ? "excuse_approved" : "excuse_declined")
-        : type === "vacation"
-        ? (status === "approved" ? "leave_approved" : "leave_declined")
-        : (status === "approved" ? "letter_approved" : "letter_declined");
-      const typeLabel = type === "excuse" ? "Excuse request" : type === "vacation" ? "Leave request" : "HR letter request";
-      logAuditEvent({
-        category: "hr", action: actionKey,
-        actorId: identity.employeeId, actorName: identity.employeeName,
-        subjectName: req.employeeName,
-        description: `${typeLabel} ${status === "approved" ? "approved" : "declined"}: ${req.employeeName}`,
-        details: note ? `Note: ${note}` : undefined,
-      });
-    }
-  }
-
-  const allItems: Item[] = [
-    ...vacations.map((data) => ({ kind: "vacation" as const, at: data.fromDate, data })),
-    ...excuses.map((data) => ({ kind: "excuse" as const, at: data.date, data })),
-    ...letters.map((data) => ({ kind: "letter" as const, at: data.submittedAt.slice(0, 10), data })),
-  ].sort((a, b) => b.at.localeCompare(a.at));
-
-  const items = allItems
-    .filter((i) => typeFilter === "all" || i.kind === typeFilter)
-    .filter((i) => {
-      if (statusFilter === "all") return true;
-      return i.data.status === statusFilter;
+  function confirmDecision(note: string) {
+    if (!deciding) return;
+    const { item, decision } = deciding;
+    if (item.kind === "excuse") decide("excuse", item.data.id, decision, note);
+    else decideHR(item.kind === "leave" ? "vacation" : "letter", item.data.id, decision, note);
+    const typeLabel = item.kind === "excuse" ? "Excuse request" : item.kind === "leave" ? "Leave request" : "HR letter request";
+    logAuditEvent({
+      category: "hr", action: decisionAuditAction(item.kind, decision),
+      actorId: identity.employeeId, actorName: identity.employeeName, subjectName: item.data.employeeName,
+      description: `${typeLabel} ${decision === "approved" ? "approved" : "declined"}: ${item.data.employeeName}`,
+      details: note ? `Note: ${note}` : undefined,
     });
-
-  const waiting = allItems.filter(i => i.data.status === "pending").length;
-
-  return (
-    <div className="space-y-5">
-      <div>
-        <p className="text-sm text-slate-500">
-          {ready && waiting > 0 ? `${waiting} request${waiting !== 1 ? "s" : ""} waiting for a decision.` : "Nothing is waiting for a decision."}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        <TabBar options={typeFilters} value={typeFilter} onChange={setTypeFilter} />
-        <TabBar options={statusFilters} value={statusFilter} onChange={setStatusFilter} />
-      </div>
-
-      {ready && items.length === 0 && (
-        <div className="rounded-2xl border border-dashed border-brand-100 bg-white p-10 text-center dark:border-slate-800 dark:bg-slate-900">
-          <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">No requests here</p>
-          <p className="mt-1 text-sm text-slate-500">No requests match this filter.</p>
-        </div>
-      )}
-
-      {items.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900 shadow-sm">
-          <table className="w-full text-left text-sm">
-            <thead>
-              <tr className="border-b border-brand-100 dark:border-slate-800 bg-brand-25 dark:bg-slate-800/50">
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Type</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Employee</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Details</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Status</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400">Date</th>
-                <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wide text-slate-400 text-right">Action</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
-              {items.map(item => (
-                <ApprovalRow key={`${item.kind}-${item.data.id}`} item={item} onDecide={handleDecide} canDecide={item.kind !== "excuse" || canApproveExcuse} />
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function fmtTs(iso: string) {
-  try { return new Date(iso).toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }); }
-  catch { return iso; }
-}
-// ── Detail popup ─────────────────────────────────────────────────────────────
-function DetailModal({ item, onClose }: { item: Item; onClose: () => void }) {
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    document.body.style.overflow = "hidden";
-    return () => { window.removeEventListener("keydown", h); document.body.style.overflow = ""; };
-  }, [onClose]);
-
-  const kindLabel = item.kind === "vacation" ? "Leave Request" : item.kind === "excuse" ? "Excuse Request" : "HR Letter Request";
-  const kindIcon = item.kind === "vacation" ? <Palmtree className="h-4 w-4" /> : item.kind === "excuse" ? <Clock3 className="h-4 w-4" /> : <FileText className="h-4 w-4" />;
-
-  const rows: [string, string | undefined][] = [];
-  rows.push(["Employee", item.data.employeeName]);
-  rows.push(["Status", item.data.status === "approved" ? "Approved" : item.data.status === "rejected" ? "Declined" : "Waiting"]);
-
-  if (item.kind === "vacation") {
-    const v = item.data as VacationRequest;
-    rows.push(["Leave type", v.leaveType]);
-    rows.push(["From", fmtWeekdayDate(v.fromDate)]);
-    rows.push(["To", fmtWeekdayDate(v.toDate)]);
-    rows.push(["Days", String(v.days)]);
-    rows.push(["Reason", v.reason]);
-    rows.push(["Submitted", fmtTs(v.submittedAt)]);
-  } else if (item.kind === "excuse") {
-    const e = item.data as ExcuseRequest;
-    rows.push(["Date", e.date]);
-    rows.push(["Slot", `${e.slot} (${e.hoursUsed ?? 1} hour${(e.hoursUsed ?? 1) !== 1 ? "s" : ""})`]);
-    if (e.fromTime) rows.push(["Time", `${e.fromTime}${e.toTime ? ` – ${e.toTime}` : ""}`]);
-    rows.push(["Reason", e.reason]);
-    if (e.autoApproved) rows.push(["Note", "Auto-approved"]);
-    rows.push(["Submitted", fmtTs(e.submittedAt)]);
-  } else {
-    const l = item.data as LetterRequest;
-    if (l.letterType) rows.push(["Letter type", l.letterType]);
-    rows.push(["Purpose", l.purpose]);
-    rows.push(["Addressed to", l.addressedTo]);
-    if (l.neededBy) rows.push(["Needed by", fmtWeekdayDate(l.neededBy)]);
-    rows.push(["Submitted", fmtTs(l.submittedAt)]);
+    setDone({ tone: decision === "approved" ? "success" : "danger", text: `${decision === "approved" ? "Approved" : "Declined"} ${item.data.employeeName}'s ${KIND_LABEL[item.kind].toLowerCase()} request.` });
+    setDeciding(null);
+    setOpenKey(null);
   }
 
-  if (item.data.decidedAt) rows.push(["Decided", fmtTs(item.data.decidedAt)]);
-  if (item.data.decisionNote) rows.push(["Decision note", item.data.decisionNote]);
+  const actionsFor = (i: HRRequestItem, size: "sm" | "default" = "sm") => {
+    if (i.data.status !== "pending") return null;
+    if (!canDecide(i)) return <span className="text-xs text-muted">Excuse decisions are off for your role</span>;
+    return (
+      <div className="flex items-center gap-1.5">
+        <Button size={size} onClick={e => { e.stopPropagation(); setDeciding({ item: i, decision: "approved" }); }} aria-label={`Approve ${i.data.employeeName}'s ${KIND_LABEL[i.kind].toLowerCase()} request`}>
+          <Check aria-hidden className="h-4 w-4" /> Approve
+        </Button>
+        <Button size={size} variant="outline" className="border-rose-300 text-danger-700 hover:bg-danger-50 dark:border-rose-800 dark:text-rose-300 dark:hover:bg-rose-950"
+          onClick={e => { e.stopPropagation(); setDeciding({ item: i, decision: "rejected" }); }} aria-label={`Decline ${i.data.employeeName}'s ${KIND_LABEL[i.kind].toLowerCase()} request`}>
+          <X aria-hidden className="h-4 w-4" /> Decline
+        </Button>
+      </div>
+    );
+  };
+
+  if (!ready) return <div className="space-y-3" aria-busy="true" aria-label="Loading requests"><Skeleton className="h-10 w-full" /><Skeleton className="h-64 w-full" /></div>;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md overflow-hidden rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-brand-100 px-5 py-4 dark:border-slate-700">
-          <div className="flex items-center gap-2.5">
-            <span className="grid h-8 w-8 place-items-center rounded-lg bg-brand-50 text-brand-700 dark:bg-brand-800 dark:text-brand-300">{kindIcon}</span>
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400">{kindLabel}</p>
-              <p className="text-sm font-semibold text-slate-900 dark:text-white">{item.data.employeeName}</p>
-            </div>
-          </div>
-          <button onClick={onClose} className="grid h-7 w-7 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
-        </div>
-        <dl className="max-h-[50vh] divide-y divide-brand-100 overflow-y-auto dark:divide-slate-700">
-          {rows.filter(([, v]) => v).map(([k, v]) => (
-            <div key={k} className="grid grid-cols-[100px_1fr] gap-3 px-5 py-2.5">
-              <dt className="pt-0.5 text-xs text-slate-500">{k}</dt>
-              <dd className="text-sm text-slate-800 dark:text-slate-200">{v}</dd>
-            </div>
+    <div className="space-y-4">
+      <div className="-mx-1 overflow-x-auto px-1 pb-1 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0">
+        <div role="group" aria-label="Filter by status" className="flex min-w-max gap-2 sm:min-w-0 sm:flex-wrap">
+          {STATUS_CHIPS.map(c => (
+            <button key={c.key} type="button" aria-pressed={filters.status === c.key} onClick={() => set({ status: c.key })}
+              className={cn(
+                "inline-flex h-9 items-center gap-2 rounded-md border px-3 text-sm font-medium transition-colors duration-fast",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
+                filters.status === c.key
+                  ? "border-brand-700 bg-brand-50 text-brand-700 dark:border-brand-300 dark:bg-brand-950 dark:text-brand-300"
+                  : "border-border bg-surface-card text-secondary hover:border-brand-600 hover:text-primary",
+              )}>
+              {c.label}<span className="tabular-nums text-primary">{counts.status[c.key]}</span>
+            </button>
           ))}
-        </dl>
+        </div>
       </div>
-    </div>
-  );
-}
 
-// ── Table row with inline approve/decline ────────────────────────────────────
-function ApprovalRow({ item, onDecide, canDecide }: {
-  item: Item;
-  /** False when the role lacks the switch for this request type (excuses: approve_excuse). */
-  canDecide: boolean;
-  onDecide: (id: string, kind: "vacation" | "excuse" | "letter", status: "approved" | "rejected", note: string) => void;
-}) {
-  const [declining, setDeclining] = useState(false);
-  const [note, setNote] = useState("");
-  const [showDetail, setShowDetail] = useState(false);
+      <Toolbar className="items-stretch sm:items-center">
+        <ToolbarSearch value={filters.search} onChange={v => set({ search: v })} placeholder="Search name or reason" className="w-full sm:w-72" />
+        <Select value={filters.kind} onValueChange={v => set({ kind: v as KindFilter })}>
+          <SelectTrigger aria-label="Request type" className="h-9 w-full text-base sm:w-auto sm:min-w-[10rem] sm:text-sm"><SelectValue /></SelectTrigger>
+          <SelectContent>{KIND_OPTIONS.map(o => <SelectItem key={o.key} value={o.key}>{o.label} ({counts.kind[o.key]})</SelectItem>)}</SelectContent>
+        </Select>
+        {(filters.search || filters.kind !== "all") && <Button variant="ghost" size="sm" className="h-9" onClick={() => set({ search: "", kind: "all" })}>Clear filters</Button>}
+      </Toolbar>
 
-  const kindLabel = item.kind === "vacation" ? "Leave" : item.kind === "excuse" ? "Excuse" : "HR Letter";
-  // Request kinds use lib/category-palette hues that differ from each other and from the status column.
-  const kindColor =
-    item.kind === "vacation" ? CATEGORY_PILL.teal :
-    item.kind === "excuse"   ? CATEGORY_PILL.blue :
-                               CATEGORY_PILL.slate;
-  const statusCls =
-    item.data.status === "approved" ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300" :
-    item.data.status === "rejected" ? "bg-rose-100 text-rose-700 dark:bg-rose-900/40 dark:text-rose-300" :
-                                      "bg-amber-100 text-amber-700 dark:bg-amber-900/40 dark:text-amber-300";
-  const statusLabel = item.data.status === "approved" ? "Approved" : item.data.status === "rejected" ? "Declined" : "Waiting";
-
-  let details = "";
-  let dateStr = "";
-  if (item.kind === "vacation") {
-    const v = item.data as VacationRequest;
-    details = `${v.leaveType ?? "Leave"} · ${v.reason}`;
-    dateStr = v.fromDate === v.toDate ? fmtWeekdayDate(v.fromDate) : `${fmtWeekdayDate(v.fromDate)} → ${fmtWeekdayDate(v.toDate)}`;
-  } else if (item.kind === "excuse") {
-    const e = item.data as ExcuseRequest;
-    details = `${e.slot} slot · ${e.reason}`;
-    dateStr = `${fmtDateGB(e.date)}${e.fromTime ? ` · ${timeLabel(e.fromTime)}` : ""}`;
-  } else {
-    const l = item.data as LetterRequest;
-    details = `${l.letterType ?? "Letter"} · ${l.purpose}`;
-    dateStr = fmtTs(l.submittedAt);
-  }
-
-  return (
-    <>
-      {showDetail && <DetailModal item={item} onClose={() => setShowDetail(false)} />}
-      <tr className="group transition hover:bg-slate-50/60 dark:hover:bg-slate-800/40">
-        <td className="px-4 py-3">
-          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${kindColor}`}>{kindLabel}</span>
-        </td>
-        <td className="px-4 py-3">
-          <p className="font-semibold text-slate-900 dark:text-white">{item.data.employeeName}</p>
-        </td>
-        <td className="px-4 py-3">
-          <button onClick={() => setShowDetail(true)} className="text-left hover:underline underline-offset-2">
-            <p className="text-slate-700 dark:text-slate-200 truncate max-w-[280px] text-brand-700 dark:text-brand-300">{details}</p>
-          </button>
-          {item.data.decisionNote && <p className="text-[11px] text-slate-400 mt-0.5 italic">Note: {item.data.decisionNote}</p>}
-        </td>
-        <td className="px-4 py-3">
-          <span className={`inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${statusCls}`}>{statusLabel}</span>
-        </td>
-        <td className="px-4 py-3 whitespace-nowrap text-xs text-slate-500">{dateStr}</td>
-        <td className="px-4 py-3 text-right">
-          {item.data.status === "pending" && !canDecide && (
-            <span className="text-xs text-slate-500 dark:text-slate-400">Excuse approval not enabled for your role</span>
-          )}
-          {item.data.status === "pending" && canDecide && !declining && (
-            <div className="flex items-center justify-end gap-1.5">
-              <button onClick={() => onDecide(item.data.id, item.kind, "approved", "")}
-                className="rounded-lg bg-brand-700 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-brand-800">
-                Approve
-              </button>
-              <button onClick={() => setDeclining(true)}
-                className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 dark:border-rose-800 dark:text-rose-400 dark:hover:bg-rose-900/20">
-                Decline
-              </button>
-            </div>
-          )}
-        </td>
-      </tr>
-      {declining && (
-        <tr>
-          <td colSpan={6} className="px-4 py-3 bg-rose-50/50 dark:bg-rose-900/10">
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">Reason (optional)</span>
-              <input value={note} onChange={e => setNote(e.target.value)} autoFocus placeholder="Why are you declining?"
-                className="flex-1 max-w-xs rounded-lg border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-200" />
-              <button onClick={() => { onDecide(item.data.id, item.kind, "rejected", note); setDeclining(false); }}
-                className="flex items-center gap-1 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700 transition">
-                <X className="h-3 w-3" /> Decline
-              </button>
-              <button onClick={() => { setDeclining(false); setNote(""); }}
-                className="rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:hover:text-slate-200 transition">
-                Cancel
-              </button>
-            </div>
-          </td>
-        </tr>
+      {done && (
+        <p role="status" className={cn("flex items-center gap-2 rounded-md border px-3 py-2 text-sm",
+          done.tone === "success" ? "border-emerald-200 bg-success-50 text-success-700 dark:border-emerald-900 dark:bg-emerald-950 dark:text-emerald-300" : "border-rose-200 bg-danger-50 text-danger-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300")}>
+          <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0" />{done.text}
+          <button type="button" onClick={() => setDone(null)} className="ml-auto rounded px-1 text-xs font-semibold underline-offset-2 hover:underline">Dismiss</button>
+        </p>
       )}
-    </>
+
+      {shown.length === 0 ? (
+        <EmptyState className="rounded-lg border border-border bg-surface-card"
+          icon={filters.status === "pending" && !filters.search && filters.kind === "all" ? <ClipboardCheck className="h-8 w-8" aria-hidden /> : <SearchX className="h-8 w-8" aria-hidden />}
+          title={filters.status === "pending" && !filters.search && filters.kind === "all" ? "Nothing is waiting for a decision" : "No requests match these filters"}
+          description={filters.status === "pending" ? "New leave, excuse and letter requests appear here." : "Change the filters to see more."} />
+      ) : (
+        <>
+          <div className="hidden overflow-hidden rounded-lg border border-border bg-surface-card shadow-sm lg:block">
+            <Table>
+              <TableHeader>
+                <TableRow className="hover:bg-transparent">
+                  <SortableHead label="Type" col="type" sort={sort} onSort={k => setSort(s => toggleRequestSort(s, k))} />
+                  <SortableHead label="Employee" col="employee" sort={sort} onSort={k => setSort(s => toggleRequestSort(s, k))} />
+                  <SortableHead label="Request" col="date" sort={sort} onSort={k => setSort(s => toggleRequestSort(s, k))} />
+                  <SortableHead label="Sent" col="submitted" sort={sort} onSort={k => setSort(s => toggleRequestSort(s, k))} />
+                  <SortableHead label="Status" col="status" sort={sort} onSort={k => setSort(s => toggleRequestSort(s, k))} />
+                  <th className="px-4 text-right text-xs font-semibold uppercase tracking-wide text-muted">Decision</th>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {shown.map(i => (
+                  <TableRow key={itemKey(i)} className="cursor-pointer" onClick={() => setOpenKey(itemKey(i))}>
+                    <TableCell><KindPill kind={i.kind} /></TableCell>
+                    <TableCell className="font-semibold text-primary">{i.data.employeeName}</TableCell>
+                    <TableCell>
+                      <button type="button" onClick={e => { e.stopPropagation(); setOpenKey(itemKey(i)); }}
+                        className="block max-w-[22rem] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                        <span className="block truncate font-medium text-link hover:underline">{requestSummary(i)}</span>
+                        <span className="block text-xs tabular-nums text-secondary">{requestWhen(i)}</span>
+                      </button>
+                      {i.data.decisionNote && <span className="mt-0.5 block max-w-[22rem] truncate text-xs text-muted">Note: {i.data.decisionNote}</span>}
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap tabular-nums text-secondary">{fmtDateGB(i.data.submittedAt)}</TableCell>
+                    <TableCell><RequestStatusPill status={i.data.status} /></TableCell>
+                    <TableCell className="text-right"><div className="flex justify-end">{actionsFor(i)}</div></TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+
+          <ul className="space-y-2 lg:hidden">
+            {shown.map(i => (
+              <li key={itemKey(i)} className="rounded-lg border border-border bg-surface-card p-3 shadow-sm">
+                <button type="button" onClick={() => setOpenKey(itemKey(i))} className="block w-full rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                  <span className="flex flex-wrap items-center gap-1.5"><KindPill kind={i.kind} /><RequestStatusPill status={i.data.status} /></span>
+                  <span className="mt-2 block font-semibold text-primary">{i.data.employeeName}</span>
+                  <span className="mt-0.5 block text-sm text-secondary">{requestSummary(i)}</span>
+                  <span className="mt-0.5 block text-xs tabular-nums text-muted">{requestWhen(i)} · sent {fmtDateGB(i.data.submittedAt)}</span>
+                  {i.data.decisionNote && <span className="mt-1 block text-xs text-muted">Note: {i.data.decisionNote}</span>}
+                </button>
+                {i.data.status === "pending" && <div className="mt-3 border-t border-border pt-3">{actionsFor(i, "default")}</div>}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+
+      <RequestDetailsSheet item={open} onOpenChange={o => { if (!o) setOpenKey(null); }} actions={open ? actionsFor(open, "default") : undefined} />
+      <DecisionDialog item={deciding?.item ?? null} decision={deciding?.decision ?? "approved"} onOpenChange={o => { if (!o) setDeciding(null); }} onConfirm={confirmDecision} />
+    </div>
   );
 }
