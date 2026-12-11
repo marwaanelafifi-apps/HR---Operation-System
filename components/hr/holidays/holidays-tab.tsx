@@ -63,15 +63,24 @@ export function HolidaysTab() {
     refresh();
   }
 
+  /** Removes this day's notice and its announcement only (multi-day Eids share a name, so match the date too). */
   function revokeNotice(h: PublicHoliday) {
     deleteHolidayNotice(h.date);
-    loadAnnouncements().filter(a => a.title === `Holiday: ${h.name}`).forEach(a => deleteAnnouncement(a.id));
+    loadAnnouncements().filter(a => a.title === `Holiday: ${h.name}` && a.body.startsWith(fmtLongDate(h.date))).forEach(a => deleteAnnouncement(a.id));
     refresh();
   }
 
   function remove(row: HolidayRow) {
+    if (row.notice) revokeNotice(row.holiday);
     removeHoliday(row.holiday.date);
-    deleteHolidayNotice(row.holiday.date);
+    refresh();
+  }
+
+  function move(h: PublicHoliday, newDate: string) {
+    // A notice sent for the old date would announce the wrong day: revoke it (send a new one afterwards).
+    if (notices.some(n => n.holidayDate === h.date)) revokeNotice(h);
+    shiftHolidayToDate(h, newDate);
+    setYear(newDate.slice(0, 4));
     refresh();
   }
 
@@ -196,7 +205,8 @@ export function HolidaysTab() {
         onAdd={h => { addHoliday(h); setYear(h.date.slice(0, 4)); refresh(); }} />
       <MoveHolidayDialog target={moving} onOpenChange={o => { if (!o) setMoving(null); }}
         onDateChange={d => setMoving(m => (m ? { ...m, newDate: d } : m))}
-        onConfirm={() => { if (moving?.newDate) { shiftHolidayToDate(moving.holiday, moving.newDate); setMoving(null); refresh(); } }} />
+        existing={holidays} noticeSent={!!moving && notices.some(n => n.holidayDate === moving.holiday.date)}
+        onConfirm={() => { if (moving?.newDate) { move(moving.holiday, moving.newDate); setMoving(null); } }} />
       <ConfirmDialog open={notifying !== null} onOpenChange={o => { if (!o) setNotifying(null); }} variant="default"
         title={notifying ? `Send the notice for ${notifying.name}?` : ""}
         description={notifying ? `Everyone gets a bell notification and a Home announcement now: "${fmtLongDate(notifying.date)} is a public holiday." It stays until the holiday passes.` : ""}

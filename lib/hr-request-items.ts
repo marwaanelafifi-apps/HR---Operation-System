@@ -73,7 +73,7 @@ export function requestSummary(item: HRRequestItem): string {
   if (item.kind === "leave") return `${item.data.leaveType} · ${plural(item.data.days, "day")}`;
   if (item.kind === "excuse") {
     const h = item.data.hoursUsed ?? 1;
-    return `${item.data.slot} slot · ${plural(h, "hour")}${item.data.isAutoDeducted ? " · late arrival" : ""}`;
+    return `${item.data.slot === "Morning" ? "Arrive late" : "Leave early"} · ${plural(h, "hour")}${item.data.isAutoDeducted ? " (automatic)" : ""}`;
   }
   return `${item.data.letterType ?? "Letter"} · ${item.data.purpose}`;
 }

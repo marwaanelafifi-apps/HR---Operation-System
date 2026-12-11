@@ -1,6 +1,6 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { createContext, useContext, type ReactNode } from "react";
 import { Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,15 +26,19 @@ export function FactGrid({ children, className }: { children: ReactNode; classNa
   return <dl className={cn("grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-2", className)}>{children}</dl>;
 }
 
+/** Heading level of Panel titles (3 by default; a page whose header is the h1 sets 2). */
+export const PanelLevelContext = createContext<2 | 3>(3);
+
 /** Card with a heading; the body is the card (no card inside a card). */
 export function Panel({ title, description, actions, children, className, id }: {
   title: string; description?: string; actions?: ReactNode; children: ReactNode; className?: string; id?: string;
 }) {
+  const H = useContext(PanelLevelContext) === 2 ? "h2" : "h3";
   return (
     <section aria-labelledby={id} className={cn("rounded-lg border border-border bg-surface-card p-4 shadow-sm sm:p-5", className)}>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
-          <h3 id={id} className="text-base font-semibold text-primary">{title}</h3>
+          <H id={id} className="text-base font-semibold text-primary">{title}</H>
           {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
         </div>
         {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}

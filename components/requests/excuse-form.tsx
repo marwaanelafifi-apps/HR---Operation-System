@@ -101,8 +101,8 @@ export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
       <SideCard title={`Excuse hours · ${month}`}>
         <div>
           <p><span className="text-2xl font-semibold tabular-nums text-primary">{remaining}</span> of {balance.total} hours left</p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800" role="progressbar" aria-label="Excuse hours used"
-            aria-valuemin={0} aria-valuemax={balance.total} aria-valuenow={balance.total - remaining}>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800" role="progressbar" aria-label="Excuse hours left"
+            aria-valuemin={0} aria-valuemax={balance.total} aria-valuenow={remaining}>
             <div className="h-full rounded-full bg-brand-700 dark:bg-brand-400" style={{ width: `${(remaining / balance.total) * 100}%` }} />
           </div>
           <p className="mt-2">{balance.used} used{balance.auto ? `, ${balance.auto} taken for late arrivals` : ""}. Resets on {resets}.</p>

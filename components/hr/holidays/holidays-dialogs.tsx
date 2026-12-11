@@ -66,13 +66,18 @@ export function AddHolidayDialog({ open, onOpenChange, existing, onAdd }: {
 }
 
 /** Move a holiday to another date (a Thursday is suggested when the law allows it). */
-export function MoveHolidayDialog({ target, onOpenChange, onDateChange, onConfirm }: {
+export function MoveHolidayDialog({ target, existing, noticeSent, onOpenChange, onDateChange, onConfirm }: {
   target: { holiday: PublicHoliday; newDate: string } | null;
+  existing: PublicHoliday[];
+  noticeSent: boolean;
   onOpenChange: (open: boolean) => void;
   onDateChange: (date: string) => void;
   onConfirm: () => void;
 }) {
   const same = !!target && target.newDate === target.holiday.date;
+  // Moving onto another holiday used to delete the moved one silently.
+  const taken = target && !same ? existing.find(h => h.date === target.newDate) : undefined;
+  const error = same ? "Pick a different date." : taken ? `${fmtDateGB(taken.date)} is already ${taken.name}.` : undefined;
   return (
     <Dialog open={target !== null} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -82,14 +87,14 @@ export function MoveHolidayDialog({ target, onOpenChange, onDateChange, onConfir
               <DialogTitle>Move {target.holiday.name}</DialogTitle>
               <DialogDescription>Now on {fmtWeekdayDateYear(target.holiday.date)}.</DialogDescription>
             </DialogHeader>
-            <FormField label="New date" required error={same ? "Pick a different date." : undefined}
+            <FormField label="New date" required error={error}
               help={canShiftToThursday(target.holiday) ? "Egyptian labour law lets a non-Islamic holiday on Sunday to Wednesday be observed on the nearest Thursday, so that Thursday is suggested." : undefined}>
               <DatePicker value={target.newDate} onChange={onDateChange} ariaLabel="New holiday date" />
             </FormField>
-            {target.newDate && !same && <p className="text-sm text-secondary">Everyone gets {fmtWeekdayDateYear(target.newDate)} off instead.</p>}
+            {target.newDate && !error && <p className="text-sm text-secondary">Everyone gets {fmtWeekdayDateYear(target.newDate)} off instead.{noticeSent && " The notice already sent for the old date is revoked; send a new one afterwards."}</p>}
             <DialogFooter className="gap-2">
               <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
-              <Button type="button" disabled={!target.newDate || same} onClick={onConfirm}>Move holiday</Button>
+              <Button type="button" disabled={!target.newDate || !!error} onClick={onConfirm}>Move holiday</Button>
             </DialogFooter>
           </>
         )}

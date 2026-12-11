@@ -64,7 +64,7 @@ export function OfficeSection({ form, set, isSet, error }: {
       <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3 sm:px-5">
         <div>
           <h2 id="office-heading" className="text-base font-semibold text-primary">Office location</h2>
-          <p className="mt-0.5 text-sm text-secondary">Check-in works only within this distance of the office.</p>
+          <p className="mt-0.5 text-pretty text-sm text-secondary">Check-in works only within this distance of the office.</p>
         </div>
         <Badge tone={isSet ? "success" : "warning"}>{isSet ? "Location set" : "No coordinates yet: check-in can't verify location"}</Badge>
       </div>

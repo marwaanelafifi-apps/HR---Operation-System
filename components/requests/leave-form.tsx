@@ -69,7 +69,7 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <form id="leave-form" onSubmit={submit} noValidate>
         <RequestFormCard id="leave-form" title="Ask for leave" submitLabel="Send leave request"
-          description={<>Send it at least {ADVANCE_NOTICE_DAYS} days ahead. Days are counted on the calendar, first and last day included.</>}
+          description={<>Send it at least {ADVANCE_NOTICE_DAYS} days ahead; days are counted on the calendar, first and last day included. For an emergency today, tell your manager: HR records it for you.</>}
           missing={tried ? missingList(errors, LABELS) : undefined}>
           <fieldset>
             <legend className="text-sm font-medium text-primary">Type of leave<span className="ml-0.5 text-danger-500">*</span></legend>

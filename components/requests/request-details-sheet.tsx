@@ -16,7 +16,7 @@ function rowsFor(item: HRRequestItem): [string, string | undefined][] {
       ["Days", `${v.days} calendar day${v.days === 1 ? "" : "s"}`], ["Reason", v.reason]);
   } else if (item.kind === "excuse") {
     const e = item.data;
-    rows.push(["Day", fmtWeekdayDateYear(e.date)], ["Slot", e.slot],
+    rows.push(["Day", fmtWeekdayDateYear(e.date)], ["Late or early", e.slot === "Morning" ? "Arrive late" : "Leave early"],
       ["Time", e.fromTime ? `${timeLabel(e.fromTime)}${e.toTime ? ` – ${timeLabel(e.toTime)}` : ""}` : undefined],
       ["Hours from balance", String(e.hoursUsed ?? 1)], ["Reason", e.reason],
       ["Note", e.isAutoDeducted ? "Taken automatically for a late arrival" : e.autoApproved ? "Approved automatically (30 minutes or less)" : undefined]);

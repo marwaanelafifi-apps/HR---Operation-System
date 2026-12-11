@@ -32,7 +32,7 @@ describe("request items", () => {
     expect(requestWhen(e).replace(/ /g, " ")).toBe("11 Dec 2026 · 9:00 AM – 10:30 AM");
     expect(requestWhen(t)).toBe("Needed by 20 Dec 2026");
     expect(requestSummary(l)).toBe("Annual · 3 days");
-    expect(requestSummary(e)).toBe("Morning slot · 1.5 hours");
+    expect(requestSummary(e)).toBe("Arrive late · 1.5 hours");
     expect(requestSummary(t)).toBe("Salary certificate · Bank loan");
     expect(requestDay(t)).toBe("2026-12-05");
     expect(statusLabel("rejected")).toBe("Declined");

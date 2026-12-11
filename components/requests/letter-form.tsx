@@ -64,7 +64,7 @@ export function LetterForm({ onHistory }: { onHistory: () => void }) {
         </RequestFormCard>
       </form>
       <SideCard title="After you send it">
-        <p>HR approves or declines it in HR › Approvals. You see the decision and any note in History and in the bell.</p>
+        <p>HR approves or declines it. You see the decision and any note in History and in the bell.</p>
         <p>Prototype: requests are saved in this browser only.</p>
       </SideCard>
     </div>

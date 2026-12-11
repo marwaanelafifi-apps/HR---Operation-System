@@ -22,7 +22,7 @@ function ProfileView() {
   return (
     <div className="pb-8">
       {/* Viewing someone else, the profile card carries the page's h1 (their name). */}
-      {!isViewingOther && <PageHeader title="My profile" description="Your employment details, documents and requests." />}
+      {!isViewingOther && <PageHeader title="My Profile" description="Your employment details, documents and requests." />}
       <EmployeeProfile employeeId={targetId} viewerRole={isViewingOther ? "admin" : "employee"} canSeeSalary={canSeeSalary} />
     </div>
   );

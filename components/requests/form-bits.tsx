@@ -62,7 +62,7 @@ export function SideCard({ title, children }: { title: string; children: ReactNo
   return (
     <aside className="h-fit rounded-lg border border-border bg-surface-card p-4 shadow-sm sm:p-5">
       <h2 className="text-sm font-semibold text-primary">{title}</h2>
-      <div className="mt-3 space-y-3 text-sm text-secondary">{children}</div>
+      <div className="mt-3 space-y-3 text-pretty text-sm text-secondary">{children}</div>
     </aside>
   );
 }

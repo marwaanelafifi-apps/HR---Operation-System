@@ -106,7 +106,7 @@ export function HRWorkspace() {
 
           {HR_TABS.map(t => (
             <TabsContent key={t.key} value={t.key} className="mt-0">
-              {t.key !== "recruitment" && <p className="mb-5 text-sm text-secondary">{t.description}</p>}
+              {t.key !== "recruitment" && <p className="mb-5 text-pretty text-sm text-secondary">{t.description}</p>}
               {tab === t.key && PANELS[t.key]()}
             </TabsContent>
           ))}

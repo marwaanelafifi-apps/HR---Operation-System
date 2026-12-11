@@ -103,10 +103,11 @@ export function ScheduleSections({ edits, set }: { edits: ScheduleEdits; set: (n
       <Card id="deductions-heading" title="Late-arrival deductions" description="When someone checks in late, the highest matching rule decides the salary deduction.">
         <ul className="divide-y divide-border">
           {edits.deductionRules.map((rule, idx) => (
-            <li key={`${rule.minutesLate}-${idx}`} className="grid grid-cols-[1fr_1fr_auto] items-end gap-3 px-4 py-3 sm:flex sm:px-5">
+            <li key={idx} className="grid grid-cols-[1fr_1fr_auto] items-end gap-3 px-4 py-3 sm:flex sm:px-5">
               <FormField label="Late by (minutes)" className="sm:w-36">
                 <Input type="number" min={1} max={480} value={rule.minutesLate} className="tabular-nums"
-                  onChange={e => { const mins = parseInt(e.target.value, 10); if (!isNaN(mins) && mins > 0) setRules(edits.deductionRules.map((r, i) => i === idx ? { ...r, minutesLate: mins } : r)); }} />
+                  onChange={e => { const mins = parseInt(e.target.value, 10); if (!isNaN(mins) && mins > 0) set({ ...edits, deductionRules: edits.deductionRules.map((r, i) => i === idx ? { ...r, minutesLate: mins } : r) }); }}
+                  onBlur={() => setRules(edits.deductionRules)} />
               </FormField>
               <FormField label="Deduction" className="sm:w-36">
                 <Select value={String(rule.deductFraction)} onValueChange={v => setRules(edits.deductionRules.map((r, i) => i === idx ? { ...r, deductFraction: Number(v) } : r))}>

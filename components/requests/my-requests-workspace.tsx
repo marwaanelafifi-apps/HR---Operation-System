@@ -40,7 +40,7 @@ export function MyRequestsWorkspace() {
 
   return (
     <div className="pb-8">
-      <PageHeader title="My requests" description="Ask for leave, an excuse or an HR letter, and follow what HR decided. Prototype: saved in this browser only." />
+      <PageHeader title="My Requests" description="Ask for leave, an excuse or an HR letter, and follow what HR decided. Prototype: saved in this browser only." />
       <Tabs value={tab} onValueChange={go}>
         <div className="mb-4 md:hidden">
           <Select value={tab} onValueChange={go}>

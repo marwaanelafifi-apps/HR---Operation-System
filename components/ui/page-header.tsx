@@ -26,7 +26,7 @@ export function PageHeader({
             </p>
           )}
           <h1 className="mt-1 text-2xl font-semibold tracking-[-0.02em] text-primary">{title}</h1>
-          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+          {description && <p className="mt-1 text-pretty text-sm text-muted">{description}</p>}
         </div>
         {actions && <div className="flex items-center gap-2 pt-1">{actions}</div>}
       </div>

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
@@ -47,6 +48,7 @@ export function ComposeDialog({ open, onOpenChange, depts, people, postedBy }: {
   const [pinned, setPinned] = useState(false);
   const [tried, setTried] = useState(false);
   const [q, setQ] = useState("");
+  const [confirmClose, setConfirmClose] = useState(false);
 
   useEffect(() => { if (open) { setForm({ ...EMPTY, departmentId: depts[0]?.id ?? "" }); setPriority("normal"); setPinned(false); setTried(false); setQ(""); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- reset on open only
 
@@ -70,6 +72,10 @@ export function ComposeDialog({ open, onOpenChange, depts, people, postedBy }: {
     onOpenChange(false);
   }
 
+  // Closing with something typed asks first (like Edit profile).
+  const dirty = !!form.title.trim() || !!form.body.trim() || form.targetIds.length > 0;
+  const requestClose = (o: boolean) => { if (o) onOpenChange(true); else if (dirty) setConfirmClose(true); else onOpenChange(false); };
+
   const toggle = (id: string) => set({ targetIds: form.targetIds.includes(id) ? form.targetIds.filter(x => x !== id) : [...form.targetIds, id] });
   const audiences: { key: AudienceKind; label: string; help: string }[] = [
     { key: "all", label: "Everyone", help: `${active.length} active people` },
@@ -78,7 +84,8 @@ export function ComposeDialog({ open, onOpenChange, depts, people, postedBy }: {
   ];
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <>
+    <Dialog open={open} onOpenChange={requestClose}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>New announcement</DialogTitle>
@@ -141,10 +148,14 @@ export function ComposeDialog({ open, onOpenChange, depts, people, postedBy }: {
           </fieldset>
         </form>
         <DialogFooter className="gap-2">
-          <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+          <Button type="button" variant="outline" onClick={() => requestClose(false)}>Cancel</Button>
           <Button type="submit" form="compose-announcement">Post announcement</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    <ConfirmDialog open={confirmClose} onOpenChange={setConfirmClose} title="Discard this announcement?"
+      description="What you wrote is not posted or saved." confirmLabel="Discard" cancelLabel="Keep writing"
+      onConfirm={() => { setConfirmClose(false); onOpenChange(false); }} />
+    </>
   );
 }

@@ -11,6 +11,7 @@ import { probationState } from "@/lib/hr-employees";
 import { loadEmployees, type Employee } from "@/lib/employees-store";
 import { loadEmployeeDocs, onEmployeeDocsChanged, requestDoc, type EmployeeDocument } from "@/lib/employee-documents-store";
 import { ProfileHeader } from "./profile-header";
+import { PanelLevelContext } from "@/components/recruitment/ui";
 import { DocumentsSection } from "./documents-section";
 import { EditProfileDialog } from "./edit-profile-dialog";
 import { ProbationPanel } from "./probation-panel";
@@ -61,6 +62,8 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", canSeeSal
         pendingDocs={progress.toRequest} onEdit={() => setEditing(true)} refresh={refresh}
         onRequestAll={() => { docs.filter(d => d.status === "pending").forEach(d => requestDoc(emp.id, d.id, identity.employeeName)); refresh(); }} />
 
+      {/* HR view: the name is the h1, so section headings are h2 (own view: h1 page, h2 name, h3 sections). */}
+      <PanelLevelContext.Provider value={isSelf ? 3 : 2}>
       <Tabs value={tab} onValueChange={v => setTab(v as ProfileTab)} className="space-y-4">
         <div className="-mx-1 overflow-x-auto px-1">
           <TabsList aria-label="Profile sections" className="min-w-max">
@@ -81,6 +84,7 @@ export function EmployeeProfile({ employeeId, viewerRole = "employee", canSeeSal
         {hrView && <TabsContent value="probation" className="mt-0"><ProbationPanel emp={emp} refresh={refresh} /></TabsContent>}
         {hrView && <TabsContent value="activity" className="mt-0"><ActivityTab emp={emp} docs={docs} /></TabsContent>}
       </Tabs>
+      </PanelLevelContext.Provider>
 
       {hrView && <EditProfileDialog emp={emp} open={editing} onOpenChange={setEditing} onSaved={refresh} />}
     </div>

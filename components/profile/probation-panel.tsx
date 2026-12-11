@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { CheckCircle2, Clock4, UserX } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
 import { Button } from "@/components/ui/button";
@@ -93,7 +94,10 @@ export function ProbationPanel({ emp, refresh }: { emp: Employee; refresh: () =>
             <>
               <DialogHeader>
                 <DialogTitle>{decision === "Confirmed" ? `Confirm ${emp.name}?` : decision === "Extended" ? `Extend ${emp.name}'s probation?` : `Let ${emp.name} go?`}</DialogTitle>
-                <DialogDescription>{OUTCOMES.find(o => o.key === decision)?.help} Recorded with your name and today&apos;s date.</DialogDescription>
+                <DialogDescription>
+                  {OUTCOMES.find(o => o.key === decision)?.help} Recorded with your name and today&apos;s date.
+                  {decision === "Let go" && <> This does not end their sign-in: deactivate them in <Link className="font-medium text-link underline-offset-2 hover:underline" href={`/admin?tab=users&linkEmployee=${encodeURIComponent(emp.id)}`}>Settings › Users</Link> on their last day.</>}
+                </DialogDescription>
               </DialogHeader>
               {decision === "Extended" && (
                 <FormField label="New end date" required error={error}>
