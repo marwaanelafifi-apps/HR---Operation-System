@@ -4,16 +4,16 @@
 
 export type HRTab = "employees" | "recruitment" | "approvals" | "office-schedule" | "holidays" | "announcements";
 
-export type HRTabDef = { key: HRTab; label: string };
+export type HRTabDef = { key: HRTab; label: string; description: string };
 
 /** In display order: people first, then the review queue, then office settings and posts. */
 export const HR_TABS: readonly HRTabDef[] = [
-  { key: "employees",       label: "Employees" },
-  { key: "recruitment",     label: "Recruitment" },
-  { key: "approvals",       label: "Approvals" },
-  { key: "office-schedule", label: "Office & Schedule" },
-  { key: "holidays",        label: "Holidays" },
-  { key: "announcements",   label: "Announcements" },
+  { key: "employees",       label: "Employees",         description: "Everyone on the team. Open a person for their profile, documents and probation." },
+  { key: "recruitment",     label: "Recruitment",       description: "Applications, interviews, exams and offers." },
+  { key: "approvals",       label: "Approvals",         description: "Leave, excuse and HR letter requests waiting for a decision." },
+  { key: "office-schedule", label: "Office & Schedule", description: "Where check-in is allowed, working hours and late-arrival deductions." },
+  { key: "holidays",        label: "Holidays",          description: "Public holidays, their announcements and moved dates." },
+  { key: "announcements",   label: "Announcements",     description: "Posts to everyone, a department or chosen people." },
 ];
 
 /** Link to one HR tab, e.g. `/hr?tab=holidays`. */

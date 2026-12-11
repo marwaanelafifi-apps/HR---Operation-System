@@ -5,8 +5,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 /**
- * Sticky bar for Settings tabs that save on demand. Shows while there are unsaved changes and
- * briefly after a save. Kept clear of the floating chat button in the bottom-right corner.
+ * Sticky bar for Settings and HR tabs that save on demand. Shows while there are unsaved changes
+ * and briefly after a save. (The chat button moved to the top bar, so it no longer needs a gutter.)
  */
 export function SaveBar({ dirty, saved, error, onSave, onDiscard, saveLabel = "Save changes", note }: {
   dirty: boolean;
@@ -19,7 +19,7 @@ export function SaveBar({ dirty, saved, error, onSave, onDiscard, saveLabel = "S
 }) {
   if (!dirty && !saved && !error) return null;
   return (
-    <div className="sticky bottom-3 z-20 mr-16 sm:mr-20">
+    <div className="sticky bottom-3 z-20">
       <div
         className={cn(
           "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-4 py-3 shadow-md",

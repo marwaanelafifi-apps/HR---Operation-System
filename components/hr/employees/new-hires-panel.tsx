@@ -1,26 +1,23 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { UserPlus, CheckCircle2, AlertCircle, Link as LinkIcon } from "lucide-react";
+import Link from "next/link";
+import { AlertCircle, CheckCircle2, ChevronRight } from "lucide-react";
 import { loadEmployees, type Employee } from "@/lib/employees-store";
 import { loadEmployeeDocs } from "@/lib/employee-documents-store";
+import { EmployeeAvatar, profileHref } from "./employees-list";
 
-// ── New Hires Panel ──────────────────────────────────────────────────────────
+type NewHireRow = { emp: Employee; welcomeUsed: boolean; pendingDocs: number; totalDocs: number };
 
-type NewHireRow = {
-  emp: Employee;
-  welcomeUsed: boolean;
-  pendingDocs: number;
-  totalDocs: number;
-};
+const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
 
+/** People who joined in the last 30 days: have they signed in, and which documents are still open. */
 export function NewHiresPanel() {
   const [hires, setHires] = useState<NewHireRow[]>([]);
 
   useEffect(() => {
-    const THIRTY_DAYS = 30 * 24 * 60 * 60 * 1000;
     const now = Date.now();
-    const rows: NewHireRow[] = loadEmployees()
+    setHires(loadEmployees()
       .filter(e => {
         if (!e.joined && !e.createdAt) return false;
         const joinMs = new Date(e.joined || e.createdAt || "").getTime();
@@ -32,56 +29,43 @@ export function NewHiresPanel() {
           const docs = loadEmployeeDocs(emp.id);
           totalDocs = docs.length;
           pendingDocs = docs.filter(d => d.status === "pending" || d.status === "requested").length;
-        } catch { /* ok */ }
+        } catch { /* storage unavailable */ }
         return { emp, welcomeUsed: !!emp.welcomeTokenUsedAt, pendingDocs, totalDocs };
       })
-      .sort((a, b) => (b.emp.joined || b.emp.createdAt || "").localeCompare(a.emp.joined || a.emp.createdAt || ""));
-
-    setHires(rows);
+      .sort((a, b) => (b.emp.joined || b.emp.createdAt || "").localeCompare(a.emp.joined || a.emp.createdAt || "")));
   }, []);
 
   if (hires.length === 0) return null;
 
   return (
-    <div className="mb-6 rounded-2xl border border-teal-200 bg-teal-50/60 p-4 dark:border-teal-800 dark:bg-teal-950/20">
-      <div className="mb-3 flex items-center gap-2">
-        <UserPlus className="h-4 w-4 text-teal-700 dark:text-teal-400" />
-        <h3 className="text-sm font-bold text-teal-900 dark:text-teal-100">New Hires — Last 30 Days</h3>
-        <span className="ml-auto rounded-full bg-teal-100 px-2 py-0.5 text-xs font-semibold text-teal-700 dark:bg-teal-900/50 dark:text-teal-300">{hires.length}</span>
-      </div>
-      <div className="space-y-2">
+    <section aria-labelledby="new-hires" className="rounded-lg border border-border bg-surface-card shadow-sm">
+      <h2 id="new-hires" className="border-b border-border px-4 py-3 text-sm font-semibold text-primary">
+        Joined in the last 30 days <span className="ml-1 font-normal tabular-nums text-muted">{hires.length}</span>
+      </h2>
+      <ul className="divide-y divide-border">
         {hires.map(({ emp, welcomeUsed, pendingDocs, totalDocs }) => (
-          <div key={emp.id} className="flex items-center gap-3 rounded-xl border border-teal-100 bg-white px-3 py-2 dark:border-teal-900 dark:bg-slate-900/60">
-            <div className="min-w-0 flex-1">
-              <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{emp.name}</p>
-              <p className="text-xs text-slate-500 dark:text-slate-400">{emp.role}{emp.department ? ` · ${emp.department}` : ""}</p>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              {welcomeUsed ? (
-                <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-3.5 w-3.5" /> Logged in
+          <li key={emp.id}>
+            <Link href={profileHref(emp.id)} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2.5 hover:bg-brand-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 dark:hover:bg-slate-800">
+              <span className="flex min-w-0 flex-1 items-center gap-3">
+                <EmployeeAvatar emp={emp} className="h-8 w-8 text-xs" />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-semibold text-primary">{emp.name}</span>
+                  <span className="block truncate text-xs text-muted">{emp.role}{emp.department ? ` · ${emp.department}` : ""}</span>
                 </span>
-              ) : (
-                <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400">
-                  <AlertCircle className="h-3.5 w-3.5" /> Not yet
+              </span>
+              <span className="flex items-center gap-3 text-xs">
+                {welcomeUsed
+                  ? <span className="inline-flex items-center gap-1 text-success-700 dark:text-emerald-300"><CheckCircle2 aria-hidden className="h-3.5 w-3.5" /> Signed in</span>
+                  : <span className="inline-flex items-center gap-1 text-warning-700 dark:text-amber-300"><AlertCircle aria-hidden className="h-3.5 w-3.5" /> Not signed in yet</span>}
+                <span className={pendingDocs > 0 ? "font-semibold text-warning-700 dark:text-amber-300" : "text-muted"}>
+                  {pendingDocs > 0 ? `${pendingDocs} of ${totalDocs} documents open` : `All ${totalDocs} documents in`}
                 </span>
-              )}
-              <span className="text-slate-300 dark:text-slate-600">|</span>
-              {pendingDocs > 0 ? (
-                <span className="font-semibold text-rose-600 dark:text-rose-400">{pendingDocs}/{totalDocs} docs</span>
-              ) : (
-                <span className="text-slate-400 dark:text-slate-500">{totalDocs} docs ✓</span>
-              )}
-            </div>
-            <a
-              href={`/profile?employeeId=${emp.id}`}
-              className="flex items-center gap-1 rounded-lg border border-teal-200 px-2 py-1 text-xs font-medium text-teal-700 hover:bg-teal-50 dark:border-teal-800 dark:text-teal-400 dark:hover:bg-teal-900/40"
-            >
-              <LinkIcon className="h-3 w-3" /> View
-            </a>
-          </div>
+                <ChevronRight aria-hidden className="h-4 w-4 text-muted" />
+              </span>
+            </Link>
+          </li>
         ))}
-      </div>
-    </div>
+      </ul>
+    </section>
   );
 }
