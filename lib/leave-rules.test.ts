@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { EMERGENCY_BACKDATE_DAYS, earliestLeaveStart, isEmergencyLeave, leaveTypeShort } from "./leave-rules";
+import {
+  EMERGENCY_BACKDATE_DAYS, LEAVE_WORKING_DAYS_FLAG, describeDaysOff, earliestLeaveStart, isEmergencyLeave, latestLeaveEnd, leaveTypeShort,
+  migrateLeaveWorkingDays, workingDaysIn,
+} from "./leave-rules";
+import { DEFAULT_SCHEDULE, type WorkSchedule } from "./work-schedule";
 import { leaveErrors } from "./my-requests";
 
 describe("emergency leave (A4)", () => {
@@ -27,5 +31,70 @@ describe("emergency leave (A4)", () => {
   it("annual leave still refuses a start inside the notice period", () => {
     const f = { leaveType: "Annual", fromDate: "2026-12-11", toDate: "2026-12-11", reason: "Trip" };
     expect(leaveErrors(f, { minDate: "2026-12-13", maxDays: 4, days: 1 }).fromDate).toMatch(/2 days' notice/);
+  });
+});
+
+// Default schedule: Friday off, Saturday rule from DEFAULT_SCHEDULE. Dec 2026: Fri 11, 18, 25.
+const schedule: WorkSchedule = { ...DEFAULT_SCHEDULE, saturdayOffRule: "none", holidays: [{ date: "2026-12-24", name: "Company day", kind: "civil" }] };
+
+describe("working days (A5)", () => {
+  it("leaves out the weekly day off and holidays, and says which", () => {
+    const r = workingDaysIn("2026-12-20", "2026-12-26", schedule); // Sun – Sat
+    expect(r.calendar).toBe(7);
+    expect(r.working).toBe(5);
+    expect(r.off.map(o => o.date)).toEqual(["2026-12-24", "2026-12-25"]);
+    expect(r.off[0].reason).toBe("Company day");
+    expect(r.off[1].reason).toBe("Weekly day off");
+    expect(describeDaysOff(r.off)).toBe("Thu, Dec 24 (Company day), Fri, Dec 25 (day off)");
+  });
+  it("is zero for an empty or reversed range, or only days off", () => {
+    expect(workingDaysIn("", "2026-12-20", schedule).working).toBe(0);
+    expect(workingDaysIn("2026-12-21", "2026-12-20", schedule).calendar).toBe(0);
+    expect(workingDaysIn("2026-12-25", "2026-12-25", schedule)).toMatchObject({ working: 0, calendar: 1 });
+  });
+  it("the latest last day runs over days off but stops before the next working day", () => {
+    // From Tue 22: Tue, Wed (2) → Thu holiday, Fri off → Sat is the 3rd working day.
+    expect(latestLeaveEnd("2026-12-22", 2, schedule)).toBe("2026-12-25");
+    expect(latestLeaveEnd("2026-12-22", 3, schedule)).toBe("2026-12-26");
+    expect(latestLeaveEnd("2026-12-20", 1, schedule)).toBe("2026-12-20");
+  });
+  it("Saturday rules count", () => {
+    const allSat: WorkSchedule = { ...schedule, saturdayOffRule: "all" };
+    expect(workingDaysIn("2026-12-20", "2026-12-26", allSat).working).toBe(4);
+  });
+});
+
+function memoryStorage(init: Record<string, string> = {}) {
+  const data = new Map(Object.entries(init));
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => { data.set(k, v); },
+    key: (i: number) => [...data.keys()][i] ?? null,
+    get length() { return data.size; },
+  };
+}
+
+describe("working-day recount of existing leave", () => {
+  const store = {
+    vacations: [
+      { id: "old", fromDate: "2026-12-20", toDate: "2026-12-26", days: 7 },
+      { id: "new", fromDate: "2026-12-20", toDate: "2026-12-26", days: 5, calendarDays: 7, daysBasis: "working" },
+    ],
+    letters: [{ id: "l" }],
+  };
+  it("recounts calendar records once and keeps the old figure", () => {
+    const s = memoryStorage({ opshub_hr_requests_v1: JSON.stringify(store) });
+    expect(migrateLeaveWorkingDays(s, schedule)).toBe(1);
+    const out = JSON.parse(s.getItem("opshub_hr_requests_v1")!);
+    expect(out.vacations[0]).toMatchObject({ days: 5, calendarDays: 7, daysBasis: "working" });
+    expect(out.vacations[1]).toEqual(store.vacations[1]);
+    expect(out.letters).toEqual(store.letters);
+    expect(s.getItem(LEAVE_WORKING_DAYS_FLAG)).toBeTruthy();
+    expect(migrateLeaveWorkingDays(s, schedule)).toBeNull();
+  });
+  it("sets the flag on an empty browser", () => {
+    const s = memoryStorage();
+    expect(migrateLeaveWorkingDays(s, schedule)).toBe(0);
+    expect(s.getItem(LEAVE_WORKING_DAYS_FLAG)).toBeTruthy();
   });
 });

@@ -3,11 +3,19 @@
 import type { ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { fmtDateGB, fmtTimeShort, fmtWeekdayDateYear, localDateISO, timeLabel } from "@/lib/format";
-import { LEAVE_TYPE_INFO } from "@/lib/hr-requests-store";
+import { LEAVE_TYPE_INFO, countDays, type VacationRequest } from "@/lib/hr-requests-store";
 import { KIND_LABEL, requestWhen, type HRRequestItem } from "@/lib/hr-request-items";
 import { KindPill, RequestStatusPill } from "./request-pills";
 
 const stamp = (iso: string) => `${fmtDateGB(iso)} at ${fmtTimeShort(iso)}`;
+
+/** "3 working days (5 calendar days)"; records from before the recount say "days". */
+function leaveDaysLabel(v: VacationRequest): string {
+  const s = (n: number) => (n === 1 ? "" : "s");
+  if (v.daysBasis !== "working") return `${v.days} day${s(v.days)}`;
+  const calendar = v.calendarDays ?? countDays(v.fromDate, v.toDate);
+  return `${v.days} working day${s(v.days)}${calendar !== v.days ? ` (${calendar} calendar day${s(calendar)})` : ""}`;
+}
 
 function rowsFor(item: HRRequestItem): [string, string | undefined][] {
   const rows: [string, string | undefined][] = [];
@@ -15,7 +23,7 @@ function rowsFor(item: HRRequestItem): [string, string | undefined][] {
     const v = item.data;
     const late = v.fromDate < localDateISO(new Date(v.submittedAt));
     rows.push(["Leave type", LEAVE_TYPE_INFO.find(t => t.key === v.leaveType)?.labelEn ?? v.leaveType], ["From", fmtWeekdayDateYear(v.fromDate)], ["To", fmtWeekdayDateYear(v.toDate)],
-      ["Days", `${v.days} calendar day${v.days === 1 ? "" : "s"}`], ["Reason", v.reason],
+      ["Days", leaveDaysLabel(v)], ["Reason", v.reason],
       ["Note", late ? "Sent after the leave had started (emergency leave)" : undefined]);
   } else if (item.kind === "excuse") {
     const e = item.data;

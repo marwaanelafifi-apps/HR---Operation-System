@@ -52,7 +52,8 @@ export function leaveErrors(f: LeaveForm, opts: { minDate: string; maxDays: numb
     : `The earliest start is ${fmtDateGB(opts.minDate)} (2 days' notice).`;
   if (!f.toDate) e.toDate = "Pick the last day.";
   else if (f.fromDate && f.toDate < f.fromDate) e.toDate = "The last day can't be before the first.";
-  else if (f.leaveType && opts.days > opts.maxDays) e.toDate = `This type allows at most ${opts.maxDays} days in one request.`;
+  else if (f.fromDate && opts.days === 0) e.toDate = "Every day in this range is a day off or a holiday: there is nothing to take.";
+  else if (f.leaveType && opts.days > opts.maxDays) e.toDate = `This type allows at most ${opts.maxDays} working days in one request.`;
   if (!f.reason.trim()) e.reason = emergency ? "Emergency leave needs a reason: say what happened." : "Say briefly why.";
   return e;
 }

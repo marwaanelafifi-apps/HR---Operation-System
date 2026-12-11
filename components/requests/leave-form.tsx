@@ -7,10 +7,11 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { fmtDateGB, fmtDateRange, todayISO } from "@/lib/format";
-import { EMERGENCY_BACKDATE_DAYS, earliestLeaveStart, isEmergencyLeave } from "@/lib/leave-rules";
+import { EMERGENCY_BACKDATE_DAYS, describeDaysOff, earliestLeaveStart, isEmergencyLeave, latestLeaveEnd, workingDaysIn } from "@/lib/leave-rules";
+import { DEFAULT_SCHEDULE, loadWorkSchedule, type WorkSchedule } from "@/lib/work-schedule";
 import { loadEmployees } from "@/lib/employees-store";
 import {
-  ADVANCE_NOTICE_DAYS, LEAVE_TYPE_INFO, addVacation, annualLeaveEntitlement, annualLeaveUsed, countDays, maxEndDate,
+  ADVANCE_NOTICE_DAYS, LEAVE_TYPE_INFO, addVacation, annualLeaveEntitlement, annualLeaveUsed,
   onHRRequestsChanged, type LeaveType,
 } from "@/lib/hr-requests-store";
 import { leaveErrors, missingList, type FormErrors, type LeaveForm as Form } from "@/lib/my-requests";
@@ -33,8 +34,10 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
   const [sent, setSent] = useState<{ type: string; days: number; range: string } | null>(null);
   const [used, setUsed] = useState(0);
   const [entitlement, setEntitlement] = useState({ days: 21, label: "21 days a year" });
+  const [schedule, setSchedule] = useState<WorkSchedule>(DEFAULT_SCHEDULE);
 
   useEffect(() => {
+    setSchedule(loadWorkSchedule());
     const emp = loadEmployees().find(e => e.id === employeeId);
     const days = annualLeaveEntitlement(emp?.joined ?? "", emp?.birthDate);
     setEntitlement({ days, label: days === 15 ? "first year of service" : days === 30 ? (emp?.birthDate ? "age 50 or over" : "10+ years of service") : "1 to 9 years of service" });
@@ -47,7 +50,10 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
   const emergency = isEmergencyLeave(form.leaveType);
   const minDate = earliestLeaveStart(form.leaveType || "Annual", today);
   const maxDays = type?.maxDays ?? 1;
-  const days = useMemo(() => countDays(form.fromDate, form.toDate), [form.fromDate, form.toDate]);
+  // Working days: the weekly days off and holidays from HR › Office & Schedule are left out.
+  const span = useMemo(() => workingDaysIn(form.fromDate, form.toDate, schedule), [form.fromDate, form.toDate, schedule]);
+  const days = span.working;
+  const maxEndDate = (from: string, max: number) => latestLeaveEnd(from, max, schedule);
   const remaining = entitlement.days - used;
   const errors: FormErrors<keyof Form> = tried ? leaveErrors(form, { minDate, maxDays, days }) : {};
 
@@ -73,14 +79,17 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
     e.preventDefault();
     setTried(true);
     if (Object.keys(leaveErrors(form, { minDate, maxDays, days })).length || !type) return;
-    addVacation({ employeeId, employeeName, leaveType: form.leaveType as LeaveType, fromDate: form.fromDate, toDate: form.toDate, days, reason: form.reason.trim() });
+    addVacation({
+      employeeId, employeeName, leaveType: form.leaveType as LeaveType, fromDate: form.fromDate, toDate: form.toDate,
+      days, calendarDays: span.calendar, daysBasis: "working", reason: form.reason.trim(),
+    });
     setSent({ type: type.labelEn, days, range: fmtDateRange(form.fromDate, form.toDate) });
   }
 
   if (sent) {
     return (
       <SubmittedNotice title="Leave request sent" onHistory={onHistory} onAnother={() => { setSent(null); setForm(blank()); setTried(false); setDatesTouched(false); }}>
-        {sent.type}, {sent.days} day{sent.days === 1 ? "" : "s"} ({sent.range}). HR decides; you&apos;ll see the decision in your requests and the bell.
+        {sent.type}, {sent.days} working day{sent.days === 1 ? "" : "s"} ({sent.range}). HR decides; you&apos;ll see the decision in your requests and the bell.
       </SubmittedNotice>
     );
   }
@@ -111,11 +120,16 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
             <FormField label="First day" required error={errors.fromDate} help={emergency ? `From ${fmtDateGB(minDate)} (${EMERGENCY_BACKDATE_DAYS} days back).` : `Earliest ${fmtDateGB(minDate)}.`}>
               <DatePicker value={form.fromDate} min={minDate} onChange={setFrom} ariaLabel="First day of leave" />
             </FormField>
-            <FormField label="Last day" required error={errors.toDate} help={type ? `At most ${maxDays} days for ${type.labelEn}.` : "Choose the type first to see the limit."}>
+            <FormField label="Last day" required error={errors.toDate} help={type ? `At most ${maxDays} working days for ${type.labelEn}.` : "Choose the type first to see the limit."}>
               <DatePicker value={form.toDate} min={form.fromDate} max={type ? maxEndDate(form.fromDate, maxDays) : undefined} onChange={v => { setDatesTouched(true); setForm(f => ({ ...f, toDate: v })); }} ariaLabel="Last day of leave" />
             </FormField>
           </div>
-          {days > 0 && <p className="text-sm text-secondary" aria-live="polite"><span className="font-semibold tabular-nums text-primary">{days} day{days === 1 ? "" : "s"}</span> · {fmtDateRange(form.fromDate, form.toDate)}</p>}
+          {span.calendar > 0 && (
+            <p className="text-sm text-secondary" aria-live="polite">
+              <span className="font-semibold tabular-nums text-primary">{days} working day{days === 1 ? "" : "s"}</span> · {fmtDateRange(form.fromDate, form.toDate)}
+              {span.off.length > 0 && <> · not counted: {describeDaysOff(span.off)}</>}
+            </p>
+          )}
           {type?.fromBalance && days > remaining && (
             <p className="flex items-start gap-2 rounded-md bg-warning-50 px-3 py-2 text-sm text-warning-700 dark:bg-amber-950 dark:text-amber-200">
               <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />

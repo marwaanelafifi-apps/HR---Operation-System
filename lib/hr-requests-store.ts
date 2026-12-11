@@ -5,6 +5,16 @@ import { uid } from "./ids";
 import { repairStoreIds } from "./store-id-migration";
 import { migrateRequestOwnersOnce } from "./requests-store";
 import { isOwnRecord } from "./request-owner-migration";
+import { migrateLeaveWorkingDays } from "./leave-rules";
+import { loadWorkSchedule } from "./work-schedule";
+
+/** Recounts existing leave in working days, once per browser (flag in lib/leave-rules.ts). */
+let workingDaysCounted = false;
+function recountWorkingDaysOnce() {
+  if (workingDaysCounted || typeof window === "undefined") return;
+  workingDaysCounted = true;
+  try { migrateLeaveWorkingDays(window.localStorage, loadWorkSchedule()); } catch { /* retried on the next page load */ }
+}
 
 /** `withdrawn`: the employee took back their own pending request (Phase 6d). */
 export type Status = "pending" | "approved" | "rejected" | "withdrawn";
@@ -110,7 +120,11 @@ export type VacationRequest = {
   leaveType: LeaveType;
   fromDate: string;
   toDate: string;
+  /** Working days (days off and holidays left out) when `daysBasis` is "working" — every record from Phase 6d. */
   days: number;
+  /** Calendar days of the range, kept by the Phase 6d recount (lib/leave-rules.ts). */
+  calendarDays?: number;
+  daysBasis?: "working";
   reason: string;
   status: Status;
   submittedAt: string;
@@ -143,6 +157,7 @@ const CHANGED = "opshub-hr-requests-changed";
 function load(): Store {
   repairStoreIds();
   migrateRequestOwnersOnce();
+  recountWorkingDaysOnce();
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return { vacations: [], letters: [] };
