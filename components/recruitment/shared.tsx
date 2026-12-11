@@ -1,50 +1,49 @@
 "use client";
 
-import { useEffect } from "react";
-import { Calendar } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { User } from "lucide-react";
+import { StatusPill } from "@/components/ui/status-pill";
+import { cn } from "@/lib/utils";
+import { avatarBg, nameInitials } from "@/lib/format";
 import { loadOffice } from "@/lib/office-location";
+import { STATUS_HUE } from "@/lib/recruitment";
+import { examInviteText, interviewInviteText, waMeUrl, waSendUrl } from "@/lib/recruitment-messages";
 import type { ApplicationStatus, Exam, JobApplication } from "@/lib/job-applications-store";
-import { CATEGORY_PILL } from "@/lib/category-palette";
-import { waMeUrl, waSendUrl, interviewInviteText, examInviteText } from "@/lib/recruitment-messages";
 
-// ── Status badge colors ──────────────────────────────────────────────────────
+/** Application status in its pipeline hue (label always visible). */
+export function AppStatusPill({ status, className }: { status: ApplicationStatus; className?: string }) {
+  return <StatusPill status={status} hue={STATUS_HUE[status]} className={className} />;
+}
 
-// Each pipeline stage gets its own hue (lib/category-palette) so neighbouring stages stay distinct.
-export const STATUS_COLORS: Record<ApplicationStatus, string> = {
-  "New": CATEGORY_PILL.blue,
-  "Under Review": CATEGORY_PILL.amber,
-  "Interview Scheduled": CATEGORY_PILL.teal,
-  "Interview Done": CATEGORY_PILL.slate,
-  "Second Interview": CATEGORY_PILL.orange,
-  "Exam Scheduled": CATEGORY_PILL.cyan,
-  "Accepted": CATEGORY_PILL.green,
-  "Rejected": CATEGORY_PILL.rose,
-};
+/** Candidate photo, or initials on the token-based avatar colour. */
+export function CandidatePhoto({ app, size = "md", className }: { app: Pick<JobApplication, "fullName" | "photoData">; size?: "sm" | "md" | "lg"; className?: string }) {
+  const box = size === "lg" ? "h-20 w-20 rounded-xl text-2xl" : size === "md" ? "h-10 w-10 rounded-full text-sm" : "h-8 w-8 rounded-full text-xs";
+  if (app.photoData) {
+    // eslint-disable-next-line @next/next/no-img-element -- data URL from the application, not a static asset
+    return <img src={app.photoData} alt="" className={cn(box, "shrink-0 object-cover ring-1 ring-border", className)} />;
+  }
+  const initials = nameInitials(app.fullName);
+  return (
+    <span aria-hidden className={cn(box, "grid shrink-0 place-items-center font-bold", initials ? avatarBg(app.fullName) : "bg-slate-100 text-muted dark:bg-slate-800", className)}>
+      {initials || <User className="h-4 w-4" />}
+    </span>
+  );
+}
 
-export const ALL_STATUSES: ApplicationStatus[] = [
-  "New", "Under Review", "Interview Scheduled", "Interview Done",
-  "Second Interview", "Exam Scheduled", "Accepted", "Rejected",
-];
-
-// ── Shared detail-view styles ────────────────────────────────────────────────
-
-export const CARD = "rounded-xl border border-slate-200/80 bg-white shadow-sm dark:border-slate-800 dark:bg-brand-950";
-export const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-700/40 focus-visible:ring-offset-2 dark:focus-visible:ring-brand-300/40 dark:focus-visible:ring-offset-brand-950";
-export const BTN = `inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition ${FOCUS}`;
-export const BTN_VARIANTS = {
-  primary: "bg-brand-700 text-white hover:bg-brand-800 dark:bg-brand-300 dark:text-brand-950 dark:hover:bg-brand-200",
-  secondary: "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-transparent dark:text-slate-200 dark:hover:bg-slate-800",
-  success: "bg-emerald-600 text-white hover:bg-emerald-700",
-  danger: "border border-rose-200 bg-white text-rose-600 hover:bg-rose-50 dark:border-rose-500/40 dark:bg-transparent dark:text-rose-300 dark:hover:bg-rose-500/10",
-} as const;
-
-export type DetailAction = {
-  key: string;
-  label: string;
-  icon: typeof Calendar;
-  variant: keyof typeof BTN_VARIANTS;
-  onClick: () => void;
-};
+/** Copies text and reports "copied" for 1.5 s. Never throws (clipboard can be unavailable). */
+export function useCopy(): [string | null, (key: string, text: string) => void] {
+  const [copied, setCopied] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  const copy = useCallback((key: string, text: string) => {
+    navigator.clipboard?.writeText(text).then(() => {
+      setCopied(key);
+      window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => setCopied(null), 1500);
+    }).catch(() => {});
+  }, []);
+  return [copied, copy];
+}
 
 export function interviewInviteUrl(app: JobApplication, date: string, time: string, round: number): string {
   return waSendUrl(app.phone, interviewInviteText(app, date, time, round, loadOffice().name));
@@ -54,15 +53,16 @@ export function examInviteUrl(app: JobApplication, exam: Exam): string {
   return waMeUrl(app.phone, examInviteText(app, exam, window.location.origin));
 }
 
-export function useEscape(active: boolean, onEscape: () => void) {
-  useEffect(() => {
-    if (!active) return;
-    const handler = (e: KeyboardEvent) => { if (e.key === "Escape") onEscape(); };
-    window.addEventListener("keydown", handler);
-    return () => window.removeEventListener("keydown", handler);
-  }, [active, onEscape]);
+export function openWhatsApp(url: string) {
+  window.open(url, "_blank", "noopener,noreferrer");
 }
 
-export type MenuItem = { key: string; label: string; icon: typeof Calendar; onClick: () => void; danger?: boolean };
+/** "Dec 5, 9:30 AM" for exam / comms timestamps. */
+export function fmtStamp(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+}
 
-export type PreviewItem = { src: string; title: string; filename: string };
+/** Button style for the WhatsApp sends: brand surface + WAIcon (white on #25D366 failed AA). */
+export const WA_BUTTON = "bg-brand-700 text-on-brand hover:bg-brand-800";

@@ -1,121 +1,84 @@
 "use client";
 
-import { ClipboardList, Eye, Search, User } from "lucide-react";
+import { ChevronRight } from "lucide-react";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { friendlyDate } from "@/lib/format";
-import type { JobApplication, ApplicationStatus } from "@/lib/job-applications-store";
-import { STATUS_COLORS, ALL_STATUSES } from "./shared";
+import { localDayOf, yearsLabel } from "@/lib/recruitment";
+import type { JobApplication } from "@/lib/job-applications-store";
+import { AppStatusPill, CandidatePhoto } from "./shared";
 import { ScreeningStars } from "./screening-stars";
 
-// ── Applications list ────────────────────────────────────────────────────────
-
-export function ApplicationsTab({
-  apps, statusFilter, onStatusFilter, positionFilter, onPositionFilter, positions, search, onSearch, onSelect,
-}: {
-  apps: JobApplication[];
-  statusFilter: ApplicationStatus | "All";
-  onStatusFilter: (s: ApplicationStatus | "All") => void;
-  positionFilter: string;
-  onPositionFilter: (p: string) => void;
-  positions: string[];
-  search: string;
-  onSearch: (s: string) => void;
-  onSelect: (a: JobApplication) => void;
-}) {
+/** Table from 1024 px, cards below. The applicant name is the keyboard target; the whole row also opens. */
+export function ApplicationsList({ apps, onOpen }: { apps: JobApplication[]; onOpen: (app: JobApplication) => void }) {
   return (
-    <div className="space-y-4">
-      {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="relative flex-1 min-w-[200px]">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-          <input
-            className="w-full rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm outline-none focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
-            placeholder="Search by name, email, phone, or job title..."
-            value={search}
-            onChange={e => onSearch(e.target.value)}
-          />
-        </div>
-        {positions.length > 1 && (
-          <select
-            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700"
-            value={positionFilter}
-            onChange={e => onPositionFilter(e.target.value)}
-          >
-            <option value="All">All Positions</option>
-            {positions.map(p => <option key={p} value={p}>{p}</option>)}
-          </select>
-        )}
-        <select
-          className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-700"
-          value={statusFilter}
-          onChange={e => onStatusFilter(e.target.value as ApplicationStatus | "All")}
-        >
-          <option value="All">All Statuses</option>
-          {ALL_STATUSES.map(s => <option key={s} value={s}>{s}</option>)}
-        </select>
+    <>
+      <div className="hidden overflow-hidden rounded-lg border border-border bg-surface-card shadow-sm lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow className="hover:bg-transparent">
+              <TableHead>Applicant</TableHead>
+              <TableHead>Job title</TableHead>
+              <TableHead>Experience</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead>CV score</TableHead>
+              <TableHead>Applied</TableHead>
+              <TableHead className="w-10"><span className="sr-only">Open</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {apps.map(app => (
+              <TableRow key={app.id} className="cursor-pointer" onClick={() => onOpen(app)}>
+                <TableCell>
+                  <div className="flex items-center gap-3">
+                    <CandidatePhoto app={app} />
+                    <div className="min-w-0">
+                      <button
+                        type="button"
+                        onClick={e => { e.stopPropagation(); onOpen(app); }}
+                        className="block max-w-[16rem] truncate text-left font-semibold text-primary hover:text-link focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                      >
+                        {app.fullName}
+                      </button>
+                      <p className="max-w-[16rem] truncate text-xs text-muted">{app.email}</p>
+                    </div>
+                  </div>
+                </TableCell>
+                <TableCell className="text-secondary">{app.jobTitle}</TableCell>
+                <TableCell className="tabular-nums text-secondary">{yearsLabel(app.yearsOfExperience)}</TableCell>
+                <TableCell><AppStatusPill status={app.status} /></TableCell>
+                <TableCell onClick={e => e.stopPropagation()}>
+                  <ScreeningStars appId={app.id} applicant={app.fullName} score={app.screeningScore} decision={app.screeningDecision} />
+                </TableCell>
+                <TableCell className="whitespace-nowrap text-secondary">{friendlyDate(localDayOf(app.submittedAt))}</TableCell>
+                <TableCell><ChevronRight aria-hidden className="h-4 w-4 text-muted" /></TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
       </div>
 
-      {/* Table */}
-      {apps.length === 0 ? (
-        <div className="rounded-xl bg-white py-16 text-center shadow-sm">
-          <ClipboardList className="mx-auto mb-3 h-10 w-10 text-slate-300" />
-          <p className="text-sm font-semibold text-slate-500">No applications found</p>
-        </div>
-      ) : (
-        <div className="overflow-x-auto rounded-xl bg-white shadow-sm">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-slate-100 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                <th className="px-4 py-3">Applicant</th>
-                <th className="px-4 py-3">Position</th>
-                <th className="px-4 py-3">Experience</th>
-                <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">CV Score</th>
-                <th className="px-4 py-3">Applied</th>
-                <th className="px-4 py-3 text-center">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {apps.map(app => (
-                <tr key={app.id} className="border-b border-slate-50 transition hover:bg-slate-50 cursor-pointer" onClick={() => onSelect(app)}>
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      {app.photoData ? (
-                        <img src={app.photoData} alt="" className="h-9 w-9 rounded-full object-cover" />
-                      ) : (
-                        <div className="grid h-9 w-9 place-items-center rounded-full bg-slate-100">
-                          <User className="h-4 w-4 text-slate-400" />
-                        </div>
-                      )}
-                      <div>
-                        <div className="font-semibold text-slate-900">{app.fullName}</div>
-                        <div className="text-[11px] text-slate-400">{app.email}</div>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-slate-700">{app.jobTitle}</td>
-                  <td className="px-4 py-3 text-slate-600">
-                    {app.yearsOfExperience === "Fresh" ? "Fresh" : `${app.yearsOfExperience} yr${app.yearsOfExperience === 1 ? "" : "s"}`}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-block rounded-full px-2.5 py-0.5 text-[11px] font-bold ${STATUS_COLORS[app.status]}`}>
-                      {app.status}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3" onClick={e => e.stopPropagation()}>
-                    <ScreeningStars appId={app.id} score={app.screeningScore} decision={app.screeningDecision} />
-                  </td>
-                  <td className="px-4 py-3 text-slate-500 text-xs">{friendlyDate(app.submittedAt.slice(0, 10))}</td>
-                  <td className="px-4 py-3 text-center">
-                    <button onClick={e => { e.stopPropagation(); onSelect(app); }} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-brand-700">
-                      <Eye className="h-4 w-4" />
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </div>
+      <ul className="space-y-2 lg:hidden">
+        {apps.map(app => (
+          <li key={app.id} className="rounded-lg border border-border bg-surface-card p-3 shadow-sm">
+            <button type="button" onClick={() => onOpen(app)} className="flex w-full min-w-0 items-start gap-3 rounded-md text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+              <CandidatePhoto app={app} />
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="truncate font-semibold text-primary">{app.fullName}</span>
+                  <AppStatusPill status={app.status} />
+                </span>
+                <span className="mt-0.5 block truncate text-sm text-secondary">{app.jobTitle} · {yearsLabel(app.yearsOfExperience)}</span>
+                <span className="mt-0.5 block text-xs text-muted">Applied {friendlyDate(localDayOf(app.submittedAt))}</span>
+              </span>
+              <ChevronRight aria-hidden className="mt-1 h-4 w-4 shrink-0 text-muted" />
+            </button>
+            <div className="mt-2 flex items-center justify-between border-t border-border pt-2">
+              <span className="text-xs font-medium text-muted">CV score</span>
+              <ScreeningStars appId={app.id} applicant={app.fullName} score={app.screeningScore} decision={app.screeningDecision} />
+            </div>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }

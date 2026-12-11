@@ -8,7 +8,8 @@
  * --pages   Comma-separated page keys to capture; omit to capture all for the phase.
  *           Phase 5a keys: shell, leads, deals, broker
  *           Phase 5b keys: perf, meetings, approvals, lifecycle, targets, requests
- *           Phase 6 keys:  lifecycle, targets, requests (Team Pipeline re-check)
+ *           Phase 6 keys:  lifecycle, targets, requests (Team Pipeline re-check), admin (Settings),
+ *                          recruitment (HR › Recruitment, synthetic data from scripts/fixtures/recruitment-fixture.mjs)
  *
  * Env vars:
  *   BASE        Server URL (default: http://localhost:3000)
@@ -554,6 +555,109 @@ async function runAdminScreenshots(browser) {
   }
 }
 
+/** Phase 6b: Recruitment (/hr?tab=recruitment) with the synthetic fixture: list, board, links,
+ *  application detail (every tab), dialogs; desktop + 390 px, light + dark. */
+async function runRecruitmentScreenshots(browser) {
+  const { recruitmentFixture } = await import(new URL("scripts/fixtures/recruitment-fixture.mjs", rootUrl).href);
+  const { apps, links } = recruitmentFixture();
+  const storage = { opshub_job_applications_v1: JSON.stringify(apps), opshub_job_app_links_v1: JSON.stringify(links) };
+  const RICH = "japp_fx_omar01RA7Q2K1M";
+  const ACCEPTED = "japp_fx_sara02TQ8W3N5B";
+  const PASSED = "japp_fx_layla08ZX3C5V8B";
+  const dark = page => page.evaluate(() => document.documentElement.classList.add("dark"));
+  const light = page => page.evaluate(() => document.documentElement.classList.remove("dark"));
+  const full = async (page, name) => {
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true });
+    console.log(`  saved ${name}.png`);
+  };
+  /** Light and dark of the current state, each with an overflow check. */
+  const both = async (page, kind, name, fullPage = true) => {
+    for (const mode of ["light", "dark"]) {
+      if (mode === "dark") await dark(page);
+      await checkOverflow(page, `${kind} ${name} ${mode}`);
+      if (fullPage) await full(page, `${kind}-recruitment-${name}-${mode}`);
+      else await shot(page, `${kind}-recruitment-${name}-${mode}`);
+    }
+    await light(page);
+  };
+  const desktop = { viewport: { width: 1440, height: 900 } };
+  const mobile = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
+
+  for (const [kind, opts] of [["desktop", desktop], ["mobile", mobile]]) {
+    const ctx = await browser.newContext(opts);
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", m => { if (m.type() === "error") console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+    await signInAs(page, "karim-mansour", storage);
+    const openDetail = id => nav(page, `${BASE}/hr?tab=recruitment&application=${id}`);
+    /** Header action: a button from sm up, inside the "Actions" menu on phones. */
+    const headerAction = async name => {
+      const direct = page.locator("header").getByRole("button", { name, exact: true });
+      if (await direct.count() && await direct.first().isVisible()) return direct.first().click();
+      const menu = page.getByRole("button", { name: /^(Actions|More actions)$/ }).first();
+      await menu.click();
+      await page.getByRole("menuitem", { name }).click();
+    };
+    const closeDialog = async () => { await page.keyboard.press("Escape"); await page.waitForTimeout(300); };
+
+    // List, board, links
+    await nav(page, `${BASE}/hr?tab=recruitment`);
+    await both(page, kind, "list");
+    await page.getByRole("button", { name: "Board", exact: true }).click();
+    await both(page, kind, "board");
+    await page.getByRole("button", { name: "List", exact: true }).click();
+    await page.getByRole("tab", { name: /^Application links/ }).click();
+    await both(page, kind, "links");
+    await page.getByRole("button", { name: "New link" }).first().click();
+    await both(page, kind, "link-form", false);
+    await closeDialog();
+
+    // Detail: every tab
+    await openDetail(RICH);
+    await both(page, kind, "detail-profile");
+    await page.getByRole("button", { name: "Reveal the national ID, front side" }).click();
+    await shot(page, `${kind}-recruitment-detail-id-revealed-light`);
+    for (const tab of ["Interviews", "Exams", "Comms", "Notes"]) {
+      await page.getByRole("tab", { name: new RegExp(`^${tab}`) }).click();
+      await both(page, kind, `detail-${tab.toLowerCase()}`);
+    }
+    if (kind === "mobile") {
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.getByRole("button", { name: "Actions", exact: true }).click();
+      await both(page, kind, "detail-actions-menu", false);
+      await closeDialog();
+    }
+
+    // Dialogs
+    await page.getByRole("tab", { name: /^Interviews/ }).click();
+    await page.getByRole("button", { name: "Complete", exact: true }).click();
+    await both(page, kind, "dialog-complete-interview", false);
+    await closeDialog();
+    await headerAction("Schedule exam");
+    await both(page, kind, "dialog-schedule-exam", false);
+    await closeDialog();
+    await headerAction("Accept");
+    await both(page, kind, "dialog-accept", false);
+    await closeDialog();
+    await headerAction("Reject");
+    await both(page, kind, "dialog-reject", false);
+    await closeDialog();
+
+    await openDetail(PASSED);
+    await headerAction("Schedule round 2");
+    await both(page, kind, "dialog-schedule-interview", false);
+    await closeDialog();
+
+    await openDetail(ACCEPTED);
+    await page.getByRole("button", { name: "Create employee profile" }).first().click();
+    await both(page, kind, "dialog-onboard", false);
+    await closeDialog();
+
+    await ctx.close();
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -570,6 +674,7 @@ async function run() {
     if (PAGES === null || PAGES.has("lifecycle") || PAGES.has("targets")) await runLifecycleScreenshots(browser);
     if (PAGES === null || PAGES.has("requests")) await runRequestsScreenshots(browser);
     if (PAGES === null || PAGES.has("admin")) await runAdminScreenshots(browser);
+    if (PAGES === null || PAGES.has("recruitment")) await runRecruitmentScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6`);
     process.exit(1);

@@ -3,7 +3,7 @@ import type { ApplicationLink, Exam, Interview, JobApplication } from "./job-app
 import {
   EMPTY_APPLICATION_FILTERS, RECRUITMENT_STATUSES, availableActions, canAddNextRound, dataUrlSize, examState,
   experienceLabel, expiryFromDate, filterApplications, fmtBirthDate, fmtMonth, groupByStatus, hasActiveFilters,
-  interviewState, linkState, localDayOf, maxSubmissionsFrom, positionsOf, screeningDecisionFor, statusCounts,
+  hasPendingInterview, interviewState, isInterviewOverdue, linkState, nextRoundNumber, STATUS_HUE, localDayOf, maxSubmissionsFrom, positionsOf, screeningDecisionFor, statusCounts,
   submissionsFor, yearsLabel,
 } from "./recruitment";
 import {
@@ -120,6 +120,25 @@ describe("interviews, exams and actions", () => {
     expect(availableActions(app({ status: "Interview Done", interviews: [iv()] }))).toEqual(["exam", "accept", "reject"]);
     expect(availableActions(app({ status: "Accepted", interviews: [iv()] }))).toEqual(["exam"]);
     expect(availableActions(app({ status: "Rejected" }))).toEqual(["reactivate"]);
+  });
+  it("offers a new interview after a cancelled, missed or passed round (no dead end), never while one is pending", () => {
+    expect(availableActions(app({ status: "Under Review", interviews: [iv({ cancelled: true })] }))).toContain("interview");
+    expect(availableActions(app({ status: "Interview Scheduled", interviews: [iv({ result: "Not Attended" })] }))).toContain("interview");
+    expect(availableActions(app({ status: "Interview Done", interviews: [iv({ result: "Passed" })] }))).toContain("interview");
+    expect(availableActions(app({ status: "Second Interview", interviews: [iv({ result: "Passed" }), iv({ id: "2", round: 2 })] }))).not.toContain("interview");
+    expect(availableActions(app({ status: "Accepted" }))).toEqual(["interview", "exam"]);
+  });
+  it("numbers the next round after the highest one and flags overdue rounds", () => {
+    expect(nextRoundNumber(app())).toBe(1);
+    expect(nextRoundNumber(app({ interviews: [iv({ round: 1, cancelled: true }), iv({ id: "2", round: 2 })] }))).toBe(3);
+    const now = new Date("2026-12-10T12:00:00");
+    expect(isInterviewOverdue(iv({ date: "2026-12-08", time: "14:30" }), now)).toBe(true);
+    expect(isInterviewOverdue(iv({ date: "2026-12-08", result: "Passed" }), now)).toBe(false);
+    expect(isInterviewOverdue(iv({ date: "2026-12-11" }), now)).toBe(false);
+    expect(hasPendingInterview(app({ interviews: [iv({ cancelled: true })] }))).toBe(false);
+  });
+  it("gives every status its own hue", () => {
+    expect(new Set(Object.values(STATUS_HUE)).size).toBe(RECRUITMENT_STATUSES.length);
   });
 });
 

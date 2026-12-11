@@ -124,7 +124,7 @@ Radix-based primitive library. Import these instead of building ad-hoc UI.
 | `DatePicker` | `date-picker.tsx` | Popover | `YYYY-MM-DD` field + calendar: arrows / Home / End / PageUp / PageDown (Shift = year), Enter picks, Esc closes (only the calendar) and returns focus; `min` / `max`; grid logic in `lib/date-grid.ts` (tested) |
 
 ### Category palette (`lib/category-palette.ts`)
-Eight muted, non-purple hues (`teal blue cyan green amber orange rose slate`) for telling neighbouring **categories** apart: `CATEGORY_PILL` (700 on 50 / 300 on 950, AA-tested in `lib/category-palette.test.ts`), `CATEGORY_DOT`, `CATEGORY_ICON`, and `rolePillClass(role)` for employee role chips. Statuses use `<StatusPill />` (semantic tones, plus `cyan`/`orange` where a pipeline needs more stages). Neighbours never share a hue; colour is never the only signal.
+Eight muted, non-purple hues (`teal blue cyan green amber orange rose slate`) for telling neighbouring **categories** apart: `CATEGORY_PILL` (700 on 50 / 300 on 950, AA-tested in `lib/category-palette.test.ts`), `CATEGORY_DOT`, `CATEGORY_ICON`, and `rolePillClass(role)` for employee role chips. Statuses use `<StatusPill />` (semantic tones, plus `cyan`/`orange` where a pipeline needs more stages; `hue=` takes any category hue and wins over `tone`, used by Recruitment's `STATUS_HUE`). Neighbours never share a hue; colour is never the only signal. Tailwind scans `lib/**` too, because these class strings live there. Semantic colours (`success-500` …) are `var()` hex values, so opacity modifiers such as `border-warning-500/30` generate nothing: use a palette shade instead.
 
 ### Dev showcase
 `/dev/ui` — renders every primitive in light and dark mode. **Production-blocked** (`redirect("/")` when `NODE_ENV === "production"`).
@@ -333,7 +333,7 @@ Get-NetTCPConnection -LocalPort 3000,3001 -State Listen -ErrorAction SilentlyCon
   ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b|6` and optionally `--pages key1,key2` (6 keys so far: `lifecycle`, `targets`, `requests`, reusing the 5b suites; output `docs/screenshots/phase-6/`) (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`, `requests`; the meetings/approvals/lifecycle/targets/requests suites also log any sideways overflow, and lifecycle/targets/requests log console errors). Never create one-off screenshot scripts.
+**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b|6` and optionally `--pages key1,key2` (6 keys so far: `lifecycle`, `targets`, `requests`, reusing the 5b suites; `admin`; `recruitment`; output `docs/screenshots/phase-6/`) (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`, `requests`; the meetings/approvals/lifecycle/targets/requests suites also log any sideways overflow, and lifecycle/targets/requests log console errors). Never create one-off screenshot scripts.
 
 To run the currently built UI in Docker:
 
@@ -558,7 +558,15 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - **Projects in Market**: search, salesperson, From/To; unit rows render through `UnitTableView`.
 - `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are exported from `components/hr/` for `hr-workspace.tsx`.
 
-## Recruitment (`lib/job-applications-store.ts`, `components/job-applications-workspace.tsx`)
+## Recruitment (`lib/job-applications-store.ts`, `components/recruitment/`)
+
+### Code layout (Phase 6b)
+- `components/job-applications-workspace.tsx` only re-exports `JobApplicationsWorkspace` from `components/recruitment/recruitment-workspace.tsx` (tabs Applications / Application links; `?application=<id>` is pushed when a detail opens and Back / browser back return to the list).
+- List: `applications-view.tsx` (status chips with counts, Toolbar: search, status, job title, link, CV score, From/To, List/Board toggle), `applications-list.tsx` (Table ≥1024 px, cards below), `applications-board.tsx` (one column per status, scrolls inside its frame). Links: `links-tab.tsx` + `link-form-dialog.tsx`.
+- Detail: `application-detail.tsx` (actions from `availableActions`, tabs Profile / Interviews / Exams / Comms / Notes with counts, unsaved-notes guard), `detail-header.tsx` (sticky from 640 px; contact chips with copy; primary actions + "More actions" menu with Delete; one "Actions" menu on phones), `tabs/` (profile, documents-panel with blurred ID images, interviews, exams, comms, notes), `dialogs/` (schedule interview / exam, complete + reschedule interview, exam score + proctoring settings, decision, onboard + onboard-success). Shared bits: `shared.tsx`, `ui.tsx` (Fact/FactGrid, Panel, Lightbox, Notice), `screening-stars.tsx`.
+- Pure rules in `lib/recruitment.ts` (filters, counts, link state, interview/exam state, available actions, labels) and every candidate message in `lib/recruitment-messages.ts` (wording locked by `lib/recruitment.test.ts`). Every WhatsApp number goes through `toWhatsAppNumber`.
+- A new interview round can be booked whenever none is pending and the application is not Rejected (or Accepted with interviews) — so a cancelled or not-attended round is never a dead end. After a passed round the invite uses the next-round message.
+- Screenshots: `npm run screenshots -- --phase 6 --pages recruitment` (synthetic data from `scripts/fixtures/recruitment-fixture.mjs`).
 
 ### Data model
 - `ApplicationStatus`: `New → Under Review → Interview Scheduled → Interview Done → Second Interview → Exam Scheduled → Accepted → Rejected`
@@ -583,23 +591,24 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ### Application link behaviour
 - HR creates links with an exact expiry date (date picker, not a dropdown of preset durations).
-- "EXPIRES SOON" amber badge appears on links expiring within 48 h; "EXPIRED" rose badge for already-expired active links.
+- State pill per link: Active / Expires soon (within 48 h) / Expired / Deactivated; submissions shown as `n / max`. Deactivate and Delete ask first (`ConfirmDialog`).
 - Notifications fire for expired active links and links expiring within 2 days (management/HR roles only).
 
 ### CV shortlist score
-- `ScreeningStars` inline widget in the application list table (CV Score column) — click to rate without opening the application.
+- `ScreeningStars` (radiogroup, arrow keys) in the list table, the board (read-only) and the profile summary — rate without opening the application.
 - 4–5 stars → Pass (green), 2–3 stars → Hold (amber), 1 star → Reject (red). Stored as `screeningScore` + `screeningDecision`.
 
 ### Interview flow
 - **Schedule** → WA invite to candidate (includes office location from Admin panel).
-- **Reschedule** → inline date/time form → WA notify banner.
-- **Cancel** → confirmation → WA notify banner; application reverts to Under Review.
-- **Not Attended** → one-click, logs milestone, orange "NOT ATTENDED" badge, no form needed.
-- **Complete** → feedback form with star rating, Hire/Hold/No Hire recommendation, Pass/Fail.
+- **Reschedule** → Dialog starting from the round's current date/time → WA notify banner.
+- **Cancel** → ConfirmDialog → WA notify banner; application reverts to Under Review.
+- **Not Attended** → ConfirmDialog, logs milestone, orange "Not attended" pill.
+- **Complete** → Dialog: result (required, nothing preselected; Failed rejects the application), optional recommendation and rating, notes (required).
+- A pending round whose time has passed shows "Overdue".
 
 ### Accept / Reject flow
 - **Accept modal** captures start date (date picker) + agreed salary. Start date appears in the WA congrats message: *"📅 Your first day is Monday, 9 January…"*
-- **Reject modal** captures reason. Both show a WhatsApp send button on the success screen.
+- **Reject modal** captures the reason, which is sent to the candidate (the form says so and previews the message live). Both show a WhatsApp send button on the success screen; Accept also offers "Create employee profile".
 - **Reactivate** button on Rejected applications moves them back to Under Review.
 
 ### Comms tab (per application)
@@ -608,7 +617,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - All milestones and WA sends appear as a chronological comm log.
 
 ### Onboarding to employee
-- `OnboardEmployeeModal` pre-fills `joined` from `app.startDate` (falls back to today) and `probationEndDate` as start date + 3 months.
+- `OnboardEmployeeDialog` has no default role or department (both required, chosen on purpose); it pre-fills `joined` from `app.startDate` (falls back to today) and `probationEndDate` as start date + 3 months.
 - After `addEmployee()` is called: `setLinkedEmployee()` links the application, `prefillDocsFromApplication()` seeds HR documents from the application's ID/photo/CV attachments.
 
 ### Public pages

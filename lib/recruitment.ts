@@ -2,12 +2,25 @@
 // Store shapes and storage live in lib/job-applications-store.ts; this file only reads them.
 
 import type { ApplicationLink, ApplicationStatus, Exam, Interview, JobApplication } from "./job-applications-store";
+import type { CategoryHue } from "./category-palette";
 
 /** Pipeline order, used by filters, the board and status counts. */
 export const RECRUITMENT_STATUSES: ApplicationStatus[] = [
   "New", "Under Review", "Interview Scheduled", "Interview Done",
   "Second Interview", "Exam Scheduled", "Accepted", "Rejected",
 ];
+
+/** Each pipeline stage keeps its own hue so neighbouring stages stay distinct (label always shown). */
+export const STATUS_HUE: Record<ApplicationStatus, CategoryHue> = {
+  "New": "blue",
+  "Under Review": "amber",
+  "Interview Scheduled": "teal",
+  "Interview Done": "slate",
+  "Second Interview": "orange",
+  "Exam Scheduled": "cyan",
+  "Accepted": "green",
+  "Rejected": "rose",
+};
 
 export type ScreeningDecision = "pass" | "hold" | "reject";
 
@@ -142,6 +155,24 @@ export function interviewState(iv: Interview): InterviewState {
   return "pending";
 }
 
+export function isInterviewPending(iv: Interview): boolean {
+  return interviewState(iv) === "pending";
+}
+
+export function hasPendingInterview(app: JobApplication): boolean {
+  return app.interviews.some(isInterviewPending);
+}
+
+/** Round number for the next interview: one after the highest round so far (cancelled ones count). */
+export function nextRoundNumber(app: JobApplication): number {
+  return app.interviews.reduce((m, iv) => Math.max(m, iv.round), 0) + 1;
+}
+
+/** A pending round whose date and time have passed. */
+export function isInterviewOverdue(iv: Interview, now: Date = new Date()): boolean {
+  return isInterviewPending(iv) && new Date(`${iv.date}T${iv.time || "00:00"}`).getTime() < now.getTime();
+}
+
 /** A next round can be added once the latest round passed. */
 export function canAddNextRound(app: JobApplication): boolean {
   const last = app.interviews[app.interviews.length - 1];
@@ -162,13 +193,17 @@ export function examState(ex: Exam): ExamState {
 
 export type ApplicationActionKey = "review" | "approve" | "interview" | "exam" | "accept" | "reject" | "reactivate";
 
-/** Which actions an application offers, in display order (unchanged rules). */
+/** Which actions an application offers, in display order. */
 export function availableActions(app: JobApplication): ApplicationActionKey[] {
   const out: ApplicationActionKey[] = [];
   const canScheduleInterview = !app.approvalRequired || !!app.approvedBy;
   if (app.status === "New") out.push("review");
   if (app.approvalRequired && !app.approvedBy) out.push("approve");
-  if (canScheduleInterview && app.interviews.length === 0 && app.status !== "Rejected") out.push("interview");
+  // An interview can be booked whenever none is pending (first round, after a pass, and after a
+  // cancelled or missed round, which used to be a dead end). Not once Rejected or Accepted after interviews.
+  const interviewOpen = !hasPendingInterview(app) && app.status !== "Rejected"
+    && !(app.status === "Accepted" && app.interviews.length > 0);
+  if (canScheduleInterview && interviewOpen) out.push("interview");
   if (app.status !== "New" && app.status !== "Rejected") out.push("exam");
   if (app.status !== "Accepted" && app.status !== "Rejected" && app.status !== "New") out.push("accept", "reject");
   if (app.status === "Rejected") out.push("reactivate");

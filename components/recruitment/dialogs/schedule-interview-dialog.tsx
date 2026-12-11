@@ -1,156 +1,152 @@
 "use client";
 
-import { useState } from "react";
-import { X, CheckCircle2 } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { WAIcon } from "@/components/ui/wa-icon";
-import { timeLabel, todayISO } from "@/lib/format";
 import { logAuditEvent } from "@/lib/audit-log";
-import { addInterview, logCandidateComm } from "@/lib/job-applications-store";
-import type { JobApplication } from "@/lib/job-applications-store";
-import { interviewInviteUrl } from "../shared";
+import { loadEmployees } from "@/lib/employees-store";
+import { fmtWeekdayDateYear, timeLabel, todayISO } from "@/lib/format";
+import { loadOffice } from "@/lib/office-location";
+import { canAddNextRound, nextRoundNumber } from "@/lib/recruitment";
+import { interviewInviteLogLabel, nextRoundInviteLogLabel, nextRoundInviteText, waSendUrl } from "@/lib/recruitment-messages";
+import { addInterview, logCandidateComm, type JobApplication } from "@/lib/job-applications-store";
+import { WA_BUTTON, interviewInviteUrl, openWhatsApp } from "../shared";
 
-// ── Schedule Interview modal ─────────────────────────────────────────────────
+const INTERVIEWER_ROLES = ["CEO / Owner", "Sales Manager", "Operations Admin"];
 
-export function ScheduleInterviewModal({ app, employees, onClose }: {
-  app: JobApplication;
-  employees: { id: string; name: string; role: string }[];
-  onClose: () => void;
+type Slot = { date: string; time: string; interviewerId: string };
+type Booked = { round: number; date: string; time: string; interviewerName: string };
+
+function SlotFields({ idPrefix, slot, onChange, interviewers, tried }: {
+  idPrefix: string; slot: Slot; onChange: (s: Slot) => void; interviewers: { id: string; name: string; role: string }[]; tried: boolean;
 }) {
-  const identity = useIdentity();
-  const [date, setDate] = useState(todayISO());
-  const [time, setTime] = useState("10:00");
-  const [interviewerId, setInterviewerId] = useState("");
-  const [addSecond, setAddSecond] = useState(false);
-  const [date2, setDate2] = useState(todayISO());
-  const [time2, setTime2] = useState("14:00");
-  const [interviewerId2, setInterviewerId2] = useState("");
-  const [scheduled, setScheduled] = useState<{ date: string; time: string; round: number } | null>(null);
-
-  const interviewers = employees.filter(e =>
-    ["CEO / Owner", "Sales Manager", "Operations Admin"].includes(e.role)
+  return (
+    <div className="grid gap-4 sm:grid-cols-2">
+      <FormField label="Date" required><DatePicker value={slot.date} onChange={date => onChange({ ...slot, date })} min={todayISO()} ariaLabel="Date" /></FormField>
+      <FormField label="Time" htmlFor={`${idPrefix}-time`} required><Input id={`${idPrefix}-time`} type="time" value={slot.time} onChange={e => onChange({ ...slot, time: e.target.value })} /></FormField>
+      <FormField label="Interviewer" htmlFor={`${idPrefix}-who`} required className="sm:col-span-2" error={tried && !slot.interviewerId ? "Choose who runs the interview." : undefined}>
+        <Select value={slot.interviewerId} onValueChange={interviewerId => onChange({ ...slot, interviewerId })}>
+          <SelectTrigger id={`${idPrefix}-who`}><SelectValue placeholder="Select interviewer" /></SelectTrigger>
+          <SelectContent>
+            {interviewers.map(e => <SelectItem key={e.id} value={e.id}>{e.name} · {e.role}</SelectItem>)}
+          </SelectContent>
+        </Select>
+      </FormField>
+    </div>
   );
+}
 
-  const nextRound = app.interviews.length + 1;
+/** Book the next round (and optionally the one after it), then offer the WhatsApp invite. */
+export function ScheduleInterviewDialog({ app, open, onOpenChange }: { app: JobApplication; open: boolean; onOpenChange: (o: boolean) => void }) {
+  const identity = useIdentity();
+  const interviewers = useMemo(
+    () => (open ? loadEmployees().filter(e => INTERVIEWER_ROLES.includes(e.role)).map(e => ({ id: e.id, name: e.name, role: e.role })) : []),
+    [open],
+  );
+  const [round, setRound] = useState(1);
+  // After a passed round the invite names the interviewer (the original "next round" message).
+  const [nextMode, setNextMode] = useState(false);
+  const [first, setFirst] = useState<Slot>({ date: todayISO(), time: "10:00", interviewerId: "" });
+  const [addSecond, setAddSecond] = useState(false);
+  const [second, setSecond] = useState<Slot>({ date: todayISO(), time: "14:00", interviewerId: "" });
+  const [tried, setTried] = useState(false);
+  const [booked, setBooked] = useState<Booked | null>(null);
+  const [sent, setSent] = useState(false);
 
-  function handleSchedule() {
-    const interviewer = interviewers.find(e => e.id === interviewerId);
-    if (!interviewer || !date || !time) return;
-    addInterview(app.id, {
-      date, time,
-      interviewerId: interviewer.id,
-      interviewerName: interviewer.name,
-      round: nextRound,
-      feedback: "",
-      result: "Pending",
-    }, identity.employeeName);
-    logAuditEvent({ category: "recruitment", action: "interview_scheduled", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: `Interview Round ${nextRound} scheduled`, details: `${app.fullName} · ${app.jobTitle} — ${date} ${time} with ${interviewer.name}` });
+  useEffect(() => {
+    if (!open) return;
+    setRound(nextRoundNumber(app));
+    setNextMode(canAddNextRound(app));
+    setFirst({ date: todayISO(), time: "10:00", interviewerId: "" });
+    setAddSecond(false);
+    setSecond({ date: todayISO(), time: "14:00", interviewerId: "" });
+    setTried(false);
+    setBooked(null);
+    setSent(false);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- reset only when the dialog opens
 
-    if (addSecond) {
-      const interviewer2 = interviewers.find(e => e.id === interviewerId2);
-      if (interviewer2 && date2 && time2) {
-        addInterview(app.id, {
-          date: date2, time: time2,
-          interviewerId: interviewer2.id,
-          interviewerName: interviewer2.name,
-          round: nextRound + 1,
-          feedback: "",
-          result: "Pending",
-        }, identity.employeeName);
-        logAuditEvent({ category: "recruitment", action: "interview_scheduled", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: `Interview Round ${nextRound + 1} scheduled`, details: `${app.fullName} · ${app.jobTitle} — ${date2} ${time2} with ${interviewer2.name}` });
-      }
+  const nameOf = (id: string) => interviewers.find(e => e.id === id)?.name ?? "";
+  const valid = (s: Slot) => !!s.date && !!s.time && !!s.interviewerId;
+
+  function book(s: Slot, r: number) {
+    const name = nameOf(s.interviewerId);
+    addInterview(app.id, { date: s.date, time: s.time, interviewerId: s.interviewerId, interviewerName: name, round: r, feedback: "", result: "Pending" }, identity.employeeName);
+    logAuditEvent({ category: "recruitment", action: "interview_scheduled", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: `Interview Round ${r} scheduled`, details: `${app.fullName} · ${app.jobTitle} — ${s.date} ${s.time} with ${name}` });
+  }
+
+  function submit() {
+    setTried(true);
+    if (!valid(first) || (addSecond && !valid(second))) return;
+    book(first, round);
+    if (addSecond && !nextMode) book(second, round + 1);
+    setBooked({ round, date: first.date, time: first.time, interviewerName: nameOf(first.interviewerId) });
+  }
+
+  function sendInvite() {
+    if (!booked) return;
+    if (nextMode) {
+      openWhatsApp(waSendUrl(app.phone, nextRoundInviteText(app, booked.round, booked.date, booked.time, booked.interviewerName, loadOffice().name)));
+      logCandidateComm(app.id, { type: "interview_invite", label: nextRoundInviteLogLabel(booked.round, booked.date, booked.time), sentAt: new Date().toISOString(), sentByName: identity.employeeName });
+    } else {
+      openWhatsApp(interviewInviteUrl(app, booked.date, booked.time, booked.round));
+      logCandidateComm(app.id, { type: "interview_invite", label: interviewInviteLogLabel(booked.round, booked.date, booked.time), sentAt: new Date().toISOString(), sentByName: identity.employeeName });
     }
-    setScheduled({ date, time, round: nextRound });
+    setSent(true);
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl max-h-[90vh] overflow-y-auto">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-bold text-slate-900">Schedule Interview — Round {nextRound}</h3>
-          <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100"><X className="h-5 w-5 text-slate-400" /></button>
-        </div>
-        <p className="mb-4 text-sm text-slate-500">for <span className="font-medium text-slate-700">{app.fullName}</span></p>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{booked ? "Interview scheduled" : `Schedule interview · round ${round}`}</DialogTitle>
+          <DialogDescription>{app.fullName} · {app.jobTitle}</DialogDescription>
+        </DialogHeader>
 
-        <div className="space-y-4">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">Date *</label>
-              <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={date} onChange={e => setDate(e.target.value)} min={todayISO()} />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600">Time *</label>
-              <input type="time" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={time} onChange={e => setTime(e.target.value)} />
-            </div>
+        {booked ? (
+          <div className="space-y-4">
+            <p className="flex items-start gap-2 rounded-md bg-success-50 p-3 text-sm text-success-700 dark:bg-emerald-950 dark:text-emerald-300">
+              <CheckCircle2 aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>Round {booked.round} on {fmtWeekdayDateYear(booked.date)} at {timeLabel(booked.time)} with {booked.interviewerName}.{addSecond && !nextMode ? ` Round ${booked.round + 1} booked too.` : ""}</span>
+            </p>
+            {sent && <p role="status" className="text-sm text-muted">Invite opened in WhatsApp and logged in Comms.</p>}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
+              {app.phone && <Button className={WA_BUTTON} onClick={sendInvite}><WAIcon className="h-4 w-4" /> {sent ? "Send again" : "Send invite on WhatsApp"}</Button>}
+            </DialogFooter>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-600">Interviewer *</label>
-            <select className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={interviewerId} onChange={e => setInterviewerId(e.target.value)}>
-              <option value="">Select interviewer...</option>
-              {interviewers.map(e => <option key={e.id} value={e.id}>{e.name} ({e.role})</option>)}
-            </select>
-          </div>
-
-          {/* Add second interview option */}
-          <label className="flex items-center gap-2 cursor-pointer">
-            <input type="checkbox" checked={addSecond} onChange={e => setAddSecond(e.target.checked)} className="h-4 w-4 rounded border-slate-300 text-brand-700 focus:ring-brand-700" />
-            <span className="text-sm text-slate-700">Also schedule a second interview (Round {nextRound + 1})</span>
-          </label>
-
-          {addSecond && (
-            <div className="rounded-xl bg-slate-50 p-4 space-y-3">
-              <p className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Round {nextRound + 1}</p>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Date</label>
-                  <input type="date" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={date2} onChange={e => setDate2(e.target.value)} min={todayISO()} />
+        ) : (
+          <form className="space-y-5" onSubmit={e => { e.preventDefault(); submit(); }}>
+            {interviewers.length === 0 && <p className="text-sm text-danger-700 dark:text-rose-300">No interviewer available: add a CEO / Owner, Sales Manager or Operations Admin first.</p>}
+            <SlotFields idPrefix="iv1" slot={first} onChange={setFirst} interviewers={interviewers} tried={tried} />
+            {!nextMode && (
+              <>
+                <div className="flex items-center gap-2">
+                  <Checkbox id="iv-second" checked={addSecond} onCheckedChange={v => setAddSecond(v === true)} />
+                  <label htmlFor="iv-second" className="text-sm text-primary">Also schedule round {round + 1}</label>
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-slate-600">Time</label>
-                  <input type="time" className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={time2} onChange={e => setTime2(e.target.value)} />
-                </div>
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-600">Interviewer</label>
-                <select className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700" value={interviewerId2} onChange={e => setInterviewerId2(e.target.value)}>
-                  <option value="">Select interviewer...</option>
-                  {interviewers.map(e => <option key={e.id} value={e.id}>{e.name} ({e.role})</option>)}
-                </select>
-              </div>
-            </div>
-          )}
-
-          {!scheduled ? (
-            <button onClick={handleSchedule} disabled={!interviewerId || !date || !time}
-              className="w-full rounded-xl bg-brand-700 py-2.5 text-sm font-bold text-white hover:bg-brand-800 disabled:opacity-50">
-              Schedule Interview{addSecond ? "s" : ""}
-            </button>
-          ) : (
-            <div className="space-y-3 rounded-xl bg-emerald-50 p-4 dark:bg-emerald-950/20">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">
-                  Interview scheduled for {new Date(`${scheduled.date}T${scheduled.time}`).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })} at {timeLabel(scheduled.time)}
-                </p>
-              </div>
-              {app.phone && (
-                <button
-                  onClick={() => {
-                    window.open(interviewInviteUrl(app, scheduled.date, scheduled.time, scheduled.round), "_blank", "noopener,noreferrer");
-                    logCandidateComm(app.id, { type: "interview_invite", label: `Round ${scheduled.round} interview invite — ${new Date(`${scheduled.date}T12:00:00`).toLocaleDateString("en", { weekday: "short", day: "numeric", month: "short" })} at ${timeLabel(scheduled.time)}`, sentAt: new Date().toISOString(), sentByName: identity.employeeName });
-                  }}
-                  className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white hover:bg-emerald-700"
-                >
-                  <WAIcon className="h-4 w-4" /> Send interview invite on WhatsApp
-                </button>
-              )}
-              <button onClick={onClose} className="w-full rounded-xl border border-slate-200 bg-white py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:bg-transparent dark:text-slate-200">
-                Close
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+                {addSecond && (
+                  <fieldset className="space-y-3 rounded-md border border-border p-4">
+                    <legend className="px-1 text-sm font-semibold text-primary">Round {round + 1}</legend>
+                    <SlotFields idPrefix="iv2" slot={second} onChange={setSecond} interviewers={interviewers} tried={tried} />
+                  </fieldset>
+                )}
+              </>
+            )}
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+              <Button type="submit" disabled={interviewers.length === 0}>{addSecond && !nextMode ? "Schedule interviews" : "Schedule interview"}</Button>
+            </DialogFooter>
+          </form>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

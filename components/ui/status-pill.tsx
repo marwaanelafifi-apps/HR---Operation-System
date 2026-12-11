@@ -68,10 +68,13 @@ const TONE_CLASSES: Record<Tone, string> = {
 export function StatusPill({
   status,
   tone: explicitTone,
+  hue,
   className,
 }: {
   status: string;
   tone?: Tone;
+  /** A category hue for pipelines whose neighbouring stages need distinct colours (wins over tone). */
+  hue?: CategoryHue;
   className?: string;
 }) {
   const resolved = explicitTone ?? STATUS_TONE[status] ?? "neutral";
@@ -79,7 +82,7 @@ export function StatusPill({
     <span
       className={cn(
         "inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold",
-        TONE_CLASSES[resolved],
+        hue ? CATEGORY_PILL[hue] : TONE_CLASSES[resolved],
         className,
       )}
     >

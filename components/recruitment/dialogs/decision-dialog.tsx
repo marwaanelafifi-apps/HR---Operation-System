@@ -1,192 +1,144 @@
 "use client";
 
-import { useState } from "react";
-import { UserPlus, X, CheckCircle2, XCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { CheckCircle2, UserPlus, XCircle } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
+import { Button } from "@/components/ui/button";
+import { DatePicker } from "@/components/ui/date-picker";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { WAIcon } from "@/components/ui/wa-icon";
-import { todayISO } from "@/lib/format";
 import { logAuditEvent } from "@/lib/audit-log";
-import { acceptApplication, rejectApplication, logCandidateComm } from "@/lib/job-applications-store";
+import { fmtEGPFull, fmtWeekdayDateYear, todayISO } from "@/lib/format";
+import { firstNameOf } from "@/lib/recruitment";
+import { acceptText, rejectText, waSendUrl } from "@/lib/recruitment-messages";
+import { acceptApplication, logCandidateComm, rejectApplication, type JobApplication } from "@/lib/job-applications-store";
+import { WA_BUTTON, openWhatsApp } from "../shared";
 
-// ── Accept / Reject modal ────────────────────────────────────────────────────
+function MessagePreview({ text }: { text: string }) {
+  return (
+    <div className="rounded-md border border-border bg-brand-25 p-3 dark:bg-slate-900">
+      <p className="mb-1.5 text-xs font-medium text-muted">WhatsApp message preview</p>
+      <p className="max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-secondary">{text}</p>
+    </div>
+  );
+}
 
-export function DecisionModal({ type, appId, applicantName, appPhone, appStartDate, onClose, onAccepted }: {
-  type: "accept" | "reject";
-  appId: string;
-  applicantName: string;
-  appPhone?: string;
-  appStartDate?: string;
-  onClose: () => void;
-  onAccepted?: () => void;
+/** Accept (start date, salary, note) or reject (reason). After saving, offers the WhatsApp message. */
+export function DecisionDialog({ app, type, open, onOpenChange, onAccepted }: {
+  app: JobApplication; type: "accept" | "reject"; open: boolean; onOpenChange: (o: boolean) => void; onAccepted?: () => void;
 }) {
   const identity = useIdentity();
-  const [feedback, setFeedback] = useState("");
-  const [agreedSalary, setAgreedSalary] = useState("");
-  const [startDate, setStartDate] = useState(appStartDate ?? "");
-  const [done, setDone] = useState(false);
   const isAccept = type === "accept";
+  const [feedback, setFeedback] = useState("");
+  const [salary, setSalary] = useState("");
+  const [startDate, setStartDate] = useState("");
+  const [tried, setTried] = useState(false);
+  const [done, setDone] = useState(false);
+  const [sent, setSent] = useState(false);
 
-  function handleSubmit() {
+  useEffect(() => {
+    if (!open) return;
+    setFeedback(""); setSalary(""); setStartDate(app.startDate ?? ""); setTried(false); setDone(false); setSent(false);
+  }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- reset only when the dialog opens
+
+  const firstName = firstNameOf(app.fullName);
+  const msg = isAccept ? acceptText(firstName, feedback, startDate) : rejectText(firstName, feedback);
+  const salaryNum = salary ? Number(salary) : undefined;
+  const salaryInvalid = salary !== "" && (!Number.isFinite(salaryNum) || (salaryNum ?? 0) < 0);
+
+  function submit() {
+    setTried(true);
+    if (!isAccept && !feedback.trim()) return;
+    if (salaryInvalid) return;
     if (isAccept) {
-      const sal = agreedSalary ? Number(agreedSalary) : undefined;
-      acceptApplication(appId, feedback, sal, startDate || undefined, identity.employeeName);
-      logAuditEvent({ category: "recruitment", action: "application_accepted", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: applicantName, description: `Application accepted`, details: applicantName + (sal ? ` — salary ${sal.toLocaleString()} EGP` : "") + (startDate ? ` · start ${startDate}` : "") + (feedback ? ` — "${feedback}"` : "") });
+      acceptApplication(app.id, feedback, salaryNum, startDate || undefined, identity.employeeName);
+      logAuditEvent({ category: "recruitment", action: "application_accepted", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: "Application accepted", details: app.fullName + (salaryNum ? ` — salary ${salaryNum.toLocaleString()} EGP` : "") + (startDate ? ` · start ${startDate}` : "") + (feedback ? ` — "${feedback}"` : "") });
     } else {
-      rejectApplication(appId, feedback, identity.employeeName);
-      logAuditEvent({ category: "recruitment", action: "application_rejected", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: applicantName, description: `Application rejected`, details: applicantName + (feedback ? ` — "${feedback}"` : "") });
+      rejectApplication(app.id, feedback, identity.employeeName);
+      logAuditEvent({ category: "recruitment", action: "application_rejected", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: "Application rejected", details: app.fullName + (feedback ? ` — "${feedback}"` : "") });
     }
     setDone(true);
   }
 
-  function waUrl(msg: string) {
-    const digits = (appPhone || "").replace(/\D/g, "");
-    const intl = digits.startsWith("0") ? `20${digits.slice(1)}` : digits;
-    return `https://api.whatsapp.com/send?${intl ? `phone=${intl}&` : ""}text=${encodeURIComponent(msg)}`;
+  function send() {
+    openWhatsApp(waSendUrl(app.phone, msg));
+    logCandidateComm(app.id, { type: isAccept ? "acceptance" : "rejection", label: isAccept ? "Acceptance message sent" : "Rejection message sent", sentAt: new Date().toISOString(), sentByName: identity.employeeName });
+    setSent(true);
   }
 
-  const firstName = applicantName.split(" ")[0];
-  const COMPANY = "B Investment";
-
-  const startDateFormatted = startDate
-    ? new Date(startDate + "T12:00:00").toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" })
-    : null;
-
-  const acceptMsg = [
-    `🎉 Congratulations, *${firstName}*!`,
-    "",
-    `We are pleased to inform you that your application to join *${COMPANY}* has been accepted.`,
-    feedback.trim() ? feedback.trim() : `We look forward to welcoming you to the team.`,
-    "",
-    startDateFormatted
-      ? `📅 Your first day is *${startDateFormatted}*. Please arrive at the office by 9:00 AM.`
-      : "Our HR team will be in touch shortly with your start date and onboarding details.",
-    "",
-    `*${COMPANY} HR Team*`,
-  ].join("\n");
-
-  const rejectMsg = [
-    `Dear *${firstName}*,`,
-    "",
-    `Thank you for your interest in joining *${COMPANY}* and for taking the time to go through our application process.`,
-    "",
-    "After careful consideration, we regret to inform you that we will not be moving forward with your application at this time.",
-    feedback.trim() ? `\n${feedback.trim()}\n` : "",
-    "We appreciate your effort and wish you all the best in your future endeavours.",
-    "",
-    `*${COMPANY} HR Team*`,
-  ].filter(l => l !== undefined).join("\n");
-
-  // ── Success screen ──
-  if (done) {
-    const msg = isAccept ? acceptMsg : rejectMsg;
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-        <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-brand-950">
-          <div className="mb-4 flex flex-col items-center text-center">
-            <div className={`mb-3 flex h-14 w-14 items-center justify-center rounded-full ${isAccept ? "bg-emerald-100 dark:bg-emerald-900/30" : "bg-slate-100 dark:bg-slate-800"}`}>
-              {isAccept
-                ? <CheckCircle2 className="h-7 w-7 text-emerald-600 dark:text-emerald-400" />
-                : <XCircle className="h-7 w-7 text-slate-500 dark:text-slate-400" />}
-            </div>
-            <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-              {isAccept ? "Application accepted" : "Application rejected"}
-            </h3>
-            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
-              {isAccept
-                ? `Notify ${firstName} now so they can prepare for their start date.`
-                : `Let ${firstName} know so they can continue their search.`}
-            </p>
-          </div>
-
-          {appPhone && (
-            <button
-              onClick={() => {
-                window.open(waUrl(msg), "_blank", "noopener,noreferrer");
-                logCandidateComm(appId, { type: isAccept ? "acceptance" : "rejection", label: isAccept ? "Acceptance message sent" : "Rejection message sent", sentAt: new Date().toISOString(), sentByName: identity.employeeName });
-              }}
-              className="flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-white bg-[#25D366] hover:bg-[#1ebe5d]"
-            >
-              <WAIcon className="h-4 w-4" />
-              {isAccept ? "Send acceptance message on WhatsApp" : "Send rejection message on WhatsApp"}
-            </button>
-          )}
-
-          <div className="mt-3 rounded-xl border border-slate-100 bg-slate-50 p-3 dark:border-slate-800 dark:bg-slate-900/60">
-            <p className="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Message preview</p>
-            <p className="whitespace-pre-wrap text-xs leading-relaxed text-slate-600 dark:text-slate-300">{msg}</p>
-          </div>
-
-          {isAccept && (
-            <button
-              onClick={() => { onAccepted?.(); onClose(); }}
-              className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-bold text-white hover:bg-brand-800"
-            >
-              <UserPlus className="h-4 w-4" /> Create employee profile →
-            </button>
-          )}
-          <button onClick={onClose} className="mt-2 w-full rounded-xl border border-slate-200 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800">
-            {isAccept ? "Do this later" : appPhone ? "Done — message sent" : "Close"}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // ── Input screen ──
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-      <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl dark:bg-brand-950">
-        <div className="mb-4 flex items-center justify-between">
-          <h3 className="text-lg font-bold text-slate-900 dark:text-white">
-            {isAccept ? "Accept" : "Reject"} Application
-          </h3>
-          <button onClick={onClose} className="rounded-lg p-1 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5 text-slate-400" /></button>
-        </div>
-        <p className="mb-4 text-sm text-slate-500 dark:text-slate-400">
-          {isAccept
-            ? `Confirm acceptance of ${applicantName}'s application.`
-            : `Provide a reason for rejecting ${applicantName}'s application.`}
-        </p>
-        {isAccept && (
-          <div className="mb-3 space-y-3">
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Start date (first day)</label>
-              <input
-                type="date"
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
-                value={startDate}
-                onChange={e => setStartDate(e.target.value)}
-                min={todayISO()}
-              />
-              <p className="mt-1 text-[11px] text-slate-400">Included in the WA acceptance message and pre-fills the join date when creating the employee profile.</p>
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-600 dark:text-slate-400">Agreed monthly salary (EGP)</label>
-              <input
-                type="number"
-                min={0}
-                className="w-full rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
-                value={agreedSalary}
-                onChange={e => setAgreedSalary(e.target.value)}
-                placeholder="e.g. 12000"
-              />
-            </div>
-          </div>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-lg">
+        {done ? (
+          <>
+            <DialogHeader>
+              <DialogTitle className="flex items-center gap-2">
+                {isAccept ? <CheckCircle2 aria-hidden className="h-5 w-5 text-success-700 dark:text-emerald-300" /> : <XCircle aria-hidden className="h-5 w-5 text-muted" />}
+                {isAccept ? "Application accepted" : "Application rejected"}
+              </DialogTitle>
+              <DialogDescription>
+                {isAccept ? `Notify ${firstName} now so they can prepare for their start date.` : `Let ${firstName} know so they can continue their search.`}
+              </DialogDescription>
+            </DialogHeader>
+            {isAccept && (
+              <dl className="grid grid-cols-2 gap-4 rounded-md border border-border p-3">
+                <div><dt className="text-xs font-medium text-muted">Start date</dt><dd className="mt-1 text-sm text-primary">{startDate ? fmtWeekdayDateYear(startDate) : "—"}</dd></div>
+                <div><dt className="text-xs font-medium text-muted">Agreed salary</dt><dd className="mt-1 text-sm tabular-nums text-primary">{salaryNum ? fmtEGPFull(salaryNum) : "—"}</dd></div>
+              </dl>
+            )}
+            <MessagePreview text={msg} />
+            {sent && <p role="status" className="text-sm text-muted">Opened in WhatsApp and logged in Comms.</p>}
+            <DialogFooter>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>{isAccept ? "Do this later" : "Close"}</Button>
+              {app.phone && (
+                <Button variant={isAccept ? "outline" : "default"} className={isAccept ? undefined : WA_BUTTON} onClick={send}>
+                  <WAIcon className="h-4 w-4" /> {sent ? "Send again" : isAccept ? "Send acceptance" : "Send rejection message"}
+                </Button>
+              )}
+              {isAccept && !app.linkedEmployeeId && (
+                <Button onClick={() => onAccepted?.()}><UserPlus aria-hidden className="h-4 w-4" /> Create employee profile</Button>
+              )}
+            </DialogFooter>
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>{isAccept ? "Accept application" : "Reject application"}</DialogTitle>
+              <DialogDescription>{app.fullName} · {app.jobTitle}</DialogDescription>
+            </DialogHeader>
+            <form className="space-y-4" onSubmit={e => { e.preventDefault(); submit(); }}>
+              {isAccept && (
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <FormField label="Start date (first day)" help="Goes into the message and pre-fills the join date.">
+                    <DatePicker value={startDate} onChange={setStartDate} min={todayISO()} ariaLabel="Start date" placeholder="Not set yet" />
+                  </FormField>
+                  <FormField label="Agreed monthly salary (EGP)" htmlFor="dec-salary" error={tried && salaryInvalid ? "Enter a positive number." : undefined}>
+                    <Input id="dec-salary" type="number" inputMode="numeric" min={0} value={salary} onChange={e => setSalary(e.target.value)} placeholder="e.g. 12000" />
+                  </FormField>
+                </div>
+              )}
+              <FormField
+                label={isAccept ? "Note to the candidate" : "Reason"}
+                htmlFor="dec-feedback"
+                required={!isAccept}
+                help={isAccept ? "Optional. Replaces the default line in the message." : "Sent to the candidate in the message below and kept on the application."}
+                error={tried && !isAccept && !feedback.trim() ? "Write the reason; the candidate will read it." : undefined}
+              >
+                <Textarea id="dec-feedback" rows={3} value={feedback} onChange={e => setFeedback(e.target.value)}
+                  placeholder={isAccept ? "Welcome note or onboarding details" : "e.g. We went ahead with a candidate with more field experience."} />
+              </FormField>
+              <MessagePreview text={msg} />
+              <DialogFooter>
+                <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+                <Button type="submit" variant={isAccept ? "default" : "destructive"}>{isAccept ? "Accept" : "Reject"}</Button>
+              </DialogFooter>
+            </form>
+          </>
         )}
-        <textarea
-          className="w-full min-h-[80px] resize-y rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-transparent dark:text-slate-100"
-          value={feedback}
-          onChange={e => setFeedback(e.target.value)}
-          placeholder={isAccept ? "Optional welcome note / onboarding details..." : "Reason for rejection..."}
-        />
-        <div className="mt-4 flex items-center justify-end gap-2">
-          <button onClick={onClose} className="rounded-xl px-4 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">Cancel</button>
-          <button onClick={handleSubmit} disabled={!isAccept && !feedback.trim()}
-            className={`rounded-xl px-5 py-2 text-xs font-bold text-white ${isAccept ? "bg-emerald-500 hover:bg-emerald-600" : "bg-rose-500 hover:bg-rose-600"} disabled:opacity-50`}>
-            {isAccept ? "Accept" : "Reject"}
-          </button>
-        </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 }
