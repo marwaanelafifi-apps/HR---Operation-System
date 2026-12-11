@@ -109,7 +109,7 @@ export function DaySheet({ day, record, adjustments, schedule, person, editableN
                 </section>
               )}
               {!record.checkIn && !record.checkOut && dayAdjustments.length === 0 && (
-                <p className="text-sm text-muted">{day.kind === "future" ? "This day has not come yet." : "No check-in or adjustment recorded on this device for this day."}</p>
+                <p className="text-sm text-muted">{day.kind === "future" ? "This day has not come yet." : day.kind === "unknown" ? "No check-in on this device names this person for this day, so the day is not counted either way." : "No check-in or adjustment recorded on this device for this day."}</p>
               )}
             </div>
           </>

@@ -69,9 +69,9 @@ export function AttendanceSection() {
     ? employees.map(e => summaryRow(e, mapRecords(deviceRecords, r => recordFor(r, e.id)), adjMap[e.id] ?? [], year, month, offDays, schedule, undefined, unknownDays))
     : []), [employees, deviceRecords, adjMap, year, month, offDays, schedule, unknownDays]);
 
-  // Until the viewer picks someone, show the person with the most days taken off pay.
+  // Open on the person with the most days taken off pay, once; after that the selection stays put.
   useEffect(() => {
-    if (!chosen && rows.length) setSelectedId(sortSummary(rows, { key: "net", dir: "desc" })[0].id);
+    if (!chosen && rows.length) { setSelectedId(sortSummary(rows, { key: "net", dir: "desc" })[0].id); setChosen(true); }
   }, [rows, chosen]);
 
   if (!schedule || !person) {
