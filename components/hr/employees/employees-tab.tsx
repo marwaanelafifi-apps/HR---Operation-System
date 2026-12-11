@@ -2,7 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { SearchX, UserPlus, Users } from "lucide-react";
+import { Download, SearchX, UserPlus, Users } from "lucide-react";
+import { useIdentity } from "@/components/identity-context";
+import { downloadCsv, toCsv } from "@/lib/csv";
+import { todayISO } from "@/lib/format";
+import { employeeExport, openableEmployees } from "@/lib/profile-access";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -32,9 +36,14 @@ function FilterSelect({ label, value, onChange, options, className }: {
   );
 }
 
-/** HR › Employees: everyone, filterable and sortable; a row opens the full profile page. */
+/**
+ * HR › Employees: everyone the viewer may open (lib/profile-access), filterable and sortable; a
+ * row opens the full profile page. The CSV export holds the filtered rows and only the columns the
+ * same rule allows.
+ */
 export function EmployeesTab() {
   const router = useRouter();
+  const identity = useIdentity();
   const [emps, setEmps] = useState<Employee[]>([]);
   const [depts, setDepts] = useState<string[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -43,12 +52,17 @@ export function EmployeesTab() {
   const [adding, setAdding] = useState(false);
 
   useEffect(() => {
-    setEmps(loadEmployees());
+    setEmps(openableEmployees(identity, loadEmployees()));
     const readDepts = () => setDepts(loadDepartments().map(d => d.name));
     readDepts();
     setLoaded(true);
     return onDepartmentsChanged(readDepts);
-  }, []);
+  }, [identity]);
+
+  function exportCsv() {
+    const { headers, rows } = employeeExport(identity, shown);
+    downloadCsv(`employees-${todayISO()}.csv`, toCsv(headers, rows));
+  }
 
   const set = (patch: Partial<EmployeeFilters>) => setFilters(f => ({ ...f, ...patch }));
   const shown = useMemo(() => sortEmployees(filterEmployees(emps, filters), sort), [emps, filters, sort]);
@@ -74,7 +88,8 @@ export function EmployeesTab() {
         <FilterSelect label="Probation" value={filters.probation} onChange={v => set({ probation: v as ProbationFilter })}
           options={(Object.keys(PROBATION_FILTER_LABEL) as ProbationFilter[]).map(k => ({ value: k, label: PROBATION_FILTER_LABEL[k] }))} />
         {filtered && <Button variant="ghost" size="sm" className="h-9" onClick={() => setFilters(EMPTY_EMPLOYEE_FILTERS)}>Clear filters</Button>}
-        <Button className="h-9 sm:ml-auto" onClick={() => setAdding(true)}><UserPlus aria-hidden className="h-4 w-4" /> Add employee</Button>
+        <Button variant="outline" className="h-9 sm:ml-auto" onClick={exportCsv} disabled={shown.length === 0}><Download aria-hidden className="h-4 w-4" /> Export CSV</Button>
+        <Button className="h-9" onClick={() => setAdding(true)}><UserPlus aria-hidden className="h-4 w-4" /> Add employee</Button>
       </Toolbar>
 
       <p className="text-sm text-muted" aria-live="polite">

@@ -68,8 +68,9 @@ function AppShellInner({ children }: { children: ReactNode }) {
   // effect (useSearchParams here would need a Suspense boundary around every page).
   const [viewedEmployee, setViewedEmployee] = useState<string | null>(null);
   useEffect(() => { setViewedEmployee(pathname === "/profile" ? new URLSearchParams(window.location.search).get("employeeId") : null); }, [pathname]);
-  const activeHref = activeNavItem(navContextPath(pathname, viewedEmployee, identity.employeeId))?.href;
-  const crumbs = contextBreadcrumbs(pathname, viewedEmployee, identity.employeeId);
+  const canOpenHR = canAccessRoute("/hr", identity.employeeRole);
+  const activeHref = activeNavItem(navContextPath(pathname, viewedEmployee, identity.employeeId, canOpenHR))?.href;
+  const crumbs = contextBreadcrumbs(pathname, viewedEmployee, identity.employeeId, canOpenHR);
   const badges = useNavBadges(identity, ready);
   const bottomItems = ready ? bottomNavItems(role) : [];
   const hasBottomNav = bottomItems.length > 0;

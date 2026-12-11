@@ -18,13 +18,17 @@ export const PROFILE_TABS: readonly { key: ProfileTab; label: string; hrOnly?: b
   { key: "activity", label: "Activity", hrOnly: true },
 ];
 
-/** Tabs for this viewer: the person themselves never sees Probation decisions or the HR activity log. */
-export function profileTabs(hrView: boolean) {
+/**
+ * Tabs for this viewer: the person themselves never sees Probation decisions or the HR activity
+ * log; a Sales Manager on a team member's profile (`workOnly`) sees the Overview only.
+ */
+export function profileTabs(hrView: boolean, workOnly = false) {
+  if (workOnly) return PROFILE_TABS.filter(t => t.key === "overview");
   return PROFILE_TABS.filter(t => hrView || !t.hrOnly);
 }
 
-export function parseProfileTab(q: string | null | undefined, hrView: boolean): ProfileTab {
-  return profileTabs(hrView).find(t => t.key === q)?.key ?? "overview";
+export function parseProfileTab(q: string | null | undefined, hrView: boolean, workOnly = false): ProfileTab {
+  return profileTabs(hrView, workOnly).find(t => t.key === q)?.key ?? "overview";
 }
 
 /** "Not requested" (never "Pending", which read as if something had been asked for). */

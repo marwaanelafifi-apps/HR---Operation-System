@@ -4,12 +4,15 @@
 // - Pages: lib/nav-config visiblePages() → canAccessRoute().
 // - Leads: only roles that may open /leads, and only the leads that role may see
 //   (filterVisibleLeads, the rule behind getVisibleLeads).
-// - Employees and applications: only roles that may open /hr (HR Management).
+// - Employees: only people whose profile the viewer may open (lib/profile-access: HR roles all,
+//   a Sales Manager their team); the employee code is matched only for people-data roles.
+// - Applications: only roles that may open /hr (HR Management).
 // Prototype note: this runs in the browser; the backend phase must enforce it server-side.
 
 import { canAccessRoute } from "./access";
 import { visiblePages, type NavIconName } from "./nav-config";
 import { filterVisibleLeads, isFullAccessRole, isMarketingRole, isSalesRole } from "./leads-store";
+import { isPeopleDataRole, openableEmployees } from "./profile-access";
 
 export type CommandGroup = "Pages" | "Leads" | "Employees" | "Applications";
 
@@ -27,8 +30,11 @@ export type CommandItem = {
 export type CommandSource = {
   role: string;
   employeeId: string;
+  /** The viewer's name and department decide a Sales Manager's team (lib/profile-access). */
+  employeeName?: string;
+  department?: string;
   leads: ReadonlyArray<{ id: string; clientName: string; clientNumber: string; status: string; project?: string; interestType?: string; submittedById: string; assignedToId?: string | null }>;
-  employees: ReadonlyArray<{ id: string; name: string; role: string; department: string; status?: string; title?: string; employeeCode?: string }>;
+  employees: ReadonlyArray<{ id: string; name: string; role: string; department: string; status?: string; title?: string; employeeCode?: string; manager?: string }>;
   applications: ReadonlyArray<{ id: string; fullName: string; jobTitle: string; status: string; email?: string }>;
 };
 
@@ -55,15 +61,18 @@ export function buildCommandItems(src: CommandSource): CommandItem[] {
     }
   }
 
+  const viewer = { employeeId: src.employeeId, employeeRole: role, employeeName: src.employeeName ?? "", department: src.department ?? "" };
+  for (const e of openableEmployees(viewer, src.employees)) {
+    if (e.id === src.employeeId) continue; // "My Profile" is already a page
+    items.push({
+      id: `employee:${e.id}`, group: "Employees", label: e.name,
+      hint: [e.title || e.role, e.department, e.status === "Inactive" ? "Inactive" : ""].filter(Boolean).join(" · "),
+      href: `/profile?employeeId=${encodeURIComponent(e.id)}`, icon: "employee",
+      keywords: [e.role, isPeopleDataRole(role) ? e.employeeCode : ""].filter(Boolean).join(" "),
+    });
+  }
+
   if (canAccessRoute("/hr", role)) {
-    for (const e of src.employees) {
-      items.push({
-        id: `employee:${e.id}`, group: "Employees", label: e.name,
-        hint: [e.title || e.role, e.department, e.status === "Inactive" ? "Inactive" : ""].filter(Boolean).join(" · "),
-        href: `/profile?employeeId=${encodeURIComponent(e.id)}`, icon: "employee",
-        keywords: [e.role, e.employeeCode].filter(Boolean).join(" "),
-      });
-    }
     for (const a of src.applications) {
       items.push({
         id: `application:${a.id}`, group: "Applications", label: a.fullName,

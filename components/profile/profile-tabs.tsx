@@ -11,6 +11,7 @@ import { RequestDetailsSheet } from "@/components/requests/request-details-sheet
 import { fmtDateGB, fmtEGPFull, fmtTimeShort, todayISO } from "@/lib/format";
 import { fmtMonth } from "@/lib/recruitment";
 import { accountStatus, monthAdjustments, profileActivity } from "@/lib/employee-profile";
+import type { ProfileAccess } from "@/lib/profile-access";
 import { joinedLabel, probationLabel } from "@/lib/hr-employees";
 import { hasLoginCredential, isWelcomeTokenExpired, type Employee } from "@/lib/employees-store";
 import { deductionsForEmployeeInMonth } from "@/lib/crm-store";
@@ -28,27 +29,32 @@ import {
 import { hrTabHref } from "@/lib/hr-tabs";
 import { EquipmentSection } from "./equipment-section";
 
-/** Label-above-value facts; HR-only facts (salary unless shared, sign-in account) are left out of the self view. */
-export function OverviewTab({ emp, hrView, canSeeSalary, viewerName }: { emp: Employee; hrView: boolean; canSeeSalary: boolean; viewerName: string }) {
+/**
+ * Label-above-value facts, filtered by lib/profile-access: HR-only facts (sign-in account) for the
+ * HR view; salary only when allowed; address and code are people data; a Sales Manager's team
+ * view shows work information only.
+ */
+export function OverviewTab({ emp, hrView, access, viewerName }: { emp: Employee; hrView: boolean; access: ProfileAccess; viewerName: string }) {
+  const self = access.level === "self";
   return (
     <div className="space-y-4">
-      <Panel id="details-heading" title="Details" description={hrView ? undefined : "Something wrong? Ask HR to correct it."}>
+      <Panel id="details-heading" title="Details" description={self ? "Something wrong? Ask HR to correct it." : access.level === "team" ? "Work information. Pay, ID and HR documents are visible to HR only." : undefined}>
         <FactGrid className="lg:grid-cols-3">
           <Fact label="Job title" value={emp.title} />
           <Fact label="Department" value={emp.department} />
           <Fact label="Direct manager" value={emp.manager} />
-          <Fact label="Employee code" value={emp.employeeCode} />
+          {access.personal && <Fact label="Employee code" value={emp.employeeCode} />}
           <Fact label="Hiring date" value={emp.joined ? joinedLabel(emp.joined) : undefined} />
           <Fact label="Probation" value={probationLabel(emp) ?? (emp.probationOutcome ? `Done: ${emp.probationOutcome}` : undefined)} />
           <Fact label="Email" value={emp.email} href={emp.email ? `mailto:${emp.email}` : undefined} />
           <Fact label="Phone" value={emp.phone} href={emp.phone ? `tel:${emp.phone.replace(/[^\d+]/g, "")}` : undefined} />
-          <Fact label="Address" value={emp.address || emp.location} />
-          {canSeeSalary && <Fact label="Monthly salary" value={emp.salary ? <span className="tabular-nums">{fmtEGPFull(emp.salary)}</span> : undefined} />}
+          {access.personal && <Fact label="Address" value={emp.address || emp.location} />}
+          {access.salary && <Fact label="Monthly salary" value={emp.salary ? <span className="tabular-nums">{fmtEGPFull(emp.salary)}</span> : undefined} />}
           {hrView && <Fact label="Sign-in account" value={accountStatus(emp, hasLoginCredential(emp), isWelcomeTokenExpired(emp))} />}
           {hrView && <Fact label="Salary shown to the employee" value={emp.showSalaryToEmployee ? "Yes" : "No"} />}
         </FactGrid>
       </Panel>
-      <EquipmentSection employeeId={emp.id} employeeName={emp.name} hrView={hrView} viewerName={viewerName} />
+      {access.records && <EquipmentSection employeeId={emp.id} employeeName={emp.name} hrView={hrView} viewerName={viewerName} />}
     </div>
   );
 }

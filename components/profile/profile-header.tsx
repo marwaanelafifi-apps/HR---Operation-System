@@ -35,10 +35,14 @@ function sendWelcomeWhatsApp(emp: Employee): boolean {
  * account, Send welcome link; the rest sit in "More actions". Reissuing a welcome link asks first,
  * because it invalidates the link already sent.
  */
-export function ProfileHeader({ emp, hrView, isSelf, canManageLogins, pendingDocs, onEdit, onRequestAll, refresh }: {
+export function ProfileHeader({ emp, hrView, isSelf, canManageLogins, showCode, backToEmployees, pendingDocs, onEdit, onRequestAll, refresh }: {
   emp: Employee;
   hrView: boolean;
   isSelf: boolean;
+  /** Employee code is people data (lib/profile-access); a Sales Manager's team view leaves it out. */
+  showCode: boolean;
+  /** "← Employees" only for viewers who can open HR. */
+  backToEmployees: boolean;
   /** Full-access viewers may create sign-in accounts and reissue welcome links (unchanged rule). */
   canManageLogins: boolean;
   pendingDocs: number;
@@ -57,7 +61,7 @@ export function ProfileHeader({ emp, hrView, isSelf, canManageLogins, pendingDoc
 
   return (
     <header className="rounded-lg border border-border bg-surface-card p-4 shadow-sm sm:p-5">
-      {hrView && (
+      {backToEmployees && (
         <Link href={hrTabHref("employees")} className="mb-3 inline-flex items-center gap-1.5 text-sm font-medium text-link hover:text-link-hover hover:underline">
           <ArrowLeft aria-hidden className="h-4 w-4" /> Employees
         </Link>
@@ -73,7 +77,7 @@ export function ProfileHeader({ emp, hrView, isSelf, canManageLogins, pendingDoc
           <div className="min-w-0">
             <Heading className="text-xl font-semibold tracking-tight text-primary sm:text-2xl" dir="auto">{emp.name}</Heading>
             <p className="mt-0.5 text-sm text-secondary">
-              {[emp.title, emp.department, emp.employeeCode].filter(Boolean).join(" · ") || "No job title yet"}
+              {[emp.title, emp.department, showCode ? emp.employeeCode : undefined].filter(Boolean).join(" · ") || "No job title yet"}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
               <RolePill role={emp.role} />

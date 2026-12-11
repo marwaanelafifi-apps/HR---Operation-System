@@ -46,11 +46,13 @@ export function CommandPalette({ open, onOpenChange, onNavigated }: {
     setItems(buildCommandItems({
       role: identity.employeeRole,
       employeeId: identity.employeeId,
+      employeeName: identity.employeeName,
+      department: identity.department,
       leads: loadLeads(),
       employees: loadEmployees(),
       applications: loadApplications(),
     }));
-  }, [open, identity.employeeRole, identity.employeeId]);
+  }, [open, identity.employeeRole, identity.employeeId, identity.employeeName, identity.department]);
 
   const results = useMemo(() => searchCommands(items, query), [items, query]);
 

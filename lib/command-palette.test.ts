@@ -46,9 +46,21 @@ describe("command palette access filtering", () => {
     expect(ids(ROLE.MARKETEER, "Leads", "mkt")).toEqual(["lead:l1", "lead:l2"]);
   });
 
-  it("Sales Manager: every lead, but no employees or applications (no HR access)", () => {
+  it("Sales Manager: every lead, their team's profiles only, no applications (no HR access)", () => {
     expect(ids(ROLE.SALES_MANAGER, "Leads")).toHaveLength(3);
-    expect(ids(ROLE.SALES_MANAGER, "Employees")).toEqual([]);
+    expect(ids(ROLE.SALES_MANAGER, "Employees")).toEqual([]); // no department given: no team
+    const sm = buildCommandItems({ ...data, role: ROLE.SALES_MANAGER, employeeId: "x", employeeName: "Hana Ibrahim", department: "Sales" });
+    expect(sm.filter(i => i.group === "Employees").map(i => i.id)).toEqual(["employee:e2"]);
+    expect(sm.filter(i => i.group === "Applications")).toEqual([]);
+  });
+
+  it("never lists the viewer among Employees; codes match only for people-data roles", () => {
+    expect(ids(ROLE.CEO, "Employees", "e1")).toEqual(["employee:e2"]);
+    const withCode = { ...data, employees: [{ id: "e3", name: "Rania Maged", role: "Operations Admin", department: "Sales", employeeCode: "EMP-42" }] };
+    const ceo = buildCommandItems({ ...withCode, role: ROLE.CEO, employeeId: "x" });
+    expect(searchCommands(ceo, "EMP-42").map(i => i.id)).toContain("employee:e3");
+    const sm = buildCommandItems({ ...withCode, role: ROLE.SALES_MANAGER, employeeId: "x", employeeName: "Hana", department: "Sales" });
+    expect(searchCommands(sm, "EMP-42").map(i => i.id)).not.toContain("employee:e3");
   });
 
   it("Finance: no leads at all (no Leads access), no HR records", () => {
