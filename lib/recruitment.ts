@@ -3,6 +3,7 @@
 
 import type { ApplicationLink, ApplicationStatus, Exam, Interview, JobApplication } from "./job-applications-store";
 import type { CategoryHue } from "./category-palette";
+import { fmtWeekdayDate, timeLabel } from "./format";
 
 /** Pipeline order, used by filters, the board and status counts. */
 export const RECRUITMENT_STATUSES: ApplicationStatus[] = [
@@ -102,12 +103,17 @@ export function positionsOf(apps: JobApplication[]): string[] {
   return Array.from(new Set(apps.map(a => a.jobTitle).filter(Boolean))).sort();
 }
 
+/** 0 years reads the same as "Fresh" (the form offers both). */
+function isFresh(years: JobApplication["yearsOfExperience"]): boolean {
+  return years === "Fresh" || Number(years) === 0;
+}
+
 export function yearsLabel(years: JobApplication["yearsOfExperience"]): string {
-  return years === "Fresh" ? "Fresh" : `${years} yr${years === 1 ? "" : "s"}`;
+  return isFresh(years) ? "Fresh" : `${years} yr${Number(years) === 1 ? "" : "s"}`;
 }
 
 export function experienceLabel(years: JobApplication["yearsOfExperience"]): string {
-  return years === "Fresh" ? "Fresh graduate" : `${years} yr${Number(years) === 1 ? "" : "s"}`;
+  return isFresh(years) ? "Fresh graduate" : `${years} yr${Number(years) === 1 ? "" : "s"}`;
 }
 
 // ── Links ────────────────────────────────────────────────────────────────────
@@ -204,9 +210,61 @@ export function availableActions(app: JobApplication): ApplicationActionKey[] {
   const interviewOpen = !hasPendingInterview(app) && app.status !== "Rejected"
     && !(app.status === "Accepted" && app.interviews.length > 0);
   if (canScheduleInterview && interviewOpen) out.push("interview");
-  if (app.status !== "New" && app.status !== "Rejected") out.push("exam");
+  if (app.status !== "New" && app.status !== "Rejected" && app.status !== "Accepted") out.push("exam");
   if (app.status !== "Accepted" && app.status !== "Rejected" && app.status !== "New") out.push("accept", "reject");
   if (app.status === "Rejected") out.push("reactivate");
+  return out;
+}
+
+/** A date + time that has not started yet (booking in the past is a typo, not a plan). */
+export function isFutureSlot(date: string, time: string, now: Date = new Date()): boolean {
+  if (!date || !time) return false;
+  const t = new Date(`${date}T${time}`).getTime();
+  return !Number.isNaN(t) && t > now.getTime();
+}
+
+/** Work still open on an application, named for the Accept dialog. */
+export function openItemsBeforeAccept(app: JobApplication): string[] {
+  const out: string[] = [];
+  for (const iv of app.interviews) if (isInterviewPending(iv)) out.push(`Round ${iv.round} interview has no result yet`);
+  for (const ex of app.exams) {
+    const st = examState(ex);
+    if (st === "submitted" || st === "locked") out.push(`Exam "${ex.title}" is not scored yet`);
+    else if (st === "pending" || st === "in_progress") out.push(`Exam "${ex.title}" is not finished`);
+  }
+  return out;
+}
+
+export type DetailTabKey = "profile" | "interviews" | "exams" | "comms" | "notes";
+export type NextStep = { tone: "warning" | "info"; title: string; tab?: DetailTabKey };
+
+/**
+ * What needs attention on an application, most urgent first, so the detail can say it at the
+ * top instead of leaving it in a tab: overdue rounds, exams waiting for a score, upcoming
+ * rounds and exams, approval, a new application, an unsigned contract.
+ */
+export function nextSteps(app: JobApplication, now: Date = new Date()): NextStep[] {
+  if (app.status === "Rejected") return [];
+  const out: NextStep[] = [];
+  const when = (date: string, time: string) => `${fmtWeekdayDate(date)} at ${timeLabel(time)}`;
+  const pending = app.interviews.filter(isInterviewPending).sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+  for (const iv of pending.filter(iv => isInterviewOverdue(iv, now))) {
+    out.push({ tone: "warning", tab: "interviews", title: `Round ${iv.round} was due ${when(iv.date, iv.time)}: record the result or reschedule` });
+  }
+  for (const ex of app.exams) {
+    const st = examState(ex);
+    if (st === "submitted") out.push({ tone: "warning", tab: "exams", title: `Exam "${ex.title}" was submitted: record the score` });
+    if (st === "locked") out.push({ tone: "warning", tab: "exams", title: `Exam "${ex.title}" locked after the candidate left it: review and score or unlock` });
+  }
+  for (const iv of pending.filter(iv => !isInterviewOverdue(iv, now))) {
+    out.push({ tone: "info", tab: "interviews", title: `Round ${iv.round} on ${when(iv.date, iv.time)} with ${iv.interviewerName}` });
+  }
+  for (const ex of app.exams) {
+    if (examState(ex) === "pending") out.push({ tone: "info", tab: "exams", title: `Exam "${ex.title}" on ${when(ex.scheduledAt.slice(0, 10), ex.scheduledAt.slice(11, 16))}` });
+  }
+  if (app.approvalRequired && !app.approvedBy) out.push({ tone: "info", title: "Waiting for approval before an interview can be booked" });
+  if (app.status === "New") out.push({ tone: "info", tab: "profile", title: "New application: review the CV and score it" });
+  if (app.status === "Accepted" && app.linkedEmployeeId && !app.contractSigned) out.push({ tone: "info", tab: "comms", title: "Employment contract not marked as signed yet" });
   return out;
 }
 

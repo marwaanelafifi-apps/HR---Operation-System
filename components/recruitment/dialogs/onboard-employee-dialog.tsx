@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { prefillDocsFromApplication } from "@/lib/employee-documents-store";
 import { addEmployee, DEPARTMENTS_LIST, generateEmployeeCode, loadEmployees, ROLES_LIST, STATUS_LIST } from "@/lib/employees-store";
-import { addDaysISO, addMonthsISO, todayISO } from "@/lib/format";
+import { addMonthsISO, todayISO } from "@/lib/format";
 import { setLinkedEmployee, type JobApplication } from "@/lib/job-applications-store";
 import { OnboardSuccess, type CreatedEmployee } from "./onboard-success";
 
@@ -121,8 +121,8 @@ export function OnboardEmployeeDialog({ app, open, onOpenChange }: { app: JobApp
                     </SelectContent>
                   </Select>
                 </FormField>
-                <FormField label="Joined" help="Probation end moves to 90 days after this.">
-                  <DatePicker value={f.joined} ariaLabel="Joined" onChange={v => setF(prev => ({ ...prev, joined: v, probationEndDate: addDaysISO(90, v || undefined) }))} />
+                <FormField label="Joined" help="Probation end moves to 3 months after this.">
+                  <DatePicker value={f.joined} ariaLabel="Joined" onChange={v => setF(prev => ({ ...prev, joined: v, probationEndDate: addMonthsISO(3, v || undefined) }))} />
                 </FormField>
                 <FormField label="Probation ends"><DatePicker value={f.probationEndDate} onChange={v => set("probationEndDate", v)} ariaLabel="Probation ends" /></FormField>
                 <FormField label="Date of birth"><DatePicker value={f.birthDate} onChange={v => set("birthDate", v)} ariaLabel="Date of birth" max={todayISO()} /></FormField>
@@ -135,7 +135,7 @@ export function OnboardEmployeeDialog({ app, open, onOpenChange }: { app: JobApp
                   <label htmlFor="ob-show-salary" className="text-sm text-primary">Show salary on the employee&apos;s own profile</label>
                 </div>
               </div>
-              {tried && missing.length > 0 && <p className="text-sm text-danger-700 dark:text-rose-300">Still needed: {missing.join(", ")}.</p>}
+              {tried && missing.length > 0 && <p role="alert" className="text-sm text-danger-700 dark:text-rose-300">Still needed: {missing.join(", ")}.</p>}
               {error && <p role="alert" className="text-sm text-danger-700 dark:text-rose-300">{error}</p>}
               <DialogFooter className="items-center sm:justify-between">
                 <p className="text-xs text-muted">Next: send the welcome link from here.</p>

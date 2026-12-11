@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { ClipboardList, Columns3, LayoutList, Link2, SearchX } from "lucide-react";
+import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { ClipboardList, Columns3, LayoutList, Link2, SearchX, SlidersHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { DatePicker } from "@/components/ui/date-picker";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -14,7 +14,7 @@ import {
   EMPTY_APPLICATION_FILTERS, RECRUITMENT_STATUSES, STATUS_HUE, filterApplications, hasActiveFilters, positionsOf, statusCounts,
   type ApplicationFilters,
 } from "@/lib/recruitment";
-import type { ApplicationLink, ApplicationStatus, JobApplication } from "@/lib/job-applications-store";
+import type { ApplicationLink, JobApplication } from "@/lib/job-applications-store";
 import { ApplicationsList } from "./applications-list";
 import { ApplicationsBoard } from "./applications-board";
 
@@ -33,19 +33,28 @@ function FilterSelect({ label, value, onChange, options, className }: {
   );
 }
 
-export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks }: {
+export type ApplicationsViewMode = "list" | "board";
+
+/** Filters and view are owned by the workspace, so opening an application and coming back keeps them. */
+export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks, filters, setFilters, view, setView }: {
   apps: JobApplication[];
   links: ApplicationLink[];
   loaded: boolean;
   onOpen: (app: JobApplication) => void;
   onShowLinks: () => void;
+  filters: ApplicationFilters;
+  setFilters: Dispatch<SetStateAction<ApplicationFilters>>;
+  view: ApplicationsViewMode;
+  setView: (v: ApplicationsViewMode) => void;
 }) {
-  const [filters, setFilters] = useState<ApplicationFilters>(EMPTY_APPLICATION_FILTERS);
-  const [view, setView] = useState<"list" | "board">("list");
+  const [moreFilters, setMoreFilters] = useState(false);
   const set = (patch: Partial<ApplicationFilters>) => setFilters(f => ({ ...f, ...patch }));
 
   const positions = useMemo(() => positionsOf(apps), [apps]);
-  const counts = useMemo(() => statusCounts(apps), [apps]);
+  // Chip counts follow every filter except status itself.
+  const unstatused = useMemo(() => filterApplications(apps, { ...filters, status: "All" }), [apps, filters]);
+  const counts = useMemo(() => statusCounts(unstatused), [unstatused]);
+  const extraActive = [filters.position !== "All", (filters.link ?? "All") !== "All", (filters.score ?? "All") !== "All", !!filters.from, !!filters.to].filter(Boolean).length;
   // The board shows every status as a column, so it ignores the status filter.
   const shown = useMemo(
     () => filterApplications(apps, view === "board" ? { ...filters, status: "All" } : filters),
@@ -74,23 +83,26 @@ export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks }: {
   return (
     <div className="space-y-4">
       {/* Pipeline counts: each one filters the list (and they read as a summary). */}
-      <div className="-mx-1 overflow-x-auto px-1 pb-1">
-        <div role="group" aria-label="Filter by status" className="flex min-w-max gap-2">
-          <StatusChip label="All" count={apps.length} active={filters.status === "All"} onClick={() => set({ status: "All" })} />
-          {RECRUITMENT_STATUSES.map(s => (
-            <StatusChip key={s} label={s} count={counts[s]} dot={CATEGORY_DOT[STATUS_HUE[s]]}
-              active={filters.status === s} disabled={view === "board"}
-              onClick={() => set({ status: filters.status === s ? "All" : s })} />
-          ))}
+      {/* The board already shows every status as a column. */}
+      {view === "list" && (
+        <div className="-mx-1 overflow-x-auto px-1 pb-1 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0">
+          <div role="group" aria-label="Filter by status" className="flex min-w-max gap-2 sm:min-w-0 sm:flex-wrap">
+            <StatusChip label="All" count={unstatused.length} active={filters.status === "All"} onClick={() => set({ status: "All" })} />
+            {RECRUITMENT_STATUSES.map(s => (
+              <StatusChip key={s} label={s} count={counts[s]} dot={CATEGORY_DOT[STATUS_HUE[s]]}
+                active={filters.status === s}
+                onClick={() => set({ status: filters.status === s ? "All" : s })} />
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <Toolbar className="items-stretch sm:items-center">
         <ToolbarSearch value={filters.search} onChange={v => set({ search: v })} placeholder="Search name, email, phone or job" className="w-full sm:w-72" />
-        {view === "list" && (
-          <FilterSelect label="Status" value={filters.status} onChange={v => set({ status: v as ApplicationStatus | "All" })}
-            options={[{ value: "All", label: "All statuses" }, ...RECRUITMENT_STATUSES.map(s => ({ value: s, label: s }))]} />
-        )}
+        <Button variant="outline" className="h-9 sm:hidden" aria-expanded={moreFilters} aria-controls="more-filters" onClick={() => setMoreFilters(o => !o)}>
+          <SlidersHorizontal aria-hidden className="h-4 w-4" /> {moreFilters ? "Hide filters" : `Filters${extraActive ? ` (${extraActive})` : ""}`}
+        </Button>
+        <div id="more-filters" className={cn(moreFilters ? "contents" : "hidden", "sm:contents")}>
         <FilterSelect label="Job title" value={filters.position} onChange={v => set({ position: v })}
           options={[{ value: "All", label: "All job titles" }, ...positions.map(p => ({ value: p, label: p }))]} />
         {links.length > 0 && <FilterSelect label="Application link" value={filters.link ?? "All"} onChange={v => set({ link: v })} options={linkOptions} />}
@@ -99,6 +111,7 @@ export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks }: {
         <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto">
           <DatePicker value={filters.from ?? ""} onChange={v => set({ from: v })} max={filters.to || undefined} ariaLabel="Applied from" placeholder="Applied from" className="sm:w-40" />
           <DatePicker value={filters.to ?? ""} onChange={v => set({ to: v })} min={filters.from || undefined} ariaLabel="Applied to" placeholder="Applied to" className="sm:w-40" />
+        </div>
         </div>
         {filtered && <Button variant="ghost" size="sm" className="h-9" onClick={() => setFilters(EMPTY_APPLICATION_FILTERS)}>Clear filters</Button>}
         <div role="group" aria-label="View" className="ml-auto flex items-center rounded-md border border-border p-0.5">

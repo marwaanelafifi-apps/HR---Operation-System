@@ -3,7 +3,7 @@ import type { ApplicationLink, Exam, Interview, JobApplication } from "./job-app
 import {
   EMPTY_APPLICATION_FILTERS, RECRUITMENT_STATUSES, availableActions, canAddNextRound, dataUrlSize, examState,
   experienceLabel, expiryFromDate, filterApplications, fmtBirthDate, fmtMonth, groupByStatus, hasActiveFilters,
-  hasPendingInterview, interviewState, isInterviewOverdue, linkState, nextRoundNumber, STATUS_HUE, localDayOf, maxSubmissionsFrom, positionsOf, screeningDecisionFor, statusCounts,
+  hasPendingInterview, interviewState, isFutureSlot, isInterviewOverdue, nextSteps, openItemsBeforeAccept, linkState, nextRoundNumber, STATUS_HUE, localDayOf, maxSubmissionsFrom, positionsOf, screeningDecisionFor, statusCounts,
   submissionsFor, yearsLabel,
 } from "./recruitment";
 import {
@@ -33,6 +33,8 @@ describe("screening and labels", () => {
     expect(yearsLabel(1)).toBe("1 yr");
     expect(yearsLabel(6)).toBe("6 yrs");
     expect(experienceLabel("Fresh")).toBe("Fresh graduate");
+    expect(yearsLabel(0)).toBe("Fresh");
+    expect(experienceLabel(0)).toBe("Fresh graduate");
   });
   it("formats months, birth dates and file sizes", () => {
     expect(fmtMonth("2021-03")).toMatch(/Mar.*2021/);
@@ -118,7 +120,7 @@ describe("interviews, exams and actions", () => {
     expect(availableActions(app({ status: "New", approvalRequired: true }))).toEqual(["review", "approve"]);
     expect(availableActions(app({ status: "Under Review" }))).toEqual(["interview", "exam", "accept", "reject"]);
     expect(availableActions(app({ status: "Interview Done", interviews: [iv()] }))).toEqual(["exam", "accept", "reject"]);
-    expect(availableActions(app({ status: "Accepted", interviews: [iv()] }))).toEqual(["exam"]);
+    expect(availableActions(app({ status: "Accepted", interviews: [iv()] }))).toEqual([]);
     expect(availableActions(app({ status: "Rejected" }))).toEqual(["reactivate"]);
   });
   it("offers a new interview after a cancelled, missed or passed round (no dead end), never while one is pending", () => {
@@ -126,7 +128,7 @@ describe("interviews, exams and actions", () => {
     expect(availableActions(app({ status: "Interview Scheduled", interviews: [iv({ result: "Not Attended" })] }))).toContain("interview");
     expect(availableActions(app({ status: "Interview Done", interviews: [iv({ result: "Passed" })] }))).toContain("interview");
     expect(availableActions(app({ status: "Second Interview", interviews: [iv({ result: "Passed" }), iv({ id: "2", round: 2 })] }))).not.toContain("interview");
-    expect(availableActions(app({ status: "Accepted" }))).toEqual(["interview", "exam"]);
+    expect(availableActions(app({ status: "Accepted" }))).toEqual(["interview"]);
   });
   it("numbers the next round after the highest one and flags overdue rounds", () => {
     expect(nextRoundNumber(app())).toBe(1);
@@ -136,6 +138,31 @@ describe("interviews, exams and actions", () => {
     expect(isInterviewOverdue(iv({ date: "2026-12-08", result: "Passed" }), now)).toBe(false);
     expect(isInterviewOverdue(iv({ date: "2026-12-11" }), now)).toBe(false);
     expect(hasPendingInterview(app({ interviews: [iv({ cancelled: true })] }))).toBe(false);
+  });
+  it("only books slots that have not started", () => {
+    const now = new Date("2026-12-10T12:00:00");
+    expect(isFutureSlot("2026-12-10", "11:59", now)).toBe(false);
+    expect(isFutureSlot("2026-12-10", "12:30", now)).toBe(true);
+    expect(isFutureSlot("", "12:30", now)).toBe(false);
+  });
+  it("names open work before accepting", () => {
+    expect(openItemsBeforeAccept(app())).toEqual([]);
+    expect(openItemsBeforeAccept(app({ interviews: [iv({ round: 2 })], exams: [exam({ candidateSubmittedAt: "s" }), exam({ id: "e2", title: "Case" })] })))
+      .toEqual(["Round 2 interview has no result yet", 'Exam "Sales test" is not scored yet', 'Exam "Case" is not finished']);
+  });
+  it("lists next steps, most urgent first", () => {
+    const now = new Date("2026-12-10T12:00:00");
+    const steps = nextSteps(app({
+      status: "Interview Done",
+      interviews: [iv({ id: "1", round: 1, result: "Passed" }), iv({ id: "2", round: 2, date: "2026-12-09", time: "14:30", interviewerName: "Karim" }), iv({ id: "3", round: 3, date: "2026-12-12", interviewerName: "Omar" })],
+      exams: [exam({ candidateSubmittedAt: "s" })],
+    }), now);
+    expect(steps.map(s => [s.tone, s.tab])).toEqual([["warning", "interviews"], ["warning", "exams"], ["info", "interviews"]]);
+    expect(steps[0].title).toMatch(/^Round 2 was due .*2:30 PM: record the result or reschedule$/);
+    expect(steps[2].title).toMatch(/^Round 3 on .* with Omar$/);
+    expect(nextSteps(app({ status: "Rejected", interviews: [iv()] }), now)).toEqual([]);
+    expect(nextSteps(app({ status: "New" }), now)).toEqual([{ tone: "info", tab: "profile", title: "New application: review the CV and score it" }]);
+    expect(nextSteps(app({ status: "Accepted", linkedEmployeeId: "e" }), now)[0].tab).toBe("comms");
   });
   it("gives every status its own hue", () => {
     expect(new Set(Object.values(STATUS_HUE)).size).toBe(RECRUITMENT_STATUSES.length);

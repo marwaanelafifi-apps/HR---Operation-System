@@ -16,15 +16,15 @@ import { ScreeningStars } from "./screening-stars";
 export function ApplicationsBoard({ apps, onOpen }: { apps: JobApplication[]; onOpen: (app: JobApplication) => void }) {
   const columns = groupByStatus(apps);
   return (
-    <div className="overflow-x-auto rounded-lg border border-border bg-brand-25 p-2 dark:bg-slate-900" tabIndex={0} aria-label="Applications by status">
+    <div className="relative overflow-x-auto rounded-lg border border-border bg-brand-25 p-2 dark:bg-slate-900" tabIndex={0} aria-label="Applications by status">
       <div className="flex min-w-max gap-2">
         {columns.map(col => (
-          <section key={col.status} aria-labelledby={`col-${col.status}`} className="flex w-60 shrink-0 flex-col rounded-md bg-surface-card p-2 shadow-sm">
-            <h3 id={`col-${col.status}`} className="flex items-center gap-2 px-1 pb-2 text-sm font-semibold text-primary">
+          <section key={col.status} aria-labelledby={`col-${col.status}`} className="flex w-56 shrink-0 flex-col rounded-md bg-surface-card p-2 shadow-sm">
+            <h2 id={`col-${col.status}`} className="flex items-center gap-2 px-1 pb-2 text-sm font-semibold text-primary">
               <span aria-hidden className={cn("h-2 w-2 rounded-full", CATEGORY_DOT[STATUS_HUE[col.status]])} />
               {col.status}
-              <span className="ml-auto tabular-nums text-muted">{col.apps.length}</span>
-            </h3>
+              <span className="ml-auto tabular-nums text-muted"><span className="sr-only">: </span>{col.apps.length}<span className="sr-only"> {col.apps.length === 1 ? "application" : "applications"}</span></span>
+            </h2>
             {col.apps.length === 0 ? (
               <p className="rounded border border-dashed border-border px-2 py-4 text-center text-xs text-muted">None</p>
             ) : (

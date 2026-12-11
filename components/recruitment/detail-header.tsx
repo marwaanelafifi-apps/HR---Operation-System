@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, Check, Copy, Mail, MoreHorizontal, Phone, Send, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, Copy, Mail, MailPlus, MoreHorizontal, Phone, Trash2, type LucideIcon } from "lucide-react";
 import { WAIcon } from "@/components/ui/wa-icon";
 import { Button } from "@/components/ui/button";
 import {
@@ -72,7 +72,7 @@ export function DetailHeader({ app, onBack, actions, onDelete }: {
         <div className="flex min-w-0 flex-wrap gap-2">
           {app.email && (
             <ContactChip icon={Mail} value={app.email} href={`mailto:${app.email}`} kind="email"
-              action={{ href: contactEmailHref(app), label: `Write an email to ${app.fullName}`, icon: <Send aria-hidden className="h-4 w-4" /> }} />
+              action={{ href: contactEmailHref(app), label: `Write an email to ${app.fullName}`, icon: <MailPlus aria-hidden className="h-4 w-4" /> }} />
           )}
           {app.phone && (
             <ContactChip icon={Phone} value={app.phone} href={`tel:${app.phone.replace(/[^\d+]/g, "")}`} kind="phone number"
@@ -109,12 +109,12 @@ function ActionsMenu({ label, actions, onDelete, icon }: { label: string; action
       <DropdownMenuContent align="end" className="w-60">
         {actions.length > 0 && <DropdownMenuLabel className="text-xs text-muted">{label}</DropdownMenuLabel>}
         {actions.map(a => (
-          <DropdownMenuItem key={a.key} onSelect={a.onSelect} className={cn(a.variant === "danger" && "text-danger-700 focus:text-danger-700 dark:text-rose-300")}>
+          <DropdownMenuItem key={a.key} onSelect={a.onSelect} className={cn("gap-2", a.variant === "danger" && "text-danger-700 focus:text-danger-700 dark:text-rose-300")}>
             <a.icon aria-hidden className="h-4 w-4" /> {a.label}
           </DropdownMenuItem>
         ))}
         {actions.length > 0 && <DropdownMenuSeparator />}
-        <DropdownMenuItem onSelect={onDelete} className="text-danger-700 focus:text-danger-700 dark:text-rose-300">
+        <DropdownMenuItem onSelect={onDelete} className="gap-2 text-danger-700 focus:text-danger-700 dark:text-rose-300">
           <Trash2 aria-hidden className="h-4 w-4" /> Delete application
         </DropdownMenuItem>
       </DropdownMenuContent>

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Calendar, CalendarClock, CalendarX, MoreHorizontal, Star, UserX } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
-import { WAIcon } from "@/components/ui/wa-icon";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -11,13 +10,10 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { StatusPill } from "@/components/ui/status-pill";
 import { logAuditEvent } from "@/lib/audit-log";
 import { fmtWeekdayDateYear, timeLabel } from "@/lib/format";
-import { loadOffice } from "@/lib/office-location";
 import { interviewState, isInterviewOverdue, type InterviewState } from "@/lib/recruitment";
-import { cancelText, rescheduleLogLabel, rescheduleText, waSendUrl } from "@/lib/recruitment-messages";
 import { cn } from "@/lib/utils";
-import { cancelInterview, logCandidateComm, recordNotAttended, type Interview, type JobApplication } from "@/lib/job-applications-store";
-import { WA_BUTTON, openWhatsApp } from "../shared";
-import { Notice } from "../ui";
+import { cancelInterview, recordNotAttended, type Interview, type JobApplication } from "@/lib/job-applications-store";
+import type { CandidateNotice } from "../candidate-notice";
 import { CompleteInterviewDialog, RescheduleDialog } from "../dialogs/interview-dialogs";
 
 const STATE_PILL: Record<InterviewState, { label: string; tone: "success" | "danger" | "brand" | "neutral" | "orange" }> = {
@@ -31,47 +27,18 @@ const STATE_PILL: Record<InterviewState, { label: string; tone: "success" | "dan
 const REC_TONE = { Hire: "success", Hold: "warning", "No Hire": "danger" } as const;
 
 /** Rounds as a timeline: when, with whom, result, rating, recommendation, notes. */
-export function InterviewsTab({ app, onSchedule }: { app: JobApplication; onSchedule?: () => void }) {
+export function InterviewsTab({ app, onSchedule, onNotify }: { app: JobApplication; onSchedule?: () => void; onNotify: (n: CandidateNotice) => void }) {
   const identity = useIdentity();
   const [completing, setCompleting] = useState<Interview | null>(null);
   const [rescheduling, setRescheduling] = useState<Interview | null>(null);
   const [confirm, setConfirm] = useState<{ kind: "cancel" | "absent"; iv: Interview } | null>(null);
-  // Candidate still to be told about a reschedule / cancellation (kept until sent or dismissed).
-  const [notify, setNotify] = useState<{ kind: "reschedule"; round: number; date: string; time: string } | { kind: "cancel"; round: number } | null>(null);
-
   const audit = (action: string, description: string) =>
     logAuditEvent({ category: "recruitment", action, actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description, details: app.jobTitle });
-
-  function sendNotice() {
-    if (!notify) return;
-    const office = loadOffice().name;
-    if (notify.kind === "reschedule") {
-      openWhatsApp(waSendUrl(app.phone, rescheduleText(app, notify.round, notify.date, notify.time, office)));
-      logCandidateComm(app.id, { type: "interview_invite", label: rescheduleLogLabel(notify.round, notify.date, notify.time), sentAt: new Date().toISOString(), sentByName: identity.employeeName });
-    } else {
-      openWhatsApp(waSendUrl(app.phone, cancelText(app, notify.round)));
-      logCandidateComm(app.id, { type: "other", label: `Round ${notify.round} interview cancellation notice sent`, sentAt: new Date().toISOString(), sentByName: identity.employeeName });
-    }
-    setNotify(null);
-  }
 
   const rounds = [...app.interviews].sort((a, b) => a.round - b.round);
 
   return (
     <div className="space-y-4">
-      {notify && (
-        <Notice
-          tone={notify.kind === "cancel" ? "warning" : "info"}
-          title={notify.kind === "cancel" ? `Round ${notify.round} cancelled` : `Round ${notify.round} moved to ${fmtWeekdayDateYear(notify.date)} at ${timeLabel(notify.time)}`}
-          action={<>
-            <Button variant="ghost" size="sm" onClick={() => setNotify(null)}>Dismiss</Button>
-            {app.phone && <Button size="sm" className={WA_BUTTON} onClick={sendNotice}><WAIcon className="h-4 w-4" /> Notify candidate</Button>}
-          </>}
-        >
-          {app.fullName.split(" ")[0]} has not been told yet.
-        </Notice>
-      )}
-
       {rounds.length === 0 ? (
         <EmptyState
           className="rounded-lg border border-border bg-surface-card"
@@ -110,9 +77,9 @@ export function InterviewsTab({ app, onSchedule }: { app: JobApplication; onSche
                           <Button variant="outline" size="sm" className="w-8 px-0" aria-label={`More actions for round ${iv.round}`}><MoreHorizontal aria-hidden className="h-4 w-4" /></Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end">
-                          <DropdownMenuItem onSelect={() => setRescheduling(iv)}><CalendarClock aria-hidden className="h-4 w-4" /> Reschedule</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setConfirm({ kind: "absent", iv })}><UserX aria-hidden className="h-4 w-4" /> Mark not attended</DropdownMenuItem>
-                          <DropdownMenuItem onSelect={() => setConfirm({ kind: "cancel", iv })} className="text-danger-700 focus:text-danger-700 dark:text-rose-300"><CalendarX aria-hidden className="h-4 w-4" /> Cancel interview</DropdownMenuItem>
+                          <DropdownMenuItem className="gap-2" onSelect={() => setRescheduling(iv)}><CalendarClock aria-hidden className="h-4 w-4" /> Reschedule</DropdownMenuItem>
+                          <DropdownMenuItem className="gap-2" onSelect={() => setConfirm({ kind: "absent", iv })}><UserX aria-hidden className="h-4 w-4" /> Mark not attended</DropdownMenuItem>
+                          <DropdownMenuItem onSelect={() => setConfirm({ kind: "cancel", iv })} className="gap-2 text-danger-700 focus:text-danger-700 dark:text-rose-300"><CalendarX aria-hidden className="h-4 w-4" /> Cancel interview</DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </div>
@@ -147,9 +114,10 @@ export function InterviewsTab({ app, onSchedule }: { app: JobApplication; onSche
         <Button variant="outline" onClick={onSchedule}><Calendar aria-hidden className="h-4 w-4" /> Schedule another round</Button>
       )}
 
-      <CompleteInterviewDialog app={app} interview={completing} onOpenChange={o => !o && setCompleting(null)} />
+      <CompleteInterviewDialog app={app} interview={completing} onOpenChange={o => !o && setCompleting(null)}
+        onDone={({ round, result }) => { if (result === "Failed") onNotify({ kind: "failed", round }); }} />
       <RescheduleDialog app={app} interview={rescheduling} onOpenChange={o => !o && setRescheduling(null)}
-        onDone={info => setNotify({ kind: "reschedule", ...info })} />
+        onDone={info => onNotify({ kind: "reschedule", ...info })} />
       <ConfirmDialog
         open={!!confirm}
         onOpenChange={o => { if (!o) setConfirm(null); }}
@@ -166,7 +134,7 @@ export function InterviewsTab({ app, onSchedule }: { app: JobApplication; onSche
           if (confirm.kind === "cancel") {
             cancelInterview(app.id, iv.id, identity.employeeName);
             audit("interview_cancelled", `Interview Round ${iv.round} cancelled`);
-            setNotify({ kind: "cancel", round: iv.round });
+            onNotify({ kind: "cancel", round: iv.round });
           } else {
             recordNotAttended(app.id, iv.id, identity.employeeName);
             audit("interview_not_attended", `Interview Round ${iv.round} — candidate did not attend`);

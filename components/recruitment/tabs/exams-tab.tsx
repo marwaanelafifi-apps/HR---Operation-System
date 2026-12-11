@@ -96,7 +96,7 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-secondary">
               <ShieldCheck aria-hidden className="h-4 w-4 text-brand-700 dark:text-brand-400" />
               <span>{proctoringLabel(ex)}</span>
-              {!ex.completedAt && (
+              {(state === "pending" || state === "in_progress") && (
                 <Button variant="ghost" size="sm" onClick={() => setSettingsFor(ex.id)}><Settings2 aria-hidden className="h-4 w-4" /> Edit settings</Button>
               )}
             </div>
@@ -121,7 +121,7 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
                 <ol className="mt-2 space-y-1">
                   {violations.map((v, i) => (
                     <li key={i} className="flex gap-3 text-xs text-secondary">
-                      <span className="w-28 shrink-0 tabular-nums text-muted">{new Date(v.at).toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })}</span>
+                      <span className="w-36 shrink-0 tabular-nums text-muted">{new Date(v.at).toLocaleString("en", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit", second: "2-digit" })}</span>
                       <span>{EXAM_VIOLATION_LABELS[v.type]}</span>
                     </li>
                   ))}
@@ -144,7 +144,7 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
               </div>
             )}
 
-            {ex.score && (
+            {ex.completedAt && ex.score && (
               <div className="mt-3 rounded-md bg-success-50 p-3 dark:bg-emerald-950">
                 <p className="text-sm font-semibold text-success-700 dark:text-emerald-300">Score: {ex.score}</p>
                 {ex.notes && <p className="mt-1 text-sm text-primary">{ex.notes}</p>}

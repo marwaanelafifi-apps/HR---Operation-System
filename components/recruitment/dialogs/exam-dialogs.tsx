@@ -11,10 +11,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { completeExam, examAllowedExits, examLockEnabled, updateExamSettings, type Exam, type JobApplication } from "@/lib/job-applications-store";
 
 export const ALLOWED_EXIT_OPTIONS = [
-  { value: 0, label: "0 — lock on first exit" },
-  { value: 1, label: "1 warning" },
-  { value: 2, label: "2 warnings" },
-  { value: 3, label: "3 warnings" },
+  { value: 0, label: "None: lock on the first exit" },
+  { value: 1, label: "1 warning, then lock (recommended)" },
+  { value: 2, label: "2 warnings, then lock" },
+  { value: 3, label: "3 warnings, then lock" },
 ];
 
 /** Lock switch + warnings select, shared by the schedule and settings dialogs. */
@@ -26,8 +26,8 @@ export function LockSettingsFields({ idPrefix, lockEnabled, allowedExits, onLock
       <div className="flex items-start gap-3">
         <Switch id={`${idPrefix}-lock`} checked={lockEnabled} onCheckedChange={onLock} className="mt-0.5" />
         <label htmlFor={`${idPrefix}-lock`} className="text-sm text-primary">
-          Lock the exam when the candidate leaves beyond the allowed warnings
-          <span className="mt-0.5 block text-xs text-muted">Off: exits are logged only.</span>
+          Lock the exam and auto-submit the answers when the candidate leaves the exam page (switches app, minimizes, locks the phone, exits full screen or reloads)
+          <span className="mt-0.5 block text-xs text-muted">Every exit is logged either way.</span>
         </label>
       </div>
       <FormField label="Warnings before locking" htmlFor={`${idPrefix}-exits`}>
@@ -49,7 +49,7 @@ export function ExamSettingsDialog({ app, exam, onOpenChange }: { app: JobApplic
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Anti-cheating settings</DialogTitle>
-          <DialogDescription>{exam?.title}. Changes take effect the next time the candidate opens the exam link.</DialogDescription>
+          <DialogDescription>{exam?.title}. Changes save as you make them and apply the next time the candidate opens the exam link.</DialogDescription>
         </DialogHeader>
         {exam && (
           <LockSettingsFields idPrefix={`set-${exam.id}`} lockEnabled={examLockEnabled(exam)} allowedExits={examAllowedExits(exam)}

@@ -8,49 +8,45 @@ import { dataUrlSize, fileStem, localDayOf } from "@/lib/recruitment";
 import type { JobApplication } from "@/lib/job-applications-store";
 import { Lightbox, Panel, type PreviewItem } from "../ui";
 
-/** National ID (blurred until revealed) and the CV, each with view and download. */
-export function DocumentsPanel({ app }: { app: JobApplication }) {
+/** The CV as a file row with Preview (PDF) and Download; sits next to the CV score. */
+export function CvFile({ app }: { app: JobApplication }) {
   const [preview, setPreview] = useState<PreviewItem | null>(null);
   const stem = fileStem(app.fullName);
   const isPdf = !!app.cvData?.startsWith("data:application/pdf");
-
+  if (!app.cvData) return <p className="rounded-md bg-brand-25 p-3 text-sm text-muted dark:bg-slate-900">No CV uploaded.</p>;
   return (
-    <Panel title="Documents" description="ID images stay blurred until you reveal them." className="xl:col-span-2">
-      <div className="space-y-5">
-        <div>
-          <h4 className="mb-2 text-sm font-medium text-secondary">National ID</h4>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            <IdImage src={app.idFrontData} side="Front" filename={`${stem}_ID_front`} onView={src => setPreview({ src, title: "National ID — front", filename: `${stem}_ID_front` })} />
-            <IdImage src={app.idBackData} side="Back" filename={`${stem}_ID_back`} onView={src => setPreview({ src, title: "National ID — back", filename: `${stem}_ID_back` })} />
-          </div>
-        </div>
+    <div className="flex flex-wrap items-center gap-3 rounded-md bg-brand-25 p-3 dark:bg-slate-900">
+      <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-danger-50 text-danger-700 dark:bg-rose-950 dark:text-rose-300">
+        <FileText className="h-5 w-5" />
+      </span>
+      <div className="min-w-0 flex-1 basis-48">
+        <p className="truncate text-sm font-semibold text-primary" title={app.cvFileName}>{app.cvFileName || "CV"}</p>
+        <p className="text-xs text-muted">{dataUrlSize(app.cvData)} · uploaded {uploadedLabel(app.submittedAt)}</p>
+      </div>
+      <div className="flex gap-2">
+        {isPdf && (
+          <Button variant="outline" size="sm" onClick={() => setPreview({ src: app.cvData!, title: app.cvFileName || "CV", filename: app.cvFileName || `${stem}_CV` })}>
+            <Eye aria-hidden className="h-4 w-4" /> Preview
+          </Button>
+        )}
+        <Button size="sm" asChild>
+          <a href={app.cvData} download={app.cvFileName || `${stem}_CV`}><Download aria-hidden className="h-4 w-4" /> Download</a>
+        </Button>
+      </div>
+      <Lightbox preview={preview} onClose={() => setPreview(null)} />
+    </div>
+  );
+}
 
-        <div>
-          <h4 className="mb-2 text-sm font-medium text-secondary">CV</h4>
-          {app.cvData ? (
-            <div className="flex flex-wrap items-center gap-3 rounded-md border border-border p-3">
-              <span aria-hidden className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-danger-50 text-danger-700 dark:bg-rose-950 dark:text-rose-300">
-                <FileText className="h-5 w-5" />
-              </span>
-              <div className="min-w-0 flex-1 basis-48">
-                <p className="truncate text-sm font-semibold text-primary" title={app.cvFileName}>{app.cvFileName || "CV"}</p>
-                <p className="text-xs text-muted">{dataUrlSize(app.cvData)} · uploaded {uploadedLabel(app.submittedAt)}</p>
-              </div>
-              <div className="flex gap-2">
-                {isPdf && (
-                  <Button variant="outline" size="sm" onClick={() => setPreview({ src: app.cvData!, title: app.cvFileName || "CV", filename: app.cvFileName || `${stem}_CV` })}>
-                    <Eye aria-hidden className="h-4 w-4" /> Preview
-                  </Button>
-                )}
-                <Button size="sm" asChild>
-                  <a href={app.cvData} download={app.cvFileName || `${stem}_CV`}><Download aria-hidden className="h-4 w-4" /> Download</a>
-                </Button>
-              </div>
-            </div>
-          ) : (
-            <p className="rounded-md border border-dashed border-border p-3 text-sm text-muted">No CV uploaded.</p>
-          )}
-        </div>
+/** National ID front and back as equal thumbnails, blurred until revealed. */
+export function IdPanel({ app }: { app: JobApplication }) {
+  const [preview, setPreview] = useState<PreviewItem | null>(null);
+  const stem = fileStem(app.fullName);
+  return (
+    <Panel title="National ID" description="Blurred until you reveal it.">
+      <div className="grid max-w-lg grid-cols-2 gap-3">
+        <IdImage src={app.idFrontData} side="Front" filename={`${stem}_ID_front`} onView={src => setPreview({ src, title: "National ID — front", filename: `${stem}_ID_front` })} />
+        <IdImage src={app.idBackData} side="Back" filename={`${stem}_ID_back`} onView={src => setPreview({ src, title: "National ID — back", filename: `${stem}_ID_back` })} />
       </div>
       <Lightbox preview={preview} onClose={() => setPreview(null)} />
     </Panel>
@@ -88,17 +84,16 @@ function IdImage({ src, side, filename, onView }: { src?: string; side: string; 
             className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-slate-900/70 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-300">
             <Lock aria-hidden className="h-5 w-5" />
             <span className="text-sm font-semibold">Click to reveal</span>
-            <span className="text-xs">Sensitive document</span>
           </button>
         )}
       </div>
-      <figcaption className="flex items-center justify-between gap-2 border-t border-border bg-surface-card px-3 py-2">
+      <figcaption className="flex min-h-10 items-center justify-between gap-1 border-t border-border bg-surface-card px-2 py-1">
         <span className="text-sm font-medium text-primary">{side} side</span>
         {revealed && (
-          <span className="flex items-center gap-1">
-            <Button variant="ghost" size="sm" onClick={() => onView(src)}><Eye aria-hidden className="h-4 w-4" /> View</Button>
-            <Button variant="ghost" size="sm" asChild><a href={src} download={filename}><Download aria-hidden className="h-4 w-4" /> Download</a></Button>
-            <Button variant="ghost" size="sm" onClick={() => setRevealed(false)} aria-label={`Hide the ${side.toLowerCase()} side`}><EyeOff aria-hidden className="h-4 w-4" /></Button>
+          <span className="flex items-center">
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => onView(src)} aria-label={`View the ${side.toLowerCase()} side full size`} title="View"><Eye aria-hidden className="h-4 w-4" /></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" asChild><a href={src} download={filename} aria-label={`Download the ${side.toLowerCase()} side`} title="Download"><Download aria-hidden className="h-4 w-4" /></a></Button>
+            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => setRevealed(false)} aria-label={`Hide the ${side.toLowerCase()} side`} title="Hide"><EyeOff aria-hidden className="h-4 w-4" /></Button>
           </span>
         )}
       </figcaption>

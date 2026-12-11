@@ -5,33 +5,26 @@ import { Lock, Plus, Trash2 } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
 import { PrototypeLinkNote } from "@/components/prototype-link-note";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { DatePicker } from "@/components/ui/date-picker";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { WAIcon } from "@/components/ui/wa-icon";
 import { logAuditEvent } from "@/lib/audit-log";
-import { todayISO } from "@/lib/format";
+import { addDaysISO, todayISO } from "@/lib/format";
+import { isFutureSlot } from "@/lib/recruitment";
 import { examLinkLogLabel } from "@/lib/recruitment-messages";
 import { addExam, logCandidateComm, type JobApplication } from "@/lib/job-applications-store";
 import { WA_BUTTON, examInviteUrl, openWhatsApp } from "../shared";
-
-const EXIT_OPTIONS = [
-  { value: 0, label: "None: lock on the first exit" },
-  { value: 1, label: "1 warning, then lock (recommended)" },
-  { value: 2, label: "2 warnings, then lock" },
-  { value: 3, label: "3 warnings, then lock" },
-];
+import { LockSettingsFields } from "./exam-dialogs";
 
 /** Write and schedule an exam; optionally send its private link on WhatsApp straight away. */
 export function ScheduleExamDialog({ app, open, onOpenChange }: { app: JobApplication; open: boolean; onOpenChange: (o: boolean) => void }) {
   const identity = useIdentity();
   const [title, setTitle] = useState("");
   const [instructions, setInstructions] = useState("");
-  const [date, setDate] = useState(todayISO());
+  const [date, setDate] = useState(addDaysISO(1));
   const [time, setTime] = useState("10:00");
   const [questions, setQuestions] = useState<string[]>([""]);
   const [lockEnabled, setLockEnabled] = useState(true);
@@ -40,16 +33,17 @@ export function ScheduleExamDialog({ app, open, onOpenChange }: { app: JobApplic
 
   useEffect(() => {
     if (!open) return;
-    setTitle(""); setInstructions(""); setDate(todayISO()); setTime("10:00");
+    setTitle(""); setInstructions(""); setDate(addDaysISO(1)); setTime("10:00");
     setQuestions([""]); setLockEnabled(true); setAllowedExits(1); setTried(false);
   }, [open]);
 
   const hasQuestion = questions.some(q => q.trim());
-  const missing = [!title.trim() && "a title", !hasQuestion && "at least one question"].filter(Boolean) as string[];
+  const future = isFutureSlot(date, time);
+  const missing = [!title.trim() && "a title", !hasQuestion && "at least one question", !future && "a time that has not passed"].filter(Boolean) as string[];
 
   function schedule(sendOnWhatsApp: boolean) {
     setTried(true);
-    if (missing.length || !date || !time) return;
+    if (missing.length) return;
     const exam = addExam(app.id, {
       title: title.trim(),
       instructions: instructions.trim(),
@@ -80,7 +74,7 @@ export function ScheduleExamDialog({ app, open, onOpenChange }: { app: JobApplic
           </FormField>
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Date" required><DatePicker value={date} onChange={setDate} min={todayISO()} ariaLabel="Exam date" /></FormField>
-            <FormField label="Time" htmlFor="ex-time" required><Input id="ex-time" type="time" value={time} onChange={e => setTime(e.target.value)} /></FormField>
+            <FormField label="Time" htmlFor="ex-time" required error={tried && !future ? "Pick a time that has not passed yet." : undefined}><Input id="ex-time" type="time" value={time} onChange={e => setTime(e.target.value)} /></FormField>
           </div>
           <FormField label="Instructions" htmlFor="ex-instr">
             <Textarea id="ex-instr" rows={3} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="What the candidate should know before starting" />
@@ -109,23 +103,10 @@ export function ScheduleExamDialog({ app, open, onOpenChange }: { app: JobApplic
 
           <fieldset className="space-y-3 rounded-md border border-border p-4">
             <legend className="flex items-center gap-1.5 px-1 text-sm font-semibold text-primary"><Lock aria-hidden className="h-4 w-4 text-brand-700 dark:text-brand-400" /> Anti-cheating lock</legend>
-            <div className="flex items-start gap-3">
-              <Checkbox id="ex-lock" checked={lockEnabled} onCheckedChange={v => setLockEnabled(v === true)} className="mt-0.5" />
-              <label htmlFor="ex-lock" className="text-sm text-secondary">
-                Lock the exam and auto-submit the answers if the candidate leaves the exam page (switches app, minimizes, locks the phone, exits full screen or reloads). Every exit is logged either way.
-              </label>
-            </div>
-            {lockEnabled && (
-              <FormField label="Warnings before locking" htmlFor="ex-exits">
-                <Select value={String(allowedExits)} onValueChange={v => setAllowedExits(Number(v))}>
-                  <SelectTrigger id="ex-exits"><SelectValue /></SelectTrigger>
-                  <SelectContent>{EXIT_OPTIONS.map(o => <SelectItem key={o.value} value={String(o.value)}>{o.label}</SelectItem>)}</SelectContent>
-                </Select>
-              </FormField>
-            )}
+            <LockSettingsFields idPrefix="ex" lockEnabled={lockEnabled} allowedExits={allowedExits} onLock={setLockEnabled} onExits={setAllowedExits} />
           </fieldset>
 
-          {tried && missing.length > 0 && <p className="text-sm text-danger-700 dark:text-rose-300">Still needed: {missing.join(" and ")}.</p>}
+          {tried && missing.length > 0 && <p role="alert" className="text-sm text-danger-700 dark:text-rose-300">Still needed: {missing.join(" and ")}.</p>}
           {app.phone && (
             <div className="space-y-1">
               <p className="text-xs text-muted">WhatsApp opens a chat with {app.phone} with the exam title, date, time and link ready to send.</p>

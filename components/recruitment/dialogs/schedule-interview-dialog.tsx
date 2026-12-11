@@ -13,9 +13,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { WAIcon } from "@/components/ui/wa-icon";
 import { logAuditEvent } from "@/lib/audit-log";
 import { loadEmployees } from "@/lib/employees-store";
-import { fmtWeekdayDateYear, timeLabel, todayISO } from "@/lib/format";
+import { addDaysISO, fmtWeekdayDateYear, timeLabel, todayISO } from "@/lib/format";
 import { loadOffice } from "@/lib/office-location";
-import { canAddNextRound, nextRoundNumber } from "@/lib/recruitment";
+import { canAddNextRound, isFutureSlot, nextRoundNumber } from "@/lib/recruitment";
 import { interviewInviteLogLabel, nextRoundInviteLogLabel, nextRoundInviteText, waSendUrl } from "@/lib/recruitment-messages";
 import { addInterview, logCandidateComm, type JobApplication } from "@/lib/job-applications-store";
 import { WA_BUTTON, interviewInviteUrl, openWhatsApp } from "../shared";
@@ -25,13 +25,13 @@ const INTERVIEWER_ROLES = ["CEO / Owner", "Sales Manager", "Operations Admin"];
 type Slot = { date: string; time: string; interviewerId: string };
 type Booked = { round: number; date: string; time: string; interviewerName: string };
 
-function SlotFields({ idPrefix, slot, onChange, interviewers, tried }: {
-  idPrefix: string; slot: Slot; onChange: (s: Slot) => void; interviewers: { id: string; name: string; role: string }[]; tried: boolean;
+function SlotFields({ idPrefix, slot, onChange, interviewers, tried, timeError }: {
+  idPrefix: string; slot: Slot; onChange: (s: Slot) => void; interviewers: { id: string; name: string; role: string }[]; tried: boolean; timeError?: string;
 }) {
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <FormField label="Date" required><DatePicker value={slot.date} onChange={date => onChange({ ...slot, date })} min={todayISO()} ariaLabel="Date" /></FormField>
-      <FormField label="Time" htmlFor={`${idPrefix}-time`} required><Input id={`${idPrefix}-time`} type="time" value={slot.time} onChange={e => onChange({ ...slot, time: e.target.value })} /></FormField>
+      <FormField label="Time" htmlFor={`${idPrefix}-time`} required error={tried ? timeError : undefined}><Input id={`${idPrefix}-time`} type="time" value={slot.time} onChange={e => onChange({ ...slot, time: e.target.value })} /></FormField>
       <FormField label="Interviewer" htmlFor={`${idPrefix}-who`} required className="sm:col-span-2" error={tried && !slot.interviewerId ? "Choose who runs the interview." : undefined}>
         <Select value={slot.interviewerId} onValueChange={interviewerId => onChange({ ...slot, interviewerId })}>
           <SelectTrigger id={`${idPrefix}-who`}><SelectValue placeholder="Select interviewer" /></SelectTrigger>
@@ -54,9 +54,9 @@ export function ScheduleInterviewDialog({ app, open, onOpenChange }: { app: JobA
   const [round, setRound] = useState(1);
   // After a passed round the invite names the interviewer (the original "next round" message).
   const [nextMode, setNextMode] = useState(false);
-  const [first, setFirst] = useState<Slot>({ date: todayISO(), time: "10:00", interviewerId: "" });
+  const [first, setFirst] = useState<Slot>({ date: addDaysISO(1), time: "10:00", interviewerId: "" });
   const [addSecond, setAddSecond] = useState(false);
-  const [second, setSecond] = useState<Slot>({ date: todayISO(), time: "14:00", interviewerId: "" });
+  const [second, setSecond] = useState<Slot>({ date: addDaysISO(1), time: "14:00", interviewerId: "" });
   const [tried, setTried] = useState(false);
   const [booked, setBooked] = useState<Booked | null>(null);
   const [sent, setSent] = useState(false);
@@ -65,16 +65,19 @@ export function ScheduleInterviewDialog({ app, open, onOpenChange }: { app: JobA
     if (!open) return;
     setRound(nextRoundNumber(app));
     setNextMode(canAddNextRound(app));
-    setFirst({ date: todayISO(), time: "10:00", interviewerId: "" });
+    setFirst({ date: addDaysISO(1), time: "10:00", interviewerId: "" });
     setAddSecond(false);
-    setSecond({ date: todayISO(), time: "14:00", interviewerId: "" });
+    setSecond({ date: addDaysISO(1), time: "14:00", interviewerId: "" });
     setTried(false);
     setBooked(null);
     setSent(false);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- reset only when the dialog opens
 
   const nameOf = (id: string) => interviewers.find(e => e.id === id)?.name ?? "";
-  const valid = (s: Slot) => !!s.date && !!s.time && !!s.interviewerId;
+  const firstTimeError = isFutureSlot(first.date, first.time) ? undefined : "Pick a time that has not passed yet.";
+  const secondTimeError = !isFutureSlot(second.date, second.time) ? "Pick a time that has not passed yet."
+    : `${second.date}T${second.time}` <= `${first.date}T${first.time}` ? `Round ${round + 1} must come after round ${round}.` : undefined;
+  const valid = (s: Slot, timeError?: string) => !!s.interviewerId && !timeError;
 
   function book(s: Slot, r: number) {
     const name = nameOf(s.interviewerId);
@@ -84,7 +87,7 @@ export function ScheduleInterviewDialog({ app, open, onOpenChange }: { app: JobA
 
   function submit() {
     setTried(true);
-    if (!valid(first) || (addSecond && !valid(second))) return;
+    if (!valid(first, firstTimeError) || (addSecond && !valid(second, secondTimeError))) return;
     book(first, round);
     if (addSecond && !nextMode) book(second, round + 1);
     setBooked({ round, date: first.date, time: first.time, interviewerName: nameOf(first.interviewerId) });
@@ -125,7 +128,7 @@ export function ScheduleInterviewDialog({ app, open, onOpenChange }: { app: JobA
         ) : (
           <form className="space-y-5" onSubmit={e => { e.preventDefault(); submit(); }}>
             {interviewers.length === 0 && <p className="text-sm text-danger-700 dark:text-rose-300">No interviewer available: add a CEO / Owner, Sales Manager or Operations Admin first.</p>}
-            <SlotFields idPrefix="iv1" slot={first} onChange={setFirst} interviewers={interviewers} tried={tried} />
+            <SlotFields idPrefix="iv1" slot={first} onChange={setFirst} interviewers={interviewers} tried={tried} timeError={firstTimeError} />
             {!nextMode && (
               <>
                 <div className="flex items-center gap-2">
@@ -135,7 +138,7 @@ export function ScheduleInterviewDialog({ app, open, onOpenChange }: { app: JobA
                 {addSecond && (
                   <fieldset className="space-y-3 rounded-md border border-border p-4">
                     <legend className="px-1 text-sm font-semibold text-primary">Round {round + 1}</legend>
-                    <SlotFields idPrefix="iv2" slot={second} onChange={setSecond} interviewers={interviewers} tried={tried} />
+                    <SlotFields idPrefix="iv2" slot={second} onChange={setSecond} interviewers={interviewers} tried={tried} timeError={secondTimeError} />
                   </fieldset>
                 )}
               </>

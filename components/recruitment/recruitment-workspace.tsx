@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { loadApplications, loadLinks, onApplicationsChanged, type ApplicationLink, type JobApplication } from "@/lib/job-applications-store";
-import { ApplicationsView } from "./applications-view";
+import { EMPTY_APPLICATION_FILTERS, type ApplicationFilters } from "@/lib/recruitment";
+import { ApplicationsView, type ApplicationsViewMode } from "./applications-view";
 import { LinksTab } from "./links-tab";
 import { ApplicationDetail } from "./application-detail";
 
@@ -26,6 +27,9 @@ export function JobApplicationsWorkspace() {
   const [loaded, setLoaded] = useState(false);
   const [tab, setTab] = useState<"applications" | "links">("applications");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Kept here (not in the list) so Back from an application returns to the same filtered view.
+  const [filters, setFilters] = useState<ApplicationFilters>(EMPTY_APPLICATION_FILTERS);
+  const [view, setView] = useState<ApplicationsViewMode>("list");
   // Whether the open detail was pushed by this page (then Back = history.back()).
   const [pushed, setPushed] = useState(false);
 
@@ -77,7 +81,8 @@ export function JobApplicationsWorkspace() {
         <TabsTrigger value="links">Application links <span className="ml-1.5 tabular-nums text-muted">{links.length}</span></TabsTrigger>
       </TabsList>
       <TabsContent value="applications" className="mt-0">
-        <ApplicationsView apps={apps} links={links} loaded={loaded} onOpen={open} onShowLinks={() => setTab("links")} />
+        <ApplicationsView apps={apps} links={links} loaded={loaded} onOpen={open} onShowLinks={() => setTab("links")}
+          filters={filters} setFilters={setFilters} view={view} setView={setView} />
       </TabsContent>
       <TabsContent value="links" className="mt-0">
         <LinksTab links={links} apps={apps} loaded={loaded} />

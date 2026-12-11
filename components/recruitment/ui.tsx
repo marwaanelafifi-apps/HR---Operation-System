@@ -78,8 +78,10 @@ export function Lightbox({ preview, onClose }: { preview: PreviewItem | null; on
 }
 
 /** Tinted notice row (success / info / warning / danger) with an optional action. */
-export function Notice({ tone, title, children, action }: {
+export function Notice({ tone, title, children, action, live }: {
   tone: "success" | "info" | "warning" | "danger"; title: string; children?: ReactNode; action?: ReactNode;
+  /** Announce it (role="status"): only for notices that appear after an action. */
+  live?: boolean;
 }) {
   const tones = {
     success: "border-emerald-200 dark:border-emerald-900 bg-success-50 text-success-700 dark:bg-emerald-950 dark:text-emerald-300",
@@ -88,7 +90,7 @@ export function Notice({ tone, title, children, action }: {
     danger: "border-rose-200 dark:border-rose-900 bg-danger-50 text-danger-700 dark:bg-rose-950 dark:text-rose-300",
   };
   return (
-    <div role="status" className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3", tones[tone])}>
+    <div role={live ? "status" : undefined} className={cn("flex flex-wrap items-center justify-between gap-3 rounded-lg border px-4 py-3", tones[tone])}>
       <div className="min-w-0">
         <p className="text-sm font-semibold">{title}</p>
         {children && <div className="mt-0.5 text-sm">{children}</div>}

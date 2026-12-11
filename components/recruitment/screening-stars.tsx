@@ -67,14 +67,14 @@ export function ScreeningStars({ appId, applicant, score, decision, readOnly, si
               tabIndex={current ? (current === s ? 0 : -1) : (s === 1 ? 0 : -1)}
               onMouseEnter={() => setHover(s)}
               onClick={e => { e.stopPropagation(); rate(s); }}
-              className="rounded-sm p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+              className="rounded-sm p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
             >
               <Star aria-hidden className={cn(icon, "transition-colors duration-fast", lit ? "fill-amber-400 text-amber-500" : "text-slate-300 hover:text-amber-400 dark:text-slate-600")} />
             </button>
           );
         })}
       </div>
-      {label}
+      {current ? label : <span className="text-xs text-muted">Not scored</span>}
     </div>
   );
 }

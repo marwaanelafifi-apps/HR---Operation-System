@@ -12,7 +12,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { WAIcon } from "@/components/ui/wa-icon";
 import { logAuditEvent } from "@/lib/audit-log";
 import { fmtEGPFull, fmtWeekdayDateYear, todayISO } from "@/lib/format";
-import { firstNameOf } from "@/lib/recruitment";
+import { firstNameOf, openItemsBeforeAccept } from "@/lib/recruitment";
 import { acceptText, rejectText, waSendUrl } from "@/lib/recruitment-messages";
 import { acceptApplication, logCandidateComm, rejectApplication, type JobApplication } from "@/lib/job-applications-store";
 import { WA_BUTTON, openWhatsApp } from "../shared";
@@ -45,6 +45,7 @@ export function DecisionDialog({ app, type, open, onOpenChange, onAccepted }: {
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- reset only when the dialog opens
 
   const firstName = firstNameOf(app.fullName);
+  const openItems = openItemsBeforeAccept(app);
   const msg = isAccept ? acceptText(firstName, feedback, startDate) : rejectText(firstName, feedback);
   const salaryNum = salary ? Number(salary) : undefined;
   const salaryInvalid = salary !== "" && (!Number.isFinite(salaryNum) || (salaryNum ?? 0) < 0);
@@ -92,7 +93,7 @@ export function DecisionDialog({ app, type, open, onOpenChange, onAccepted }: {
             <MessagePreview text={msg} />
             {sent && <p role="status" className="text-sm text-muted">Opened in WhatsApp and logged in Comms.</p>}
             <DialogFooter>
-              <Button variant="outline" onClick={() => onOpenChange(false)}>{isAccept ? "Do this later" : "Close"}</Button>
+              <Button variant="outline" onClick={() => onOpenChange(false)}>Close</Button>
               {app.phone && (
                 <Button variant={isAccept ? "outline" : "default"} className={isAccept ? undefined : WA_BUTTON} onClick={send}>
                   <WAIcon className="h-4 w-4" /> {sent ? "Send again" : isAccept ? "Send acceptance" : "Send rejection message"}
@@ -110,6 +111,13 @@ export function DecisionDialog({ app, type, open, onOpenChange, onAccepted }: {
               <DialogDescription>{app.fullName} · {app.jobTitle}</DialogDescription>
             </DialogHeader>
             <form className="space-y-4" onSubmit={e => { e.preventDefault(); submit(); }}>
+              {isAccept && openItems.length > 0 && (
+                <div className="rounded-md border border-amber-200 bg-warning-50 p-3 text-sm text-warning-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
+                  <p className="font-semibold">Still open on this application</p>
+                  <ul className="mt-1 list-disc pl-5">{openItems.map(i => <li key={i}>{i}</li>)}</ul>
+                  <p className="mt-1">You can still accept; these stay as they are.</p>
+                </div>
+              )}
               {isAccept && (
                 <div className="grid gap-4 sm:grid-cols-2">
                   <FormField label="Start date (first day)" help="Goes into the message and pre-fills the join date.">

@@ -56,12 +56,12 @@ export function LinksTab({ links, apps, loaded }: { links: ApplicationLink[]; ap
           <Button variant="ghost" size="sm" className="w-8 px-0" aria-label={`More actions for ${link.jobTitle}`}><MoreHorizontal aria-hidden className="h-4 w-4" /></Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onSelect={() => edit(link)}><Pencil aria-hidden className="h-4 w-4" /> Edit</DropdownMenuItem>
+          <DropdownMenuItem className="gap-2" onSelect={() => edit(link)}><Pencil aria-hidden className="h-4 w-4" /> Edit</DropdownMenuItem>
           {link.active
-            ? <DropdownMenuItem onSelect={() => setConfirm({ kind: "deactivate", link })}><PowerOff aria-hidden className="h-4 w-4" /> Deactivate</DropdownMenuItem>
-            : <DropdownMenuItem onSelect={() => reactivateLink(link.token)}><Power aria-hidden className="h-4 w-4" /> Reactivate</DropdownMenuItem>}
+            ? <DropdownMenuItem className="gap-2" onSelect={() => setConfirm({ kind: "deactivate", link })}><PowerOff aria-hidden className="h-4 w-4" /> Deactivate</DropdownMenuItem>
+            : <DropdownMenuItem className="gap-2" onSelect={() => reactivateLink(link.token)}><Power aria-hidden className="h-4 w-4" /> Reactivate</DropdownMenuItem>}
           <DropdownMenuSeparator />
-          <DropdownMenuItem onSelect={() => setConfirm({ kind: "delete", link })} className="text-danger-700 focus:text-danger-700 dark:text-rose-300"><Trash2 aria-hidden className="h-4 w-4" /> Delete</DropdownMenuItem>
+          <DropdownMenuItem onSelect={() => setConfirm({ kind: "delete", link })} className="gap-2 text-danger-700 focus:text-danger-700 dark:text-rose-300"><Trash2 aria-hidden className="h-4 w-4" /> Delete</DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
