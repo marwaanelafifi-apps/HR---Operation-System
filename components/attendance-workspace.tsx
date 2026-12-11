@@ -12,6 +12,8 @@ import { ATTENDANCE_CHANGED, loadMonthRecords, readAttendanceRecord, writeAttend
 import { calcDelayMinutes, calcEarlyMinutes, deductionForDelay, deductionLabel, getHolidayName, loadWorkSchedule, offDaysInMonth, shiftEndHHMM, type WorkSchedule } from "@/lib/work-schedule";
 import { deductionsForEmployeeInMonth, loadDailyTasks, type CRMDeduction, type DailyTaskType } from "@/lib/crm-store";
 import { useIdentity } from "@/components/identity-context";
+import { canAccessRoute } from "@/lib/access";
+import { hrTabHref } from "@/lib/hr-tabs";
 
 type Blocked =
   | { kind: "outside"; distance: number; radius: number; accuracy: number }
@@ -23,7 +25,9 @@ const clock = (iso: string) => new Intl.DateTimeFormat("en", { hour: "numeric", 
 type Tab = "today" | "month";
 
 export function AttendanceWorkspace() {
-  const { employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME, department: EMPLOYEE_DEPT } = useIdentity();
+  const { employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME, department: EMPLOYEE_DEPT, employeeRole } = useIdentity();
+  // Only people who can open HR get a link to the office settings.
+  const canEditOffice = canAccessRoute("/hr", employeeRole);
   const [ready, setReady] = useState(false);
   const [tab, setTab] = useState<Tab>("today");
   const [office, setOffice] = useState<OfficeLocation>({ name: "", radius: "150" });
@@ -232,8 +236,12 @@ export function AttendanceWorkspace() {
                 <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
                 <div className="flex-1">
                   <h2 className="text-base font-semibold text-amber-900 dark:text-amber-100">Office location is not set yet</h2>
-                  <p className="mt-1 text-sm leading-6 text-amber-800 dark:text-amber-200">Check-in needs the office location. An admin sets it once in the Admin panel, under Office location.</p>
-                  <Button asChild className="mt-4"><Link href="/admin"><MapPin className="h-4 w-4" />Open Admin panel</Link></Button>
+                  <p className="mt-1 text-sm leading-6 text-amber-800 dark:text-amber-200">
+                    {canEditOffice
+                      ? "Check-in needs the office location. Set it once in HR › Office & Schedule."
+                      : "Check-in needs the office location. HR sets it once in HR › Office & Schedule; ask them to add it."}
+                  </p>
+                  {canEditOffice && <Button asChild className="mt-4"><Link href={hrTabHref("office-schedule")}><MapPin className="h-4 w-4" />Open Office &amp; Schedule</Link></Button>}
                 </div>
               </div>
             </section>
@@ -447,7 +455,7 @@ export function AttendanceWorkspace() {
             <p className="mt-0.5 text-xs text-slate-500">{hasOffice ? `Check in within ${radius} m` : "Location not set"}</p>
             {workSchedule && (
               <p className="mt-3 text-xs text-slate-400">
-                Schedule configured by admin. <Link href="/admin" className="font-semibold text-brand-700 hover:underline dark:text-brand-300">Edit in Admin → Work schedule</Link>
+                Schedule set by HR.{canEditOffice && <> <Link href={hrTabHref("office-schedule")} className="font-semibold text-brand-700 hover:underline dark:text-brand-300">Edit in HR › Office &amp; Schedule</Link></>}
               </p>
             )}
           </section>

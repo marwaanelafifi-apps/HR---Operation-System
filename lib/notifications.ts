@@ -7,6 +7,7 @@ import { loadAdjustments, loadExtraTasks } from "./crm-store";
 import { loadWorkSchedule, loadHolidayNotices } from "./work-schedule";
 import { loadEmployees, hasLoginCredential, WELCOME_TOKEN_TTL_DAYS } from "./employees-store";
 import { fmtDateGB, todayISO, relTime } from "./format";
+import { hrTabHref } from "./hr-tabs";
 import { loadApplications, loadLinks } from "./job-applications-store";
 import { loadDeals } from "./deals-store";
 import type { GlobalIdentity } from "./identity-store";
@@ -358,10 +359,10 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         notifications.push({
           id: `confirm-holiday-${h.date}`,
           title: `Send holiday announcement: ${h.name}`,
-          desc: `${DOW[dow]} ${fmtDateGB(h.date)} · ${when} — confirm in Admin → Holidays`,
+          desc: `${DOW[dow]} ${fmtDateGB(h.date)} · ${when} — confirm in HR › Holidays`,
           time: "now",
           unread: true,
-          href: "/admin",
+          href: hrTabHref("holidays"),
           tone: "warning",
           _ts: now,
         });
