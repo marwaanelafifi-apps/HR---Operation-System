@@ -8,7 +8,7 @@
 //     calendar count in `calendarDays`.
 // A7  Overlap: another approved or waiting leave of the same person on any of the same days.
 
-import { addDaysISO, fmtWeekdayDate, parseLocalDate } from "./format";
+import { addDaysISO, fmtDateRange, fmtWeekdayDate, parseLocalDate } from "./format";
 import { getHolidayName, isDayOff, type WorkSchedule } from "./work-schedule";
 import type { KeyValueStorage } from "./request-id-migration";
 
@@ -107,4 +107,20 @@ export function migrateLeaveWorkingDays(storage: KeyValueStorage, schedule: Work
   }
   storage.setItem(LEAVE_WORKING_DAYS_FLAG, new Date().toISOString());
   return changed;
+}
+
+// ── Balance while deciding (A7) ──────────────────────────────────────────────
+
+/**
+ * The person's yearly balance around one request: what is left before it (other approved or
+ * waiting leave counted), after approving it, and whether it would overdraw.
+ */
+export function leaveBalanceAround(entitlement: number, usedByOthers: number, days: number): { entitlement: number; before: number; after: number; over: boolean } {
+  const before = entitlement - usedByOthers;
+  return { entitlement, before, after: before - days, over: days > before };
+}
+
+/** "Ahmed's annual leave 14 – 16 Dec 2026 (approved)" lines for the overlap flag. */
+export function overlapSummary(list: readonly { fromDate: string; toDate: string; status: string; leaveType: string }[]): string[] {
+  return list.map(o => `${leaveTypeShort(o.leaveType)} leave ${fmtDateRange(o.fromDate, o.toDate)} (${o.status === "approved" ? "approved" : "waiting"})`);
 }

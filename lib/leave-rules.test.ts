@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   EMERGENCY_BACKDATE_DAYS, LEAVE_WORKING_DAYS_FLAG, describeDaysOff, earliestLeaveStart, isEmergencyLeave, latestLeaveEnd, leaveTypeShort,
-  migrateLeaveWorkingDays, workingDaysIn,
+  leaveBalanceAround, migrateLeaveWorkingDays, overlapSummary, overlappingLeave, workingDaysIn,
 } from "./leave-rules";
 import { DEFAULT_SCHEDULE, type WorkSchedule } from "./work-schedule";
 import { leaveErrors } from "./my-requests";
@@ -96,5 +96,27 @@ describe("working-day recount of existing leave", () => {
     const s = memoryStorage();
     expect(migrateLeaveWorkingDays(s, schedule)).toBe(0);
     expect(s.getItem(LEAVE_WORKING_DAYS_FLAG)).toBeTruthy();
+  });
+});
+
+describe("approvals context (A7)", () => {
+  const v = (id: string, fromDate: string, toDate: string, status = "approved", employeeId = "mona") => ({ id, employeeId, fromDate, toDate, status, leaveType: "Annual" });
+  it("finds approved or waiting leave of the same person on any shared day", () => {
+    const others = [
+      v("a", "2026-12-10", "2026-12-14"),
+      v("b", "2026-12-16", "2026-12-17", "pending"),
+      v("c", "2026-12-14", "2026-12-14", "rejected"),
+      v("d", "2026-12-14", "2026-12-15", "withdrawn"),
+      v("e", "2026-12-14", "2026-12-15", "approved", "other"),
+      v("self", "2026-12-14", "2026-12-16", "pending"),
+    ];
+    const hits = overlappingLeave({ id: "self", employeeId: "mona", fromDate: "2026-12-14", toDate: "2026-12-16" }, others);
+    expect(hits.map(h => h.id)).toEqual(["a", "b"]);
+    expect(overlapSummary(hits)).toEqual(["Annual leave 10 – 14 Dec 2026 (approved)", "Annual leave 16 – 17 Dec 2026 (waiting)"]);
+    expect(overlappingLeave({ employeeId: "mona", fromDate: "2026-12-18", toDate: "2026-12-19" }, others)).toEqual([]);
+  });
+  it("balance before and after approving, and overdraw", () => {
+    expect(leaveBalanceAround(21, 5, 3)).toEqual({ entitlement: 21, before: 16, after: 13, over: false });
+    expect(leaveBalanceAround(15, 14, 3)).toMatchObject({ before: 1, after: -2, over: true });
   });
 });

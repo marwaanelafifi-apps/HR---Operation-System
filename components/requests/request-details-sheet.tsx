@@ -43,10 +43,12 @@ function rowsFor(item: HRRequestItem): [string, string | undefined][] {
 }
 
 /** Everything about one request, label above value; `actions` (HR) sit in the footer. */
-export function RequestDetailsSheet({ item, onOpenChange, actions, showEmployee = true }: {
+export function RequestDetailsSheet({ item, onOpenChange, actions, context, showEmployee = true }: {
   item: HRRequestItem | null;
   onOpenChange: (open: boolean) => void;
   actions?: ReactNode;
+  /** Shown under the header (HR: balance and overlaps while deciding). */
+  context?: ReactNode;
   showEmployee?: boolean;
 }) {
   return (
@@ -59,6 +61,7 @@ export function RequestDetailsSheet({ item, onOpenChange, actions, showEmployee 
               <SheetTitle className="mt-2">{showEmployee ? item.data.employeeName : `${KIND_LABEL[item.kind]} request`}</SheetTitle>
               <SheetDescription>{requestWhen(item)}</SheetDescription>
             </SheetHeader>
+            {context}
             <dl className="grid flex-1 content-start gap-4 p-5 sm:grid-cols-2">
               {rowsFor(item).filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} className={k === "Reason" || k === "Purpose" || k === "Note" ? "sm:col-span-2" : undefined}>

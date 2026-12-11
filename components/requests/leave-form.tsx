@@ -7,12 +7,14 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { fmtDateGB, fmtDateRange, todayISO } from "@/lib/format";
-import { EMERGENCY_BACKDATE_DAYS, describeDaysOff, earliestLeaveStart, isEmergencyLeave, latestLeaveEnd, workingDaysIn } from "@/lib/leave-rules";
+import {
+  EMERGENCY_BACKDATE_DAYS, describeDaysOff, earliestLeaveStart, isEmergencyLeave, latestLeaveEnd, overlapSummary, overlappingLeave, workingDaysIn,
+} from "@/lib/leave-rules";
 import { DEFAULT_SCHEDULE, loadWorkSchedule, type WorkSchedule } from "@/lib/work-schedule";
 import { loadEmployees } from "@/lib/employees-store";
 import {
-  ADVANCE_NOTICE_DAYS, LEAVE_TYPE_INFO, addVacation, annualLeaveEntitlement, annualLeaveUsed,
-  onHRRequestsChanged, type LeaveType,
+  ADVANCE_NOTICE_DAYS, LEAVE_TYPE_INFO, addVacation, annualLeaveEntitlement, annualLeaveUsed, loadHRRequests,
+  onHRRequestsChanged, type LeaveType, type VacationRequest,
 } from "@/lib/hr-requests-store";
 import { leaveErrors, missingList, type FormErrors, type LeaveForm as Form } from "@/lib/my-requests";
 import { ChoiceCard, RequestFormCard, SideCard, SubmittedNotice } from "./form-bits";
@@ -35,13 +37,17 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
   const [used, setUsed] = useState(0);
   const [entitlement, setEntitlement] = useState({ days: 21, label: "21 days a year" });
   const [schedule, setSchedule] = useState<WorkSchedule>(DEFAULT_SCHEDULE);
+  const [mine, setMine] = useState<VacationRequest[]>([]);
 
   useEffect(() => {
     setSchedule(loadWorkSchedule());
     const emp = loadEmployees().find(e => e.id === employeeId);
     const days = annualLeaveEntitlement(emp?.joined ?? "", emp?.birthDate);
     setEntitlement({ days, label: days === 15 ? "first year of service" : days === 30 ? (emp?.birthDate ? "age 50 or over" : "10+ years of service") : "1 to 9 years of service" });
-    const refresh = () => setUsed(annualLeaveUsed(employeeId, year));
+    const refresh = () => {
+      setUsed(annualLeaveUsed(employeeId, year));
+      setMine(loadHRRequests().vacations.filter(v => v.employeeId === employeeId));
+    };
     refresh();
     return onHRRequestsChanged(refresh);
   }, [employeeId, year]);
@@ -54,6 +60,8 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
   const span = useMemo(() => workingDaysIn(form.fromDate, form.toDate, schedule), [form.fromDate, form.toDate, schedule]);
   const days = span.working;
   const maxEndDate = (from: string, max: number) => latestLeaveEnd(from, max, schedule);
+  // A7: the person's own approved or waiting leave on any of the same days (warned, not blocked; HR sees it flagged).
+  const overlaps = useMemo(() => overlappingLeave({ employeeId, fromDate: form.fromDate, toDate: form.toDate }, mine), [employeeId, form.fromDate, form.toDate, mine]);
   const remaining = entitlement.days - used;
   const errors: FormErrors<keyof Form> = tried ? leaveErrors(form, { minDate, maxDays, days }) : {};
 
@@ -129,6 +137,12 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
               <span className="font-semibold tabular-nums text-primary">{days} working day{days === 1 ? "" : "s"}</span> · {fmtDateRange(form.fromDate, form.toDate)}
               {span.off.length > 0 && <> · not counted: {describeDaysOff(span.off)}</>}
             </p>
+          )}
+          {overlaps.length > 0 && (
+            <div className="flex items-start gap-2 rounded-md bg-warning-50 px-3 py-2 text-sm text-warning-700 dark:bg-amber-950 dark:text-amber-200">
+              <AlertTriangle aria-hidden className="mt-0.5 h-4 w-4 shrink-0" />
+              <p>These dates overlap leave you already have: {overlapSummary(overlaps).join("; ")}. You can still send it; HR sees the overlap.</p>
+            </div>
           )}
           {type?.fromBalance && days > remaining && (
             <p className="flex items-start gap-2 rounded-md bg-warning-50 px-3 py-2 text-sm text-warning-700 dark:bg-amber-950 dark:text-amber-200">
