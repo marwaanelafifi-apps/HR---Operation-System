@@ -28,7 +28,8 @@ The present user-facing scope is:
 - **Notifications**: dynamic in-app notifications derived from live localStorage state
 - **Live location relay**: server-side GPS relay for outside meetings (`app/api/meetings/[id]/location`)
 - **Office Supplies**: table-based request management with dropdown status selector, inline cost input for "Done", role-based permissions (`supplies_view_all`, `supplies_manage`, `supplies_view_cost`)
-- **HR Management page** (`/hr`): tabbed workspace — Employees, Office & Schedule, Holidays, Announcements, Approvals (leave/excuse/letter requests with inline Approve/Decline buttons and detail popup)
+- **HR page** (`/hr`): tabbed workspace — Employees, Recruitment, Approvals (one review queue for leave/excuse/letter), Office & Schedule, Holidays, Announcements
+- **My Requests** (`/requests`): leave, excuse and HR-letter forms plus the person's request history (old `/requests/excuse` redirects)
 - **Meeting Approvals page** (`/approvals`): dedicated sidebar page for outside meeting approvals only (no leave/excuse/letter — those are in HR Management > Approvals)
 - **Recruitment** (`/hr?tab=recruitment`, `components/job-applications-workspace.tsx`): full end-to-end hiring pipeline — application links, online form, CV shortlist scoring, exam with proctoring, multi-round interviews, accept/reject with WA notifications, onboarding to employee
 
@@ -104,7 +105,7 @@ Radix-based primitive library. Import these instead of building ad-hoc UI.
 | `Select` | `select.tsx` | Select | Full Radix Select with trigger/content/item |
 | `Checkbox` | `checkbox.tsx` | Checkbox | Accessible checkbox |
 | `Switch` | `switch.tsx` | Switch | Toggle switch |
-| `Dialog` | `dialog.tsx` | Dialog | Modal dialog with overlay |
+| `Dialog` | `dialog.tsx` | Dialog | Modal dialog with overlay; Esc / Close give focus back to whatever opened it (menu items resolve to their menu trigger; `return-focus.ts`, rule tested in `lib/return-focus.ts`) — also `Sheet` |
 | `Sheet` | `sheet.tsx` | Dialog | Side panel (top/right/bottom/left) |
 | `ConfirmDialog` | `confirm-dialog.tsx` | Dialog | Destructive action confirmation |
 | `Tabs` | `tabs.tsx` | Tabs | Tabbed navigation |
@@ -121,7 +122,8 @@ Radix-based primitive library. Import these instead of building ad-hoc UI.
 | `Pagination` | `pagination.tsx` | — | Page navigation |
 | `Timeline` | `timeline.tsx` | — | Vertical event timeline |
 | `Toolbar` | `toolbar.tsx` | — | Toolbar with search + filter slots |
-| `DatePicker` | `date-picker.tsx` | Popover | `YYYY-MM-DD` field + calendar: arrows / Home / End / PageUp / PageDown (Shift = year), Enter picks, Esc closes (only the calendar) and returns focus; `min` / `max`; grid logic in `lib/date-grid.ts` (tested) |
+| `SortableHead` | `sortable-head.tsx` | — | Table header cell that sorts (`aria-sort`); used by Employees, HR Approvals, My requests history |
+| `DatePicker` | `date-picker.tsx` | Popover | `YYYY-MM-DD` value, shown as "11 Dec 2026" (never numeric) + calendar: arrows / Home / End / PageUp / PageDown (Shift = year), Enter picks, Esc closes (only the calendar) and returns focus; `min` / `max`; grid logic in `lib/date-grid.ts` (tested) |
 
 ### Category palette (`lib/category-palette.ts`)
 Eight muted, non-purple hues (`teal blue cyan green amber orange rose slate`) for telling neighbouring **categories** apart: `CATEGORY_PILL` (700 on 50 / 300 on 950, AA-tested in `lib/category-palette.test.ts`), `CATEGORY_DOT`, `CATEGORY_ICON`, and `rolePillClass(role)` for employee role chips. Statuses use `<StatusPill />` (semantic tones, plus `cyan`/`orange` where a pipeline needs more stages; `hue=` takes any category hue and wins over `tone`, used by Recruitment's `STATUS_HUE`). Neighbours never share a hue; colour is never the only signal. Tailwind scans `lib/**` too, because these class strings live there. Semantic colours (`success-500` …) are `var()` hex values, so opacity modifiers such as `border-warning-500/30` generate nothing: use a palette shade instead.
@@ -177,7 +179,7 @@ All date and display helpers. Import from here; do **not** redefine these inline
 | `lastSeenAgo` | `(ISO?, now?) → string` | Admin Users: "Never" / "Just now" / "5m ago" … "12d ago" |
 | `elapsedAgo` | `(ISO, now?) → string` | Live tracking: "just now" / "12s ago" / "3m 4s ago" / "1h 5m ago" |
 
-The display formats are not interchangeable: use the one the screen already shows. Their output is locked by `lib/format-display.test.ts`; do not add another local `fmtDate`/`fmtTime`/`friendlyDate`/`initials`.
+Also `fmtDateRange(from, to?)` → "5 – 8 Dec 2026" / "28 Dec 2026 – 2 Jan 2027". **Displayed dates are never all-numeric** (03/04 is ambiguous): use one of these helpers; storage stays ISO (tested in `lib/format-display.test.ts`). The display formats are not interchangeable: use the one the screen already shows. Their output is locked by `lib/format-display.test.ts`; do not add another local `fmtDate`/`fmtTime`/`friendlyDate`/`initials`.
 
 **Dates:** a calendar date is always the user's *local* date. Never use `toISOString().slice(0, 10)` — that is the UTC date and is "yesterday" after midnight in Cairo.
 
@@ -333,7 +335,7 @@ Get-NetTCPConnection -LocalPort 3000,3001 -State Listen -ErrorAction SilentlyCon
   ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b|6` and optionally `--pages key1,key2` (6 keys so far: `lifecycle`, `targets`, `requests`, reusing the 5b suites; `admin`; `recruitment`; output `docs/screenshots/phase-6/`) (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`, `requests`; the meetings/approvals/lifecycle/targets/requests suites also log any sideways overflow, and lifecycle/targets/requests log console errors). Never create one-off screenshot scripts.
+**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b|6` and optionally `--pages key1,key2` (6 keys: `lifecycle`, `targets`, `client-requests` reusing the 5b suites; `admin`; `recruitment`; `shell` (chat placement); `hr`, `profile`, `requests` (My Requests); focus-return checks via `checkFocusReturn`; output `docs/screenshots/phase-6/`) (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`, `requests`; the meetings/approvals/lifecycle/targets/requests suites also log any sideways overflow, and lifecycle/targets/requests log console errors). Never create one-off screenshot scripts.
 
 To run the currently built UI in Docker:
 
@@ -372,14 +374,14 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `loadRoles()` returns the live roles list (default roles + any user-added roles stored under `opshub_roles`).
 - `hasPermission(role, key)` is the single truth-check used by components.
 - Every switch is enforced; `PERMISSION_DEFS[].appliesTo` names the screen and is shown in Settings › Roles:
-  `submit_outside_meeting` → Client Meetings "New" buttons · `submit_excuse` / `submit_leave` → Excuse / Vacation tabs in HR & Attendance · `approve_outside_meeting` → `/approvals` route · `approve_excuse` → excuse rows in HR › Approvals · `view_team_attendance` → Finance › Employees Attendance · `manage_zones` → Settings › Zones · `unlock_attendance` → Settings › Locks › Attendance · `manage_all_leads` → Leads edit/delete · `view_lead_timeline` / `view_lead_rating` → lead detail · `supplies_*` → Office Supplies.
+  `submit_outside_meeting` → Client Meetings "New" buttons · `submit_excuse` / `submit_leave` → Excuse / Leave tabs in My Requests · `approve_outside_meeting` → `/approvals` route · `approve_excuse` → excuse rows in HR › Approvals · `view_team_attendance` → Finance › Employees Attendance · `manage_zones` → Settings › Zones · `unlock_attendance` → Settings › Locks › Attendance · `manage_all_leads` → Leads edit/delete · `view_lead_timeline` / `view_lead_rating` → lead detail · `supplies_*` → Office Supplies.
 - A new switch must be wired to a screen in the same change, or hidden with the note "Available after backend phase".
 
 ## Access control (`lib/access.ts`)
 
 - `ROUTE_ACCESS` holds one rule per route in `app/(app)` (`{ roles }` or `{ permission }`); the most specific prefix wins and **unknown routes are denied**. Add a rule whenever you add a page.
 - The app shell uses `canAccessRoute(pathname, role)` for both the sidebar and the route guard; a denied route renders `<NoAccess />`. Nothing renders until the session check (`app/(app)/layout.tsx`) and identity hydration have finished.
-- Legacy routes are HTTP redirects from `next.config.ts` (list and tests in `lib/legacy-redirects.ts`; the page files keep a `redirect()` fallback; not in `ROUTE_ACCESS`): `/crm/settings` → `/admin?tab=task-rules`; `/settings` → `/hr?tab=office-schedule`; `/employees` → `/hr?tab=employees`; `/employees/[id]` → `/profile?employeeId=[id]`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`.
+- Legacy routes are HTTP redirects from `next.config.ts` (list and tests in `lib/legacy-redirects.ts`; the page files keep a `redirect()` fallback; not in `ROUTE_ACCESS`): `/crm/settings` → `/admin?tab=task-rules`; `/settings` → `/hr?tab=office-schedule`; `/employees` → `/hr?tab=employees`; `/employees/[id]` → `/profile?employeeId=[id]`; `/bookings`, `/meetings/[id]`, `/meetings/request` → `/meetings`; `/field-agents`, `/management/meetings` → `/client-lifecycle?tab=meetings`; `/management/requests` → `/client-lifecycle?tab=requests`; `/crm` → `/crm/tasks`; `/job-applications` → `/hr?tab=recruitment`; `/requests/excuse?tab=attendance` → `/attendance`, any other `/requests/excuse?…` → `/requests?…` (query kept; `has` conditions; the frozen Home links rely on it).
 - `/client-lifecycle` (sidebar and page title **Team Pipeline**, `components/client-lifecycle-workspace.tsx`) reads and writes `?tab=requests|meetings|deals|targets` (`router.replace`; unknown → requests, `lib/client-lifecycle.ts`). Radix Tabs at ≥768 px, a Select below. Requests and Meetings tabs have search + From/To date range + Clear filters (`filterRequests`; `filterTeamMeetings` / `meetingMatchesSearch` in `lib/client-lifecycle.ts`) and a Skeleton while loading. Tab bodies render no heading of their own (`DealsWorkspace` / `SalesTargetWorkspace` take `embedded`); Requests and Meetings are a Table at ≥1024 px and cards below (Requests share `RequestsTable` / `RequestCard` / `RequestDetailsSheet` from `components/crm/` with CRM › Client Requests; `ClientContact` / `MeetingPlace` / `DetailsDialog readOnly` from `components/meetings/`).
 - Notifications whose link the viewer cannot open are dropped (`getNotifications` filters by `canAccessRoute`).
 - Prototype only: rules run in the browser against the switchable identity; the backend phase must enforce them server-side.
@@ -526,14 +528,27 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - **Employees Attendance tab**: employee selector, month navigator, 4 stat tiles (Present/Late/Absent/Hours), 3 payroll tiles (Deductions/Bonuses/Net), attendance calendar with day-detail modal, all-employees summary table. CSV export per employee or all.
 - **Office Supplies Expenses tab**: 4 period tiles (Today/Month/Quarter/Year) showing `supplyExpenses()` totals, plus a recent fulfilled requests list.
 
-## HR Management page (`components/hr-workspace.tsx`)
+## HR page (`components/hr-workspace.tsx`, `components/hr/`) — Phase 6c
 
-- Tabbed workspace at `/hr` with 6 tabs: Employees, Office & Schedule, Holidays, Announcements, Recruitment, Approvals. `?tab=<key>` deep-links to a tab.
-- **Approvals tab** (`HRApprovalsTab`): table view for leave, excuse, and HR letter requests.
-  - Dual TabBar filters: type (All types / Leave / Excuses / HR Letters) + status (Waiting / Approved / Declined / All).
-  - Inline **Approve** / **Decline** buttons in the Action column (no modal). Declining opens an inline note input row.
-  - **Details column** is clickable (teal text) — opens a `DetailModal` showing all request fields (varies by type: vacation dates/days/reason, excuse slot/time/hours, letter purpose/addressee/needed-by).
-  - `handleDecide()` calls `decide()` for excuses or `decideHR()` for vacation/letter.
+- PageHeader **HR** (no eyebrow). Radix Tabs synced with `?tab=` (`lib/hr-tabs.ts`, tested: `HR_TABS`, `parseHRTab`, `hrTabQuery`, `hrTabHref`; unknown → employees; leaving Recruitment drops `?application=`), a Select below 768 px, the waiting count on Approvals, the Settings unsaved-changes guard (`UnsavedGuardContext` now takes any tab key). Tab order: Employees, Recruitment, Approvals, Office & Schedule, Holidays, Announcements. Links to a tab use `hrTabHref()` (holiday notification, attendance office links).
+- **Employees** (`hr/employees/`): Toolbar (search name/email/code/phone digits, department, role, status, probation), sortable Table ≥1024 px (avatar, role pill, department, status, joined, probation badge), cards below; every row opens `/profile?employeeId=`. New-hires panel (last 30 days). **Add employee** Dialog: role and department are chosen on purpose (no Broker/Sales default), email/phone/duplicate email/code checks; opens the new profile. Rules: `lib/hr-employees.ts` (tested: probation state/label, filters, sort, `validateNewEmployee`, `validateProfileEdit`).
+- **Approvals** (`hr/approvals/approvals-tab.tsx`): one queue for leave/excuse/letter (`lib/hr-request-items.ts`, tested: items, labels, filters, counts, sort, `decisionNoteError`, audit action names). Status chips (Waiting default) + type Select with counts + search; sortable table / cards; details in `RequestDetailsSheet`; Approve / Decline through `DecisionDialog` — **declining requires a reason** (approve note optional). Excuses follow `approve_excuse`; audit events unchanged. Shared with My Requests: `components/requests/{request-pills,request-details-sheet,decision-dialog}.tsx`.
+- **Office & Schedule** (`hr/office-schedule/`): one save model for the tab — edits stay local, sticky `SaveBar` names what changed, Save validates the office first, Discard, tab/page leave guard. Saving merges into the stored schedule (holidays are never written back). Working-day `Switch` per day, Saturday radiogroup, late-arrival rules worded relative to each day's start (stored rule labels unchanged). Rules: `lib/office-schedule-form.ts` (tested).
+- **Holidays** (`hr/holidays/`): year tabs open on the year of the next holiday; one weekday date column; past holidays keep only Remove; Add / Move are Dialogs with DatePicker; Remove, Reset, Send notice and Revoke notice all use `ConfirmDialog`. Notice roles unchanged (`HOLIDAY_NOTICE_ROLES` in `lib/holidays-view.ts`, tested).
+- **Announcements**: `AnnouncementsWorkspace` takes `embedded` (no own header inside HR; `/announcements` keeps a PageHeader); compose Dialog targets everyone / a department / chosen people from the **live** employee list; delete via ConfirmDialog. Rules: `lib/announcements-view.ts` (tested).
+
+## Employee Profile (`components/profile/`, `/profile`) — Phase 6c
+
+- `components/employee-profile.tsx` re-exports `components/profile/employee-profile.tsx`. Own view: PageHeader "My profile"; HR view (`?employeeId=` another person, HR / management roles — unchanged rule): the header card carries the h1, "Back to Employees", and the shell's breadcrumb/sidebar say HR (`navContextPath` / `contextBreadcrumbs` in `lib/nav-config.ts`, tested).
+- Header card: photo/initials, role pill, status, probation badge, contact chips (copy, WhatsApp). HR actions: Edit (Dialog, discard prompt; role/department/status stay in Settings › Users), Create login account, Send welcome link; More menu: request all open documents, send a new welcome link (confirmed: it invalidates the old one), change role/status in Settings. All actions are attributed to the signed-in user.
+- Tabs (`lib/employee-profile.ts`, tested): Overview, Documents, Attendance, Requests; HR only: Probation, Activity. Documents: "Not requested" wording, National ID blurred until revealed (`IdImage` from Recruitment), PDF/image ≤ 5 MB stated, every remove/reset/delete confirmed. Attendance: deductions/bonuses this month, excuse hours, leave used; check-in counts only on your own profile (records live on each device). Probation: decision opens 7 days before the end; Extend asks for a new end date and keeps tracking; every decision is audit-logged (`probation_decided`).
+- Equipment store moved to `lib/equipment-store.ts` (same key/event).
+
+## My Requests (`/requests`, `components/requests/`) — Phase 6c
+
+- PageHeader "My requests"; tabs Leave / Excuse / HR letter / History synced with `?tab=` (`lib/my-requests.ts`, tested; `vacation` is an alias of `leave`); Leave and Excuse follow `submit_leave` / `submit_excuse`. Attendance is not a tab (own page).
+- Forms on FormField / DatePicker / Select; the submit row names what is still missing. Leave rules unchanged (2 days' notice, per-type limit, non-blocking balance warning). Excuse: month and reset date derived from today; an excuse longer than the hours left is refused (no silent truncation); half-hour units. Letter: letter type (existing optional store field) now asked.
+- History: type/status filters with counts, sortable table / cards, HR's note, details Sheet. Records are still matched by name for excuses/letters and by id for leave (store shapes unchanged).
 
 ## Meeting Approvals page (`components/approvals-workspace.tsx`)
 
@@ -546,7 +561,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 ## Admin panel (`components/admin/`)
 
 - Split in Phase 6a: `components/admin/admin-panel.tsx` composes one folder per tab (`zones/`, `locks/`, `roles/`, `users/`, `departments/`, `projects/`, `audit/`). Users' save routine is `components/admin/users/save-user.ts`.
-- The HR-owned tabs live in `components/hr/` (`holidays/`, `office-schedule/`, `profiles/`) and are imported by `hr-workspace.tsx`; their redesign is Phase 6c.
+- The HR-owned tabs live in `components/hr/` (`employees/`, `approvals/`, `holidays/`, `office-schedule/`) and are imported by `hr-workspace.tsx` (redesigned in Phase 6c).
 
 - Page title **Settings** (`PageHeader`, no eyebrow or banner). Radix Tabs synced with `?tab=` (`lib/admin-tabs.ts`, tested; `router.replace`; unknown or hidden → `users`), a Select below 768 px. 8 tabs: Users, Roles (`?tab=permissions`), Departments, Audit Trail, Zones, Locks, Projects in Market, CRM Task Rules (`?tab=task-rules`). Zones and Locks › Attendance follow their permission switches. `?linkEmployee=` (Users) is dropped when switching to another tab.
 - HR-related tabs (HR Profiles, Office & Schedule, Holidays, Announcements) removed — these live in the HR Management page (`/hr`).
@@ -556,7 +571,6 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - **Zones**: preview only — the list resets on reload and the meeting forms use the default list (saving zones is available after the backend phase).
 - **Locks**: Attendance lists every active employee from the live store (unlock map in `lib/office-location.ts` unchanged), each change audit-logged; Locked assessments unlock with feedback and an audit event.
 - **Projects in Market**: search, salesperson, From/To; unit rows render through `UnitTableView`.
-- `HRProfilesTab`, `OfficeScheduleTab`, `HolidaysTab` are exported from `components/hr/` for `hr-workspace.tsx`.
 
 ## Recruitment (`lib/job-applications-store.ts`, `components/recruitment/`)
 
@@ -567,6 +581,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - Pure rules in `lib/recruitment.ts` (filters, counts, link state, interview/exam state, available actions, labels) and every candidate message in `lib/recruitment-messages.ts` (wording locked by `lib/recruitment.test.ts`). Every WhatsApp number goes through `toWhatsAppNumber`.
 - The detail opens with **Next steps** (`nextSteps()`: overdue rounds, exams to score, upcoming rounds/exams, approval, unsigned contract). A candidate notice (reschedule / cancel / failed round → standard rejection message; interview notes never go to the candidate) stays in the detail until sent or dismissed. List filters and List/Board view live in the workspace, so Back keeps them. Scheduling refuses past slots (`isFutureSlot`, default tomorrow); Accept lists open items (`openItemsBeforeAccept`).
 - A new interview round can be booked whenever none is pending and the application is not Rejected (or Accepted with interviews) — so a cancelled or not-attended round is never a dead end. After a passed round the invite uses the next-round message.
+- List: a second chip next to the StatusPill when the next step is overdue or due today (`dueChip()`: "Round 2 overdue", "Exam today"); sortable columns (`sortApplications`, sort Select below 1024 px); the detail header has Previous / Next that follow the list's filters, sort and view (`navigationOrder`, `adjacentIn`; replaces the history entry; asks first when notes are unsaved). All tested.
 - Screenshots: `npm run screenshots -- --phase 6 --pages recruitment` (synthetic data from `scripts/fixtures/recruitment-fixture.mjs`).
 
 ### Data model
@@ -652,7 +667,7 @@ Phase 5b (Sales surfaces) is closed: checklist, behaviour changes, per-role manu
 5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 6. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 7. ~~**Broker "Submit deal"**~~ — **CLOSED.** Built in Phase 5a (`e27be4f` submit + approve/return flow, `3b87581` post-review fixes): Broker submits without commissions → "Pending approval" deal → Sales Manager completes the split and approves.
-8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Deletes that still lack a confirmation on pages not yet redesigned (Phase 6): HR › Office & Schedule › Holidays remove (`components/hr/holidays/holidays-tab.tsx` `handleRemove`) and Profile › Documents › remove attachment (`employee-profile.tsx`). Every delete on a redesigned page asks first through `ConfirmDialog`.
+8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Every delete on a redesigned page asks first through `ConfirmDialog` (Phase 6c closed the holiday remove and the profile attachment remove).
 
 ## Installed project skills
 
