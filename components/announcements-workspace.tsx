@@ -10,20 +10,22 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { deleteAnnouncement, loadAnnouncements, onAnnouncementsChanged, togglePin, type Announcement } from "@/lib/announcements-store";
-import { audienceLabel, isForMe, sortAnnouncements } from "@/lib/announcements-view";
+import { audienceLabel, canDeleteAnnouncement, canPinAnnouncements, canPostAnnouncements, isForMe, sortAnnouncements } from "@/lib/announcements-view";
 import { loadDepartments, onDepartmentsChanged, type Department } from "@/lib/departments-store";
 import { loadEmployees, type Employee } from "@/lib/employees-store";
 import { AnnouncementCard } from "@/components/announcements/announcement-card";
 import { ComposeDialog } from "@/components/announcements/compose-dialog";
-
-const CAN_POST = true; // prototype: everyone can post (unchanged rule)
 
 /**
  * Announcements. Standalone at /announcements (own page header, opens on "For me"); embedded in
  * HR › Announcements (no header of its own, opens on "All").
  */
 export function AnnouncementsWorkspace({ embedded = false }: { embedded?: boolean }) {
-  const { employeeId, employeeName } = useIdentity();
+  const identity = useIdentity();
+  const { employeeId, employeeName, employeeRole } = identity;
+  // Phase 6d A6: CEO / Owner, Operations Admin and HR roles post, pin and delete any post; authors delete their own.
+  const CAN_POST = canPostAnnouncements(employeeRole);
+  const canPin = canPinAnnouncements(employeeRole);
   const [all, setAll] = useState<Announcement[]>([]);
   const [depts, setDepts] = useState<Department[]>([]);
   const [people, setPeople] = useState<Employee[]>([]);
@@ -73,13 +75,13 @@ export function AnnouncementsWorkspace({ embedded = false }: { embedded?: boolea
       ) : (
         <div className="max-w-3xl space-y-3">
           {shown.map(ann => (
-            <AnnouncementCard key={ann.id} ann={ann} audience={audienceLabel(ann, depts, people)} canManage={CAN_POST}
+            <AnnouncementCard key={ann.id} ann={ann} audience={audienceLabel(ann, depts, people)} canPin={canPin} canDelete={canDeleteAnnouncement(ann, identity)}
               onDelete={() => setDeleting(ann)} onPin={() => togglePin(ann.id)} />
           ))}
         </div>
       )}
 
-      <ComposeDialog open={composing} onOpenChange={setComposing} depts={depts} people={people} postedBy={employeeName} />
+      <ComposeDialog open={composing} onOpenChange={setComposing} depts={depts} people={people} postedBy={employeeName} postedById={employeeId} />
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={o => { if (!o) setDeleting(null); }}

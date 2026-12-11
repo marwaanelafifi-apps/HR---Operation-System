@@ -13,6 +13,8 @@ export type Announcement = {
   priority: Priority;
   pinned: boolean;
   postedBy: string;
+  /** Author's employee id (set on posts from Phase 6d; older posts are matched by name). */
+  postedById?: string;
   postedAt: string;        // ISO
   audience: AudienceKind;
   departmentId?: string;   // used when audience === "department"

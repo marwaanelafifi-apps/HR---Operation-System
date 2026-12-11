@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Announcement } from "./announcements-store";
 import type { Department } from "./departments-store";
-import { audienceLabel, composeErrors, isForMe, sortAnnouncements } from "./announcements-view";
+import { audienceLabel, composeErrors, isForMe, sortAnnouncements, canDeleteAnnouncement, canPinAnnouncements, canPostAnnouncements } from "./announcements-view";
 
 const ann = (over: Partial<Announcement> = {}): Announcement => ({
   id: "a", title: "T", body: "B", priority: "normal", pinned: false, postedBy: "HR", postedAt: "2026-12-10T09:00:00",
@@ -31,5 +31,28 @@ describe("announcements view", () => {
     const f = { title: "", body: "", audience: "specific" as const, departmentId: "", targetIds: [] };
     expect(Object.keys(composeErrors(f)).sort()).toEqual(["audience", "body", "title"]);
     expect(composeErrors({ ...f, title: "x", body: "y", targetIds: ["mona"] })).toEqual({});
+  });
+});
+
+describe("announcement permissions (Phase 6d A6)", () => {
+  const me = (employeeRole: string, employeeId = "u1", employeeName = "Mona Adel") => ({ employeeId, employeeName, employeeRole });
+  it("only CEO / Owner, Operations Admin and HR roles post and pin", () => {
+    for (const r of ["CEO / Owner", "Operations Admin", "HR Officer"]) {
+      expect(canPostAnnouncements(r)).toBe(true);
+      expect(canPinAnnouncements(r)).toBe(true);
+    }
+    for (const r of ["Sales Manager", "Broker", "Marketeer", "Finance", ""]) {
+      expect(canPostAnnouncements(r)).toBe(false);
+      expect(canPinAnnouncements(r)).toBe(false);
+    }
+  });
+  it("those roles delete any post; authors delete their own (older posts by name)", () => {
+    const other = { postedBy: "Karim Mansour", postedById: "karim" };
+    expect(canDeleteAnnouncement(other, me("Operations Admin"))).toBe(true);
+    expect(canDeleteAnnouncement(other, me("Sales Manager"))).toBe(false);
+    expect(canDeleteAnnouncement({ postedBy: "Mona Adel", postedById: "u1" }, me("Broker"))).toBe(true);
+    expect(canDeleteAnnouncement({ postedBy: "Mona Adel", postedById: "u2" }, me("Broker"))).toBe(false);
+    expect(canDeleteAnnouncement({ postedBy: "mona adel" }, me("Broker"))).toBe(true);
+    expect(canDeleteAnnouncement({ postedBy: "Admin" }, me("Broker"))).toBe(false);
   });
 });

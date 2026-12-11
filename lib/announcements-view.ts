@@ -3,6 +3,7 @@
 
 import type { Announcement, AudienceKind } from "./announcements-store";
 import type { Department } from "./departments-store";
+import { isPeopleDataRole } from "./profile-access";
 
 type Person = { id: string; name: string };
 
@@ -20,6 +21,19 @@ export function audienceLabel(a: Announcement, depts: Department[], people: Pers
   if (names.length === 0) return "Nobody";
   if (names.length <= 2) return names.join(" & ");
   return `${names.slice(0, 2).join(", ")} +${names.length - 2}`;
+}
+
+// ── Who may do what (Phase 6d, decision A6) ──────────────────────────────────
+
+/** Posting and pinning: CEO / Owner, Operations Admin and HR roles. */
+export const canPostAnnouncements = (role: string) => isPeopleDataRole(role);
+export const canPinAnnouncements = (role: string) => isPeopleDataRole(role);
+
+/** Deleting: the same roles delete any post; an author deletes their own (older posts: by name). */
+export function canDeleteAnnouncement(a: Pick<Announcement, "postedBy" | "postedById">, me: { employeeId: string; employeeName: string; employeeRole: string }): boolean {
+  if (isPeopleDataRole(me.employeeRole)) return true;
+  if (a.postedById) return a.postedById === me.employeeId;
+  return !!me.employeeName && a.postedBy.trim().toLowerCase() === me.employeeName.trim().toLowerCase();
 }
 
 /** Pinned first, then newest. */

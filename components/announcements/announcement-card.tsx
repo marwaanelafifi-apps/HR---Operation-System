@@ -9,10 +9,11 @@ import type { Announcement } from "@/lib/announcements-store";
 import { cn } from "@/lib/utils";
 
 /** One post: who it is for, who posted it and when, the message (long ones fold). */
-export function AnnouncementCard({ ann, audience, canManage, onDelete, onPin }: {
+export function AnnouncementCard({ ann, audience, canPin, canDelete, onDelete, onPin }: {
   ann: Announcement;
   audience: string;
-  canManage: boolean;
+  canPin: boolean;
+  canDelete: boolean;
   onDelete: () => void;
   onPin: () => void;
 }) {
@@ -38,14 +39,16 @@ export function AnnouncementCard({ ann, audience, canManage, onDelete, onPin }: 
             {ann.postedBy} · {fmtDateGB(ann.postedAt)} at {fmtTimeShort(ann.postedAt)}
           </p>
         </div>
-        {canManage && (
+        {(canPin || canDelete) && (
           <div className="flex shrink-0 gap-1">
-            <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onPin} aria-label={ann.pinned ? `Unpin "${ann.title}"` : `Pin "${ann.title}" to the top`}>
-              {ann.pinned ? <PinOff aria-hidden className="h-4 w-4" /> : <Pin aria-hidden className="h-4 w-4" />}
-            </Button>
-            <Button variant="ghost" size="icon" className="h-9 w-9 text-danger-700 hover:bg-danger-50 dark:text-rose-300 dark:hover:bg-rose-950" onClick={onDelete} aria-label={`Delete "${ann.title}"`}>
+            {canPin && (
+              <Button variant="ghost" size="icon" className="h-9 w-9" onClick={onPin} aria-label={ann.pinned ? `Unpin "${ann.title}"` : `Pin "${ann.title}" to the top`}>
+                {ann.pinned ? <PinOff aria-hidden className="h-4 w-4" /> : <Pin aria-hidden className="h-4 w-4" />}
+              </Button>
+            )}
+            {canDelete && <Button variant="ghost" size="icon" className="h-9 w-9 text-danger-700 hover:bg-danger-50 dark:text-rose-300 dark:hover:bg-rose-950" onClick={onDelete} aria-label={`Delete "${ann.title}"`}>
               <Trash2 aria-hidden className="h-4 w-4" />
-            </Button>
+            </Button>}
           </div>
         )}
       </div>

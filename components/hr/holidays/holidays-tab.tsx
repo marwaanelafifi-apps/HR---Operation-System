@@ -58,7 +58,7 @@ export function HolidaysTab() {
     // Posted as a real announcement so it shows on Home.
     postAnnouncement({
       title: `Holiday: ${h.name}`, body: `${fmtLongDate(h.date)} is a public holiday. No attendance deductions apply.`,
-      priority: "normal", pinned: false, postedBy: identity.employeeName, audience: "all", targetIds: [],
+      priority: "normal", pinned: false, postedBy: identity.employeeName, postedById: identity.employeeId, audience: "all", targetIds: [],
     });
     refresh();
   }

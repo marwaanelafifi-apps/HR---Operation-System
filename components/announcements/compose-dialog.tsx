@@ -36,12 +36,13 @@ function Choice({ name, value, checked, onChange, label, help }: { name: string;
 }
 
 /** Compose an announcement: everyone, one department, or chosen people. */
-export function ComposeDialog({ open, onOpenChange, depts, people, postedBy }: {
+export function ComposeDialog({ open, onOpenChange, depts, people, postedBy, postedById }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   depts: Department[];
   people: Employee[];
   postedBy: string;
+  postedById: string;
 }) {
   const [form, setForm] = useState<ComposeForm>(EMPTY);
   const [priority, setPriority] = useState<Priority>("normal");
@@ -65,7 +66,7 @@ export function ComposeDialog({ open, onOpenChange, depts, people, postedBy }: {
     setTried(true);
     if (Object.keys(composeErrors(form)).length) return;
     postAnnouncement({
-      title: form.title.trim(), body: form.body.trim(), priority, pinned, postedBy, audience: form.audience,
+      title: form.title.trim(), body: form.body.trim(), priority, pinned, postedBy, postedById, audience: form.audience,
       departmentId: form.audience === "department" ? form.departmentId : undefined,
       targetIds: form.audience === "specific" ? form.targetIds : [],
     });
