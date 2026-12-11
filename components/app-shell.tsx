@@ -17,7 +17,7 @@ import { LeadAskPopup } from "@/components/lead-ask-popup";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { canAccessRoute } from "@/lib/access";
 import { clearSession } from "@/lib/employees-store";
-import { activeNavItem, bottomNavItems, breadcrumbsFor, visibleNavGroups } from "@/lib/nav-config";
+import { activeNavItem, bottomNavItems, contextBreadcrumbs, navContextPath, visibleNavGroups } from "@/lib/nav-config";
 import { loadSidebarCollapsed, saveSidebarCollapsed, loadTheme, saveTheme } from "@/lib/shell-prefs";
 import { Sidebar } from "@/components/shell/sidebar";
 import { Topbar } from "@/components/shell/topbar";
@@ -64,8 +64,12 @@ function AppShellInner({ children }: { children: ReactNode }) {
   }, [ready]);
 
   const groups = ready ? visibleNavGroups(role) : [];
-  const activeHref = activeNavItem(pathname)?.href;
-  const crumbs = breadcrumbsFor(pathname);
+  // HR on someone else's profile is HR work: sidebar and breadcrumbs say so. Read from the URL in an
+  // effect (useSearchParams here would need a Suspense boundary around every page).
+  const [viewedEmployee, setViewedEmployee] = useState<string | null>(null);
+  useEffect(() => { setViewedEmployee(pathname === "/profile" ? new URLSearchParams(window.location.search).get("employeeId") : null); }, [pathname]);
+  const activeHref = activeNavItem(navContextPath(pathname, viewedEmployee, identity.employeeId))?.href;
+  const crumbs = contextBreadcrumbs(pathname, viewedEmployee, identity.employeeId);
   const badges = useNavBadges(identity, ready);
   const bottomItems = ready ? bottomNavItems(role) : [];
   const hasBottomNav = bottomItems.length > 0;

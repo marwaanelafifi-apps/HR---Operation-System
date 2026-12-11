@@ -147,3 +147,16 @@ export function validateNewEmployee(f: NewEmployeeForm, existing: Pick<Employee,
   if (f.salary.trim() && !(Number(f.salary) >= 0)) e.salary = "Enter the monthly salary as a number.";
   return e;
 }
+
+/**
+ * Edit profile: the name stays required; email, phone, code and salary follow the same checks as
+ * Add employee, ignoring the employee's own current email and code.
+ */
+export function validateProfileEdit(
+  f: Pick<NewEmployeeForm, "name" | "email" | "phone" | "employeeCode" | "salary">,
+  self: Pick<Employee, "id">,
+  others: Pick<Employee, "id" | "email" | "employeeCode">[],
+): NewEmployeeErrors {
+  const e = validateNewEmployee({ ...f, role: "x", department: "x", title: "", address: "", joined: "", manager: "" }, others.filter(o => o.id !== self.id));
+  return e;
+}

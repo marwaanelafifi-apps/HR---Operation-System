@@ -157,7 +157,7 @@ function ActionsMenu({ label, actions, onDelete, icon }: { label: string; action
 type ChipAction = { href: string; label: string; icon: ReactNode; external?: boolean };
 
 /** Value (opens mail / phone), copy button and one action (email draft / WhatsApp). */
-function ContactChip({ icon: Icon, value, href, kind, action }: { icon: LucideIcon; value: string; href: string; kind: string; action: ChipAction }) {
+export function ContactChip({ icon: Icon, value, href, kind, action }: { icon: LucideIcon; value: string; href: string; kind: string; action: ChipAction }) {
   const [copied, copy] = useCopy();
   const focus = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600";
   return (

@@ -59,7 +59,7 @@ function uploadedLabel(submittedAt: string): string {
   return /^(Today|Yesterday|Tomorrow)$/.test(d) ? d.toLowerCase() : d;
 }
 
-function IdImage({ src, side, filename, onView }: { src?: string; side: string; filename: string; onView: (src: string) => void }) {
+export function IdImage({ src, side, filename, onView }: { src?: string; side: string; filename: string; onView: (src: string) => void }) {
   const [revealed, setRevealed] = useState(false);
 
   if (!src) {

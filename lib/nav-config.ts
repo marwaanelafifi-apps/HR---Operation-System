@@ -125,3 +125,17 @@ export function bottomNavItems(role: string): NavItem[] {
   if (role !== ROLE.BROKER) return [];
   return BROKER_BOTTOM_NAV.filter(it => canAccessRoute(it.href, role));
 }
+
+/**
+ * The page a route belongs to in the sidebar and breadcrumbs. HR opening someone else's
+ * profile (`/profile?employeeId=<other>`) is HR work, not "My Profile".
+ */
+export function navContextPath(pathname: string, viewedEmployeeId: string | null, selfId: string): string {
+  return pathname === "/profile" && viewedEmployeeId && viewedEmployeeId !== selfId ? "/hr" : pathname;
+}
+
+/** Breadcrumbs, with "Employee profile" added when HR is on someone else's profile. */
+export function contextBreadcrumbs(pathname: string, viewedEmployeeId: string | null, selfId: string): string[] {
+  const path = navContextPath(pathname, viewedEmployeeId, selfId);
+  return path === pathname ? breadcrumbsFor(pathname) : [...breadcrumbsFor(path), "Employee profile"];
+}

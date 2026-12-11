@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Employee } from "./employees-store";
 import {
   DEFAULT_EMPLOYEE_SORT, EMPTY_EMPLOYEE_FILTERS, filterEmployees, hasEmployeeFilters, joinedLabel, optionsFrom,
-  probationLabel, probationState, sortEmployees, toggleEmployeeSort, validateNewEmployee, type NewEmployeeForm,
+  probationLabel, probationState, sortEmployees, toggleEmployeeSort, validateNewEmployee, validateProfileEdit, type NewEmployeeForm,
 } from "./hr-employees";
 
 const now = new Date("2026-12-11T12:00:00");
@@ -77,5 +77,16 @@ describe("add employee", () => {
     expect(validateNewEmployee({ ...ok, phone: "+20 100 123 4567" }, existing).phone).toBeUndefined();
     expect(validateNewEmployee({ ...ok, employeeCode: "emp-007" }, existing).employeeCode).toMatch(/taken/);
     expect(validateNewEmployee({ ...ok, salary: "abc" }, existing).salary).toMatch(/number/);
+  });
+});
+
+describe("edit profile", () => {
+  const others = [{ id: "me", email: "me@b.com", employeeCode: "EMP-001" }, { id: "x", email: "x@b.com", employeeCode: "EMP-002" }];
+  const f = { name: "Me", email: "me@b.com", phone: "", employeeCode: "EMP-001", salary: "" };
+  it("keeps the name required and ignores the employee's own email and code", () => {
+    expect(validateProfileEdit(f, { id: "me" }, others)).toEqual({});
+    expect(validateProfileEdit({ ...f, name: "" }, { id: "me" }, others).name).toBeDefined();
+    expect(validateProfileEdit({ ...f, email: "x@b.com" }, { id: "me" }, others).email).toMatch(/already/);
+    expect(validateProfileEdit({ ...f, employeeCode: "EMP-002" }, { id: "me" }, others).employeeCode).toMatch(/taken/);
   });
 });

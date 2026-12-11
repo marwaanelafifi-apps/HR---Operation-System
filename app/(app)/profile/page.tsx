@@ -1,49 +1,33 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useIdentity } from "@/components/identity-context";
 import { EmployeeProfile } from "@/components/employee-profile";
-import { loadEmployees, type Employee } from "@/lib/employees-store";
+import { PageHeader } from "@/components/ui/page-header";
+import { loadEmployees } from "@/lib/employees-store";
 import { HR_ROLES, MANAGEMENT } from "@/lib/access";
 
 const CAN_VIEW_OTHERS = [...new Set([...HR_ROLES, ...MANAGEMENT])] as readonly string[];
 
-export default function ProfilePage() {
-  const { employeeId, employeeRole, employeeName } = useIdentity();
-  const searchParams = useSearchParams();
-  const requestedId = searchParams.get("employeeId");
-
+function ProfileView() {
+  const { employeeId, employeeRole } = useIdentity();
+  const requestedId = useSearchParams().get("employeeId");
   const canViewOther = CAN_VIEW_OTHERS.includes(employeeRole);
   const targetId = requestedId && canViewOther ? requestedId : employeeId;
   const isViewingOther = targetId !== employeeId;
-
-  const [emp, setEmp] = useState<Employee | null>(null);
-
-  useEffect(() => {
-    setEmp(loadEmployees().find(e => e.id === targetId) ?? null);
-  }, [targetId]);
-
-  const canSeeSalary = isViewingOther || emp?.showSalaryToEmployee === true;
+  // Salary: always for HR viewing someone else; on your own profile only when HR chose to show it.
+  const canSeeSalary = isViewingOther || (typeof window !== "undefined" && loadEmployees().find(e => e.id === targetId)?.showSalaryToEmployee === true);
 
   return (
     <div className="pb-8">
-      <header className="mb-8">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand-700 dark:text-brand-300">HR</p>
-        <h1 className="mt-1 text-3xl font-semibold tracking-[-0.03em] text-slate-950 dark:text-white">
-          {isViewingOther ? (emp?.name ?? "Employee Profile") : "My Profile"}
-        </h1>
-        <p className="mt-1.5 text-sm text-slate-500">
-          {isViewingOther ? "Employee details and document checklist." : "Your employment details and document checklist."}
-        </p>
-      </header>
-
-      <EmployeeProfile
-        employeeId={targetId}
-        viewerRole={isViewingOther ? "admin" : "employee"}
-        viewerName={employeeName}
-        canSeeSalary={canSeeSalary}
-      />
+      {/* Viewing someone else, the profile card carries the page's h1 (their name). */}
+      {!isViewingOther && <PageHeader title="My profile" description="Your employment details, documents and requests." />}
+      <EmployeeProfile employeeId={targetId} viewerRole={isViewingOther ? "admin" : "employee"} canSeeSalary={canSeeSalary} />
     </div>
   );
+}
+
+export default function ProfilePage() {
+  return <Suspense fallback={null}><ProfileView /></Suspense>;
 }

@@ -133,3 +133,14 @@ describe("nav badges", () => {
     expect(computeNavBadges({ ...base, role: ROLE.OPS_ADMIN, leads })["/leads"]).toBeUndefined();
   });
 });
+
+describe("navigation context", () => {
+  it("files someone else's profile under HR", async () => {
+    const { contextBreadcrumbs, navContextPath } = await import("./nav-config");
+    expect(navContextPath("/profile", "mona", "karim")).toBe("/hr");
+    expect(navContextPath("/profile", "karim", "karim")).toBe("/profile");
+    expect(navContextPath("/profile", null, "karim")).toBe("/profile");
+    expect(contextBreadcrumbs("/profile", "mona", "karim")).toEqual(["People & Operations", "HR", "Employee profile"]);
+    expect(contextBreadcrumbs("/profile", null, "karim")).toEqual(["My Work", "My Profile"]);
+  });
+});

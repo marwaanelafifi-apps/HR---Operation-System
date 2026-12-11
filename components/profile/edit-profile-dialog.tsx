@@ -1,151 +1,130 @@
 "use client";
 
-import { RefreshCw, X } from "lucide-react";
-import type { Dispatch, SetStateAction } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DatePicker } from "@/components/ui/date-picker";
-import { loadEmployees, generateEmployeeCode, type Employee } from "@/lib/employees-store";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { generateEmployeeCode, loadEmployees, updateEmployee, type Employee } from "@/lib/employees-store";
+import { validateProfileEdit, type NewEmployeeErrors } from "@/lib/hr-employees";
 
-/** Edit profile modal (moved from employee-profile.tsx unchanged). */
-export function EditProfileDialog({ emp, employeeId, infoForm, setInfoForm, setEditInfo, saveInfo }: {
-  emp: Employee;
-  employeeId: string;
-  infoForm: Partial<Employee>;
-  setInfoForm: Dispatch<SetStateAction<Partial<Employee>>>;
-  setEditInfo: (open: boolean) => void;
-  saveInfo: () => void;
+type Form = {
+  name: string; title: string; employeeCode: string; email: string; phone: string; address: string;
+  manager: string; joined: string; probationEndDate: string; salary: string; showSalaryToEmployee: boolean;
+};
+
+const NO_MANAGER = "__none";
+
+function formOf(emp: Employee): Form {
+  return {
+    name: emp.name, title: emp.title ?? "", employeeCode: emp.employeeCode ?? "", email: emp.email ?? "", phone: emp.phone ?? "",
+    address: emp.address ?? "", manager: emp.manager ?? "", joined: emp.joined ?? "", probationEndDate: emp.probationEndDate ?? "",
+    salary: emp.salary !== undefined ? String(emp.salary) : "", showSalaryToEmployee: emp.showSalaryToEmployee ?? false,
+  };
+}
+
+/**
+ * Edit an employee's HR details. Role, department and status live in Settings › Users (linked).
+ * Closing with changes asks first instead of dropping them.
+ */
+export function EditProfileDialog({ emp, open, onOpenChange, onSaved }: {
+  emp: Employee; open: boolean; onOpenChange: (o: boolean) => void; onSaved: () => void;
 }) {
+  const [form, setForm] = useState<Form>(() => formOf(emp));
+  const [errors, setErrors] = useState<NewEmployeeErrors>({});
+  const [tried, setTried] = useState(false);
+  const [confirmClose, setConfirmClose] = useState(false);
+  const [people, setPeople] = useState<Employee[]>([]);
+
+  useEffect(() => { if (open) { setForm(formOf(emp)); setErrors({}); setTried(false); setPeople(loadEmployees()); } }, [open]); // eslint-disable-line react-hooks/exhaustive-deps -- reset on open only
+  const dirty = useMemo(() => JSON.stringify(form) !== JSON.stringify(formOf(emp)), [form, emp]);
+  const check = (f: Form) => validateProfileEdit(f, emp, people);
+  const set = (patch: Partial<Form>) => { const next = { ...form, ...patch }; setForm(next); if (tried) setErrors(check(next)); };
+
+  function requestClose(o: boolean) {
+    if (o) return onOpenChange(true);
+    if (dirty) setConfirmClose(true); else onOpenChange(false);
+  }
+
+  function save(e: React.FormEvent) {
+    e.preventDefault();
+    setTried(true);
+    const errs = check(form);
+    setErrors(errs);
+    if (Object.keys(errs).length) return;
+    updateEmployee(emp.id, {
+      name: form.name.trim(), title: form.title.trim() || undefined, employeeCode: form.employeeCode.trim() || undefined,
+      email: form.email.trim(), phone: form.phone.trim() || undefined, address: form.address.trim(), manager: form.manager || undefined,
+      joined: form.joined, probationEndDate: form.probationEndDate || undefined,
+      salary: form.salary.trim() ? Number(form.salary) : undefined, showSalaryToEmployee: form.showSalaryToEmployee,
+    });
+    onOpenChange(false);
+    onSaved();
+  }
+
   return (
     <>
-      {/* ── Edit info modal ── */}
-      {(
-
-        <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-10" onClick={() => setEditInfo(false)}>
-          <div className="w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-            <div className="mb-5 flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Edit profile — {emp.name}</h3>
-              <button onClick={() => setEditInfo(false)} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-4 w-4" /></button>
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              {/* Employee Code + generate */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Employee Code</label>
-                <div className="flex gap-2">
-                  <input value={infoForm.employeeCode ?? ""}
-                    onChange={e => setInfoForm(p => ({ ...p, employeeCode: e.target.value }))}
-                    placeholder="EMP-001"
-                    className="min-w-0 flex-1 rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-                  <button type="button"
-                    onClick={() => setInfoForm(p => ({ ...p, employeeCode: generateEmployeeCode() }))}
-                    className="shrink-0 rounded-xl border border-brand-100 px-2.5 py-2 text-slate-500 hover:border-brand-700 hover:text-brand-700 transition dark:border-slate-700 dark:hover:border-brand-300 dark:hover:text-brand-300"
-                    title="Auto-generate code">
-                    <RefreshCw className="h-3.5 w-3.5" />
-                  </button>
-                </div>
+      <Dialog open={open} onOpenChange={requestClose}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>Edit {emp.name}</DialogTitle>
+            <DialogDescription>
+              Role, department and sign-in status are changed in <Link className="font-medium text-link underline-offset-2 hover:underline" href={`/admin?tab=users&linkEmployee=${encodeURIComponent(emp.id)}`}>Settings › Users</Link>.
+            </DialogDescription>
+          </DialogHeader>
+          <form id="edit-profile" onSubmit={save} noValidate className="grid gap-4 sm:grid-cols-2">
+            <FormField label="Full name" htmlFor="ep-name" required error={errors.name} className="sm:col-span-2">
+              <Input id="ep-name" value={form.name} onChange={e => set({ name: e.target.value })} dir="auto" />
+            </FormField>
+            <FormField label="Job title" htmlFor="ep-title"><Input id="ep-title" value={form.title} onChange={e => set({ title: e.target.value })} /></FormField>
+            <FormField label="Employee code" htmlFor="ep-code" error={errors.employeeCode}>
+              <div className="flex gap-2">
+                <Input id="ep-code" value={form.employeeCode} onChange={e => set({ employeeCode: e.target.value })} className="min-w-0 flex-1" />
+                <Button type="button" variant="outline" size="icon" className="h-10 w-10 shrink-0" aria-label="Generate the next employee code" onClick={() => set({ employeeCode: generateEmployeeCode() })}>
+                  <RefreshCw aria-hidden className="h-4 w-4" />
+                </Button>
               </div>
-
-              {/* Name */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Employee Name</label>
-                <input value={infoForm.name ?? emp.name}
-                  onChange={e => setInfoForm(p => ({ ...p, name: e.target.value }))}
-                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-              </div>
-
-              {/* Title */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Title</label>
-                <input value={infoForm.title ?? ""}
-                  onChange={e => setInfoForm(p => ({ ...p, title: e.target.value }))}
-                  placeholder="e.g. Senior Broker"
-                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-              </div>
-
-              {/* Direct Manager */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Direct Manager</label>
-                <select value={infoForm.manager ?? ""}
-                  onChange={e => setInfoForm(p => ({ ...p, manager: e.target.value }))}
-                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white">
-                  <option value="">— None —</option>
-                  {loadEmployees().filter(e => e.id !== employeeId).map(e => (
-                    <option key={e.id} value={e.name}>{e.name} ({e.role})</option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Email */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Email Address</label>
-                <input type="email" value={infoForm.email ?? ""}
-                  onChange={e => setInfoForm(p => ({ ...p, email: e.target.value }))}
-                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-              </div>
-
-              {/* Phone */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Phone Number</label>
-                <input value={infoForm.phone ?? ""}
-                  onChange={e => setInfoForm(p => ({ ...p, phone: e.target.value }))}
-                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-              </div>
-
-              {/* Address — full width */}
-              <div className="col-span-2">
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Address</label>
-                <input value={infoForm.address ?? ""}
-                  onChange={e => setInfoForm(p => ({ ...p, address: e.target.value }))}
-                  placeholder="Residential or work address"
-                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-              </div>
-
-              {/* Hiring Date */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Hiring Date</label>
-                <DatePicker value={infoForm.joined ?? ""} onChange={v => setInfoForm(p => ({ ...p, joined: v }))} />
-              </div>
-
-              {/* Probation End Date */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Probation End Date</label>
-                <DatePicker
-                  value={infoForm.probationEndDate ?? emp.probationEndDate ?? ""}
-                  onChange={v => setInfoForm(p => ({ ...p, probationEndDate: v || undefined }))}
-                />
-              </div>
-
-              {/* Salary */}
-              <div>
-                <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Monthly Salary (EGP)</label>
-                <input type="number" value={infoForm.salary ?? ""}
-                  onChange={e => setInfoForm(p => ({ ...p, salary: e.target.value ? Number(e.target.value) : undefined }))}
-                  className="w-full rounded-xl border border-brand-100 px-3 py-2 text-sm outline-none focus:border-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-white" />
-              </div>
-
-              {/* Salary visibility toggle — full width */}
-              <div className="col-span-2">
-                <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-brand-100 p-3 dark:border-slate-700">
-                  <input type="checkbox"
-                    checked={infoForm.showSalaryToEmployee ?? false}
-                    onChange={e => setInfoForm(p => ({ ...p, showSalaryToEmployee: e.target.checked }))}
-                    className="mt-0.5 accent-brand-700" />
-                  <div>
-                    <p className="text-sm font-semibold text-slate-800 dark:text-slate-200">Show salary to employee</p>
-                    <p className="text-xs text-slate-400">When enabled, the employee can see their monthly salary on their own profile page.</p>
-                  </div>
-                </label>
-              </div>
-            </div>
-
-            <div className="mt-5 flex justify-end gap-2">
-              <Button variant="outline" onClick={() => setEditInfo(false)}>Cancel</Button>
-              <Button onClick={saveInfo} className="bg-brand-700 text-white hover:bg-brand-800">Save changes</Button>
-            </div>
-          </div>
-        </div>
-      )}
-
+            </FormField>
+            <FormField label="Email" htmlFor="ep-email" error={errors.email}><Input id="ep-email" type="email" inputMode="email" value={form.email} onChange={e => set({ email: e.target.value })} /></FormField>
+            <FormField label="Phone" htmlFor="ep-phone" error={errors.phone} help="Used for WhatsApp links."><Input id="ep-phone" type="tel" inputMode="tel" value={form.phone} onChange={e => set({ phone: e.target.value })} /></FormField>
+            <FormField label="Address" htmlFor="ep-address" className="sm:col-span-2"><Input id="ep-address" value={form.address} onChange={e => set({ address: e.target.value })} dir="auto" /></FormField>
+            <FormField label="Direct manager">
+              <Select value={form.manager || NO_MANAGER} onValueChange={v => set({ manager: v === NO_MANAGER ? "" : v })}>
+                <SelectTrigger aria-label="Direct manager"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={NO_MANAGER}>No manager</SelectItem>
+                  {people.filter(p => p.id !== emp.id).map(p => <SelectItem key={p.id} value={p.name}>{p.name} · {p.role}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </FormField>
+            <FormField label="Hiring date"><DatePicker value={/^\d{4}-\d{2}-\d{2}$/.test(form.joined) ? form.joined : ""} onChange={v => set({ joined: v })} ariaLabel="Hiring date" placeholder={form.joined || "Pick a date"} /></FormField>
+            <FormField label="Probation ends" help="Leave empty when there is no probation.">
+              <DatePicker value={form.probationEndDate} onChange={v => set({ probationEndDate: v })} ariaLabel="Probation end date" />
+            </FormField>
+            <FormField label="Monthly salary (EGP)" htmlFor="ep-salary" error={errors.salary}>
+              <Input id="ep-salary" inputMode="numeric" value={form.salary} onChange={e => set({ salary: e.target.value })} className="tabular-nums" />
+            </FormField>
+            <label className="flex items-center justify-between gap-3 rounded-md border border-border p-3 text-sm sm:col-span-2">
+              <span><span className="block font-medium text-primary">Show the salary to {emp.name.split(" ")[0]}</span><span className="block text-secondary">They see it on their own profile.</span></span>
+              <Switch checked={form.showSalaryToEmployee} onCheckedChange={c => set({ showSalaryToEmployee: c })} aria-label="Show the salary to the employee" />
+            </label>
+          </form>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => requestClose(false)}>Cancel</Button>
+            <Button type="submit" form="edit-profile" disabled={!dirty}>Save changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog open={confirmClose} onOpenChange={setConfirmClose}
+        title="Discard your changes?" description={`Your edits to ${emp.name}'s profile are not saved.`}
+        confirmLabel="Discard changes" cancelLabel="Keep editing"
+        onConfirm={() => { setConfirmClose(false); onOpenChange(false); }} />
     </>
   );
 }
