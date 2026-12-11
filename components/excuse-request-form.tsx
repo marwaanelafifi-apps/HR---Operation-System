@@ -1,6 +1,7 @@
 "use client";
 
 import { fmtDateGB, todayISO } from "@/lib/format";
+import { useIdentity } from "@/components/identity-context";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, Clock3, AlertTriangle } from "lucide-react";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -12,7 +13,6 @@ type Slot = "Morning" | "Evening";
 type FormState = "idle" | "submitting" | "submitted";
 
 const MONTHLY_LIMIT = 4;
-const CURRENT_USER = "Ahmed Khalil";
 
 function timeToMins(t: string) {
   const [h, m] = t.split(":").map(Number);
@@ -23,22 +23,23 @@ function minsToHours(m: number) {
 }
 
 export function ExcuseRequestForm() {
+  const { employeeName } = useIdentity();
   const [state, setState] = useState<FormState>("idle");
   const [mine, setMine] = useState<ExcuseRequest[]>([]);
   const [balance, setBalance] = useState(4);
 
   useEffect(() => {
-    const month = new Date().toISOString().slice(0, 7);
+    const month = todayISO().slice(0, 7); // local month, not UTC
     const refresh = () => {
-      setMine(loadRequests().excuses.filter(r => r.employeeName === CURRENT_USER && r.date.slice(0, 7) === month));
-      const bal = getExcuseBalance(CURRENT_USER);
+      setMine(loadRequests().excuses.filter(r => r.employeeName === employeeName && r.date.slice(0, 7) === month));
+      const bal = getExcuseBalance(employeeName);
       setBalance(bal.totalHours - bal.usedHours - bal.autoDeductedHours);
     };
     refresh();
     return onRequestsChanged(refresh);
-  }, []);
+  }, [employeeName]);
 
-  const balanceInfo = getExcuseBalance(CURRENT_USER);
+  const balanceInfo = getExcuseBalance(employeeName);
   const [form, setForm] = useState({
     date: todayISO(),
     slot: "" as Slot | "",
@@ -61,7 +62,7 @@ export function ExcuseRequestForm() {
     e.preventDefault();
     if (exhausted || !form.slot || !timeValid) return;
     addExcuse({
-      employeeName: CURRENT_USER,
+      employeeName,
       date: form.date,
       slot: form.slot,
       fromTime: form.fromTime,

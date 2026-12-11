@@ -1,6 +1,7 @@
 "use client";
 
 import { todayISO } from "@/lib/format";
+import { useIdentity } from "@/components/identity-context";
 import { useEffect, useState } from "react";
 import { ArrowRight, Check, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -10,7 +11,6 @@ import { addLetter, loadHRRequests, onHRRequestsChanged, type LetterRequest } fr
 
 type FormState = "idle" | "submitted";
 
-const CURRENT_USER = "Ahmed Khalil";
 
 function FormField({ label, required, children }: { label: string; required?: boolean; children: React.ReactNode }) {
   return (
@@ -31,20 +31,21 @@ function StatusBadge({ status }: { status: "pending" | "approved" | "rejected" }
 }
 
 export function HRLetterRequestForm() {
+  const { employeeName } = useIdentity();
   const today = todayISO();
   const [state, setState] = useState<FormState>("idle");
   const [records, setRecords] = useState<LetterRequest[]>([]);
   const [form, setForm] = useState({ addressedTo: "", purpose: "", neededBy: "" });
 
   useEffect(() => {
-    const refresh = () => setRecords(loadHRRequests().letters.filter(r => r.employeeName === CURRENT_USER));
+    const refresh = () => setRecords(loadHRRequests().letters.filter(r => r.employeeName === employeeName));
     refresh();
     return onHRRequestsChanged(refresh);
-  }, []);
+  }, [employeeName]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    addLetter({ employeeName: CURRENT_USER, addressedTo: form.addressedTo.trim(), purpose: form.purpose.trim(), neededBy: form.neededBy });
+    addLetter({ employeeName, addressedTo: form.addressedTo.trim(), purpose: form.purpose.trim(), neededBy: form.neededBy });
     setState("submitted");
   };
 
@@ -75,7 +76,7 @@ export function HRLetterRequestForm() {
 
         <form onSubmit={handleSubmit} className="space-y-5 p-6">
           <FormField label="Employee name" required>
-            <input type="text" value={CURRENT_USER} readOnly className="cursor-not-allowed opacity-60" />
+            <input type="text" value={employeeName} readOnly className="cursor-not-allowed opacity-60" />
           </FormField>
 
           <FormField label="Addressed to" required>
