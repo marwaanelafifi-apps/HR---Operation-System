@@ -222,9 +222,15 @@ async function runPerfScreenshots(browser) {
 async function checkOverflow(page, label) {
   const o = await page.evaluate(() => {
     const main = document.getElementById("main-content");
-    return { doc: document.documentElement.scrollWidth - document.documentElement.clientWidth, main: main ? main.scrollWidth - main.clientWidth : 0 };
+    const inner = main?.firstElementChild;
+    return {
+      doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+      main: main ? main.scrollWidth - main.clientWidth : 0,
+      inner: inner ? inner.scrollWidth - inner.clientWidth : 0,
+    };
   });
-  console.log(`  overflow ${label}: page ${o.doc}px, main ${o.main}px${o.doc > 0 || o.main > 0 ? "  <-- SIDEWAYS SCROLL" : ""}`);
+  const bad = o.doc > 0 || o.main > 0 || o.inner > 0;
+  console.log(`  overflow ${label}: page ${o.doc}px, main ${o.main}px, inner ${o.inner}px${bad ? "  <-- SIDEWAYS SCROLL" : ""}`);
 }
 
 /**
@@ -888,6 +894,98 @@ async function runMyRequestsScreenshots(browser) {
   }
 }
 
+/**
+ * Phase 6d fixture: an office pin and this month's check-ins for one person (in this throwaway profile).
+ * Day 1 is an older stamp that names nobody; every third day is late.
+ */
+function attendanceFixture(employeeId, now = new Date()) {
+  const pad = n => String(n).padStart(2, "0");
+  const out = { "opshub-demo-company-location": JSON.stringify({ name: "Demo office", radius: "150", lat: 30.0444, lng: 31.2357 }) };
+  for (let d = 1; d < now.getDate(); d++) {
+    const date = new Date(now.getFullYear(), now.getMonth(), d);
+    if (date.getDay() === 5) continue; // Friday off
+    if (d % 7 === 4) continue; // an absence now and then
+    const late = d % 3 === 0;
+    const at = (h, m) => new Date(now.getFullYear(), now.getMonth(), d, h, m).toISOString();
+    const who = d === 1 ? {} : { employeeId };
+    out[`opshub-demo-attendance-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(d)}`] = JSON.stringify({
+      checkIn: { at: at(late ? 11 : 10, late ? 35 : 52), distance: 38, accuracy: 16, waived: false, kind: "office", ...who },
+      checkOut: { at: at(19, 4), distance: 41, accuracy: 18, waived: false, kind: "office", ...who },
+      ...(late ? { deductionNote: "Traffic on the ring road" } : {}),
+    });
+  }
+  return out;
+}
+
+const OFFICE_GEO = { geolocation: { latitude: 30.0445, longitude: 31.2358, accuracy: 15 }, permissions: ["geolocation"] };
+
+/** Phase 6d: Attendance (employee view): Today, check-in, Month, day sheet, late dialog. */
+async function runAttendanceScreenshots(browser) {
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const ctx = await browser.newContext({ ...opts, ...OFFICE_GEO });
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", m => { if (m.type() === "error") console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+    await signInAs(page, "ahmed-khalil", attendanceFixture("ahmed-khalil"));
+    await nav(page, `${BASE}/attendance`);
+    await captureBoth(page, kind, "attendance-today");
+    await page.getByRole("button", { name: /^Check in/ }).first().click();
+    await page.waitForTimeout(1500);
+    for (let i = 0; i < 3 && await page.getByRole("dialog").count(); i++) { await captureBoth(page, kind, "attendance-checkin-dialog", false); await page.keyboard.press("Escape"); await page.waitForTimeout(300); }
+    await captureBoth(page, kind, "attendance-checked-in");
+    await page.getByRole("tab", { name: "Month" }).click(); await page.waitForTimeout(800);
+    console.log(`  ${kind} month tab in URL: ${new URL(page.url()).searchParams.get("tab") === "month" ? "yes" : "NO"}`);
+    await captureBoth(page, kind, "attendance-month");
+    const lateDay = page.getByRole("button", { name: /: Late/ }).first();
+    if (await lateDay.count()) {
+      await dialogShot(page, kind, "attendance-day-sheet", () => lateDay.click());
+      await checkFocusReturn(page, `${kind} attendance day sheet`, lateDay, () => lateDay.click());
+    }
+    console.log(`  ${kind} /attendance h1 count: ${await page.locator("h1").count()}`);
+    await ctx.close();
+
+    // Late arrival: a fixed clock on a working Thursday at 11:47.
+    const late = await browser.newContext({ ...opts, ...OFFICE_GEO });
+    const lp = await late.newPage();
+    await lp.clock.install({ time: new Date(2026, 11, 10, 11, 47) });
+    await signInAs(lp, "ahmed-khalil", attendanceFixture("ahmed-khalil", new Date(2026, 11, 10)));
+    await nav(lp, `${BASE}/attendance`);
+    await lp.getByRole("button", { name: /^Check in/ }).first().click();
+    await lp.waitForTimeout(1500);
+    if (await lp.getByRole("dialog").count()) {
+      await captureBoth(lp, kind, "attendance-late-dialog", false);
+      await lp.keyboard.press("Escape"); await lp.waitForTimeout(300);
+      console.log(`  ${kind} late dialog closes with Esc: ${await lp.getByRole("dialog").count() ? "NO" : "yes"}`);
+    } else console.log(`  ${kind} late dialog did not open  <-- check`);
+    await late.close();
+  }
+}
+
+/** Phase 6d: Finance: attendance per employee (only stamps that name them), day sheet, all employees, supplies. */
+async function runFinanceScreenshots(browser) {
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const ctx = await browser.newContext(opts);
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", m => { if (m.type() === "error") console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+    await signInAs(page, "layla-hassan", attendanceFixture("ahmed-khalil"));
+    await nav(page, `${BASE}/finance`);
+    await captureBoth(page, kind, "finance-attendance");
+    await page.locator("#finance-employee").click(); await page.waitForTimeout(300);
+    await page.getByRole("option", { name: /^Ahmed Khalil/ }).click(); await page.waitForTimeout(600);
+    await captureBoth(page, kind, "finance-ahmed");
+    const day = page.getByRole("button", { name: /: Late/ }).first();
+    if (await day.count()) await dialogShot(page, kind, "finance-day-sheet", () => day.click());
+    const show = kind === "desktop" ? page.getByRole("button", { name: /^Show/ }).first() : page.locator("ul li button[aria-current]").first();
+    if (await show.count()) { await show.click(); await page.waitForTimeout(600); }
+    await page.getByRole("tab", { name: /Supplies/ }).click(); await page.waitForTimeout(800);
+    console.log(`  ${kind} supplies tab in URL: ${new URL(page.url()).searchParams.get("tab") === "supplies" ? "yes" : "NO"}`);
+    await captureBoth(page, kind, "finance-supplies");
+    console.log(`  ${kind} /finance h1 count: ${await page.locator("h1").count()}`);
+    await ctx.close();
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -910,6 +1008,8 @@ async function run() {
     if (PAGES === null || PAGES.has("requests")) await runMyRequestsScreenshots(browser);
     if (PAGES === null || PAGES.has("recruitment")) await runRecruitmentScreenshots(browser);
     if (PAGES === null || PAGES.has("shell")) await runShellChatScreenshots(browser);
+    if (PAGES === null || PAGES.has("attendance")) await runAttendanceScreenshots(browser);
+    if (PAGES === null || PAGES.has("finance")) await runFinanceScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6`);
     process.exit(1);

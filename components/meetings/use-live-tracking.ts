@@ -4,9 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { startMeeting, updateLiveLocation, type VisitRequest } from "@/lib/requests-store";
 import { readAttendanceRecord, writeAttendanceRecord } from "@/lib/attendance-store";
 import { postLiveLocation } from "@/lib/live-location";
+import { useIdentity } from "@/components/identity-context";
 
 /** Live GPS tracking for the signed-in employee's started meetings (one watch per meeting). */
 export function useLiveTracking(visits: VisitRequest[]) {
+  const { employeeId } = useIdentity();
   const [gpsLost, setGpsLost] = useState(false);
   // watchId per meeting id
   const watchRefs = useRef<Record<string, number>>({});
@@ -77,6 +79,7 @@ export function useLiveTracking(visits: VisitRequest[]) {
           ...todayRecord,
           checkIn: {
             at: new Date().toISOString(),
+            employeeId,
             distance: null,
             accuracy: pos.coords.accuracy,
             waived: false,
@@ -94,6 +97,7 @@ export function useLiveTracking(visits: VisitRequest[]) {
           ...todayRecord,
           checkIn: {
             at: new Date().toISOString(),
+            employeeId,
             distance: null,
             accuracy: null,
             waived: true,

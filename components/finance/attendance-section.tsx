@@ -1,299 +1,146 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Download, Users } from "lucide-react";
-import { getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, deductionForDelay, deductionLabel, type WorkSchedule } from "@/lib/work-schedule";
-import { deductionsForEmployeeInMonth, type CRMDeduction } from "@/lib/crm-store";
-import { loadMonthRecords, type DayRecord } from "@/lib/attendance-store";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Download, Info } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Section } from "@/components/ui/section";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ATTENDANCE_CHANGED, loadMonthRecords, type DayRecord } from "@/lib/attendance-store";
 import {
-  ATTENDANCE_CSV_HEADER as CSV_HEADER, attendanceCsvRows, clockLabel as clockFmt, dayStatus, delayMinutesFor as delayMinsForRecord,
-  hoursWorked, monthStats, WEEKDAY_SHORT as DAY_NAMES,
+  ATTENDANCE_CSV_HEADER, attendanceCsvRows, mapRecords, monthCalendar, monthStats, payrollTotals, recordFor, summaryRow,
+  hasAnyStamp, unattributedDays, workingDaysSoFar,
 } from "@/lib/attendance-view";
-import { loadEmployees } from "@/lib/employees-store";
-import { FinanceDayDetail } from "./day-detail";
+import { deductionsForEmployeeInMonth, onCRMChanged, type CRMDeduction } from "@/lib/crm-store";
+import { downloadCsv, toCsv } from "@/lib/csv";
+import { loadEmployees, type Employee } from "@/lib/employees-store";
+import { getHolidayName, isDayOff, loadWorkSchedule, offDaysInMonth, type WorkSchedule } from "@/lib/work-schedule";
+import { DaySheet } from "@/components/attendance/day-sheet";
+import { CalendarLegend, MonthCalendar } from "@/components/attendance/month-calendar";
+import { MonthNav, monthTitle } from "@/components/attendance/month-nav";
+import { MonthSummary } from "@/components/attendance/month-summary";
 import { EmployeesSummary } from "./employees-summary";
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const ym = (year: number, month: number) => `${year}-${String(month + 1).padStart(2, "0")}`;
 
-function buildCsvRows(employeeName: string, year: number, month: number, schedule: WorkSchedule): string[][] {
-  return attendanceCsvRows(employeeName, loadMonthRecords(year, month), year, month, d => isDayOff(d, schedule), schedule);
-}
-
-function downloadCsv(filename: string, header: readonly string[], rows: string[][]) {
-  const lines = [header, ...rows].map(row => row.map(cell => `"${cell.replace(/"/g, '""')}"`).join(",")).join("\n");
-  const blob = new Blob([lines], { type: "text/csv;charset=utf-8;" });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a"); a.href = url; a.download = filename; a.click();
-  URL.revokeObjectURL(url);
-}
-
-// ── Attendance section ────────────────────────────────────────────────────────
+/** Finance › Employees Attendance: one person's month, then everyone's. Only stamps that name a person count for them. */
 export function AttendanceSection() {
-  const today = new Date();
-  // Live employee store (includes people added in HR), not the static seed list.
-  const [employees] = useState(() => loadEmployees());
-  const [selectedEmp, setSelectedEmp] = useState(employees[0]?.name ?? "");
-  const [viewYear, setViewYear] = useState(today.getFullYear());
-  const [viewMonth, setViewMonth] = useState(today.getMonth());
-  const [monthRecords, setMonthRecords] = useState<Record<number, DayRecord>>({});
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [selectedId, setSelectedId] = useState("");
+  const [view, setView] = useState(() => { const n = new Date(); return { year: n.getFullYear(), month: n.getMonth() }; });
   const [schedule, setSchedule] = useState<WorkSchedule | null>(null);
-  const [crmDeductions, setCrmDeductions] = useState<CRMDeduction[]>([]);
-  const [ready, setReady] = useState(false);
-  const [selectedDay, setSelectedDay] = useState<number | null>(null);
+  const [deviceRecords, setDeviceRecords] = useState<Record<number, DayRecord>>({});
+  const [adjMap, setAdjMap] = useState<Record<string, CRMDeduction[]>>({});
+  const [openDay, setOpenDay] = useState<number | null>(null);
+  const [exported, setExported] = useState("");
+  const personHeading = useRef<HTMLHeadingElement>(null);
+  const { year, month } = view;
 
   useEffect(() => {
+    // Active people first, then the rest (their past months still matter for payroll).
+    const list = loadEmployees().slice().sort((a, b) => Number(b.status === "Active") - Number(a.status === "Active") || a.name.localeCompare(b.name));
+    setEmployees(list);
+    setSelectedId(id => id || list[0]?.id || "");
     setSchedule(loadWorkSchedule());
-    setMonthRecords(loadMonthRecords(viewYear, viewMonth));
-    const emp = employees.find(e => e.name === selectedEmp);
-    setCrmDeductions(emp ? deductionsForEmployeeInMonth(emp.id, viewYear, viewMonth) : []);
-    setReady(true);
-  }, [viewYear, viewMonth, selectedEmp, employees]);
+  }, []);
 
-  function prevMonth() {
-    if (viewMonth === 0) { setViewYear(y => y - 1); setViewMonth(11); }
-    else setViewMonth(m => m - 1);
+  useEffect(() => {
+    const load = () => {
+      setDeviceRecords(loadMonthRecords(year, month));
+      setAdjMap(Object.fromEntries(loadEmployees().map(e => [e.id, deductionsForEmployeeInMonth(e.id, year, month)])));
+    };
+    load();
+    window.addEventListener(ATTENDANCE_CHANGED, load);
+    const off = onCRMChanged(load);
+    return () => { window.removeEventListener(ATTENDANCE_CHANGED, load); off(); };
+  }, [year, month]);
+
+  const offDays = useMemo(() => (schedule ? offDaysInMonth(year, month, schedule) : new Set<number>()), [schedule, year, month]);
+  const person = employees.find(e => e.id === selectedId);
+  const records = useMemo(() => mapRecords(deviceRecords, r => recordFor(r, selectedId)), [deviceRecords, selectedId]);
+  const adjustments = adjMap[selectedId] ?? [];
+  const unattributed = unattributedDays(deviceRecords);
+
+  const rows = useMemo(() => (schedule
+    ? employees.map(e => summaryRow(e, mapRecords(deviceRecords, r => recordFor(r, e.id)), adjMap[e.id] ?? [], year, month, offDays, schedule))
+    : []), [employees, deviceRecords, adjMap, year, month, offDays, schedule]);
+
+  if (!schedule || !person) {
+    return <div className="space-y-3"><Skeleton className="h-11 w-full sm:w-80" /><Skeleton className="h-28 w-full" /><Skeleton className="h-80 w-full" /></div>;
   }
-  function nextMonth() {
-    if (viewMonth === 11) { setViewYear(y => y + 1); setViewMonth(0); }
-    else setViewMonth(m => m + 1);
+
+  const stats = monthStats(records, year, month, offDays, schedule);
+  const pay = payrollTotals(adjustments, stats.delayDeductDays);
+  const noRecords = !hasAnyStamp(records);
+  const days = monthCalendar(year, month, records, offDays, ds => getHolidayName(ds, schedule), schedule, adjustments, undefined, noRecords);
+  const csvFor = (e: Employee) => attendanceCsvRows(e.name, mapRecords(deviceRecords, r => recordFor(r, e.id)), year, month, d => isDayOff(d, schedule), schedule, adjMap[e.id] ?? []);
+
+  function exportCsv(scope: "one" | "all") {
+    const list = scope === "one" ? [person!] : employees;
+    const data = list.flatMap(csvFor);
+    const name = scope === "one" ? person!.name.replace(/\s+/g, "-").toLowerCase() : "all";
+    downloadCsv(`attendance-${name}-${ym(year, month)}.csv`, toCsv(ATTENDANCE_CSV_HEADER, data));
+    setExported(`Downloaded ${data.length} rows for ${scope === "one" ? person!.name : `${list.length} people`}, ${monthTitle(year, month)}.`);
   }
-  const isCurrentMonth = viewYear === today.getFullYear() && viewMonth === today.getMonth();
 
-  const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
-  const firstDayOfWeek = new Date(viewYear, viewMonth, 1).getDay(); // 0=Sun
-  const offDays = useMemo(() => schedule ? offDaysInMonth(viewYear, viewMonth, schedule) : new Set<number>(), [schedule, viewYear, viewMonth]);
-
-  const stats = useMemo(() => {
-    if (!schedule) return { present: 0, late: 0, absent: 0, lateMinTotal: 0, hoursTotal: 0, delayDeductDays: 0 };
-    return monthStats(monthRecords, viewYear, viewMonth, offDays, schedule, today);
-  }, [monthRecords, viewYear, viewMonth, today, offDays, schedule]);
-
-  function handleExportSingle() {
-    if (!schedule) return;
-    const rows = buildCsvRows(selectedEmp, viewYear, viewMonth, schedule);
-    downloadCsv(`attendance-${selectedEmp.replace(/ /g, "-")}-${viewYear}-${String(viewMonth + 1).padStart(2, "0")}.csv`, CSV_HEADER, rows);
-  }
-  function handleExportAll() {
-    if (!schedule) return;
-    const allRows: string[][] = [];
-    employees.forEach(emp => { allRows.push(...buildCsvRows(emp.name, viewYear, viewMonth, schedule)); });
-    downloadCsv(`attendance-all-${viewYear}-${String(viewMonth + 1).padStart(2, "0")}.csv`, CSV_HEADER, allRows);
+  function selectPerson(id: string) {
+    setSelectedId(id);
+    setOpenDay(null);
+    personHeading.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    personHeading.current?.focus({ preventScroll: true });
   }
 
   return (
     <div className="space-y-6">
-      {/* Demo notice */}
-      <div className="flex items-start gap-3 rounded-2xl border border-brand-100 bg-brand-25 px-5 py-4 dark:border-slate-800 dark:bg-slate-900">
-        <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-amber-400" />
-        <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
-          <b className="text-slate-700 dark:text-slate-300">Prototype mode.</b> Attendance records are stored per-browser. Demo data exists for Ahmed Khalil. All other employees will show empty records until real check-ins are recorded.
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+          <div className="min-w-0">
+            <label htmlFor="finance-employee" className="mb-1 block text-sm font-medium text-primary">Employee</label>
+            <Select value={selectedId} onValueChange={id => { setSelectedId(id); setOpenDay(null); }}>
+              <SelectTrigger id="finance-employee" className="h-11 w-full sm:w-72"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {employees.map(e => <SelectItem key={e.id} value={e.id}>{e.name} · {e.role}{e.status !== "Active" ? ` (${e.status})` : ""}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </div>
+          <MonthNav year={year} month={month} onChange={v => { setView(v); setOpenDay(null); }} />
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <Button variant="outline" className="h-11" onClick={() => exportCsv("one")}><Download className="h-4 w-4" />Export {person.name.split(" ")[0]}</Button>
+          <Button className="h-11" onClick={() => exportCsv("all")}><Download className="h-4 w-4" />Export everyone</Button>
+        </div>
+      </div>
+      <p role="status" className="text-sm text-success-700 dark:text-emerald-300">{exported}</p>
+
+      <div className="flex items-start gap-3 rounded-md border border-blue-200 bg-info-50 p-4 text-info-700 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-200">
+        <Info className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
+        <p className="text-pretty text-sm">
+          Prototype: check-ins are stored on each device, so this page counts only check-ins made in this browser, and only those that name the person.
+          {unattributed > 0 && ` ${unattributed} day${unattributed === 1 ? " has" : "s have"} older check-ins that name nobody; they are not counted for anyone.`}
+          {" "}Manager deductions and bonuses are counted for everyone.
         </p>
       </div>
 
-      {/* Controls row */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-slate-500" />
-            <select
-              value={selectedEmp}
-              onChange={e => setSelectedEmp(e.target.value)}
-              className="rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm font-medium dark:border-slate-700 dark:bg-slate-900"
-            >
-              {employees.map(emp => (
-                <option key={emp.id} value={emp.name}>{emp.name} — {emp.role}</option>
-              ))}
-            </select>
+      <section aria-labelledby="finance-person" className="space-y-6">
+        <h2 id="finance-person" ref={personHeading} tabIndex={-1} className="scroll-mt-24 text-lg font-semibold text-primary focus:outline-none">
+          {person.name} · {monthTitle(year, month)}
+        </h2>
+        {noRecords && <p className="text-pretty text-sm text-secondary">No check-in on this device names {person.name} in {monthTitle(year, month)}, so absences are not counted. Deductions and bonuses below are complete.</p>}
+        <MonthSummary stats={stats} pay={pay} workingDaysSoFar={workingDaysSoFar(year, month, offDays)} absenceKnown={!noRecords} />
+        <Section title="Calendar" description="Select a day for its stamps, late arrival and any deduction or bonus.">
+          <div className="space-y-4">
+            <CalendarLegend />
+            <MonthCalendar year={year} month={month} days={days} onOpen={setOpenDay} selected={openDay} />
           </div>
-          <div className="flex items-center gap-1 rounded-2xl border border-brand-100 bg-white p-1 dark:border-slate-800 dark:bg-slate-900">
-            <button onClick={prevMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 dark:hover:bg-slate-800" aria-label="Previous month">
-              <ChevronLeft className="h-4 w-4" />
-            </button>
-            <span className="min-w-36 text-center text-sm font-semibold text-slate-900 dark:text-white">{MONTH_NAMES[viewMonth]} {viewYear}</span>
-            <button onClick={nextMonth} disabled={isCurrentMonth} className="rounded-xl p-2 text-slate-500 transition hover:bg-brand-50 hover:text-brand-700 disabled:opacity-30 dark:hover:bg-slate-800" aria-label="Next month">
-              <ChevronRight className="h-4 w-4" />
-            </button>
-          </div>
-        </div>
-        <div className="flex gap-2">
-          <button onClick={handleExportSingle}
-            className="inline-flex items-center gap-2 rounded-xl border border-brand-100 bg-white px-4 py-2 text-sm font-semibold text-brand-700 transition hover:bg-brand-50 dark:border-slate-700 dark:bg-slate-900 dark:text-brand-300">
-            <Download className="h-4 w-4" />Export this employee
-          </button>
-          <button onClick={handleExportAll}
-            className="inline-flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-800">
-            <Download className="h-4 w-4" />Export all employees
-          </button>
-        </div>
-      </div>
+        </Section>
+      </section>
 
-      {/* Stats */}
-      {ready && (() => {
-        const crmDeductTotal = crmDeductions.filter(d => (d.kind ?? "deduction") === "deduction").reduce((s, d) => s + d.deductionDays, 0);
-        const crmBonusTotal = crmDeductions.filter(d => d.kind === "bonus").reduce((s, d) => s + d.deductionDays, 0);
-        const rawDeduct = +(crmDeductTotal + stats.delayDeductDays).toFixed(2);
-        const net = +(rawDeduct - crmBonusTotal).toFixed(2);
-        return (
-          <div className="space-y-3">
-            {/* Row 1 — attendance */}
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {[
-                { label: "Days Present", value: String(stats.present), color: "text-emerald-600", sub: "checked in" },
-                { label: "Days Late", value: String(stats.late), color: "text-amber-600", sub: stats.late > 0 ? `${Math.round(stats.lateMinTotal / stats.late)} min avg` : "no delays" },
-                { label: "Days Absent", value: String(stats.absent), color: "text-rose-600", sub: "no record" },
-                { label: "Total Hours", value: stats.hoursTotal.toFixed(1), color: "text-slate-950 dark:text-white", sub: "hours worked" },
-              ].map(({ label, value, color, sub }) => (
-                <div key={label} className="rounded-2xl border border-brand-100 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-                  <p className={`mt-2 text-2xl font-semibold ${color}`}>{value}</p>
-                  <p className="text-xs text-slate-400">{sub}</p>
-                </div>
-              ))}
-            </div>
-            {/* Row 2 — payroll adjustments */}
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className={`rounded-2xl border p-5 ${rawDeduct > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Deductions</p>
-                <p className={`mt-2 text-2xl font-semibold ${rawDeduct > 0 ? "text-rose-600" : "text-slate-400"}`}>
-                  {rawDeduct > 0 ? `−${rawDeduct}d` : "—"}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {crmDeductTotal > 0 && `${crmDeductTotal}d mgmt`}
-                  {crmDeductTotal > 0 && stats.delayDeductDays > 0 && " + "}
-                  {stats.delayDeductDays > 0 && `${stats.delayDeductDays.toFixed(2)}d late`}
-                  {rawDeduct === 0 && "none this month"}
-                </p>
-              </div>
-              <div className={`rounded-2xl border p-5 ${crmBonusTotal > 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Bonuses</p>
-                <p className={`mt-2 text-2xl font-semibold ${crmBonusTotal > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>
-                  {crmBonusTotal > 0 ? `+${crmBonusTotal}d` : "—"}
-                </p>
-                <p className="text-xs text-slate-400">{crmBonusTotal > 0 ? "this month" : "none this month"}</p>
-              </div>
-              <div className={`rounded-2xl border p-5 ${net > 0 ? "border-rose-200 bg-rose-50 dark:border-rose-800 dark:bg-rose-950/30" : net < 0 ? "border-emerald-200 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-950/30" : "border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900"}`}>
-                <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">Net balance</p>
-                <p className={`mt-2 text-2xl font-semibold ${net > 0 ? "text-rose-600" : net < 0 ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>
-                  {net > 0 ? `−${net}d` : net < 0 ? `+${Math.abs(net)}d` : "0"}
-                </p>
-                <p className="text-xs text-slate-400">
-                  {net === 0 && rawDeduct === 0 && "no adjustments"}
-                  {net === 0 && rawDeduct > 0 && "bonuses offset deductions"}
-                  {net > 0 && `after ${crmBonusTotal > 0 ? `${crmBonusTotal}d bonus` : "no bonus"}`}
-                  {net < 0 && "net positive this month"}
-                </p>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
+      <Section title={`All employees · ${monthTitle(year, month)}`} description="Deductions include late arrivals and manager deductions. Net is deductions minus bonuses, in days of pay.">
+        <EmployeesSummary rows={rows} selectedId={selectedId} onSelect={selectPerson} />
+      </Section>
 
-      {/* Calendar */}
-      {ready && (
-        <div className="rounded-2xl border border-brand-100 bg-white p-6 dark:border-slate-800 dark:bg-slate-900">
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-slate-950 dark:text-white">{selectedEmp}</h2>
-            <div className="flex gap-3 text-xs text-slate-500">
-              <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm bg-emerald-100 dark:bg-emerald-950" />Present</span>
-              <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm bg-amber-100 dark:bg-amber-950" />Late</span>
-              <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm bg-rose-100 dark:bg-rose-950" />Absent</span>
-              <span className="flex items-center gap-1.5"><span className="inline-block h-3 w-3 rounded-sm bg-slate-100 dark:bg-slate-700" />Weekend</span>
-            </div>
-          </div>
-
-          {/* Day headers */}
-          <div className="grid grid-cols-7 gap-1.5 mb-1.5">
-            {DAY_NAMES.map(d => (
-              <div key={d} className="text-center text-xs font-semibold text-slate-500 py-1">{d}</div>
-            ))}
-          </div>
-
-          {/* Calendar grid */}
-          <div className="grid grid-cols-7 gap-1.5">
-            {/* Empty cells before first day */}
-            {Array.from({ length: firstDayOfWeek }, (_, i) => (
-              <div key={`empty-${i}`} />
-            ))}
-            {Array.from({ length: daysInMonth }, (_, i) => {
-              const dayNum = i + 1;
-              const r = monthRecords[dayNum] ?? {};
-              const ds = `${viewYear}-${String(viewMonth + 1).padStart(2, "0")}-${String(dayNum).padStart(2, "0")}`;
-              const isFuture = new Date(ds) > today;
-              const isWorkday = !offDays.has(dayNum);
-              const isToday = isCurrentMonth && dayNum === today.getDate();
-              const delay = schedule ? delayMinsForRecord(r, schedule) : 0;
-              const deduct = delay > 0 && schedule ? deductionForDelay(delay, schedule) : 0;
-              const status = schedule ? dayStatus(r, isWorkday, isFuture, schedule) : "future";
-              const hrs = hoursWorked(r);
-
-              const bg =
-                status === "weekend" ? "bg-slate-50 dark:bg-slate-800/60" :
-                status === "future" ? "bg-white dark:bg-slate-900" :
-                status === "late" ? "bg-amber-50 dark:bg-amber-950/30" :
-                status === "present" ? "bg-emerald-50 dark:bg-emerald-950/30" :
-                "bg-rose-50 dark:bg-rose-950/30";
-
-              const numColor =
-                status === "weekend" ? "text-slate-400" :
-                status === "late" ? "text-amber-800 dark:text-amber-200" :
-                status === "present" ? "text-emerald-800 dark:text-emerald-200" :
-                status === "absent" ? "text-rose-800 dark:text-rose-200" :
-                "text-slate-700 dark:text-slate-300";
-
-              const crmDeductDay = crmDeductions.filter(d => d.date === ds && (d.kind ?? "deduction") === "deduction");
-              const crmBonusDay = crmDeductions.filter(d => d.date === ds && d.kind === "bonus");
-              const crmDays = crmDeductDay.reduce((s, d) => s + d.deductionDays, 0);
-              const bonusDays = crmBonusDay.reduce((s, d) => s + d.deductionDays, 0);
-
-              const holidayName = !isWorkday && schedule ? getHolidayName(ds, schedule) : null;
-              const hasDetail = delay > 0 || crmDeductDay.length > 0 || crmBonusDay.length > 0;
-              return (
-                <div key={dayNum}
-                  onClick={() => hasDetail && setSelectedDay(dayNum)}
-                  className={`${bg} rounded-xl border ${isToday ? "border-brand-700 dark:border-brand-300" : "border-brand-100 dark:border-slate-700"} p-2 min-h-[90px] flex flex-col gap-0.5 ${hasDetail ? "cursor-pointer hover:ring-2 hover:ring-brand-700/40 transition" : ""}`}>
-                  <span className={`text-xs font-semibold ${numColor} ${isToday ? "flex h-5 w-5 items-center justify-center rounded-full bg-brand-700 text-white dark:bg-brand-300 dark:text-slate-900" : ""}`}>
-                    {dayNum}
-                  </span>
-                  {holidayName && (
-                    <span className="mt-0.5 inline-block rounded-md bg-teal-100 dark:bg-teal-900/40 px-1 py-0.5 text-[9px] font-semibold leading-tight text-teal-700 dark:text-teal-300 truncate max-w-full" title={holidayName}>{holidayName}</span>
-                  )}
-                  {delay > 0 && (
-                    <span className="mt-0.5 inline-block rounded px-1 py-0.5 text-[10px] font-semibold bg-amber-200 text-amber-900 dark:bg-amber-900 dark:text-amber-100 leading-tight">
-                      +{delay}m{deduct > 0 ? ` · ${deductionLabel(deduct)}` : ""}
-                    </span>
-                  )}
-                  {crmDays > 0 && (
-                    <span className="mt-0.5 inline-block rounded px-1 py-0.5 text-[10px] font-semibold bg-red-200 text-red-900 dark:bg-red-900 dark:text-red-100 leading-tight">
-                      −{crmDays}d
-                    </span>
-                  )}
-                  {bonusDays > 0 && (
-                    <span className="mt-0.5 inline-block rounded px-1 py-0.5 text-[10px] font-semibold bg-emerald-200 text-emerald-900 dark:bg-emerald-900 dark:text-emerald-100 leading-tight">
-                      +{bonusDays}d
-                    </span>
-                  )}
-                  {r.checkIn && (
-                    <span className={`text-[10px] leading-tight ${numColor}`}>
-                      {clockFmt(r.checkIn.at)}{r.checkOut ? ` → ${clockFmt(r.checkOut.at)}` : ""}
-                    </span>
-                  )}
-                  {hrs > 0 && (
-                    <span className="text-[10px] leading-tight text-slate-500">{hrs.toFixed(1)}h</span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-
-      {selectedDay !== null && schedule && (
-        <FinanceDayDetail viewYear={viewYear} viewMonth={viewMonth} selectedDay={selectedDay} selectedEmp={selectedEmp} schedule={schedule} crmDeductions={crmDeductions} setSelectedDay={setSelectedDay} />
-      )}
-
-      {/* Summary table of all employees */}
-      <EmployeesSummary employees={employees} viewYear={viewYear} viewMonth={viewMonth} offDays={offDays} schedule={schedule} selectedEmp={selectedEmp} setSelectedEmp={setSelectedEmp} />
+      <DaySheet day={openDay !== null ? days[openDay - 1] ?? null : null} record={openDay !== null ? records[openDay] ?? {} : {}}
+        adjustments={adjustments} schedule={schedule} person={person.name} onClose={() => setOpenDay(null)} />
     </div>
   );
 }

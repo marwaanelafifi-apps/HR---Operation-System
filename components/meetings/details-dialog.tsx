@@ -14,6 +14,7 @@ import { meetingStatus, needsClosure } from "@/lib/meetings";
 import { ClientContact, MeetingPlace } from "@/components/meetings/meeting-card";
 import { LiveLocationChip } from "@/components/meetings/live-location-chip";
 import { cn } from "@/lib/utils";
+import { useIdentity } from "@/components/identity-context";
 
 type CloseMode = "none" | "choose" | "office" | "field";
 
@@ -61,6 +62,7 @@ const gpsLink = (p: { lat: number; lng: number }) => (
 export function DetailsDialog({ visit, onClose, onStopWatch, readOnly = false }: {
   visit: VisitRequest; onClose: () => void; onStopWatch?: (id: string) => void; readOnly?: boolean;
 }) {
+  const { employeeId } = useIdentity();
   const [closeMode, setCloseMode] = useState<CloseMode>("none");
   const [outcome, setOutcome] = useState("");
   const [err, setErr] = useState<string | null>(null);
@@ -85,9 +87,9 @@ export function DetailsDialog({ visit, onClose, onStopWatch, readOnly = false }:
           navigator.geolocation.getCurrentPosition(resolve, reject, { enableHighAccuracy: true, timeout: 15000 })
         );
         closeLoc = { lat: pos.coords.latitude, lng: pos.coords.longitude, accuracy: pos.coords.accuracy };
-        recordMeetingCheckOut(visit.id, visit.zone, visit.projectName, pos.coords.latitude, pos.coords.longitude);
+        recordMeetingCheckOut(visit.id, visit.zone, visit.projectName, pos.coords.latitude, pos.coords.longitude, employeeId);
       } catch {
-        recordMeetingCheckOut(visit.id, visit.zone, visit.projectName);
+        recordMeetingCheckOut(visit.id, visit.zone, visit.projectName, undefined, undefined, employeeId);
       } finally {
         setFieldBusy(false);
       }

@@ -1,48 +1,43 @@
 "use client";
 
-import { useState } from "react";
-import { Package, Users } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useIdentity } from "@/components/identity-context";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { FINANCE_TABS, parseFinanceTab, withTab, type FinanceTab } from "@/lib/attendance-view";
 import { hasPermission } from "@/lib/permissions-store";
 import { AttendanceSection } from "./attendance-section";
 import { SuppliesExpenseSection } from "./supplies-expenses";
 
-// ── Tab definitions ──────────────────────────────────────────────────────────
-type FinanceView = "attendance" | "supplies";
-
-const FINANCE_TABS: { key: FinanceView; label: string; icon: typeof Users }[] = [
-  { key: "attendance", label: "Employees Attendance", icon: Users },
-  { key: "supplies",   label: "Office Supplies Expenses", icon: Package },
-];
-
-// ── Root component ────────────────────────────────────────────────────────────
 export function FinanceWorkspace() {
   const { employeeRole } = useIdentity();
-  // Team attendance is behind the Admin › Roles switch "View team attendance".
-  const visibleTabs = FINANCE_TABS.filter(t => t.key !== "attendance" || hasPermission(employeeRole, "view_team_attendance"));
-  const [requested, setTab] = useState<FinanceView>("attendance");
-  const tab: FinanceView = visibleTabs.some(t => t.key === requested) ? requested : visibleTabs[0].key;
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  // Team attendance follows "View team attendance"; supply costs follow "Office Supplies — view request cost".
+  const allowed = FINANCE_TABS.filter(t => (t.key === "attendance" ? hasPermission(employeeRole, "view_team_attendance") : hasPermission(employeeRole, "supplies_view_cost"))).map(t => t.key);
+  const tab = parseFinanceTab(searchParams.get("tab"), allowed);
+  const changeTab = (t: string) => router.replace(`${pathname}?${withTab(searchParams.toString(), t as FinanceTab)}`, { scroll: false });
 
   return (
-    <div className="space-y-6 pb-8">
-      {/* Tab strip */}
-      <div className="flex gap-2">
-        {visibleTabs.map(({ key, label, icon: Icon }) => (
-          <button key={key} onClick={() => setTab(key)}
-            className={`flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold transition ${
-              tab === key
-                ? "bg-brand-700 text-white shadow-sm"
-                : "border border-brand-100 text-slate-500 hover:border-brand-700 hover:text-brand-700 dark:border-slate-700 dark:text-slate-400"
-            }`}>
-            <Icon className="h-4 w-4" />
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {/* Content */}
-      {tab === "attendance" && <AttendanceSection />}
-      {tab === "supplies" && <SuppliesExpenseSection />}
+    <div className="pb-8">
+      <PageHeader title="Finance" description="Attendance-based deductions and bonuses per employee, and office supply spending." />
+      {tab === null ? (
+        <EmptyState title="Nothing to show for your role" description="Finance shows team attendance and supply costs. Your role has neither switch in Settings › Roles." />
+      ) : (
+        <Tabs value={tab} onValueChange={changeTab}>
+          <TabsList aria-label="Finance sections" className="mb-4">
+            {FINANCE_TABS.filter(t => allowed.includes(t.key)).map(t => (
+              <TabsTrigger key={t.key} value={t.key} className="min-h-11 px-4">
+                <span className="sm:hidden">{t.short}</span><span className="hidden sm:inline">{t.label}</span>
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          {allowed.includes("attendance") && <TabsContent value="attendance" className="mt-0"><AttendanceSection /></TabsContent>}
+          {allowed.includes("supplies") && <TabsContent value="supplies" className="mt-0"><SuppliesExpenseSection /></TabsContent>}
+        </Tabs>
+      )}
     </div>
   );
 }

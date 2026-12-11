@@ -216,12 +216,14 @@ Exports `loadMonthRecords(year, month)`, `readAttendanceRecord(dateStr?)`, `writ
 - The identity comes from the signed-in session. Before hydration (and with no session) it is the empty `GUEST_IDENTITY`, which has no role and no access; route guards also wait for `useIdentityReady()`.
 - All data stored in browser `localStorage`; no server persistence.
 
-## Attendance behaviour
+## Attendance behaviour (`components/attendance/`) — Phase 6d Step B
 
-- Admin settings store a company location name and radius in browser `localStorage`.
-- Employee attendance captures the browser clock time when the user clicks Check in or Check out.
-- The employee Attendance screen (Today view) shows a "Deductions today" sidebar card when late-arrival or CRM deductions apply.
-- The Month view stats tile shows combined deductions (delay + CRM); calendar cells show `-Xd` pills per deduction day.
+- `components/attendance-workspace.tsx` re-exports `components/attendance/attendance-workspace.tsx`. PageHeader "Attendance" (today's date in the description), Radix Tabs Today / Month synced with `?tab=today|month` (`parseAttendanceTab`, `withTab`; page wrapped in Suspense).
+- Today: status pill (Not checked in / Checked in / Checked out) plus Day off / Holiday from the schedule (no "shift" on a day off; a check-in there is an extra day), full-width Check in / Check out on phones, field check-in choice when an approved meeting exists. Checkout gates (CRM tasks for Sales, open meetings) are unchanged and say what to do.
+- Location is honest (`locationView()` in `lib/attendance-view.ts`, `useLocationPermission()` reads the Permissions API without asking): **asking** (not asked yet / reading now), **allowed** (permission granted, or a reading ≤ 2 min old with distance ± accuracy and its age), **stale** (older reading: "does not show where you are now"), **denied** ("blocked for this site"), **unavailable**. Read once per tap (`maximumAge: 0`), never tracked; a missing reading is never presence. Field stamps say "office location not checked" (`stampSource()`).
+- Late / early: `LateExcusePopup` is a Dialog (Esc, focus return). "Send excuse" needs a reason (HR decides); "Accept deduction" (uses the excuse balance, `autoDeductDelay`) no longer needs one; "Decide later" closes. Today shows deductions and bonuses with times and "Excuse sent, waiting for HR". Demo reset asks first (ConfirmDialog).
+- Month: month navigator (past months), `MonthSummary` StatTiles Deductions / Bonuses / Net, then Present (working days; off-day check-ins counted apart) / Late / Absent / Hours; `MonthCalendar` (every day a button with an aria-label, category palette hue + icon + word: present green, late amber, absent rose, holiday teal, day off slate, today blue; `−Xd` / `+Xd`); records Table ≥ 1024 px, cards below; day detail in `DaySheet` (stamps and their source, late / early with the reason, manager deductions / bonuses). Absences count only past working days (today is still open).
+- Rules (tested in `lib/attendance-view.test.ts`): `delayMinutesFor`, `hoursWorked`, `workedLabel`, `dayStatus`, `monthStats`, `payrollTotals`, `adjustmentsOn`, `calendarDay` / `monthCalendar`, `workingDaysSoFar`, `attendanceCsvRows`, `recordFor` / `ownRecord` / `unattributedDays`, `summaryRow` / `sortSummary` / `summaryTotals`, `locationView`.
 - A future admin attendance view needs server-side RBAC and may display team records, exceptions, corrections, and reports.
 
 ## Meetings behaviour
@@ -335,7 +337,7 @@ Get-NetTCPConnection -LocalPort 3000,3001 -State Listen -ErrorAction SilentlyCon
   ForEach-Object { Stop-Process -Id $_.OwningProcess -Force }
 ```
 
-**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b|6` and optionally `--pages key1,key2` (6 keys: `lifecycle`, `targets`, `client-requests` reusing the 5b suites; `admin`; `recruitment`; `shell` (chat placement); `hr`, `profile`, `requests` (My Requests); focus-return checks via `checkFocusReturn`; output `docs/screenshots/phase-6/`) (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`, `requests`; the meetings/approvals/lifecycle/targets/requests suites also log any sideways overflow, and lifecycle/targets/requests log console errors). Never create one-off screenshot scripts.
+**Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b|6` and optionally `--pages key1,key2` (6 keys: `lifecycle`, `targets`, `client-requests` reusing the 5b suites; `admin`; `recruitment`; `shell` (chat placement); `hr`, `profile`, `requests` (My Requests); `attendance`, `finance` (6d: fixture check-ins, geolocation, fixed-clock late dialog; overflow also checks the shell's inner scroll container); focus-return checks via `checkFocusReturn`; output `docs/screenshots/phase-6/`) (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`, `requests`; the meetings/approvals/lifecycle/targets/requests suites also log any sideways overflow, and lifecycle/targets/requests log console errors). Never create one-off screenshot scripts.
 
 To run the currently built UI in Docker:
 
@@ -506,10 +508,11 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 ## Attendance store (`lib/attendance-store.ts`)
 
 - Extracted shared helpers used by both `AttendanceWorkspace` and `MeetingsWorkspace`.
-- `AttendanceStamp`: `at` (ISO), `distance`, `accuracy?`, `waived`, `kind?` (`"office" | "field"`), optional `meetingId`, `meetingZone`, `projectName`, `lat`, `lng`.
+- `AttendanceStamp`: `at` (ISO), `employeeId?` (Phase 6d: who stamped; set by Attendance and both meeting writers), `distance`, `accuracy?`, `waived`, `kind?` (`"office" | "field"`), optional `meetingId`, `meetingZone`, `projectName`, `lat`, `lng`.
+- Records are kept **per day on this device**, not per person (key unchanged). Finance credits a person only with stamps that carry their `employeeId` (`recordFor`); older stamps that name nobody count for no one (shown as a count); the own page keeps them (`ownRecord`). Two people stamping in one browser on one day still overwrite each other until the backend phase.
 - `DayRecord`: `{ checkIn?: AttendanceStamp; checkOut?: AttendanceStamp }` — keyed `opshub-demo-attendance-YYYY-MM-DD`.
 - `writeAttendanceRecord()` dispatches `ATTENDANCE_CHANGED` custom event so components can react without polling.
-- `recordMeetingCheckOut(meetingId, zone, project, lat?, lng?)` — called when an outside meeting is closed; creates a field checkout stamp if none exists for the day.
+- `recordMeetingCheckOut(meetingId, zone, project, lat?, lng?, employeeId?)` — called when an outside meeting is closed; creates a field checkout stamp if none exists for the day.
 
 ## Office Supplies (`lib/office-supplies-store.ts`, `components/office-supplies-workspace.tsx`)
 
@@ -522,11 +525,11 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `supplyExpenses(from, to)` — sum of costs for fulfilled requests in a date range; used by Finance dashboard.
 - `onSuppliesChanged(cb)` — custom event subscription for live updates.
 
-## Finance dashboard (`components/finance-workspace.tsx`)
+## Finance dashboard (`components/finance/`) — Phase 6d Step B
 
-- **Tabbed layout**: two tabs — "Employees Attendance" and "Office Supplies Expenses" — only one visible at a time.
-- **Employees Attendance tab**: employee selector, month navigator, 4 stat tiles (Present/Late/Absent/Hours), 3 payroll tiles (Deductions/Bonuses/Net), attendance calendar with day-detail modal, all-employees summary table. CSV export per employee or all.
-- **Office Supplies Expenses tab**: 4 period tiles (Today/Month/Quarter/Year) showing `supplyExpenses()` totals, plus a recent fulfilled requests list.
+- PageHeader "Finance"; Radix Tabs synced with `?tab=attendance|supplies` (`parseFinanceTab`; Attendance needs `view_team_attendance`, Supplies needs `supplies_view_cost`; neither → EmptyState).
+- **Employees Attendance**: labelled employee Select (by id, active first), month navigator, CSV export (this person / everyone) through `lib/csv.ts` with late, manager deduction and bonus columns and a status line. An info notice says what the page can and cannot know (device-local check-ins; unattributed days are counted for nobody). Then the person's `MonthSummary`, calendar and `DaySheet` (shared with Attendance). A person with no stamp on this device that month shows "No record" days and Absent "—" instead of invented absences. All employees: sortable Table (`SortableHead`, totals row, Deductions / Bonuses / Net, tabular numbers) ≥ 1024 px, cards + sort Select below; "Show" scrolls to and focuses the person's month.
+- **Office Supplies Expenses**: period StatTiles (Today / Month / Quarter / Year, `expensePeriods` in `lib/finance-view.ts`, `fmtEGPFull`) and a recent-fulfilled Table / cards (`recentFulfilled`, newest first) with an EmptyState linking to Office Supplies.
 
 ## HR page (`components/hr-workspace.tsx`, `components/hr/`) — Phase 6c
 

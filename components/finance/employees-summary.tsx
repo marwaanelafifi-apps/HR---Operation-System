@@ -1,68 +1,119 @@
 "use client";
 
-import { loadMonthRecords } from "@/lib/attendance-store";
-import { monthStats, payrollTotals } from "@/lib/attendance-view";
-import { deductionsForEmployeeInMonth } from "@/lib/crm-store";
-import type { Employee } from "@/lib/employees-store";
-import type { WorkSchedule } from "@/lib/work-schedule";
+import { useState } from "react";
+import { ChevronRight } from "lucide-react";
+import { SortableHead } from "@/components/ui/sortable-head";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { netDaysLabel, sortSummary, summaryTotals, type SummaryRow, type SummarySortKey } from "@/lib/attendance-view";
+import { cn } from "@/lib/utils";
 
-const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+// Absent shows "—" for people with no stamp on this device this month: a missing check-in proves nothing.
+const COLS: { key: SummarySortKey; label: string }[] = [
+  { key: "name", label: "Employee" },
+  { key: "present", label: "Present" },
+  { key: "late", label: "Late" },
+  { key: "absent", label: "Absent" },
+  { key: "hours", label: "Hours" },
+  { key: "deduction", label: "Deductions" },
+  { key: "bonus", label: "Bonuses" },
+  { key: "net", label: "Net" },
+];
 
-type Props = {
-  employees: Employee[];
-  viewYear: number;
-  viewMonth: number;
-  offDays: Set<number>;
-  schedule: WorkSchedule | null;
-  selectedEmp: string;
-  setSelectedEmp: (name: string) => void;
-};
+const minus = (n: number) => (n > 0 ? <span className="font-semibold text-danger-700 dark:text-rose-300">−{n}d</span> : <span className="text-muted">0</span>);
+const plus = (n: number) => (n > 0 ? <span className="font-semibold text-success-700 dark:text-emerald-300">+{n}d</span> : <span className="text-muted">0</span>);
+const net = (n: number) => <span className={cn("font-semibold", n > 0 ? "text-danger-700 dark:text-rose-300" : n < 0 ? "text-success-700 dark:text-emerald-300" : "text-muted")}>{netDaysLabel(n)}</span>;
 
-/** Present / late / absent / hours / bonus / net balance per employee for the month. */
-export function EmployeesSummary({ employees, viewYear, viewMonth, offDays, schedule, selectedEmp, setSelectedEmp }: Props) {
+/** Every employee for the month: sortable, with totals; choosing one shows their month above. */
+export function EmployeesSummary({ rows, selectedId, onSelect }: { rows: SummaryRow[]; selectedId: string; onSelect: (id: string) => void }) {
+  const [sort, setSort] = useState<{ key: SummarySortKey; dir: "asc" | "desc" }>({ key: "net", dir: "desc" });
+  const sorted = sortSummary(rows, sort);
+  const totals = summaryTotals(rows);
+  const onSort = (key: SummarySortKey) => setSort(s => (s.key === key ? { key, dir: s.dir === "asc" ? "desc" : "asc" } : { key, dir: key === "name" ? "asc" : "desc" }));
+
   return (
-    <div className="rounded-2xl border border-brand-100 bg-white dark:border-slate-800 dark:bg-slate-900">
-      <div className="border-b border-brand-100 px-6 py-4 dark:border-slate-800">
-        <h2 className="text-base font-semibold text-slate-950 dark:text-white">All employees — {MONTH_NAMES[viewMonth]} {viewYear}</h2>
-        <p className="text-xs text-slate-500 mt-0.5">Summary per employee for the selected month.</p>
+    <>
+      <div className="hidden lg:block">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {COLS.map(c => <SortableHead key={c.key} label={c.label} col={c.key} sort={sort} onSort={onSort} className={c.key === "name" ? "" : "text-right"} />)}
+              <TableHead><span className="sr-only">Show</span></TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {sorted.map(r => (
+              <TableRow key={r.id} aria-current={r.id === selectedId ? "true" : undefined} className={r.id === selectedId ? "bg-brand-50 dark:bg-brand-900" : undefined}>
+                <TableCell>
+                  <span className="font-medium text-primary">{r.name}</span>
+                  <span className="block text-xs text-muted">{r.role}</span>
+                </TableCell>
+                <TableCell className="text-right tabular-nums">{r.present}</TableCell>
+                <TableCell className="text-right tabular-nums">{r.late}</TableCell>
+                <TableCell className="text-right tabular-nums">{r.absent ?? <span className="text-muted" title="No check-ins on this device">—</span>}</TableCell>
+                <TableCell className="text-right tabular-nums">{r.hours.toFixed(1)}</TableCell>
+                <TableCell className="text-right tabular-nums">{minus(r.deduction)}</TableCell>
+                <TableCell className="text-right tabular-nums">{plus(r.bonus)}</TableCell>
+                <TableCell className="text-right tabular-nums">{net(r.net)}</TableCell>
+                <TableCell className="text-right">
+                  <button type="button" onClick={() => onSelect(r.id)}
+                    className="inline-flex min-h-11 items-center rounded-sm px-2 text-sm font-semibold text-link hover:text-link-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+                    {r.id === selectedId ? "Shown" : "Show"}<span className="sr-only"> {r.name}&apos;s month</span>
+                  </button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+          <TableFooter>
+            <TableRow>
+              <TableCell className="font-semibold text-primary">Total · {rows.length} people</TableCell>
+              <TableCell className="text-right tabular-nums">{totals.present}</TableCell>
+              <TableCell className="text-right tabular-nums">{totals.late}</TableCell>
+              <TableCell className="text-right tabular-nums">{totals.absent}</TableCell>
+              <TableCell className="text-right tabular-nums">{totals.hours.toFixed(1)}</TableCell>
+              <TableCell className="text-right tabular-nums">{minus(totals.deduction)}</TableCell>
+              <TableCell className="text-right tabular-nums">{plus(totals.bonus)}</TableCell>
+              <TableCell className="text-right tabular-nums">{net(totals.net)}</TableCell>
+              <TableCell />
+            </TableRow>
+          </TableFooter>
+        </Table>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-brand-100 dark:border-slate-800">
-              {["Employee", "Role", "Present", "Late", "Absent", "Hours", "Bonus", "Net balance"].map(h => (
-                <th key={h} className="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">{h}</th>
-              ))}
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-brand-100 dark:divide-slate-800">
-            {employees.map(emp => {
-              const empRecords = loadMonthRecords(viewYear, viewMonth);
-              const s = schedule
-                ? monthStats(empRecords, viewYear, viewMonth, offDays, schedule)
-                : { present: 0, late: 0, absent: 0, hoursTotal: 0, delayDeductDays: 0 };
-              const pay = payrollTotals(deductionsForEmployeeInMonth(emp.id, viewYear, viewMonth), s.delayDeductDays);
-              const crmBonusTotal = pay.bonus;
-              const netBalance = pay.net;
-              const isSelected = emp.name === selectedEmp;
-              return (
-                <tr key={emp.id}
-                  className={`cursor-pointer transition hover:bg-brand-25 dark:hover:bg-slate-800/60 ${isSelected ? "bg-brand-50 dark:bg-brand-800/30" : ""}`}
-                  onClick={() => setSelectedEmp(emp.name)}>
-                  <td className="px-5 py-3 font-medium text-slate-900 dark:text-white">{emp.name}</td>
-                  <td className="px-5 py-3 text-slate-500">{emp.role}</td>
-                  <td className="px-5 py-3"><span className={`font-semibold ${s.present > 0 ? "text-emerald-600" : "text-slate-400"}`}>{s.present}</span></td>
-                  <td className="px-5 py-3"><span className={`font-semibold ${s.late > 0 ? "text-amber-600" : "text-slate-400"}`}>{s.late}</span></td>
-                  <td className="px-5 py-3"><span className={`font-semibold ${s.absent > 0 ? "text-rose-600" : "text-slate-400"}`}>{s.absent}</span></td>
-                  <td className="px-5 py-3 text-slate-700 dark:text-slate-300">{s.hoursTotal > 0 ? `${s.hoursTotal.toFixed(1)}h` : "—"}</td>
-                  <td className="px-5 py-3"><span className={`font-semibold ${crmBonusTotal > 0 ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>{crmBonusTotal > 0 ? `+${crmBonusTotal}d` : "—"}</span></td>
-                  <td className="px-5 py-3"><span className={`font-semibold ${netBalance > 0 ? "text-rose-600" : netBalance < 0 ? "text-emerald-700 dark:text-emerald-400" : "text-slate-400"}`}>{netBalance > 0 ? `−${netBalance}d` : netBalance < 0 ? `+${Math.abs(netBalance)}d` : "—"}</span></td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+
+      <div className="space-y-3 lg:hidden">
+        <Select value={`${sort.key}:${sort.dir}`} onValueChange={v => { const [key, dir] = v.split(":"); setSort({ key: key as SummarySortKey, dir: dir as "asc" | "desc" }); }}>
+          <SelectTrigger aria-label="Sort employees" className="h-11 w-full sm:w-64"><SelectValue /></SelectTrigger>
+          <SelectContent>
+            <SelectItem value="net:desc">Most deducted first</SelectItem>
+            <SelectItem value="name:asc">Name A–Z</SelectItem>
+            <SelectItem value="absent:desc">Most absences first</SelectItem>
+            <SelectItem value="late:desc">Most late days first</SelectItem>
+            <SelectItem value="bonus:desc">Most bonuses first</SelectItem>
+          </SelectContent>
+        </Select>
+        <ul className="space-y-2">
+          {sorted.map(r => (
+            <li key={r.id}>
+              <button type="button" onClick={() => onSelect(r.id)} aria-current={r.id === selectedId ? "true" : undefined}
+                className={cn("flex w-full min-w-0 items-center gap-3 rounded-md border px-3.5 py-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600",
+                  r.id === selectedId ? "border-brand-700 bg-brand-50 dark:border-brand-300 dark:bg-brand-900" : "bg-surface-card")}>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 truncate font-medium text-primary">{r.name}</span>
+                    <span className="shrink-0 tabular-nums">{net(r.net)}</span>
+                  </div>
+                  <p className="mt-0.5 text-sm tabular-nums text-secondary">
+                    {r.absent === null ? "No check-ins on this device" : `${r.present} present · ${r.late} late · ${r.absent} absent · ${r.hours.toFixed(1)} h`}
+                  </p>
+                  <p className="mt-0.5 text-sm tabular-nums">{minus(r.deduction)} <span className="text-muted">deductions</span> · {plus(r.bonus)} <span className="text-muted">bonuses</span></p>
+                </div>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted" aria-hidden />
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="text-sm tabular-nums text-secondary">Total for {rows.length} people: {minus(totals.deduction)} · {plus(totals.bonus)} · net {net(totals.net)}</p>
       </div>
-    </div>
+    </>
   );
 }

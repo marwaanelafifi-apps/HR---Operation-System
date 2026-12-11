@@ -3,7 +3,8 @@ import type { DayRecord } from "./attendance-store";
 import type { CRMDeduction } from "./crm-store";
 import {
   adjustmentsOn, attendanceCsvRows, ATTENDANCE_CSV_HEADER, calendarDay, dayStatus, delayMinutesFor, hoursWorked, isFutureDay,
-  locationView, monthStats, netDaysLabel, payrollTotals, workedLabel,
+  locationView, mapRecords, monthStats, netDaysLabel, ownRecord, parseAttendanceTab, parseFinanceTab, payrollTotals, recordFor,
+  monthCalendar, shiftMonth, sortSummary, stampSource, workingDaysSoFar, summaryRow, summaryTotals, unattributedDays, withTab, workedLabel,
 } from "./attendance-view";
 import { DEFAULT_SCHEDULE, isDayOff, offDaysInMonth } from "./work-schedule";
 
@@ -67,11 +68,12 @@ describe("monthStats", () => {
     records[15] = rec(15, 11, 40);   // future: ignored
     const s = monthStats(records, 2026, 11, off, S, NOW);
     expect(s.present).toBe(4);
+    expect(s.presentOnDaysOff).toBe(1);
     expect(s.late).toBe(2);
     expect(s.lateMinTotal).toBe(80);
     expect(s.delayDeductDays).toBe(1.25);
-    // working days 1..10 without the Friday: 1,2,3,5,6,7,8,9,10 → 9; 6 of them have no check-in
-    expect(s.absent).toBe(6);
+    // past working days 1..9 without the Friday: 1,2,3,5,6,7,8,9 → 8; 5 have no check-in. Today (10) is still open.
+    expect(s.absent).toBe(5);
     expect(s.hoursTotal).toBeCloseTo(8 + 1 / 12 + 7 + 40 / 60 + 6 + 2, 5);
   });
 });
@@ -102,13 +104,13 @@ describe("payroll totals", () => {
 describe("attendanceCsvRows", () => {
   it("writes one row per day with status, delay and deduction", () => {
     const records: Record<number, DayRecord> = { 2: rec(2, 11, 20, 19) };
-    const rows = attendanceCsvRows("Sara Ali", records, 2026, 11, d => isDayOff(d, S), S, NOW);
+    const rows = attendanceCsvRows("Sara Ali", records, 2026, 11, d => isDayOff(d, S), S, [adj("2026-12-02", 0.5), adj("2026-12-02", 1, "bonus")], NOW);
     expect(rows).toHaveLength(31);
     expect(rows.every(r => r.length === ATTENDANCE_CSV_HEADER.length)).toBe(true);
-    expect(rows[1]).toEqual(["Sara Ali", "2026-12-02", "Wed", "11:20 AM", "7:00 PM", "7.67", "20", "¼ day", "Late"]);
-    expect(rows[0][8]).toBe("Absent");
-    expect(rows[3][8]).toBe("Weekend"); // Friday 4 Dec
-    expect(rows[20][8]).toBe(""); // future
+    expect(rows[1]).toEqual(["Sara Ali", "2026-12-02", "Wed", "11:20 AM", "7:00 PM", "7.67", "20", "¼ day", "0.5", "1", "Late"]);
+    expect(rows[0][10]).toBe("Absent");
+    expect(rows[3][10]).toBe("Weekend"); // Friday 4 Dec
+    expect(rows[20][10]).toBe(""); // future
   });
 });
 
@@ -126,6 +128,7 @@ describe("calendarDay", () => {
     expect(cell(7, {}, "Some holiday").kind).toBe("holiday");
     expect(cell(10).kind).toBe("today"); // still open, not absent
     expect(cell(14).kind).toBe("future");
+    expect(calendarDay(3, 2026, 11, {}, off, null, S, [], NOW, true).kind).toBe("unknown"); // no stamps this month: not "absent"
   });
 
   it("carries the delay deduction and the day's adjustments", () => {
@@ -165,5 +168,79 @@ describe("locationView", () => {
     expect(locationView({ permission: "granted", busy: false, failure: "denied", reading: reading(200), now }).state).toBe("denied");
     expect(locationView({ permission: "granted", busy: false, failure: "timeout", reading: null, now }).state).toBe("unavailable");
     expect(locationView({ permission: "unsupported", busy: false, failure: null, reading: null, now }).state).toBe("unavailable");
+  });
+});
+
+describe("who a stamp belongs to", () => {
+  const mine = { at: at(2, 11), distance: 10, waived: false, employeeId: "sara" };
+  const theirs = { at: at(2, 19), distance: 10, waived: false, employeeId: "omar" };
+  const legacy = { at: at(3, 11), distance: 10, waived: false };
+
+  it("Finance credits only stamps that name the person", () => {
+    expect(recordFor({ checkIn: mine, checkOut: theirs, deductionNote: "traffic", earlyNote: "x" }, "sara")).toEqual({ checkIn: mine, deductionNote: "traffic" });
+    expect(recordFor({ checkIn: legacy }, "sara")).toEqual({});
+  });
+
+  it("the own page keeps older stamps that name nobody, never someone else's", () => {
+    expect(ownRecord({ checkIn: legacy }, "sara")).toEqual({ checkIn: legacy });
+    expect(ownRecord({ checkIn: theirs }, "sara")).toEqual({});
+  });
+
+  it("counts days with unattributed stamps and maps a month", () => {
+    const month = { 2: { checkIn: mine }, 3: { checkIn: legacy }, 4: {} };
+    expect(unattributedDays(month)).toBe(1);
+    expect(mapRecords(month, r => recordFor(r, "sara"))).toEqual({ 2: { checkIn: mine }, 3: {}, 4: {} });
+  });
+
+  it("describes the source without claiming presence for field stamps", () => {
+    expect(stampSource({ at: at(2, 11), distance: 42.4, accuracy: 17.6, waived: false })).toBe("42 m from the office, ±18 m");
+    expect(stampSource({ at: at(2, 11), distance: null, waived: true })).toBe("Location check waived by admin");
+    expect(stampSource({ at: at(2, 11), distance: null, waived: false, kind: "field", meetingZone: "New Cairo", projectName: "Palm Hills" }))
+      .toBe("Field at New Cairo · Palm Hills; office location not checked");
+  });
+});
+
+describe("tabs", () => {
+  it("parses ?tab= and keeps other parameters", () => {
+    expect(parseAttendanceTab("month")).toBe("month");
+    expect(parseAttendanceTab("x")).toBe("today");
+    expect(parseFinanceTab("supplies", ["attendance", "supplies"])).toBe("supplies");
+    expect(parseFinanceTab("attendance", ["supplies"])).toBe("supplies");
+    expect(parseFinanceTab(null, [])).toBeNull();
+    expect(withTab("employee=sara&tab=attendance", "supplies")).toBe("employee=sara&tab=supplies");
+  });
+});
+
+describe("all-employees summary", () => {
+  const off = offDaysInMonth(2026, 11, S);
+  const rowA = summaryRow({ id: "a", name: "Amal", role: "Broker" }, { 2: rec(2, 11, 35, 19) }, [adj("2026-12-03", 1), adj("2026-12-05", 0.25, "bonus")], 2026, 11, off, S, NOW);
+  const rowB = summaryRow({ id: "b", name: "Badr", role: "Finance" }, {}, [], 2026, 11, off, S, NOW);
+
+  it("builds a row from the person's records and adjustments", () => {
+    expect(rowA).toMatchObject({ present: 1, late: 1, deduction: 1.5, bonus: 0.25, net: 1.25 });
+    expect(rowB).toMatchObject({ present: 0, late: 0, absent: null, deduction: 0, net: 0 }); // no records at all → absences unknown, nothing invented
+  });
+
+  it("sorts by any column, name breaks ties, and totals", () => {
+    expect(sortSummary([rowB, rowA], { key: "name", dir: "asc" }).map(r => r.id)).toEqual(["a", "b"]);
+    expect(sortSummary([rowA, rowB], { key: "net", dir: "asc" }).map(r => r.id)).toEqual(["b", "a"]);
+    expect(sortSummary([rowA, rowB], { key: "net", dir: "desc" }).map(r => r.id)).toEqual(["a", "b"]);
+    expect(summaryTotals([rowA, rowB])).toMatchObject({ present: 1, late: 1, deduction: 1.5, bonus: 0.25, net: 1.25 });
+  });
+});
+
+describe("month helpers", () => {
+  const off = offDaysInMonth(2026, 11, S);
+  it("builds every cell with holiday names", () => {
+    const cells = monthCalendar(2026, 11, {}, off, ds => (ds === "2026-12-24" ? "Holiday X" : null), S, [], NOW);
+    expect(cells).toHaveLength(31);
+    expect(cells[23]).toMatchObject({ kind: "holiday", holidayName: "Holiday X" });
+    expect(cells[3].kind).toBe("day-off");
+  });
+  it("counts working days so far and steps months", () => {
+    expect(workingDaysSoFar(2026, 11, off, NOW)).toBe(9); // 1–10 Dec minus Friday 4
+    expect(workingDaysSoFar(2026, 10, offDaysInMonth(2026, 10, S), NOW)).toBeGreaterThan(20); // November, all of it
+    expect(shiftMonth(2026, 0, -1)).toEqual({ year: 2025, month: 11 });
+    expect(shiftMonth(2026, 11, 1)).toEqual({ year: 2027, month: 0 });
   });
 });

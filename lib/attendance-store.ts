@@ -2,6 +2,8 @@
 
 export type AttendanceStamp = {
   at: string;
+  /** Who stamped (Phase 6d). Records are kept per day on this device, so older stamps carry no person. */
+  employeeId?: string;
   distance: number | null;
   accuracy?: number | null;
   waived: boolean;
@@ -51,6 +53,7 @@ export function recordMeetingCheckOut(
   projectName: string,
   lat?: number,
   lng?: number,
+  employeeId?: string,
 ): boolean {
   const record = readAttendanceRecord();
   if (record.checkOut) return false;
@@ -62,6 +65,7 @@ export function recordMeetingCheckOut(
       accuracy: null,
       waived: false,
       kind: "field",
+      employeeId,
       meetingId,
       meetingZone,
       projectName,

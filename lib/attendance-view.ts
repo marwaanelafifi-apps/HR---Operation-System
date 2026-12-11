@@ -49,6 +49,8 @@ export function dayStatus(record: DayRecord, isWorkday: boolean, isFuture: boole
 
 export type MonthStats = {
   present: number;
+  /** Of `present`, check-ins on a day off or holiday (extra days). */
+  presentOnDaysOff: number;
   late: number;
   absent: number;
   lateMinTotal: number;
@@ -59,7 +61,7 @@ export type MonthStats = {
 
 /**
  * Present / late / absent counts for one month. Days after today are left out; a check-in on a day off
- * counts as present but never as late; an absence is a working day with no check-in.
+ * counts as present but never as late; an absence is a past working day with no check-in (today is still open).
  */
 export function monthStats(
   records: Record<number, DayRecord>,
@@ -69,21 +71,23 @@ export function monthStats(
   schedule: WorkSchedule,
   now: Date = new Date(),
 ): MonthStats {
-  const acc: MonthStats = { present: 0, late: 0, absent: 0, lateMinTotal: 0, hoursTotal: 0, delayDeductDays: 0 };
+  const acc: MonthStats = { present: 0, presentOnDaysOff: 0, late: 0, absent: 0, lateMinTotal: 0, hoursTotal: 0, delayDeductDays: 0 };
   for (const [dayStr, r] of Object.entries(records)) {
     const d = parseInt(dayStr, 10);
     if (isFutureDay(isoDate(year, month, d), now)) continue;
     const isWorkday = !offDays.has(d);
+    const isToday = isoDate(year, month, d) === localDateISO(now);
     if (r.checkIn) {
       acc.present++;
+      if (!isWorkday) acc.presentOnDaysOff++;
       const dm = delayMinutesFor(r, schedule);
       if (dm > 0 && isWorkday) {
         acc.late++;
         acc.lateMinTotal += dm;
         acc.delayDeductDays += deductionForDelay(dm, schedule);
       }
-    } else if (isWorkday) {
-      acc.absent++;
+    } else if (isWorkday && !isToday) {
+      acc.absent++; // today is still open, not an absence
     }
     acc.hoursTotal += hoursWorked(r);
   }
@@ -129,7 +133,9 @@ export function netDaysLabel(net: number, zero = "0"): string {
   return zero;
 }
 
-export const ATTENDANCE_CSV_HEADER = ["Employee", "Date", "Day", "Check-In", "Check-Out", "Hours Worked", "Delay (min)", "Deduction", "Status"] as const;
+export const ATTENDANCE_CSV_HEADER = [
+  "Employee", "Date", "Day", "Check-In", "Check-Out", "Hours Worked", "Delay (min)", "Late deduction", "Manager deduction (days)", "Bonus (days)", "Status",
+] as const;
 
 /** One CSV row per day of the month for one employee. */
 export function attendanceCsvRows(
@@ -139,6 +145,7 @@ export function attendanceCsvRows(
   month: number,
   isOff: (date: Date) => boolean,
   schedule: WorkSchedule,
+  adjustments: CRMDeduction[] = [],
   now: Date = new Date(),
 ): string[][] {
   const rows: string[][] = [];
@@ -150,6 +157,9 @@ export function attendanceCsvRows(
     const hrs = hoursWorked(r);
     const status = dayStatus(r, !isOff(date), isFutureDay(ds, now), schedule);
     const deduct = delay > 0 ? deductionForDelay(delay, schedule) : 0;
+    const day = adjustmentsOn(adjustments, ds);
+    const managerDays = sumDays(day.deductions);
+    const bonusDays = sumDays(day.bonuses);
     rows.push([
       employeeName,
       ds,
@@ -159,6 +169,8 @@ export function attendanceCsvRows(
       hrs > 0 ? hrs.toFixed(2) : "",
       delay > 0 ? String(delay) : "",
       deduct > 0 ? deductionLabel(deduct) : "",
+      managerDays > 0 ? String(managerDays) : "",
+      bonusDays > 0 ? String(bonusDays) : "",
       status === "weekend" ? "Weekend" : status === "future" ? "" : status.charAt(0).toUpperCase() + status.slice(1),
     ]);
   }
@@ -167,7 +179,7 @@ export function attendanceCsvRows(
 
 // ── Calendar ─────────────────────────────────────────────────────────────────
 
-export type CalendarKind = "present" | "late" | "absent" | "holiday" | "day-off" | "today" | "future";
+export type CalendarKind = "present" | "late" | "absent" | "unknown" | "holiday" | "day-off" | "today" | "future";
 
 export type CalendarDay = {
   day: number;
@@ -197,6 +209,8 @@ export function calendarDay(
   schedule: WorkSchedule,
   adjustments: CRMDeduction[] = [],
   now: Date = new Date(),
+  /** No stamp on this device names the person this month: a missing check-in proves nothing. */
+  noRecords = false,
 ): CalendarDay {
   const ds = isoDate(year, month, day);
   const isOff = offDays.has(day);
@@ -209,6 +223,7 @@ export function calendarDay(
     : isOff ? "day-off"
     : ds === today ? "today"
     : ds > today ? "future"
+    : noRecords ? "unknown"
     : "absent";
   return {
     day, ds, kind, holidayName, isDayOff: isOff, delay,
@@ -223,6 +238,7 @@ export const CALENDAR_LABEL: Record<CalendarKind, string> = {
   present: "Present",
   late: "Late",
   absent: "Absent",
+  unknown: "No record",
   holiday: "Holiday",
   "day-off": "Day off",
   today: "Today",
@@ -290,4 +306,162 @@ export function locationView(input: {
   }
   if (input.permission === "granted") return { state: "allowed", title: "Location allowed", detail: "Read once, only when you tap. Nothing is tracked in between." };
   return { state: "asking", title: "Location not asked yet", detail: "Your browser will ask when you tap. It is read once, only then." };
+}
+
+// ── Who a stamp belongs to ───────────────────────────────────────────────────
+// Records are stored per day on this device (key unchanged). Since Phase 6d each stamp names the person;
+// older stamps do not, and are never credited to anyone in Finance.
+
+/** Only the stamps recorded for this person (Finance). Notes go with their stamp. */
+export function recordFor(record: DayRecord, employeeId: string): DayRecord {
+  const out: DayRecord = {};
+  if (record.checkIn?.employeeId === employeeId) { out.checkIn = record.checkIn; if (record.deductionNote) out.deductionNote = record.deductionNote; }
+  if (record.checkOut?.employeeId === employeeId) { out.checkOut = record.checkOut; if (record.earlyNote) out.earlyNote = record.earlyNote; }
+  return out;
+}
+
+/** The person's own page: their stamps, plus older stamps that name nobody (made on this device). */
+export function ownRecord(record: DayRecord, employeeId: string): DayRecord {
+  const mine = (id?: string) => id === undefined || id === employeeId;
+  const out: DayRecord = {};
+  if (record.checkIn && mine(record.checkIn.employeeId)) { out.checkIn = record.checkIn; if (record.deductionNote) out.deductionNote = record.deductionNote; }
+  if (record.checkOut && mine(record.checkOut.employeeId)) { out.checkOut = record.checkOut; if (record.earlyNote) out.earlyNote = record.earlyNote; }
+  return out;
+}
+
+export function mapRecords(records: Record<number, DayRecord>, pick: (r: DayRecord) => DayRecord): Record<number, DayRecord> {
+  const out: Record<number, DayRecord> = {};
+  for (const [d, r] of Object.entries(records)) out[Number(d)] = pick(r);
+  return out;
+}
+
+/** True when some day of the month has a check-in or check-out. */
+export function hasAnyStamp(records: Record<number, DayRecord>): boolean {
+  return Object.values(records).some(r => r.checkIn || r.checkOut);
+}
+
+/** Days with a stamp that names nobody (older check-ins on this device). */
+export function unattributedDays(records: Record<number, DayRecord>): number {
+  return Object.values(records).filter(r => (r.checkIn && !r.checkIn.employeeId) || (r.checkOut && !r.checkOut.employeeId)).length;
+}
+
+/** Where a stamp came from, said plainly. A field stamp is never shown as a verified office presence. */
+export function stampSource(stamp: NonNullable<DayRecord["checkIn"]>): string {
+  if (stamp.kind === "field") {
+    const where = [stamp.meetingZone, stamp.projectName].filter(Boolean).join(" · ");
+    return `Field${where ? ` at ${where}` : ""}; office location not checked`;
+  }
+  if (stamp.waived) return "Location check waived by admin";
+  if (stamp.distance === null || stamp.distance === undefined) return "No location reading";
+  return `${Math.round(stamp.distance)} m from the office${stamp.accuracy ? `, ±${Math.round(stamp.accuracy)} m` : ""}`;
+}
+
+// ── Tabs ─────────────────────────────────────────────────────────────────────
+
+export type AttendanceTab = "today" | "month";
+export const ATTENDANCE_TABS: readonly { key: AttendanceTab; label: string }[] = [
+  { key: "today", label: "Today" },
+  { key: "month", label: "Month" },
+];
+export function parseAttendanceTab(q: string | null | undefined): AttendanceTab {
+  return q === "month" ? "month" : "today";
+}
+
+export type FinanceTab = "attendance" | "supplies";
+export const FINANCE_TABS: readonly { key: FinanceTab; label: string; short: string }[] = [
+  { key: "attendance", label: "Employees Attendance", short: "Attendance" },
+  { key: "supplies", label: "Office Supplies Expenses", short: "Supplies" },
+];
+/** `?tab=` → a tab this viewer may open, else the first one they may. */
+export function parseFinanceTab(q: string | null | undefined, allowed: readonly FinanceTab[]): FinanceTab | null {
+  const asked = FINANCE_TABS.find(t => t.key === q)?.key;
+  return asked && allowed.includes(asked) ? asked : allowed[0] ?? null;
+}
+
+/** Query string with `tab` set and every other parameter kept. */
+export function withTab(current: string, tab: string): string {
+  const params = new URLSearchParams(current);
+  params.set("tab", tab);
+  return params.toString();
+}
+
+// ── Finance: all-employees summary ───────────────────────────────────────────
+
+export type SummaryRow = {
+  id: string;
+  name: string;
+  role: string;
+  present: number;
+  late: number;
+  /** null: no stamp on this device names the person this month, so absences cannot be counted. */
+  absent: number | null;
+  hours: number;
+  deduction: number;
+  bonus: number;
+  net: number;
+};
+
+export type SummarySortKey = "name" | "present" | "late" | "absent" | "hours" | "deduction" | "bonus" | "net";
+
+export function summaryRow(
+  person: { id: string; name: string; role: string },
+  records: Record<number, DayRecord>,
+  adjustments: CRMDeduction[],
+  year: number,
+  month: number,
+  offDays: Set<number>,
+  schedule: WorkSchedule,
+  now: Date = new Date(),
+): SummaryRow {
+  const s = monthStats(records, year, month, offDays, schedule, now);
+  const pay = payrollTotals(adjustments, s.delayDeductDays);
+  const absent = hasAnyStamp(records) ? s.absent : null;
+  return { id: person.id, name: person.name, role: person.role, present: s.present, late: s.late, absent, hours: s.hoursTotal, deduction: pay.deduction, bonus: pay.bonus, net: pay.net };
+}
+
+export function sortSummary(rows: SummaryRow[], sort: { key: SummarySortKey; dir: "asc" | "desc" }): SummaryRow[] {
+  const dir = sort.dir === "asc" ? 1 : -1;
+  return [...rows].sort((a, b) => {
+    const c = sort.key === "name" ? a.name.localeCompare(b.name) : (a[sort.key] ?? -1) - (b[sort.key] ?? -1);
+    return c !== 0 ? c * dir : a.name.localeCompare(b.name);
+  });
+}
+
+export function summaryTotals(rows: SummaryRow[]): Omit<SummaryRow, "id" | "name" | "role"> {
+  const t = { present: 0, late: 0, absent: 0, hours: 0, deduction: 0, bonus: 0, net: 0 };
+  for (const r of rows) for (const k of Object.keys(t) as (keyof typeof t)[]) t[k] += r[k] ?? 0;
+  for (const k of ["deduction", "bonus", "net"] as const) t[k] = +t[k].toFixed(2);
+  return t;
+}
+
+/** Every day of the month as a calendar cell. */
+export function monthCalendar(
+  year: number,
+  month: number,
+  records: Record<number, DayRecord>,
+  offDays: Set<number>,
+  holidayOf: (ds: string) => string | null,
+  schedule: WorkSchedule,
+  adjustments: CRMDeduction[] = [],
+  now: Date = new Date(),
+  noRecords = false,
+): CalendarDay[] {
+  return Array.from({ length: daysInMonth(year, month) }, (_, i) => {
+    const day = i + 1;
+    return calendarDay(day, year, month, records[day] ?? {}, offDays, holidayOf(isoDate(year, month, day)), schedule, adjustments, now, noRecords);
+  });
+}
+
+/** Working days from the 1st up to today (the whole month once it is over). */
+export function workingDaysSoFar(year: number, month: number, offDays: Set<number>, now: Date = new Date()): number {
+  const today = localDateISO(now);
+  let n = 0;
+  for (let d = 1; d <= daysInMonth(year, month); d++) if (!offDays.has(d) && isoDate(year, month, d) <= today) n++;
+  return n;
+}
+
+/** Month step for the navigator; never past the current month. */
+export function shiftMonth(year: number, month: number, delta: number): { year: number; month: number } {
+  const d = new Date(year, month + delta, 1);
+  return { year: d.getFullYear(), month: d.getMonth() };
 }

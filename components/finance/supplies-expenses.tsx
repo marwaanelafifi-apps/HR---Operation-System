@@ -1,80 +1,82 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { loadRequests, onSuppliesChanged, supplyExpenses } from "@/lib/office-supplies-store";
-import { localDateISO } from "@/lib/format";
+import Link from "next/link";
+import { Package } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Section } from "@/components/ui/section";
+import { StatTile } from "@/components/ui/stat-tile";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { expensePeriods, recentFulfilled } from "@/lib/finance-view";
+import { fmtDateGB, fmtEGPFull } from "@/lib/format";
+import { loadRequests, onSuppliesChanged, supplyExpenses, type OfficeSupplyRequest } from "@/lib/office-supplies-store";
 
-// ── Office Supplies Expenses ──────────────────────────────────────────────────
+/** Office supply spending per period, and the latest fulfilled requests with their cost. */
 export function SuppliesExpenseSection() {
-  const now = new Date();
-  const [, setTick] = useState(0);
-
+  const [requests, setRequests] = useState<OfficeSupplyRequest[] | null>(null);
   useEffect(() => {
-    return onSuppliesChanged(() => setTick(t => t + 1));
+    const load = () => setRequests(loadRequests());
+    load();
+    return onSuppliesChanged(load);
   }, []);
 
-  const y = now.getFullYear();
-  const m = now.getMonth();
-
-  // Day range
-  const todayISO = localDateISO(now);
-  // Month range
-  const monthStart = `${y}-${String(m + 1).padStart(2, "0")}-01`;
-  const monthEnd = `${y}-${String(m + 1).padStart(2, "0")}-${String(new Date(y, m + 1, 0).getDate()).padStart(2, "0")}`;
-  // Quarter range
-  const qIdx = Math.floor(m / 3);
-  const qStart = `${y}-${String(qIdx * 3 + 1).padStart(2, "0")}-01`;
-  const qEndMonth = qIdx * 3 + 3;
-  const qEnd = `${y}-${String(qEndMonth).padStart(2, "0")}-${String(new Date(y, qEndMonth, 0).getDate()).padStart(2, "0")}`;
-  // Year range
-  const yearStart = `${y}-01-01`;
-  const yearEnd = `${y}-12-31`;
-
-  const tiles = [
-    { label: "Today", value: supplyExpenses(todayISO, todayISO) },
-    { label: `${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][m]} ${y}`, value: supplyExpenses(monthStart, monthEnd) },
-    { label: `Q${qIdx + 1} ${y}`, value: supplyExpenses(qStart, qEnd) },
-    { label: `Year ${y}`, value: supplyExpenses(yearStart, yearEnd) },
-  ];
-
-  const recentDone = loadRequests().filter(r => r.status === "Done" && r.cost != null).slice(0, 5);
+  const periods = expensePeriods();
+  const recent = requests ? recentFulfilled(requests) : [];
 
   return (
-    <div className="rounded-2xl border border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900 overflow-hidden">
-      <div className="p-5 space-y-5">
-        {/* Period tiles */}
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {tiles.map(({ label, value }) => (
-            <div key={label} className="rounded-xl border border-brand-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 px-4 py-3">
-              <p className="text-xs font-semibold text-slate-400 dark:text-slate-500">{label}</p>
-              <p className="mt-1 text-lg font-bold text-slate-900 dark:text-white">
-                {value > 0 ? value.toLocaleString() : "—"}
-                {value > 0 && <span className="ml-1 text-xs font-semibold text-slate-400">EGP</span>}
-              </p>
-            </div>
-          ))}
-        </div>
-        {/* Recent fulfilled */}
-        {recentDone.length > 0 && (
-          <div>
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Recent fulfilled requests</p>
-            <div className="divide-y divide-brand-100 dark:divide-slate-700 rounded-xl border border-brand-100 dark:border-slate-700 overflow-hidden">
-              {recentDone.map(r => (
-                <div key={r.id} className="flex items-center justify-between px-4 py-2.5 bg-white dark:bg-slate-900">
-                  <div>
-                    <span className="text-sm font-semibold text-slate-800 dark:text-slate-200">{r.employeeName}</span>
-                    <span className="ml-2 text-xs text-slate-400">{r.items.map(i => i.name).join(", ")}</span>
-                  </div>
-                  <span className="text-sm font-bold text-emerald-700 dark:text-emerald-400">{r.cost!.toLocaleString()} EGP</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-        {recentDone.length === 0 && (
-          <p className="text-sm text-slate-400 text-center py-4">No fulfilled supply requests with costs yet.</p>
-        )}
+    <div className="space-y-6">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {periods.map(p => {
+          const value = requests ? supplyExpenses(p.from, p.to) : 0;
+          return <StatTile key={p.key} label={p.label} value={value > 0 ? fmtEGPFull(value) : "0 EGP"} sub={p.key === "today" ? "Fulfilled today" : "Fulfilled in this period"} />;
+        })}
       </div>
+
+      <Section title="Recently fulfilled" description="Done requests with their cost, newest first.">
+        {requests && recent.length === 0 ? (
+          <EmptyState icon={<Package className="h-5 w-5" />} title="No fulfilled requests with a cost yet"
+            description="Costs are entered when a supply request is marked Done."
+            action={<Button asChild variant="outline"><Link href="/office-supplies">Open Office Supplies</Link></Button>} />
+        ) : (
+          <>
+            <div className="hidden lg:block">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Fulfilled</TableHead>
+                    <TableHead>Requested by</TableHead>
+                    <TableHead>Items</TableHead>
+                    <TableHead className="text-right">Cost</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {recent.map(r => (
+                    <TableRow key={r.id}>
+                      <TableCell className="whitespace-nowrap">{fmtDateGB(r.updatedAt || r.createdAt)}</TableCell>
+                      <TableCell className="font-medium text-primary">{r.employeeName}</TableCell>
+                      <TableCell className="text-secondary">{r.items.map(i => `${i.name} × ${i.quantity}`).join(", ")}</TableCell>
+                      <TableCell className="text-right font-semibold tabular-nums text-primary">{fmtEGPFull(r.cost!)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            <ul className="space-y-2 lg:hidden">
+              {recent.map(r => (
+                <li key={r.id} className="rounded-md border bg-surface-card px-3.5 py-3">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="min-w-0 font-medium text-primary">{r.employeeName}</span>
+                    <span className="shrink-0 font-semibold tabular-nums text-primary">{fmtEGPFull(r.cost!)}</span>
+                  </div>
+                  <p className="mt-0.5 text-pretty text-sm text-secondary">{r.items.map(i => `${i.name} × ${i.quantity}`).join(", ")}</p>
+                  <p className="mt-0.5 text-xs text-muted">Fulfilled {fmtDateGB(r.updatedAt || r.createdAt)}</p>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </Section>
     </div>
   );
 }
