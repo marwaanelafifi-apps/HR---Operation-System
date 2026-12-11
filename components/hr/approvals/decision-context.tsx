@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { AlertTriangle, CalendarRange, Clock3 } from "lucide-react";
 import { loadEmployees } from "@/lib/employees-store";
 import { LEAVE_TYPE_INFO, annualLeaveEntitlement, leaveDaysUsed, type VacationRequest } from "@/lib/hr-requests-store";
-import { getRemainingExcuseHours } from "@/lib/requests-store";
+import { excuseHoursLeftIn } from "@/lib/requests-store";
+import { fmtMonthYear } from "@/lib/format";
 import { leaveBalanceAround, overlapSummary, overlappingLeave } from "@/lib/leave-rules";
 import type { HRRequestItem } from "@/lib/hr-request-items";
 import { cn } from "@/lib/utils";
@@ -41,9 +42,11 @@ export function DecisionContext({ item, vacations }: { item: HRRequestItem; vaca
       });
     } else if (item.kind === "excuse") {
       const e = item.data;
-      const left = getRemainingExcuseHours({ employeeId: e.employeeId ?? "", employeeName: e.employeeName });
+      // The balance of the request's own month, not this month's.
+      const month = e.date.slice(0, 7);
+      const left = excuseHoursLeftIn({ employeeId: e.employeeId ?? "", employeeName: e.employeeName }, month);
       const needs = e.hoursUsed ?? 1;
-      setText({ line: `${plural(left, "hour")} of excuse time left this month`, sub: `This request: ${plural(needs, "hour")}.`, over: needs > left });
+      setText({ line: `${plural(left, "hour")} of excuse time left in ${fmtMonthYear(month)}`, sub: `This request: ${plural(needs, "hour")}.`, over: needs > left });
     } else setText(null);
   }, [item, vacations]);
 

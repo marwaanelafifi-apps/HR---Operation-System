@@ -107,8 +107,8 @@ export function HRApprovalsTab() {
     setOpenKey(null);
   }
 
-  function confirmBulk(note: string) {
-    const list = (bulk ?? []).filter(canDecide);
+  function confirmBulk(note: string, keys: ReadonlySet<string>) {
+    const list = (bulk ?? []).filter(i => keys.has(itemKey(i))).filter(canDecide);
     list.forEach(i => applyDecision(i, "approved", note));
     setDone({ tone: "success", text: `Approved ${list.length} request${list.length === 1 ? "" : "s"}: ${[...new Set(list.map(i => i.data.employeeName))].join(", ")}.` });
     setBulk(null);

@@ -3,10 +3,9 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { shiftMonth } from "@/lib/attendance-view";
+import { fmtMonthYear } from "@/lib/format";
 
-const MONTHS = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
-
-export const monthTitle = (year: number, month: number) => `${MONTHS[month]} ${year}`;
+export const monthTitle = (year: number, month: number) => fmtMonthYear(year, month);
 
 /** Previous / next month, never past this month, with a jump back to it. */
 export function MonthNav({ year, month, onChange }: { year: number; month: number; onChange: (v: { year: number; month: number }) => void }) {

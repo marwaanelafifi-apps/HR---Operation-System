@@ -351,6 +351,12 @@ export function getRemainingExcuseHours(owner: RequestOwner): number {
   return balance.totalHours - balance.usedHours - balance.autoDeductedHours;
 }
 
+/** Excuse hours left in one month ("YYYY-MM"); a month with no balance yet has the full 4 hours. Reads only. */
+export function excuseHoursLeftIn(owner: RequestOwner, month: string): number {
+  const b = loadRequests().excuseBalances.find(x => isOwnRecord(x, owner) && x.month === month);
+  return b ? b.totalHours - b.usedHours - b.autoDeductedHours : 4;
+}
+
 /** Auto-deduct delay minutes from excuse balance. */
 export function autoDeductDelay(owner: RequestOwner, delayMinutes: number): number {
   const store = loadRequests();

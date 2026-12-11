@@ -75,6 +75,14 @@ export function fmtDatePadded(iso: string): string {
  * Two `YYYY-MM-DD` days → "5 Dec 2026" (same day), "5 – 8 Dec 2026", "28 Dec 2026 – 2 Jan 2027".
  * Never numeric, so it cannot be read as month/day.
  */
+const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+
+/** "December 2026" (month 0-indexed). Also takes a "YYYY-MM" string. */
+export function fmtMonthYear(year: number | string, month?: number): string {
+  if (typeof year === "string") { const [y, m] = year.split("-").map(Number); return `${MONTH_NAMES[m - 1]} ${y}`; }
+  return `${MONTH_NAMES[month ?? 0]} ${year}`;
+}
+
 export function fmtDateRange(from: string, to?: string): string {
   if (!to || to === from) return fmtDateGB(from);
   const a = parseLocalDate(from), b = parseLocalDate(to);

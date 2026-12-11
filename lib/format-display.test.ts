@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  elapsedAgo, fmtDateGB, fmtDatePadded, fmtDateRange, fmtLongDate, fmtTime, fmtTimeShort, fmtWeekdayDate,
+  elapsedAgo, fmtDateGB, fmtDatePadded, fmtDateRange, fmtMonthYear, fmtLongDate, fmtTime, fmtTimeShort, fmtWeekdayDate,
   fmtWeekdayDateYear, lastSeenAgo, nameInitials, relTime,
 } from "./format";
 
@@ -40,6 +40,11 @@ describe("date formats", () => {
   it("fmtDateGB reads a bare date as the local day even west of UTC", () => {
     // new Date("2026-12-05") is UTC midnight; parsing locally keeps the calendar day.
     expect(fmtDateGB("2026-01-01")).toBe("1 Jan 2026");
+  });
+
+  it("fmtMonthYear names the month (Phase 6d)", () => {
+    expect(fmtMonthYear(2026, 11)).toBe("December 2026");
+    expect(fmtMonthYear("2026-11")).toBe("November 2026");
   });
 
   it("fmtDateRange never prints a numeric date (Phase 6c)", () => {
