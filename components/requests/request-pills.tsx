@@ -19,9 +19,9 @@ export function KindPill({ kind, className }: { kind: RequestKind; className?: s
   );
 }
 
-/** Waiting / Approved / Declined (StatusPill tones), plus the cancel states some excuses carry. */
+/** Waiting / Approved / Declined / Withdrawn (StatusPill tones), plus the cancel states some excuses carry. */
 export function RequestStatusPill({ status }: { status: string }) {
   const label = statusLabel(status);
-  const tone = status === "approved" ? "success" : status === "rejected" || status === "cancelled" ? "danger" : "warning";
+  const tone = status === "approved" ? "success" : status === "rejected" || status === "cancelled" ? "danger" : status === "withdrawn" ? "neutral" : "warning";
   return <StatusPill status={label} tone={tone} />;
 }

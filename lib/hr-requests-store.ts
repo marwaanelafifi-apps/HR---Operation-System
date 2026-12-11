@@ -4,8 +4,10 @@ import { addDaysISO } from "./format";
 import { uid } from "./ids";
 import { repairStoreIds } from "./store-id-migration";
 import { migrateRequestOwnersOnce } from "./requests-store";
+import { isOwnRecord } from "./request-owner-migration";
 
-export type Status = "pending" | "approved" | "rejected";
+/** `withdrawn`: the employee took back their own pending request (Phase 6d). */
+export type Status = "pending" | "approved" | "rejected" | "withdrawn";
 
 // ── Egyptian leave types (Labor Law No. 12/2003) ──────────────────────────────
 export type LeaveType = "Annual" | "Casual";
@@ -114,6 +116,7 @@ export type VacationRequest = {
   submittedAt: string;
   decidedAt?: string;
   decisionNote?: string;
+  withdrawnAt?: string;
 };
 
 export type LetterRequest = {
@@ -129,6 +132,7 @@ export type LetterRequest = {
   submittedAt: string;
   decidedAt?: string;
   decisionNote?: string;
+  withdrawnAt?: string;
 };
 
 type Store = { vacations: VacationRequest[]; letters: LetterRequest[] };
@@ -159,16 +163,21 @@ export function addVacation(v: Omit<VacationRequest, "id" | "status" | "submitte
   save({ ...store, vacations: [{ ...v, id: uid("vac"), status: "pending", submittedAt: new Date().toISOString() }, ...store.vacations] });
 }
 
-/** Days of balance-consuming leave already approved or pending for an employee in a given year. */
-export function annualLeaveUsed(employeeId: string, year: number): number {
-  return load().vacations
+/** Days of balance-consuming leave approved or pending (never declined or withdrawn) in a year. Pure. */
+export function leaveDaysUsed(vacations: readonly VacationRequest[], employeeId: string, year: number): number {
+  return vacations
     .filter(r =>
       r.employeeId === employeeId &&
       r.fromDate.startsWith(String(year)) &&
-      r.status !== "rejected" &&
+      r.status !== "rejected" && r.status !== "withdrawn" &&
       LEAVE_TYPE_INFO.find(t => t.key === r.leaveType)?.fromBalance
     )
     .reduce((sum, r) => sum + (r.days ?? countDays(r.fromDate, r.toDate)), 0);
+}
+
+/** Days of balance-consuming leave already approved or pending for an employee in a given year. */
+export function annualLeaveUsed(employeeId: string, year: number): number {
+  return leaveDaysUsed(load().vacations, employeeId, year);
 }
 
 export function addLetter(l: Omit<LetterRequest, "id" | "status" | "submittedAt" | "employeeId"> & { employeeId: string }) {
@@ -176,10 +185,26 @@ export function addLetter(l: Omit<LetterRequest, "id" | "status" | "submittedAt"
   save({ ...store, letters: [{ ...l, id: uid("letter"), status: "pending", submittedAt: new Date().toISOString() }, ...store.letters] });
 }
 
+/**
+ * Employee: withdraw their own leave or letter request while it is still waiting. Returns false
+ * (and changes nothing) when it is not theirs or HR already decided.
+ */
+export function withdrawHR(kind: "vacation" | "letter", id: string, owner: { employeeId: string; employeeName: string }): boolean {
+  const store = load();
+  const list = kind === "vacation" ? store.vacations : store.letters;
+  const target = list.find(r => r.id === id);
+  if (!target || target.status !== "pending" || !isOwnRecord(target, owner)) return false;
+  const patch = { status: "withdrawn" as const, withdrawnAt: new Date().toISOString() };
+  save(kind === "vacation"
+    ? { ...store, vacations: store.vacations.map(r => r.id === id ? { ...r, ...patch } : r) }
+    : { ...store, letters: store.letters.map(r => r.id === id ? { ...r, ...patch } : r) });
+  return true;
+}
+
 export function decideHR(
   kind: "vacation" | "letter",
   id: string,
-  status: Exclude<Status, "pending">,
+  status: "approved" | "rejected",
   note?: string,
 ) {
   const store = load();

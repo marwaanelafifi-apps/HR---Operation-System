@@ -26,7 +26,7 @@ import { loadUnmatchedOwners, type UnmatchedRecord } from "@/lib/request-owner-m
 import { cn } from "@/lib/utils";
 
 const STATUS_CHIPS: { key: StatusFilter; label: string }[] = [
-  { key: "pending", label: "Waiting" }, { key: "approved", label: "Approved" }, { key: "rejected", label: "Declined" }, { key: "all", label: "All" },
+  { key: "pending", label: "Waiting" }, { key: "approved", label: "Approved" }, { key: "rejected", label: "Declined" }, { key: "withdrawn", label: "Withdrawn" }, { key: "all", label: "All" },
 ];
 const KIND_OPTIONS: { key: KindFilter; label: string }[] = [
   { key: "all", label: "All types" }, { key: "leave", label: "Leave" }, { key: "excuse", label: "Excuses" }, { key: "letter", label: "HR letters" },

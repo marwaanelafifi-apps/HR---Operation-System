@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { History, SearchX } from "lucide-react";
+import { CheckCircle2, History, SearchX, Undo2 } from "lucide-react";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useIdentity } from "@/components/identity-context";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -11,12 +12,13 @@ import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fmtDateGB } from "@/lib/format";
 import {
-  DEFAULT_HISTORY_SORT, EMPTY_REQUEST_FILTERS, filterRequestItems, itemKey, requestCounts, requestSummary, requestWhen, sortRequestItems,
+  DEFAULT_HISTORY_SORT, EMPTY_REQUEST_FILTERS, KIND_LABEL, canWithdraw, filterRequestItems, withdrawAuditAction, itemKey, requestCounts, requestSummary, requestWhen, sortRequestItems,
   toRequestItems, toggleRequestSort, type HRRequestItem, type KindFilter, type RequestFilters, type StatusFilter,
 } from "@/lib/hr-request-items";
-import { loadRequests, onRequestsChanged } from "@/lib/requests-store";
+import { loadRequests, onRequestsChanged, withdrawExcuse } from "@/lib/requests-store";
+import { logAuditEvent } from "@/lib/audit-log";
 import { isOwnRecord } from "@/lib/request-owner-migration";
-import { loadHRRequests, onHRRequestsChanged } from "@/lib/hr-requests-store";
+import { loadHRRequests, onHRRequestsChanged, withdrawHR } from "@/lib/hr-requests-store";
 import { KindPill, RequestStatusPill } from "./request-pills";
 import { RequestDetailsSheet } from "./request-details-sheet";
 
@@ -26,7 +28,9 @@ export function MyRequestsHistory({ onNew }: { onNew: () => void }) {
   const [items, setItems] = useState<HRRequestItem[] | null>(null);
   const [filters, setFilters] = useState<RequestFilters>(EMPTY_REQUEST_FILTERS);
   const [sort, setSort] = useState(DEFAULT_HISTORY_SORT);
-  const [open, setOpen] = useState<HRRequestItem | null>(null);
+  const [openKey, setOpenKey] = useState<string | null>(null);
+  const [withdrawing, setWithdrawing] = useState<HRRequestItem | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
     const refresh = () => {
@@ -51,6 +55,22 @@ export function MyRequestsHistory({ onNew }: { onNew: () => void }) {
   const shown = useMemo(() => sortRequestItems(filterRequestItems(all, filters), sort), [all, filters, sort]);
   const onSort = (k: Parameters<typeof toggleRequestSort>[1]) => setSort(s => toggleRequestSort(s, k));
   const filtered = filters.kind !== "all" || filters.status !== "all";
+  const me = { employeeId, employeeName };
+  const open = openKey ? all.find(i => itemKey(i) === openKey) ?? null : null;
+  const setOpen = (i: HRRequestItem | null) => setOpenKey(i ? itemKey(i) : null);
+
+  function confirmWithdraw() {
+    const i = withdrawing;
+    setWithdrawing(null);
+    if (!i) return;
+    const ok = i.kind === "excuse" ? withdrawExcuse(i.data.id, me) : withdrawHR(i.kind === "leave" ? "vacation" : "letter", i.data.id, me);
+    if (!ok) { setNotice("HR decided on this request a moment ago, so it can no longer be withdrawn."); return; }
+    logAuditEvent({
+      category: "hr", action: withdrawAuditAction(i.kind), actorId: employeeId, actorName: employeeName, subjectId: employeeId, subjectName: employeeName,
+      description: `${KIND_LABEL[i.kind]} request withdrawn by ${employeeName}`, details: `${requestSummary(i)} · ${requestWhen(i)}`,
+    });
+    setNotice(`Withdrawn: ${KIND_LABEL[i.kind].toLowerCase()} request, ${requestWhen(i)}. HR no longer sees it as waiting.`);
+  }
 
   if (!items) return <div className="space-y-3" aria-busy="true" aria-label="Loading your requests"><Skeleton className="h-10 w-full" /><Skeleton className="h-48 w-full" /></div>;
   if (all.length === 0) {
@@ -70,12 +90,19 @@ export function MyRequestsHistory({ onNew }: { onNew: () => void }) {
         <Select value={filters.status} onValueChange={v => setFilters(f => ({ ...f, status: v as StatusFilter }))}>
           <SelectTrigger aria-label="Status" className="h-9 w-full text-base sm:w-auto sm:min-w-[10rem] sm:text-sm"><SelectValue /></SelectTrigger>
           <SelectContent>
-            {([["all", "Any status"], ["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Declined"]] as const).map(([k, l]) => <SelectItem key={k} value={k}>{l} ({counts.status[k]})</SelectItem>)}
+            {([["all", "Any status"], ["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Declined"], ["withdrawn", "Withdrawn"]] as const).map(([k, l]) => <SelectItem key={k} value={k}>{l} ({counts.status[k]})</SelectItem>)}
           </SelectContent>
         </Select>
         {filtered && <Button variant="ghost" size="sm" className="h-9" onClick={() => setFilters(EMPTY_REQUEST_FILTERS)}>Clear filters</Button>}
         <p className="ml-auto text-sm text-muted" aria-live="polite">{shown.length} of {all.length}</p>
       </div>
+
+      {notice && (
+        <p role="status" className="flex items-center gap-2 rounded-md border border-border bg-surface-card px-3 py-2 text-sm text-secondary">
+          <CheckCircle2 aria-hidden className="h-4 w-4 shrink-0 text-muted" />{notice}
+          <button type="button" onClick={() => setNotice(null)} className="ml-auto rounded px-1 text-xs font-semibold underline-offset-2 hover:underline">Dismiss</button>
+        </p>
+      )}
 
       {shown.length === 0 ? (
         <EmptyState className="rounded-lg border border-border bg-surface-card" icon={<SearchX className="h-8 w-8" aria-hidden />}
@@ -125,7 +152,14 @@ export function MyRequestsHistory({ onNew }: { onNew: () => void }) {
           </ul>
         </>
       )}
-      <RequestDetailsSheet item={open} onOpenChange={o => { if (!o) setOpen(null); }} showEmployee={false} />
+      <RequestDetailsSheet item={open} onOpenChange={o => { if (!o) setOpen(null); }} showEmployee={false}
+        actions={open && canWithdraw(open, me) ? (
+          <Button variant="outline" onClick={() => setWithdrawing(open)}><Undo2 aria-hidden className="h-4 w-4" /> Withdraw request</Button>
+        ) : undefined} />
+      <ConfirmDialog open={withdrawing !== null} onOpenChange={o => { if (!o) setWithdrawing(null); }}
+        title="Withdraw this request?"
+        description={withdrawing ? `${requestSummary(withdrawing)}, ${requestWhen(withdrawing)}. HR stops seeing it as waiting and it no longer counts against your balance. To ask again, send a new request.` : ""}
+        confirmLabel="Withdraw request" cancelLabel="Keep it" onConfirm={confirmWithdraw} />
     </div>
   );
 }

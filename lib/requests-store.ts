@@ -7,7 +7,8 @@ import { migrateDuplicateRequestIds } from "@/lib/request-id-migration";
 import { loadEmployees } from "@/lib/employees-store";
 import { isOwnRecord, migrateRequestOwners } from "@/lib/request-owner-migration";
 
-export type Status = "pending" | "approved" | "rejected" | "cancellation_pending" | "cancelled" | "reschedule_pending";
+/** `withdrawn`: the employee took back their own pending excuse (Phase 6d); visits never use it. */
+export type Status = "pending" | "approved" | "rejected" | "cancellation_pending" | "cancelled" | "reschedule_pending" | "withdrawn";
 
 export type VisitRequest = {
   id: string;
@@ -81,6 +82,7 @@ export type ExcuseRequest = {
   decisionNote?: string;
   isAutoDeducted?: boolean; // auto-deducted from delay, not user-requested
   autoApproved?: boolean;  // approved automatically (≤30 min rule)
+  withdrawnAt?: string;    // ISO, when the employee withdrew it
 };
 
 export type ExcuseBalance = {
@@ -194,6 +196,18 @@ export function decide(
   save(kind === "visit"
     ? { ...store, visits: store.visits.map((r) => (r.id === id ? { ...r, ...patch } : r)) }
     : { ...store, excuses: store.excuses.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
+}
+
+/**
+ * Employee: withdraw their own excuse while it is still waiting. Returns false (and changes
+ * nothing) when it is not theirs or HR already decided.
+ */
+export function withdrawExcuse(id: string, owner: RequestOwner): boolean {
+  const store = loadRequests();
+  const target = store.excuses.find(r => r.id === id);
+  if (!target || target.status !== "pending" || !isOwnRecord(target, owner)) return false;
+  save({ ...store, excuses: store.excuses.map(r => (r.id === id ? { ...r, status: "withdrawn" as Status, withdrawnAt: new Date().toISOString() } : r)) });
+  return true;
 }
 
 /** Employee: request a reschedule for an approved, not-yet-started meeting. Goes to admin for approval; approved = new date/time applied. */

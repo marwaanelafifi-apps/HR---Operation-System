@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { ExcuseRequest } from "./requests-store";
-import type { LetterRequest, VacationRequest } from "./hr-requests-store";
+import { leaveDaysUsed, type LetterRequest, type VacationRequest } from "./hr-requests-store";
 import {
-  DEFAULT_HISTORY_SORT, DEFAULT_QUEUE_SORT, EMPTY_REQUEST_FILTERS, decisionAuditAction, decisionNoteError,
+  DEFAULT_HISTORY_SORT, DEFAULT_QUEUE_SORT, EMPTY_REQUEST_FILTERS, canWithdraw, decisionAuditAction, decisionNoteError, withdrawAuditAction,
   filterRequestItems, requestCounts, requestDay, requestSummary, requestWhen, sortRequestItems, statusLabel,
   toRequestItems, toggleRequestSort,
 } from "./hr-request-items";
@@ -45,7 +45,7 @@ describe("request items", () => {
     expect(filterRequestItems(items, { ...EMPTY_REQUEST_FILTERS, search: "bank" }).map(i => i.data.id)).toEqual(["l1"]);
     expect(filterRequestItems(items, { ...EMPTY_REQUEST_FILTERS, search: "mona" }).map(i => i.data.id)).toEqual(["v1"]);
     const c = requestCounts(items, { ...EMPTY_REQUEST_FILTERS, status: "pending" });
-    expect(c.status).toEqual({ all: 3, pending: 1, approved: 1, rejected: 1 });
+    expect(c.status).toEqual({ all: 3, pending: 1, approved: 1, rejected: 1, withdrawn: 0 });
     expect(c.kind).toEqual({ all: 1, leave: 1, excuse: 0, letter: 0 });
   });
   it("sorts the queue by request day and the history by submission", () => {
@@ -64,5 +64,40 @@ describe("request items", () => {
     expect(decisionAuditAction("leave", "approved")).toBe("leave_approved");
     expect(decisionAuditAction("excuse", "rejected")).toBe("excuse_declined");
     expect(decisionAuditAction("letter", "rejected")).toBe("letter_declined");
+  });
+});
+
+describe("withdraw (Phase 6d A1)", () => {
+  const me = { employeeId: "mona", employeeName: "Mona Adel" };
+  it("only the owner, only while waiting", () => {
+    const [l] = toRequestItems({ vacations: [leave()], excuses: [], letters: [] });
+    expect(canWithdraw(l, me)).toBe(true);
+    expect(canWithdraw(l, { employeeId: "other", employeeName: "Mona Adel" })).toBe(false);
+    const [decided] = toRequestItems({ vacations: [leave({ status: "approved" })], excuses: [], letters: [] });
+    expect(canWithdraw(decided, me)).toBe(false);
+  });
+  it("legacy records without an id match by name", () => {
+    const [e] = toRequestItems({ vacations: [], excuses: [excuse({ status: "pending", employeeName: "Mona Adel" })], letters: [] });
+    expect(canWithdraw(e, me)).toBe(true);
+    const [withId] = toRequestItems({ vacations: [], excuses: [excuse({ status: "pending", employeeId: "x", employeeName: "Mona Adel" })], letters: [] });
+    expect(canWithdraw(withId, me)).toBe(false);
+  });
+  it("Withdrawn has its own label, filter and count", () => {
+    const items = toRequestItems({ vacations: [leave({ status: "withdrawn" }), leave({ id: "v2" })], excuses: [], letters: [] });
+    expect(statusLabel("withdrawn")).toBe("Withdrawn");
+    const c = requestCounts(items, EMPTY_REQUEST_FILTERS);
+    expect(c.status.withdrawn).toBe(1);
+    expect(c.status.pending).toBe(1);
+    expect(filterRequestItems(items, { ...EMPTY_REQUEST_FILTERS, status: "withdrawn" }).map(i => i.data.id)).toEqual(["v1"]);
+    expect(withdrawAuditAction("letter")).toBe("letter_withdrawn");
+  });
+  it("withdrawn and declined leave never count against the balance", () => {
+    const list = [
+      leave({ id: "a", days: 3, status: "approved" }),
+      leave({ id: "b", days: 2, status: "pending" }),
+      leave({ id: "c", days: 4, status: "withdrawn" }),
+      leave({ id: "d", days: 1, status: "rejected" }),
+    ];
+    expect(leaveDaysUsed(list, "mona", 2026)).toBe(5);
   });
 });

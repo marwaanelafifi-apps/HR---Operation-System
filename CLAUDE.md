@@ -552,6 +552,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 
 ## HR request rules (Phase 6d, Step A)
 
+- **Withdraw (A1):** the employee withdraws their own **pending** leave, excuse or letter from My requests › History (details Sheet → "Withdraw request" → `ConfirmDialog`). New status `withdrawn` (label "Withdrawn", neutral pill, `withdrawnAt` stamp) in both stores; `withdrawExcuse` / `withdrawHR` refuse anything that is not the caller's own or no longer pending. Withdrawn requests have their own filter in HR › Approvals and History, never count in balances (`leaveDaysUsed`) or badges (pending only), and are audit-logged (`leave_withdrawn` / `excuse_withdrawn` / `letter_withdrawn`). Tested.
 - **Owner by employee id (A3):** excuses, excuse balances and HR letters carry `employeeId` (new records always; `addExcuse` / `addLetter` require it; `getExcuseBalance` / `getRemainingExcuseHours` / `autoDeductDelay` take `{ employeeId, employeeName }`). Existing records got it from a one-time migration (`lib/request-owner-migration.ts`, flag `opshub_request_owner_ids_v1`, run from `loadRequests` / `loadHRRequests`): matched by name, case and spacing ignored, only when exactly one employee has that name. Nothing is dropped; what could not be matched is listed under `opshub_request_owner_unmatched_v1` and shown in HR › Approvals. Readers use `isOwnRecord()` (id when present, legacy name otherwise). Tested.
 
 ## Meeting Approvals page (`components/approvals-workspace.tsx`)

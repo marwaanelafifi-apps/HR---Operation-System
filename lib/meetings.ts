@@ -31,6 +31,7 @@ export function meetingStatus(v: VisitRequest, today: string = todayISO()): { la
     case "reschedule_pending": return { label: "Reschedule pending", tone: "warning" };
     case "pending": return { label: "Waiting for approval", tone: "warning" };
     case "rejected": return { label: "Declined", tone: "danger" };
+    case "withdrawn": return { label: "Withdrawn", tone: "neutral" }; // excuses only; never set on a meeting
     case "approved":
       if (v.startedAt) return { label: "In progress", tone: "brand" };
       if (needsClosure(v, today)) return { label: "Needs closure", tone: "warning" };

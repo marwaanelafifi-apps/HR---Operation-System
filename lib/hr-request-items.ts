@@ -23,6 +23,7 @@ export const STATUS_LABEL: Record<string, string> = {
   cancellation_pending: "Cancel pending",
   cancelled: "Cancelled",
   reschedule_pending: "Reschedule pending",
+  withdrawn: "Withdrawn",
 };
 
 export function statusLabel(status: string): string {
@@ -85,7 +86,7 @@ export function requestReason(item: HRRequestItem): string {
 
 // ── Filters, counts and sorting ──────────────────────────────────────────────
 
-export type StatusFilter = "pending" | "approved" | "rejected" | "all";
+export type StatusFilter = "pending" | "approved" | "rejected" | "withdrawn" | "all";
 export type KindFilter = RequestKind | "all";
 export type RequestFilters = { kind: KindFilter; status: StatusFilter; search: string };
 
@@ -111,6 +112,7 @@ export function requestCounts(items: HRRequestItem[], f: RequestFilters) {
       pending: count(byStatus, i => i.data.status === "pending"),
       approved: count(byStatus, i => i.data.status === "approved"),
       rejected: count(byStatus, i => i.data.status === "rejected"),
+      withdrawn: count(byStatus, i => i.data.status === "withdrawn"),
     } as Record<StatusFilter, number>,
     kind: {
       all: byKind.length,
@@ -128,7 +130,7 @@ export const DEFAULT_QUEUE_SORT: RequestSort = { key: "date", dir: "desc" };
 /** An employee's own history: newest submission first. */
 export const DEFAULT_HISTORY_SORT: RequestSort = { key: "submitted", dir: "desc" };
 
-const STATUS_ORDER = ["pending", "cancellation_pending", "reschedule_pending", "approved", "rejected", "cancelled"];
+const STATUS_ORDER = ["pending", "cancellation_pending", "reschedule_pending", "approved", "rejected", "withdrawn", "cancelled"];
 
 export function sortRequestItems(items: HRRequestItem[], sort: RequestSort): HRRequestItem[] {
   const sign = sort.dir === "asc" ? 1 : -1;
@@ -147,6 +149,20 @@ export function sortRequestItems(items: HRRequestItem[], sort: RequestSort): HRR
 export function toggleRequestSort(current: RequestSort, key: RequestSortKey): RequestSort {
   if (current.key === key) return { key, dir: current.dir === "asc" ? "desc" : "asc" };
   return { key, dir: key === "date" || key === "submitted" ? "desc" : "asc" };
+}
+
+// ── Withdraw ─────────────────────────────────────────────────────────────────
+
+/** The person may withdraw their own request only while it is still waiting for HR. */
+export function canWithdraw(item: HRRequestItem, me: { employeeId: string; employeeName: string }): boolean {
+  if (item.data.status !== "pending") return false;
+  const d = item.data as { employeeId?: string; employeeName: string };
+  return d.employeeId ? d.employeeId === me.employeeId : d.employeeName.trim().toLowerCase() === me.employeeName.trim().toLowerCase();
+}
+
+/** Audit action key for a withdrawal: `leave_withdrawn`, `excuse_withdrawn`, `letter_withdrawn`. */
+export function withdrawAuditAction(kind: RequestKind): string {
+  return `${kind}_withdrawn`;
 }
 
 // ── Decisions ────────────────────────────────────────────────────────────────

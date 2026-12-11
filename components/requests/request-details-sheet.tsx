@@ -27,6 +27,7 @@ function rowsFor(item: HRRequestItem): [string, string | undefined][] {
   }
   rows.push(["Sent", stamp(item.data.submittedAt)]);
   if (item.data.decidedAt) rows.push(["Decided", stamp(item.data.decidedAt)]);
+  if (item.data.withdrawnAt) rows.push(["Withdrawn", stamp(item.data.withdrawnAt)]);
   return rows;
 }
 
