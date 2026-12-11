@@ -4,6 +4,8 @@
 import { excuseRequests, outsideMeetingRequests } from "@/lib/mock-data";
 import { uid } from "@/lib/ids";
 import { migrateDuplicateRequestIds } from "@/lib/request-id-migration";
+import { loadEmployees } from "@/lib/employees-store";
+import { isOwnRecord, migrateRequestOwners } from "@/lib/request-owner-migration";
 
 export type Status = "pending" | "approved" | "rejected" | "cancellation_pending" | "cancelled" | "reschedule_pending";
 
@@ -64,6 +66,8 @@ export type VisitRequest = {
 
 export type ExcuseRequest = {
   id: string;
+  /** Owner. Set on every record from Phase 6d; older records get it from the owner migration. */
+  employeeId?: string;
   employeeName: string;
   date: string;
   slot: "Morning" | "Evening";
@@ -80,6 +84,7 @@ export type ExcuseRequest = {
 };
 
 export type ExcuseBalance = {
+  employeeId?: string;
   employeeName: string;
   month: string; // YYYY-MM
   totalHours: number; // 4 hours per month
@@ -99,7 +104,7 @@ const seed = (): Store => {
     visits: outsideMeetingRequests.map((r) => ({ ...r })),
     excuses: excuseRequests.map((r) => ({ ...r })),
     excuseBalances: [
-      { employeeName: "Ahmed Khalil", month: currentMonth, totalHours: 4, usedHours: 2, autoDeductedHours: 0 },
+      { employeeId: "ahmed-khalil", employeeName: "Ahmed Khalil", month: currentMonth, totalHours: 4, usedHours: 2, autoDeductedHours: 0 },
     ],
   };
 };
@@ -114,9 +119,27 @@ function repairDuplicateIds() {
   } catch { /* storage unavailable or unreadable: retried on the next page load */ }
 }
 
+/**
+ * Fills `employeeId` on excuses, balances and letters that only had a name (once per browser,
+ * lib/request-owner-migration.ts). Also called by the HR requests store.
+ */
+let ownersMigrated = false;
+export function migrateRequestOwnersOnce() {
+  if (ownersMigrated || typeof window === "undefined") return;
+  ownersMigrated = true;
+  try {
+    const unmatched = migrateRequestOwners(window.localStorage, loadEmployees().map(e => ({ id: e.id, name: e.name })));
+    if (unmatched?.length) console.warn(`[OpsHub] ${unmatched.length} request record(s) could not be matched to an employee; they stay under their name.`, unmatched);
+  } catch { /* storage unavailable or unreadable: retried on the next page load */ }
+}
+
+/** Who a record belongs to: the signed-in person, by id (legacy records by name). */
+export type RequestOwner = { employeeId: string; employeeName: string };
+
 export function loadRequests(): Store {
   try {
     repairDuplicateIds();
+    migrateRequestOwnersOnce();
     const raw = window.localStorage.getItem(key);
     if (!raw) return seed();
     const parsed = JSON.parse(raw) as Partial<Store>;
@@ -139,7 +162,7 @@ export function addVisit(visit: Omit<VisitRequest, "id" | "status" | "submittedA
   save({ ...store, visits: [{ ...visit, id: uid("omr"), status: "pending", submittedAt: nowLabel(), createdDate: _cd }, ...store.visits] });
 }
 
-export function addExcuse(excuse: Omit<ExcuseRequest, "id" | "status" | "submittedAt"> & { hoursUsed?: number; delayMinutes?: number }) {
+export function addExcuse(excuse: Omit<ExcuseRequest, "id" | "status" | "submittedAt" | "employeeId"> & { employeeId: string; hoursUsed?: number; delayMinutes?: number }) {
   const store = loadRequests();
   const { delayMinutes: explicitDelay, ...rest } = excuse;
   // Derive minutes from from/to times if not explicitly supplied
@@ -294,37 +317,37 @@ export function confirmFieldCheckIn(visitId: string) {
   });
 }
 
-/** Get excuse balance for current month. Creates one if missing. */
-export function getExcuseBalance(employeeName: string): ExcuseBalance {
+/** Get the owner's excuse balance for the current month. Creates one if missing. */
+export function getExcuseBalance(owner: RequestOwner): ExcuseBalance {
   const today = new Date();
   const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
   const store = loadRequests();
 
-  let balance = store.excuseBalances.find((b) => b.employeeName === employeeName && b.month === currentMonth);
+  let balance = store.excuseBalances.find((b) => isOwnRecord(b, owner) && b.month === currentMonth);
   if (!balance) {
-    balance = { employeeName, month: currentMonth, totalHours: 4, usedHours: 0, autoDeductedHours: 0 };
+    balance = { employeeId: owner.employeeId, employeeName: owner.employeeName, month: currentMonth, totalHours: 4, usedHours: 0, autoDeductedHours: 0 };
     save({ ...store, excuseBalances: [...store.excuseBalances, balance] });
   }
   return balance;
 }
 
 /** Remaining hours available (not used + not auto-deducted). */
-export function getRemainingExcuseHours(employeeName: string): number {
-  const balance = getExcuseBalance(employeeName);
+export function getRemainingExcuseHours(owner: RequestOwner): number {
+  const balance = getExcuseBalance(owner);
   return balance.totalHours - balance.usedHours - balance.autoDeductedHours;
 }
 
 /** Auto-deduct delay minutes from excuse balance. */
-export function autoDeductDelay(employeeName: string, delayMinutes: number): number {
+export function autoDeductDelay(owner: RequestOwner, delayMinutes: number): number {
   const store = loadRequests();
-  const balance = getExcuseBalance(employeeName);
+  const balance = getExcuseBalance(owner);
   const delayHours = delayMinutes / 60;
-  const remaining = getRemainingExcuseHours(employeeName);
+  const remaining = getRemainingExcuseHours(owner);
   const deductHours = Math.min(delayHours, remaining);
 
   if (deductHours > 0) {
     const updated = store.excuseBalances.map((b) =>
-      b.employeeName === employeeName && b.month === balance.month
+      isOwnRecord(b, owner) && b.month === balance.month
         ? { ...b, autoDeductedHours: b.autoDeductedHours + deductHours }
         : b
     );

@@ -133,7 +133,7 @@ export function AttendanceWorkspace() {
             const nowDate = new Date(now);
             const hh = String(nowDate.getHours()).padStart(2, "0");
             const mm = String(nowDate.getMinutes()).padStart(2, "0");
-            const remaining = getRemainingExcuseHours(EMPLOYEE_NAME);
+            const remaining = getRemainingExcuseHours({ employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME });
             const rawHours = Math.max(0.5, Math.ceil((delayMinutes / 60) * 2) / 2);
             const defaultHours = Math.min(rawHours, remaining, 4);
             setLatePopup({ kind: "in", delayMinutes, deductionFrac, excuseReason: "", stampTime: timeLabel(`${hh}:${mm}`), rawStampHHMM: `${hh}:${mm}`, excuseHours: defaultHours });
@@ -148,7 +148,7 @@ export function AttendanceWorkspace() {
             const nowDate = new Date(now);
             const hh = String(nowDate.getHours()).padStart(2, "0");
             const mm = String(nowDate.getMinutes()).padStart(2, "0");
-            const remaining = getRemainingExcuseHours(EMPLOYEE_NAME);
+            const remaining = getRemainingExcuseHours({ employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME });
             const rawHours = Math.max(0.5, Math.ceil((earlyMinutes / 60) * 2) / 2);
             const defaultHours = Math.min(rawHours, remaining, 4);
             setLatePopup({ kind: "out", delayMinutes: earlyMinutes, deductionFrac, excuseReason: "", stampTime: timeLabel(`${hh}:${mm}`), rawStampHHMM: `${hh}:${mm}`, scheduledEndTime: shiftEndHHMM(now, workSchedule), excuseHours: defaultHours });
@@ -500,7 +500,7 @@ export function AttendanceWorkspace() {
                     }
                   </p>
                   {(() => {
-                    const remaining = getRemainingExcuseHours(EMPLOYEE_NAME);
+                    const remaining = getRemainingExcuseHours({ employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME });
                     return (
                       <p className="mt-1 text-sm text-white/80">
                         {latePopup.kind === "out" ? "Early by" : "Late by"}{" "}
@@ -520,7 +520,7 @@ export function AttendanceWorkspace() {
                 <div className="px-6 pt-5 pb-2 space-y-4">
                   {/* Hours picker */}
                   {(() => {
-                    const remaining = getRemainingExcuseHours(EMPLOYEE_NAME);
+                    const remaining = getRemainingExcuseHours({ employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME });
                     const maxHours = Math.min(remaining, 4);
                     const canExcuse = remaining > 0;
                     const accentColor = latePopup.kind === "out" ? "bg-brand-400" : "bg-amber-400";
@@ -573,6 +573,7 @@ export function AttendanceWorkspace() {
                     onClick={() => {
                       const today = new Date();
                       addExcuse({
+                        employeeId: EMPLOYEE_ID,
                         employeeName: EMPLOYEE_NAME,
                         date: localDateISO(today),
                         slot: latePopup.kind === "out" ? "Evening" : "Morning",
@@ -589,7 +590,7 @@ export function AttendanceWorkspace() {
                       writeAttendanceRecord({ ...dayRec, [noteKey]: latePopup.excuseReason.trim() });
                       setExcuseSubmitted(true);
                     }}
-                    disabled={getRemainingExcuseHours(EMPLOYEE_NAME) <= 0 || !latePopup.excuseReason.trim()}
+                    disabled={getRemainingExcuseHours({ employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME }) <= 0 || !latePopup.excuseReason.trim()}
                     className="flex flex-col items-center gap-1.5 rounded-2xl border-2 border-brand-700 bg-brand-700 py-4 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <FileText className="h-6 w-6" />
@@ -597,7 +598,7 @@ export function AttendanceWorkspace() {
                   </button>
                   <button
                     onClick={() => {
-                      autoDeductDelay(EMPLOYEE_NAME, latePopup.delayMinutes);
+                      autoDeductDelay({ employeeId: EMPLOYEE_ID, employeeName: EMPLOYEE_NAME }, latePopup.delayMinutes);
                       // Persist reason into today's day record so the calendar can display it
                       const rec = readAttendanceRecord();
                       const noteKey = latePopup.kind === "out" ? "earlyNote" : "deductionNote";

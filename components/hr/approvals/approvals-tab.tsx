@@ -22,6 +22,7 @@ import {
 import { decide, loadRequests, onRequestsChanged } from "@/lib/requests-store";
 import { decideHR, loadHRRequests, onHRRequestsChanged } from "@/lib/hr-requests-store";
 import { hasPermission } from "@/lib/permissions-store";
+import { loadUnmatchedOwners, type UnmatchedRecord } from "@/lib/request-owner-migration";
 import { cn } from "@/lib/utils";
 
 const STATUS_CHIPS: { key: StatusFilter; label: string }[] = [
@@ -46,6 +47,7 @@ export function HRApprovalsTab() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [deciding, setDeciding] = useState<{ item: HRRequestItem; decision: Decision } | null>(null);
   const [done, setDone] = useState<{ text: string; tone: "success" | "danger" } | null>(null);
+  const [unmatched, setUnmatched] = useState<UnmatchedRecord[]>([]);
 
   useEffect(() => {
     const refresh = () => {
@@ -54,6 +56,7 @@ export function HRApprovalsTab() {
       setItems(toRequestItems({ vacations, excuses, letters }));
     };
     refresh();
+    setUnmatched(loadUnmatchedOwners(window.localStorage).filter(u => u.store !== "excuseBalances"));
     setReady(true);
     const a = onHRRequestsChanged(refresh);
     const b = onRequestsChanged(refresh);
@@ -128,6 +131,18 @@ export function HRApprovalsTab() {
         </Select>
         {(filters.search || filters.kind !== "all") && <Button variant="ghost" size="sm" className="h-9" onClick={() => set({ search: "", kind: "all" })}>Clear filters</Button>}
       </Toolbar>
+
+      {unmatched.length > 0 && (
+        <details className="rounded-md border border-amber-200 bg-warning-50 px-3 py-2 text-sm text-warning-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
+          <summary className="cursor-pointer font-medium">
+            {unmatched.length} older request{unmatched.length === 1 ? "" : "s"} could not be matched to an employee
+          </summary>
+          <p className="mt-1">They are kept and still show under the name they were sent with. Check the name in HR › Employees.</p>
+          <ul className="mt-1 list-disc pl-5">
+            {unmatched.map(u => <li key={`${u.store}-${u.ref}`}>{u.employeeName || "No name"} · {u.store === "letters" ? "HR letter" : "Excuse"} ({u.reason})</li>)}
+          </ul>
+        </details>
+      )}
 
       {done && (
         <p role="status" className={cn("flex items-center gap-2 rounded-md border px-3 py-2 text-sm",

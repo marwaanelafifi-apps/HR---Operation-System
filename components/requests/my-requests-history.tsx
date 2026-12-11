@@ -15,6 +15,7 @@ import {
   toRequestItems, toggleRequestSort, type HRRequestItem, type KindFilter, type RequestFilters, type StatusFilter,
 } from "@/lib/hr-request-items";
 import { loadRequests, onRequestsChanged } from "@/lib/requests-store";
+import { isOwnRecord } from "@/lib/request-owner-migration";
 import { loadHRRequests, onHRRequestsChanged } from "@/lib/hr-requests-store";
 import { KindPill, RequestStatusPill } from "./request-pills";
 import { RequestDetailsSheet } from "./request-details-sheet";
@@ -31,11 +32,12 @@ export function MyRequestsHistory({ onNew }: { onNew: () => void }) {
     const refresh = () => {
       const { excuses } = loadRequests();
       const { vacations, letters } = loadHRRequests();
-      // Stores key excuses and letters by name and leave by id (unchanged shapes).
+      // Every request is matched by employee id (legacy records without one, by name).
+      const me = { employeeId, employeeName };
       setItems(toRequestItems({
         vacations: vacations.filter(v => v.employeeId === employeeId),
-        excuses: excuses.filter(e => e.employeeName === employeeName),
-        letters: letters.filter(l => l.employeeName === employeeName),
+        excuses: excuses.filter(e => isOwnRecord(e, me)),
+        letters: letters.filter(l => isOwnRecord(l, me)),
       }, { includeAutoDeducted: true }));
     };
     refresh();

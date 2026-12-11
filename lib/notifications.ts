@@ -1,5 +1,6 @@
 // Dynamic per-user notifications derived from live localStorage state.
 
+import { isOwnRecord } from "./request-owner-migration";
 import { loadRequests } from "./requests-store";
 import { loadEmployeeDocs } from "./employee-documents-store";
 import { loadLeads, loadActions } from "./leads-store";
@@ -56,7 +57,7 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
       });
     });
   requests.excuses
-    .filter(e => e.employeeName === identity.employeeName && e.status !== "pending" && e.decidedAt)
+    .filter(e => isOwnRecord(e, identity) && e.status !== "pending" && e.decidedAt)
     .slice(0, 5)
     .forEach(e => {
       notifications.push({

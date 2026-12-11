@@ -17,7 +17,7 @@ const blank = (): Form => ({ letterType: "", addressedTo: "", purpose: "", neede
 
 /** An HR letter (employment or salary certificate, …) addressed to whoever needs it. */
 export function LetterForm({ onHistory }: { onHistory: () => void }) {
-  const { employeeName } = useIdentity();
+  const { employeeId, employeeName } = useIdentity();
   const [form, setForm] = useState<Form>(blank);
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState<Form | null>(null);
@@ -28,7 +28,7 @@ export function LetterForm({ onHistory }: { onHistory: () => void }) {
     e.preventDefault();
     setTried(true);
     if (Object.keys(letterErrors(form, today)).length) return;
-    addLetter({ employeeName, letterType: form.letterType, addressedTo: form.addressedTo.trim(), purpose: form.purpose.trim(), neededBy: form.neededBy });
+    addLetter({ employeeId, employeeName, letterType: form.letterType, addressedTo: form.addressedTo.trim(), purpose: form.purpose.trim(), neededBy: form.neededBy });
     setSent(form);
   }
 

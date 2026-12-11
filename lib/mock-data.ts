@@ -82,6 +82,7 @@ export const outsideMeetingRequests = [
 export const excuseRequests = [
   {
     id: "exc-001",
+    employeeId: "ahmed-khalil",
     employeeName: "Ahmed Khalil",
     date: "2026-11-10",
     slot: "Morning" as const,
@@ -92,6 +93,7 @@ export const excuseRequests = [
   },
   {
     id: "exc-002",
+    employeeId: "ahmed-khalil",
     employeeName: "Ahmed Khalil",
     date: "2026-11-05",
     slot: "Evening" as const,
@@ -102,6 +104,7 @@ export const excuseRequests = [
   },
   {
     id: "exc-003",
+    employeeId: "nour-adel",
     employeeName: "Nour Adel",
     date: "2026-11-12",
     slot: "Morning" as const,

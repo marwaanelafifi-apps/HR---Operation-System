@@ -3,6 +3,7 @@
 import { addDaysISO } from "./format";
 import { uid } from "./ids";
 import { repairStoreIds } from "./store-id-migration";
+import { migrateRequestOwnersOnce } from "./requests-store";
 
 export type Status = "pending" | "approved" | "rejected";
 
@@ -117,6 +118,8 @@ export type VacationRequest = {
 
 export type LetterRequest = {
   id: string;
+  /** Owner. Set on every record from Phase 6d; older records get it from the owner migration. */
+  employeeId?: string;
   employeeName: string;
   letterType?: string;
   addressedTo: string;
@@ -135,6 +138,7 @@ const CHANGED = "opshub-hr-requests-changed";
 
 function load(): Store {
   repairStoreIds();
+  migrateRequestOwnersOnce();
   try {
     const raw = window.localStorage.getItem(KEY);
     if (!raw) return { vacations: [], letters: [] };
@@ -167,7 +171,7 @@ export function annualLeaveUsed(employeeId: string, year: number): number {
     .reduce((sum, r) => sum + (r.days ?? countDays(r.fromDate, r.toDate)), 0);
 }
 
-export function addLetter(l: Omit<LetterRequest, "id" | "status" | "submittedAt">) {
+export function addLetter(l: Omit<LetterRequest, "id" | "status" | "submittedAt" | "employeeId"> & { employeeId: string }) {
   const store = load();
   save({ ...store, letters: [{ ...l, id: uid("letter"), status: "pending", submittedAt: new Date().toISOString() }, ...store.letters] });
 }

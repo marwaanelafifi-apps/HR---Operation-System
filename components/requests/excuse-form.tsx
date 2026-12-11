@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { fmtDateGB, timeLabel, todayISO } from "@/lib/format";
 import { addExcuse, getExcuseBalance, loadRequests, onRequestsChanged, type ExcuseRequest } from "@/lib/requests-store";
+import { isOwnRecord } from "@/lib/request-owner-migration";
 import { excuseDuration, excuseErrors, excuseMonth, missingList, type ExcuseForm as Form, type FormErrors } from "@/lib/my-requests";
 import { RequestStatusPill } from "./request-pills";
 import { ChoiceCard, RequestFormCard, SideCard, SubmittedNotice } from "./form-bits";
@@ -17,7 +18,7 @@ const blank = (): Form => ({ date: todayISO(), slot: "", fromTime: "", toTime: "
 
 /** Excuse from the 4-hour monthly balance: arrive late or leave early. */
 export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
-  const { employeeName } = useIdentity();
+  const { employeeId, employeeName } = useIdentity();
   const [form, setForm] = useState<Form>(blank);
   const [tried, setTried] = useState(false);
   const [sent, setSent] = useState<{ hours: number; left: number; when: string } | null>(null);
@@ -28,13 +29,14 @@ export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
 
   useEffect(() => {
     const refresh = () => {
-      const b = getExcuseBalance(employeeName);
+      const me = { employeeId, employeeName };
+      const b = getExcuseBalance(me);
       setBalance({ total: b.totalHours, used: b.usedHours, auto: b.autoDeductedHours });
-      setMine(loadRequests().excuses.filter(r => r.employeeName === employeeName && r.date.slice(0, 7) === todayISO().slice(0, 7)));
+      setMine(loadRequests().excuses.filter(r => isOwnRecord(r, me) && r.date.slice(0, 7) === todayISO().slice(0, 7)));
     };
     refresh();
     return onRequestsChanged(refresh);
-  }, [employeeName]);
+  }, [employeeId, employeeName]);
 
   const remaining = Math.max(0, balance.total - balance.used - balance.auto);
   const exhausted = remaining <= 0;
@@ -45,7 +47,7 @@ export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
     e.preventDefault();
     setTried(true);
     if (exhausted || Object.keys(excuseErrors(form, remaining)).length) return;
-    addExcuse({ employeeName, date: form.date, slot: form.slot as "Morning" | "Evening", fromTime: form.fromTime, toTime: form.toTime, reason: form.reason.trim(), hoursUsed: hours });
+    addExcuse({ employeeId, employeeName, date: form.date, slot: form.slot as "Morning" | "Evening", fromTime: form.fromTime, toTime: form.toTime, reason: form.reason.trim(), hoursUsed: hours });
     setSent({ hours, left: remaining - hours, when: `${fmtDateGB(form.date)}, ${timeLabel(form.fromTime)} – ${timeLabel(form.toTime)}` });
   }
 

@@ -550,6 +550,10 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - Forms on FormField / DatePicker / Select; the submit row names what is still missing. Leave rules unchanged (2 days' notice, per-type limit, non-blocking balance warning). Excuse: month and reset date derived from today; an excuse longer than the hours left is refused (no silent truncation); half-hour units. Letter: letter type (existing optional store field) now asked.
 - History: type/status filters with counts, sortable table / cards, HR's note, details Sheet. Records are still matched by name for excuses/letters and by id for leave (store shapes unchanged).
 
+## HR request rules (Phase 6d, Step A)
+
+- **Owner by employee id (A3):** excuses, excuse balances and HR letters carry `employeeId` (new records always; `addExcuse` / `addLetter` require it; `getExcuseBalance` / `getRemainingExcuseHours` / `autoDeductDelay` take `{ employeeId, employeeName }`). Existing records got it from a one-time migration (`lib/request-owner-migration.ts`, flag `opshub_request_owner_ids_v1`, run from `loadRequests` / `loadHRRequests`): matched by name, case and spacing ignored, only when exactly one employee has that name. Nothing is dropped; what could not be matched is listed under `opshub_request_owner_unmatched_v1` and shown in HR › Approvals. Readers use `isOwnRecord()` (id when present, legacy name otherwise). Tested.
+
 ## Meeting Approvals page (`components/approvals-workspace.tsx`)
 
 - Dedicated sidebar page at `/approvals` — **meetings only** (outside meeting visit requests).

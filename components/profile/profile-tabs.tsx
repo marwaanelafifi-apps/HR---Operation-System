@@ -15,6 +15,7 @@ import { joinedLabel, probationLabel } from "@/lib/hr-employees";
 import { hasLoginCredential, isWelcomeTokenExpired, type Employee } from "@/lib/employees-store";
 import { deductionsForEmployeeInMonth } from "@/lib/crm-store";
 import { getExcuseBalance, loadRequests, onRequestsChanged } from "@/lib/requests-store";
+import { isOwnRecord } from "@/lib/request-owner-migration";
 import { annualLeaveEntitlement, annualLeaveUsed, loadHRRequests, onHRRequestsChanged } from "@/lib/hr-requests-store";
 import { calcDelayMinutes, loadWorkSchedule } from "@/lib/work-schedule";
 import { loadMonthRecords } from "@/lib/attendance-store";
@@ -64,7 +65,7 @@ export function AttendanceTab({ emp, isSelf, hrView }: { emp: Employee; isSelf: 
   useEffect(() => {
     const now = new Date();
     const adj = monthAdjustments(deductionsForEmployeeInMonth(emp.id, now.getFullYear(), now.getMonth()));
-    const ex = getExcuseBalance(emp.name);
+    const ex = getExcuseBalance({ employeeId: emp.id, employeeName: emp.name });
     let daysIn = 0, late = 0;
     if (isSelf) {
       const schedule = loadWorkSchedule();
@@ -114,8 +115,8 @@ export function RequestsTab({ emp, isSelf, hrView }: { emp: Employee; isSelf: bo
       const { vacations, letters } = loadHRRequests();
       setItems(toRequestItems({
         vacations: vacations.filter(v => v.employeeId === emp.id),
-        excuses: excuses.filter(x => x.employeeName === emp.name),
-        letters: letters.filter(l => l.employeeName === emp.name),
+        excuses: excuses.filter(x => isOwnRecord(x, { employeeId: emp.id, employeeName: emp.name })),
+        letters: letters.filter(l => isOwnRecord(l, { employeeId: emp.id, employeeName: emp.name })),
       }, { includeAutoDeducted: true }));
     };
     refresh();

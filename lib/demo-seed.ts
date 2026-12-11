@@ -282,15 +282,15 @@ export function seedDemoData(): void {
   const existingExcuses = loadRequests().excuses;
   if (!existingExcuses.some(e => e.employeeName === "Ahmed Khalil" && e.date === todayStr)) {
     addExcuse({
-      employeeName: "Ahmed Khalil", date: todayStr, slot: "Morning",
+      employeeId: "ahmed-khalil", employeeName: "Ahmed Khalil", date: todayStr, slot: "Morning",
       reason: "Doctor appointment — follow-up visit.", hoursUsed: 2,
     });
     addExcuse({
-      employeeName: "Nour Adel", date: todayStr, slot: "Evening",
+      employeeId: "nour-adel", employeeName: "Nour Adel", date: todayStr, slot: "Evening",
       reason: "Family errand.", hoursUsed: 1,
     });
     addExcuse({
-      employeeName: "Adam Wael", date: todayStr, slot: "Morning",
+      employeeId: "adam-wael", employeeName: "Adam Wael", date: todayStr, slot: "Morning",
       reason: "Car service appointment.", hoursUsed: 2,
     });
     const freshEx = loadRequests().excuses;
