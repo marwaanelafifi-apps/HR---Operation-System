@@ -1,27 +1,49 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ArrowDown, ArrowUp, ArrowUpDown, ChevronRight } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { friendlyDate } from "@/lib/format";
-import { localDayOf, yearsLabel } from "@/lib/recruitment";
+import { localDayOf, yearsLabel, type ApplicationSort, type ApplicationSortKey } from "@/lib/recruitment";
+import { cn } from "@/lib/utils";
 import type { JobApplication } from "@/lib/job-applications-store";
-import { AppStatusPill, CandidatePhoto } from "./shared";
+import { AppStatusPill, CandidatePhoto, DueChipPill } from "./shared";
 import { ScreeningStars } from "./screening-stars";
 
-/** Table from 1024 px, cards below. The applicant name is the keyboard target; the whole row also opens. */
-export function ApplicationsList({ apps, onOpen }: { apps: JobApplication[]; onOpen: (app: JobApplication) => void }) {
+function SortHead({ label, col, sort, onSort, className }: {
+  label: string; col: ApplicationSortKey; sort: ApplicationSort; onSort: (k: ApplicationSortKey) => void; className?: string;
+}) {
+  const active = sort.key === col;
+  const Icon = !active ? ArrowUpDown : sort.dir === "asc" ? ArrowUp : ArrowDown;
+  return (
+    <TableHead className={className} aria-sort={active ? (sort.dir === "asc" ? "ascending" : "descending") : "none"}>
+      <button type="button" onClick={() => onSort(col)}
+        className="-mx-1 inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-1 uppercase tracking-wide hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
+        {label}
+        <Icon className={cn("h-3.5 w-3.5", !active && "opacity-40")} aria-hidden />
+      </button>
+    </TableHead>
+  );
+}
+
+/** Table from 1024 px (sortable headers), cards below. The applicant name is the keyboard target; the whole row also opens. */
+export function ApplicationsList({ apps, onOpen, sort, onSort }: {
+  apps: JobApplication[];
+  onOpen: (app: JobApplication) => void;
+  sort: ApplicationSort;
+  onSort: (k: ApplicationSortKey) => void;
+}) {
   return (
     <>
       <div className="hidden overflow-hidden rounded-lg border border-border bg-surface-card shadow-sm lg:block">
         <Table>
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>Applicant</TableHead>
-              <TableHead>Job title</TableHead>
-              <TableHead>Experience</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>CV score</TableHead>
-              <TableHead>Applied</TableHead>
+              <SortHead label="Applicant" col="applicant" sort={sort} onSort={onSort} />
+              <SortHead label="Job title" col="job" sort={sort} onSort={onSort} />
+              <SortHead label="Experience" col="experience" sort={sort} onSort={onSort} />
+              <SortHead label="Status" col="status" sort={sort} onSort={onSort} />
+              <SortHead label="CV score" col="score" sort={sort} onSort={onSort} />
+              <SortHead label="Applied" col="applied" sort={sort} onSort={onSort} />
               <TableHead className="w-10"><span className="sr-only">Open</span></TableHead>
             </TableRow>
           </TableHeader>
@@ -45,7 +67,12 @@ export function ApplicationsList({ apps, onOpen }: { apps: JobApplication[]; onO
                 </TableCell>
                 <TableCell className="text-secondary">{app.jobTitle}</TableCell>
                 <TableCell className="tabular-nums text-secondary">{yearsLabel(app.yearsOfExperience)}</TableCell>
-                <TableCell><AppStatusPill status={app.status} /></TableCell>
+                <TableCell>
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <AppStatusPill status={app.status} />
+                    <DueChipPill app={app} />
+                  </div>
+                </TableCell>
                 <TableCell onClick={e => e.stopPropagation()}>
                   <ScreeningStars appId={app.id} applicant={app.fullName} score={app.screeningScore} decision={app.screeningDecision} />
                 </TableCell>
@@ -66,6 +93,7 @@ export function ApplicationsList({ apps, onOpen }: { apps: JobApplication[]; onO
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="truncate font-semibold text-primary">{app.fullName}</span>
                   <AppStatusPill status={app.status} />
+                  <DueChipPill app={app} />
                 </span>
                 <span className="mt-0.5 block truncate text-sm text-secondary">{app.jobTitle} · {yearsLabel(app.yearsOfExperience)}</span>
                 <span className="mt-0.5 block text-xs text-muted">Applied {friendlyDate(localDayOf(app.submittedAt))}</span>

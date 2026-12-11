@@ -4,7 +4,7 @@ import {
   EMPTY_APPLICATION_FILTERS, RECRUITMENT_STATUSES, availableActions, canAddNextRound, dataUrlSize, examState,
   experienceLabel, expiryFromDate, filterApplications, fmtBirthDate, fmtMonth, groupByStatus, hasActiveFilters,
   hasPendingInterview, interviewState, isFutureSlot, isInterviewOverdue, nextSteps, openItemsBeforeAccept, linkState, nextRoundNumber, STATUS_HUE, localDayOf, maxSubmissionsFrom, positionsOf, screeningDecisionFor, statusCounts,
-  submissionsFor, yearsLabel,
+  submissionsFor, yearsLabel, dueChip, sortApplications, toggleApplicationSort, navigationOrder, adjacentIn, DEFAULT_APPLICATION_SORT,
 } from "./recruitment";
 import {
   acceptText, cancelText, contactEmailHref, examInviteText, interviewInviteText, nextRoundInviteText, rejectText,
@@ -166,6 +166,73 @@ describe("interviews, exams and actions", () => {
   });
   it("gives every status its own hue", () => {
     expect(new Set(Object.values(STATUS_HUE)).size).toBe(RECRUITMENT_STATUSES.length);
+  });
+});
+
+describe("due chip", () => {
+  const now = new Date("2026-12-10T12:00:00");
+  it("is empty when nothing is overdue or due today", () => {
+    expect(dueChip(app(), now)).toBeNull();
+    expect(dueChip(app({ interviews: [iv({ date: "2026-12-11" })] }), now)).toBeNull();
+    expect(dueChip(app({ exams: [exam({ scheduledAt: "2026-12-11T09:00:00" })] }), now)).toBeNull();
+  });
+  it("flags an overdue round, then an overdue exam", () => {
+    expect(dueChip(app({ interviews: [iv({ round: 2, date: "2026-12-09", time: "14:30" })] }), now)).toEqual({ tone: "danger", label: "Round 2 overdue" });
+    // Earlier the same day still counts as overdue (the time has passed).
+    expect(dueChip(app({ interviews: [iv({ date: "2026-12-10", time: "09:00" })] }), now)).toEqual({ tone: "danger", label: "Round 1 overdue" });
+    expect(dueChip(app({ exams: [exam({ scheduledAt: "2026-12-09T11:00:00" })] }), now)).toEqual({ tone: "danger", label: "Exam overdue" });
+  });
+  it("flags a round or exam later today", () => {
+    expect(dueChip(app({ interviews: [iv({ round: 3, date: "2026-12-10", time: "16:00" })] }), now)).toEqual({ tone: "warning", label: "Round 3 today" });
+    expect(dueChip(app({ exams: [exam({ scheduledAt: "2026-12-10T15:00:00" })] }), now)).toEqual({ tone: "warning", label: "Exam today" });
+  });
+  it("puts overdue before today and interviews before exams", () => {
+    const both = app({ interviews: [iv({ date: "2026-12-10", time: "16:00" })], exams: [exam({ scheduledAt: "2026-12-09T11:00:00" })] });
+    expect(dueChip(both, now)?.label).toBe("Exam overdue");
+    const today = app({ interviews: [iv({ round: 2, date: "2026-12-10", time: "16:00" })], exams: [exam({ scheduledAt: "2026-12-10T13:00:00" })] });
+    expect(dueChip(today, now)?.label).toBe("Round 2 today");
+  });
+  it("ignores finished, cancelled and started work and rejected applications", () => {
+    expect(dueChip(app({ interviews: [iv({ date: "2026-12-09", result: "Passed" })] }), now)).toBeNull();
+    expect(dueChip(app({ interviews: [iv({ date: "2026-12-09", cancelled: true })] }), now)).toBeNull();
+    expect(dueChip(app({ exams: [exam({ scheduledAt: "2026-12-09T11:00:00", candidateStartedAt: "s" })] }), now)).toBeNull();
+    expect(dueChip(app({ status: "Rejected", interviews: [iv({ date: "2026-12-09" })] }), now)).toBeNull();
+  });
+});
+
+describe("sorting and previous / next", () => {
+  const a = app({ id: "a", fullName: "Zeina", jobTitle: "Accountant", yearsOfExperience: "Fresh", status: "Accepted", screeningScore: 2, submittedAt: "2026-12-01T10:00:00" });
+  const b = app({ id: "b", fullName: "Adel", jobTitle: "Sales", yearsOfExperience: 5, status: "New", submittedAt: "2026-12-03T10:00:00" });
+  const c = app({ id: "c", fullName: "Mona", jobTitle: "Broker", yearsOfExperience: 2, status: "Under Review", screeningScore: 5, submittedAt: "2026-12-02T10:00:00" });
+  const ids = (xs: JobApplication[]) => xs.map(x => x.id);
+  it("sorts by every column", () => {
+    expect(ids(sortApplications([a, b, c], DEFAULT_APPLICATION_SORT))).toEqual(["b", "c", "a"]);
+    expect(ids(sortApplications([a, b, c], { key: "applicant", dir: "asc" }))).toEqual(["b", "c", "a"]);
+    expect(ids(sortApplications([a, b, c], { key: "job", dir: "asc" }))).toEqual(["a", "c", "b"]);
+    expect(ids(sortApplications([a, b, c], { key: "experience", dir: "desc" }))).toEqual(["b", "c", "a"]);
+    expect(ids(sortApplications([a, b, c], { key: "status", dir: "asc" }))).toEqual(["b", "c", "a"]);
+  });
+  it("keeps unscored CVs last whichever way the score sorts", () => {
+    expect(ids(sortApplications([a, b, c], { key: "score", dir: "desc" }))).toEqual(["c", "a", "b"]);
+    expect(ids(sortApplications([a, b, c], { key: "score", dir: "asc" }))).toEqual(["a", "c", "b"]);
+  });
+  it("flips the same column and starts a new one in its natural direction", () => {
+    expect(toggleApplicationSort(DEFAULT_APPLICATION_SORT, "applied")).toEqual({ key: "applied", dir: "asc" });
+    expect(toggleApplicationSort(DEFAULT_APPLICATION_SORT, "applicant")).toEqual({ key: "applicant", dir: "asc" });
+    expect(toggleApplicationSort(DEFAULT_APPLICATION_SORT, "score")).toEqual({ key: "score", dir: "desc" });
+  });
+  it("navigates in the order the list or board shows, inside the filters", () => {
+    const filters = { ...EMPTY_APPLICATION_FILTERS, status: "New" as const };
+    expect(ids(navigationOrder([a, b, c], EMPTY_APPLICATION_FILTERS, { key: "applicant", dir: "asc" }, "list"))).toEqual(["b", "c", "a"]);
+    expect(ids(navigationOrder([a, b, c], filters, DEFAULT_APPLICATION_SORT, "list"))).toEqual(["b"]);
+    // The board ignores the status filter and reads column by column.
+    expect(ids(navigationOrder([a, b, c], filters, DEFAULT_APPLICATION_SORT, "board"))).toEqual(["b", "c", "a"]);
+  });
+  it("finds the neighbours and the position", () => {
+    const order = [b, c, a];
+    expect(adjacentIn(order, "c")).toEqual({ prev: b, next: a, position: 2, total: 3 });
+    expect(adjacentIn(order, "b")).toMatchObject({ prev: undefined, next: c, position: 1 });
+    expect(adjacentIn(order, "zzz")).toEqual({ position: 0, total: 3 });
   });
 });
 

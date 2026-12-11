@@ -6,13 +6,20 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { cn } from "@/lib/utils";
 import { avatarBg, nameInitials } from "@/lib/format";
 import { loadOffice } from "@/lib/office-location";
-import { STATUS_HUE } from "@/lib/recruitment";
+import { STATUS_HUE, dueChip } from "@/lib/recruitment";
 import { examInviteText, interviewInviteText, waMeUrl, waSendUrl } from "@/lib/recruitment-messages";
 import type { ApplicationStatus, Exam, JobApplication } from "@/lib/job-applications-store";
 
 /** Application status in its pipeline hue (label always visible). */
 export function AppStatusPill({ status, className }: { status: ApplicationStatus; className?: string }) {
   return <StatusPill status={status} hue={STATUS_HUE[status]} className={className} />;
+}
+
+/** "Round 2 overdue" / "Exam today" next to the status pill; nothing when no step is due. */
+export function DueChipPill({ app, className }: { app: JobApplication; className?: string }) {
+  const chip = dueChip(app);
+  if (!chip) return null;
+  return <StatusPill status={chip.label} tone={chip.tone} className={className} />;
 }
 
 /** Candidate photo, or initials on the token-based avatar colour. */

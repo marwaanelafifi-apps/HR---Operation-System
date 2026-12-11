@@ -5,7 +5,7 @@ import { friendlyDate } from "@/lib/format";
 import { STATUS_HUE, groupByStatus, localDayOf, yearsLabel } from "@/lib/recruitment";
 import { cn } from "@/lib/utils";
 import type { JobApplication } from "@/lib/job-applications-store";
-import { CandidatePhoto } from "./shared";
+import { CandidatePhoto, DueChipPill } from "./shared";
 import { ScreeningStars } from "./screening-stars";
 
 /**
@@ -37,6 +37,7 @@ export function ApplicationsBoard({ apps, onOpen }: { apps: JobApplication[]; on
                         <span className="block truncate text-sm font-semibold text-primary">{app.fullName}</span>
                         <span className="block truncate text-xs text-secondary">{app.jobTitle}</span>
                         <span className="block text-xs text-muted">{yearsLabel(app.yearsOfExperience)} · {friendlyDate(localDayOf(app.submittedAt))}</span>
+                        <DueChipPill app={app} className="mt-1" />
                       </span>
                     </button>
                     <div className="border-t border-border px-2 py-1.5">

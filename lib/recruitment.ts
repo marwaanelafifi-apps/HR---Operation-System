@@ -3,7 +3,7 @@
 
 import type { ApplicationLink, ApplicationStatus, Exam, Interview, JobApplication } from "./job-applications-store";
 import type { CategoryHue } from "./category-palette";
-import { fmtWeekdayDate, timeLabel } from "./format";
+import { fmtWeekdayDate, localDateISO, timeLabel } from "./format";
 
 /** Pipeline order, used by filters, the board and status counts. */
 export const RECRUITMENT_STATUSES: ApplicationStatus[] = [
@@ -104,7 +104,7 @@ export function positionsOf(apps: JobApplication[]): string[] {
 }
 
 /** 0 years reads the same as "Fresh" (the form offers both). */
-function isFresh(years: JobApplication["yearsOfExperience"]): boolean {
+export function isFresh(years: JobApplication["yearsOfExperience"]): boolean {
   return years === "Fresh" || Number(years) === 0;
 }
 
@@ -266,6 +266,85 @@ export function nextSteps(app: JobApplication, now: Date = new Date()): NextStep
   if (app.status === "New") out.push({ tone: "info", tab: "profile", title: "New application: review the CV and score it" });
   if (app.status === "Accepted" && app.linkedEmployeeId && !app.contractSigned) out.push({ tone: "info", tab: "comms", title: "Employment contract not marked as signed yet" });
   return out;
+}
+
+// ── List: due chip, sorting, previous / next ─────────────────────────────────
+
+export type DueChip = { label: string; tone: "danger" | "warning" };
+
+/**
+ * A second chip next to the status pill when the application's next step is overdue or due
+ * today ("Round 2 overdue", "Exam today"). Overdue wins over today, interviews over exams.
+ * The status pill keeps its own rule; this only adds urgency the status cannot show.
+ */
+export function dueChip(app: JobApplication, now: Date = new Date()): DueChip | null {
+  if (app.status === "Rejected") return null;
+  const today = localDateISO(now);
+  const pending = app.interviews.filter(isInterviewPending)
+    .sort((a, b) => `${a.date}T${a.time}`.localeCompare(`${b.date}T${b.time}`));
+  const exams = app.exams.filter(ex => examState(ex) === "pending")
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt));
+  const examPast = (ex: Exam) => new Date(ex.scheduledAt).getTime() < now.getTime();
+
+  const overdueIv = pending.find(iv => isInterviewOverdue(iv, now));
+  if (overdueIv) return { tone: "danger", label: `Round ${overdueIv.round} overdue` };
+  const overdueEx = exams.find(examPast);
+  if (overdueEx) return { tone: "danger", label: "Exam overdue" };
+  const todayIv = pending.find(iv => iv.date === today);
+  if (todayIv) return { tone: "warning", label: `Round ${todayIv.round} today` };
+  const todayEx = exams.find(ex => ex.scheduledAt.slice(0, 10) === today);
+  if (todayEx) return { tone: "warning", label: "Exam today" };
+  return null;
+}
+
+export type ApplicationSortKey = "applicant" | "job" | "experience" | "status" | "score" | "applied";
+export type ApplicationSort = { key: ApplicationSortKey; dir: "asc" | "desc" };
+/** Newest application first, as the list has always opened. */
+export const DEFAULT_APPLICATION_SORT: ApplicationSort = { key: "applied", dir: "desc" };
+
+const yearsValue = (y: JobApplication["yearsOfExperience"]) => (isFresh(y) ? 0 : Number(y) || 0);
+
+/** Sorts a copy. Ties fall back to newest first; unscored CVs sort last in both directions. */
+export function sortApplications(apps: JobApplication[], sort: ApplicationSort): JobApplication[] {
+  const sign = sort.dir === "asc" ? 1 : -1;
+  const newest = (a: JobApplication, b: JobApplication) => b.submittedAt.localeCompare(a.submittedAt);
+  const cmp = (a: JobApplication, b: JobApplication): number => {
+    switch (sort.key) {
+      case "applicant": return a.fullName.localeCompare(b.fullName);
+      case "job": return a.jobTitle.localeCompare(b.jobTitle);
+      case "experience": return yearsValue(a.yearsOfExperience) - yearsValue(b.yearsOfExperience);
+      case "status": return RECRUITMENT_STATUSES.indexOf(a.status) - RECRUITMENT_STATUSES.indexOf(b.status);
+      case "applied": return a.submittedAt.localeCompare(b.submittedAt);
+      case "score": return (a.screeningScore ?? 0) - (b.screeningScore ?? 0);
+    }
+  };
+  return [...apps].sort((a, b) => {
+    if (sort.key === "score" && !a.screeningScore !== !b.screeningScore) return a.screeningScore ? -1 : 1;
+    return sign * cmp(a, b) || newest(a, b);
+  });
+}
+
+/** Next sort when a column header is clicked: same column flips, a new column starts ascending (dates newest first). */
+export function toggleApplicationSort(current: ApplicationSort, key: ApplicationSortKey): ApplicationSort {
+  if (current.key === key) return { key, dir: current.dir === "asc" ? "desc" : "asc" };
+  return { key, dir: key === "applied" || key === "score" ? "desc" : "asc" };
+}
+
+/**
+ * The applications in the order the list shows them, for Previous / Next in the detail:
+ * the list uses the filters and the sort; the board ignores the status filter and reads
+ * column by column.
+ */
+export function navigationOrder(apps: JobApplication[], filters: ApplicationFilters, sort: ApplicationSort, view: "list" | "board"): JobApplication[] {
+  if (view === "board") return groupByStatus(filterApplications(apps, { ...filters, status: "All" })).flatMap(c => c.apps);
+  return sortApplications(filterApplications(apps, filters), sort);
+}
+
+/** Neighbours of `id` in `order`, and its 1-based position (0 when it is not in the order). */
+export function adjacentIn<T extends { id: string }>(order: T[], id: string): { prev?: T; next?: T; position: number; total: number } {
+  const i = order.findIndex(a => a.id === id);
+  if (i < 0) return { position: 0, total: order.length };
+  return { prev: order[i - 1], next: order[i + 1], position: i + 1, total: order.length };
 }
 
 // ── Display helpers ──────────────────────────────────────────────────────────

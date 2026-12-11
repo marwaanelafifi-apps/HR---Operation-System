@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { loadApplications, loadLinks, onApplicationsChanged, type ApplicationLink, type JobApplication } from "@/lib/job-applications-store";
-import { EMPTY_APPLICATION_FILTERS, type ApplicationFilters } from "@/lib/recruitment";
+import {
+  DEFAULT_APPLICATION_SORT, EMPTY_APPLICATION_FILTERS, adjacentIn, navigationOrder, type ApplicationFilters, type ApplicationSort,
+} from "@/lib/recruitment";
 import { ApplicationsView, type ApplicationsViewMode } from "./applications-view";
 import { LinksTab } from "./links-tab";
 import { ApplicationDetail } from "./application-detail";
@@ -30,6 +32,7 @@ export function JobApplicationsWorkspace() {
   // Kept here (not in the list) so Back from an application returns to the same filtered view.
   const [filters, setFilters] = useState<ApplicationFilters>(EMPTY_APPLICATION_FILTERS);
   const [view, setView] = useState<ApplicationsViewMode>("list");
+  const [sort, setSort] = useState<ApplicationSort>(DEFAULT_APPLICATION_SORT);
   // Whether the open detail was pushed by this page (then Back = history.back()).
   const [pushed, setPushed] = useState(false);
 
@@ -64,6 +67,15 @@ export function JobApplicationsWorkspace() {
 
   const selected = selectedId ? apps.find(a => a.id === selectedId) : undefined;
 
+  // Previous / Next move through the list exactly as it is filtered and sorted. Moving replaces
+  // the history entry, so Back still returns to the list in one step.
+  const order = useMemo(() => navigationOrder(apps, filters, sort, view), [apps, filters, sort, view]);
+  const go = useCallback((app: JobApplication) => {
+    window.history.replaceState(null, "", urlWith(app.id));
+    setSelectedId(app.id);
+    window.scrollTo({ top: 0 });
+  }, []);
+
   // A deleted (or unknown) application drops back to the list.
   useEffect(() => {
     if (loaded && selectedId && !selected) {
@@ -72,7 +84,10 @@ export function JobApplicationsWorkspace() {
     }
   }, [loaded, selectedId, selected]);
 
-  if (selected) return <ApplicationDetail app={selected} onBack={back} />;
+  if (selected) {
+    const nav = adjacentIn(order, selected.id);
+    return <ApplicationDetail app={selected} onBack={back} nav={{ ...nav, onGo: go }} />;
+  }
 
   return (
     <Tabs value={tab} onValueChange={v => setTab(v as typeof tab)} className="space-y-5">
@@ -82,7 +97,7 @@ export function JobApplicationsWorkspace() {
       </TabsList>
       <TabsContent value="applications" className="mt-0">
         <ApplicationsView apps={apps} links={links} loaded={loaded} onOpen={open} onShowLinks={() => setTab("links")}
-          filters={filters} setFilters={setFilters} view={view} setView={setView} />
+          filters={filters} setFilters={setFilters} view={view} setView={setView} sort={sort} setSort={setSort} />
       </TabsContent>
       <TabsContent value="links" className="mt-0">
         <LinksTab links={links} apps={apps} loaded={loaded} />

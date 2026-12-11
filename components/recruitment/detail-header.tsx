@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { ArrowLeft, Check, Copy, Mail, MailPlus, MoreHorizontal, Phone, Trash2, type LucideIcon } from "lucide-react";
+import { ArrowLeft, Check, ChevronLeft, ChevronRight, Copy, Mail, MailPlus, MoreHorizontal, Phone, Trash2, type LucideIcon } from "lucide-react";
 import { WAIcon } from "@/components/ui/wa-icon";
 import { Button } from "@/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import { fileStem, localDayOf } from "@/lib/recruitment";
 import { contactEmailHref, contactGreetingText, waMeUrl } from "@/lib/recruitment-messages";
 import { cn } from "@/lib/utils";
 import type { JobApplication } from "@/lib/job-applications-store";
-import { AppStatusPill, CandidatePhoto, useCopy } from "./shared";
+import { AppStatusPill, CandidatePhoto, DueChipPill, useCopy } from "./shared";
 import { Lightbox } from "./ui";
 
 export type HeaderAction = {
@@ -25,12 +25,22 @@ export type HeaderAction = {
   primary?: boolean;
 };
 
+/** Previous / next candidate in the list's current filter and sort order. */
+export type CandidateNav = {
+  prev?: JobApplication;
+  next?: JobApplication;
+  position: number;
+  total: number;
+  onGo: (app: JobApplication) => void;
+};
+
 /** Sticky (from 640 px) header card: who, where they are in the pipeline, how to reach them, what to do. */
-export function DetailHeader({ app, onBack, actions, onDelete }: {
+export function DetailHeader({ app, onBack, actions, onDelete, nav }: {
   app: JobApplication;
   onBack: () => void;
   actions: HeaderAction[];
   onDelete: () => void;
+  nav?: CandidateNav;
 }) {
   const [photoOpen, setPhotoOpen] = useState(false);
   const primary = actions.filter(a => a.primary);
@@ -52,6 +62,7 @@ export function DetailHeader({ app, onBack, actions, onDelete }: {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <h2 className="text-xl font-semibold tracking-tight text-primary sm:text-2xl">{app.fullName}</h2>
             <AppStatusPill status={app.status} />
+            <DueChipPill app={app} />
           </div>
           <p className="mt-1 text-sm text-secondary">
             {app.jobTitle}
@@ -61,6 +72,8 @@ export function DetailHeader({ app, onBack, actions, onDelete }: {
           </p>
           {app.approvedBy && <p className="mt-0.5 text-xs text-muted">Approved for interview by {app.approvedBy}</p>}
         </div>
+
+        {nav && nav.position > 0 && <CandidateStepper nav={nav} className="hidden sm:flex" />}
 
         {/* Phone: every action in one menu. */}
         <div className="sm:hidden">
@@ -90,11 +103,30 @@ export function DetailHeader({ app, onBack, actions, onDelete }: {
         </div>
       </div>
 
+      {nav && nav.position > 0 && <CandidateStepper nav={nav} className="mt-3 flex justify-between border-t border-border pt-3 sm:hidden" />}
+
       <Lightbox
         preview={photoOpen && app.photoData ? { src: app.photoData, title: `${app.fullName} — photo`, filename: `${fileStem(app.fullName)}_photo` } : null}
         onClose={() => setPhotoOpen(false)}
       />
     </header>
+  );
+}
+
+function CandidateStepper({ nav, className }: { nav: CandidateNav; className?: string }) {
+  const { prev, next, position, total, onGo } = nav;
+  return (
+    <nav aria-label="Candidates in this list" className={cn("shrink-0 items-center gap-1", className)}>
+      <Button variant="outline" size="icon" className="h-9 w-9" disabled={!prev} onClick={() => prev && onGo(prev)}
+        aria-label={prev ? `Previous candidate: ${prev.fullName}` : "No previous candidate"} title={prev?.fullName}>
+        <ChevronLeft aria-hidden className="h-4 w-4" />
+      </Button>
+      <span className="px-1.5 text-sm tabular-nums text-secondary" aria-live="polite">{position} of {total}</span>
+      <Button variant="outline" size="icon" className="h-9 w-9" disabled={!next} onClick={() => next && onGo(next)}
+        aria-label={next ? `Next candidate: ${next.fullName}` : "No next candidate"} title={next?.fullName}>
+        <ChevronRight aria-hidden className="h-4 w-4" />
+      </Button>
+    </nav>
   );
 }
 

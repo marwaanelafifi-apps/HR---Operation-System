@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 import {
   approveForInterview, deleteApplication, reactivateApplication, updateApplicationStatus, type JobApplication,
 } from "@/lib/job-applications-store";
-import { DetailHeader, type HeaderAction } from "./detail-header";
+import { DetailHeader, type CandidateNav, type HeaderAction } from "./detail-header";
 import { Notice } from "./ui";
 import { CandidateNoticeBanner, type CandidateNotice } from "./candidate-notice";
 import { ProfileTab } from "./tabs/profile-tab";
@@ -28,12 +28,14 @@ import { OnboardEmployeeDialog } from "./dialogs/onboard-employee-dialog";
 type DetailTab = DetailTabKey;
 const TAB_LABEL: Record<DetailTab, string> = { profile: "Profile", interviews: "Interviews", exams: "Exams", comms: "Comms", notes: "Notes" };
 
-export function ApplicationDetail({ app, onBack }: { app: JobApplication; onBack: () => void }) {
+export function ApplicationDetail({ app, onBack, nav }: { app: JobApplication; onBack: () => void; nav?: CandidateNav }) {
   const identity = useIdentity();
   const [tab, setTab] = useState<DetailTab>("profile");
   const [dialog, setDialog] = useState<"interview" | "exam" | "accept" | "reject" | "onboard" | "delete" | "discard" | null>(null);
   const [notes, setNotes] = useState(app.managerNotes);
   const [notice, setNotice] = useState<CandidateNotice | null>(null);
+  // Where to go once unsaved notes are discarded (back to the list, or another candidate).
+  const [leaveTo, setLeaveTo] = useState<(() => void) | null>(null);
   const notesDirty = notes !== app.managerNotes;
 
   // Another application opened in place: start on its profile with its own notes.
@@ -77,13 +79,19 @@ export function ApplicationDetail({ app, onBack }: { app: JobApplication; onBack
   });
   const steps = nextSteps(app);
 
-  const back = () => (notesDirty ? setDialog("discard") : onBack());
+  const leave = (go: () => void) => {
+    if (!notesDirty) { go(); return; }
+    setLeaveTo(() => go);
+    setDialog("discard");
+  };
+  const back = () => leave(onBack);
+  const guardedNav: CandidateNav | undefined = nav && { ...nav, onGo: target => leave(() => nav.onGo(target)) };
   const close = () => setDialog(null);
   const commCount = (app.commLog ?? []).length;
 
   return (
     <div className="space-y-5">
-      <DetailHeader app={app} onBack={back} actions={actions} onDelete={() => setDialog("delete")} />
+      <DetailHeader app={app} onBack={back} actions={actions} onDelete={() => setDialog("delete")} nav={guardedNav} />
 
       {app.status === "Accepted" && !app.linkedEmployeeId && (
         <Notice tone="success" title="Ready to onboard"
@@ -141,7 +149,7 @@ export function ApplicationDetail({ app, onBack }: { app: JobApplication; onBack
         description="Your changes to the internal notes will be lost."
         confirmLabel="Discard changes"
         cancelLabel="Keep editing"
-        onConfirm={onBack}
+        onConfirm={() => { (leaveTo ?? onBack)(); setLeaveTo(null); }}
       />
     </div>
   );

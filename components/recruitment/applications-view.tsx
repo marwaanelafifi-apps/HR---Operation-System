@@ -11,8 +11,8 @@ import { Toolbar, ToolbarSearch } from "@/components/ui/toolbar";
 import { CATEGORY_DOT } from "@/lib/category-palette";
 import { cn } from "@/lib/utils";
 import {
-  EMPTY_APPLICATION_FILTERS, RECRUITMENT_STATUSES, STATUS_HUE, filterApplications, hasActiveFilters, positionsOf, statusCounts,
-  type ApplicationFilters,
+  EMPTY_APPLICATION_FILTERS, RECRUITMENT_STATUSES, STATUS_HUE, filterApplications, hasActiveFilters, navigationOrder, positionsOf,
+  statusCounts, toggleApplicationSort, type ApplicationFilters, type ApplicationSort, type ApplicationSortKey,
 } from "@/lib/recruitment";
 import type { ApplicationLink, JobApplication } from "@/lib/job-applications-store";
 import { ApplicationsList } from "./applications-list";
@@ -35,8 +35,18 @@ function FilterSelect({ label, value, onChange, options, className }: {
 
 export type ApplicationsViewMode = "list" | "board";
 
+const SORT_OPTIONS: { value: string; label: string }[] = [
+  { value: "applied:desc", label: "Newest first" },
+  { value: "applied:asc", label: "Oldest first" },
+  { value: "applicant:asc", label: "Applicant A–Z" },
+  { value: "job:asc", label: "Job title A–Z" },
+  { value: "experience:desc", label: "Most experience" },
+  { value: "status:asc", label: "Pipeline stage" },
+  { value: "score:desc", label: "Best CV score" },
+];
+
 /** Filters and view are owned by the workspace, so opening an application and coming back keeps them. */
-export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks, filters, setFilters, view, setView }: {
+export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks, filters, setFilters, view, setView, sort, setSort }: {
   apps: JobApplication[];
   links: ApplicationLink[];
   loaded: boolean;
@@ -46,6 +56,8 @@ export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks, fil
   setFilters: Dispatch<SetStateAction<ApplicationFilters>>;
   view: ApplicationsViewMode;
   setView: (v: ApplicationsViewMode) => void;
+  sort: ApplicationSort;
+  setSort: (s: ApplicationSort) => void;
 }) {
   const [moreFilters, setMoreFilters] = useState(false);
   const set = (patch: Partial<ApplicationFilters>) => setFilters(f => ({ ...f, ...patch }));
@@ -55,11 +67,10 @@ export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks, fil
   const unstatused = useMemo(() => filterApplications(apps, { ...filters, status: "All" }), [apps, filters]);
   const counts = useMemo(() => statusCounts(unstatused), [unstatused]);
   const extraActive = [filters.position !== "All", (filters.link ?? "All") !== "All", (filters.score ?? "All") !== "All", !!filters.from, !!filters.to].filter(Boolean).length;
-  // The board shows every status as a column, so it ignores the status filter.
-  const shown = useMemo(
-    () => filterApplications(apps, view === "board" ? { ...filters, status: "All" } : filters),
-    [apps, filters, view],
-  );
+  // The same order Previous / Next follows in the detail. The board ignores the status filter.
+  const shown = useMemo(() => navigationOrder(apps, filters, sort, view), [apps, filters, sort, view]);
+  const onSort = (k: ApplicationSortKey) => setSort(toggleApplicationSort(sort, k));
+  const sortValue = `${sort.key}:${sort.dir}`;
   const filtered = hasActiveFilters(filters);
 
   if (!loaded) {
@@ -113,6 +124,11 @@ export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks, fil
           <DatePicker value={filters.to ?? ""} onChange={v => set({ to: v })} min={filters.from || undefined} ariaLabel="Applied to" placeholder="Applied to" className="sm:w-40" />
         </div>
         </div>
+        {view === "list" && (
+          <FilterSelect label="Sort applications" value={SORT_OPTIONS.some(o => o.value === sortValue) ? sortValue : "custom"} className="lg:hidden"
+            onChange={v => { const [key, dir] = v.split(":"); setSort({ key: key as ApplicationSortKey, dir: dir as ApplicationSort["dir"] }); }}
+            options={SORT_OPTIONS.some(o => o.value === sortValue) ? SORT_OPTIONS : [...SORT_OPTIONS, { value: "custom", label: "Custom order" }]} />
+        )}
         {filtered && <Button variant="ghost" size="sm" className="h-9" onClick={() => setFilters(EMPTY_APPLICATION_FILTERS)}>Clear filters</Button>}
         <div role="group" aria-label="View" className="ml-auto flex items-center rounded-md border border-border p-0.5">
           <ViewButton active={view === "list"} onClick={() => setView("list")} icon={<LayoutList aria-hidden className="h-4 w-4" />} label="List" />
@@ -135,7 +151,7 @@ export function ApplicationsView({ apps, links, loaded, onOpen, onShowLinks, fil
       ) : view === "board" ? (
         <ApplicationsBoard apps={shown} onOpen={onOpen} />
       ) : (
-        <ApplicationsList apps={shown} onOpen={onOpen} />
+        <ApplicationsList apps={shown} onOpen={onOpen} sort={sort} onSort={onSort} />
       )}
     </div>
   );
