@@ -31,7 +31,7 @@ export function FormField({
         {required && <span className="ml-0.5 text-danger-500">*</span>}
       </LabelPrimitive.Root>
       {children}
-      {error && <p className="text-xs text-danger-700">{error}</p>}
+      {error && <p className="text-xs text-danger-700 dark:text-rose-300">{error}</p>}
       {help && !error && <p className="text-xs text-muted">{help}</p>}
     </div>
   );

@@ -753,6 +753,141 @@ async function runShellChatScreenshots(browser) {
   }
 }
 
+/** Light + dark captures of the current state with an overflow check each (Phase 6c suites). */
+async function captureBoth(page, kind, name, fullPage = true) {
+  for (const mode of ["light", "dark"]) {
+    await page.evaluate(m => document.documentElement.classList.toggle("dark", m === "dark"), mode);
+    await checkOverflow(page, `${kind} ${name} ${mode}`);
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: join(OUT, `${kind}-${name}-${mode}.png`), fullPage });
+    console.log(`  saved ${kind}-${name}-${mode}.png`);
+  }
+  await page.evaluate(() => document.documentElement.classList.remove("dark"));
+}
+
+const VIEWPORTS_6C = [
+  ["desktop", { viewport: { width: 1440, height: 900 } }],
+  ["mobile", { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true }],
+];
+
+async function newPage6c(browser, opts, kind, who) {
+  const ctx = await browser.newContext(opts);
+  const page = await ctx.newPage();
+  page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+  page.on("console", m => { if (m.type() === "error") console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+  await signInAs(page, who);
+  return { ctx, page };
+}
+
+/** Opens a dialog with `open`, captures it, closes it with Esc. */
+async function dialogShot(page, kind, name, open) {
+  await open();
+  await page.waitForTimeout(400);
+  await captureBoth(page, kind, name, false);
+  for (let i = 0; i < 3 && await page.getByRole("dialog").count(); i++) { await page.keyboard.press("Escape"); await page.waitForTimeout(300); }
+}
+
+/** Phase 6c: HR (/hr) every tab except Recruitment (its own suite) and their dialogs. */
+async function runHRScreenshots(browser) {
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const { ctx, page } = await newPage6c(browser, opts, kind, "karim-mansour");
+    const tab = async t => nav(page, `${BASE}/hr?tab=${t}`);
+    await tab("employees"); await captureBoth(page, kind, "hr-employees");
+    await dialogShot(page, kind, "hr-add-employee", () => page.getByRole("button", { name: "Add employee" }).first().click());
+    const add = page.getByRole("button", { name: "Add employee" }).first();
+    await checkFocusReturn(page, `${kind} hr add employee`, add, () => add.click());
+    await tab("approvals"); await captureBoth(page, kind, "hr-approvals");
+    const approve = page.getByRole("button", { name: /^Approve / }).filter({ visible: true }).first();
+    if (await approve.count()) await dialogShot(page, kind, "hr-approve-dialog", () => approve.click());
+    const decline = page.getByRole("button", { name: /^Decline / }).filter({ visible: true }).first();
+    if (await decline.count()) {
+      await decline.click(); await page.waitForTimeout(300);
+      await page.getByRole("dialog").getByRole("button", { name: "Decline request" }).click();
+      await captureBoth(page, kind, "hr-decline-needs-reason", false);
+      await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+    }
+    await page.getByRole("button", { name: /^All \d/ }).click();
+    const firstRow = kind === "desktop" ? page.locator("tbody tr").first() : page.locator("ul li button").first();
+    await dialogShot(page, kind, "hr-request-sheet", () => firstRow.click());
+    await tab("office-schedule"); await captureBoth(page, kind, "hr-office-schedule");
+    await page.getByRole("radio", { name: "Every Saturday off" }).check();
+    await captureBoth(page, kind, "hr-office-schedule-unsaved", false);
+    if (kind === "desktop") {
+      await page.getByRole("tab", { name: "Holidays" }).click(); await page.waitForTimeout(400);
+      console.log(`  ${kind} leaving unsaved Office & Schedule asks first: ${await page.getByRole("dialog").count() ? "yes" : "NO - edits lost"}`);
+      await page.keyboard.press("Escape");
+    }
+    await tab("holidays"); await captureBoth(page, kind, "hr-holidays");
+    await dialogShot(page, kind, "hr-add-holiday", () => page.getByRole("button", { name: "Add holiday" }).first().click());
+    await dialogShot(page, kind, "hr-remove-holiday", () => page.getByRole("button", { name: /^Remove / }).filter({ visible: true }).first().click());
+    const move = page.getByRole("button", { name: /^Move .* to another date$/ }).filter({ visible: true }).first();
+    if (await move.count()) await dialogShot(page, kind, "hr-move-holiday", () => move.click());
+    await tab("announcements"); await captureBoth(page, kind, "hr-announcements");
+    await dialogShot(page, kind, "hr-compose-announcement", () => page.getByRole("button", { name: "New announcement" }).first().click());
+    const h1s = await page.locator("h1").count();
+    console.log(`  ${kind} /hr h1 count: ${h1s}${h1s === 1 ? "" : "  <-- expected 1"}`);
+    await ctx.close();
+  }
+}
+
+/** Phase 6c: Employee Profile, HR view (every tab, dialogs) and own view. */
+async function runProfileScreenshots(browser) {
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const { ctx, page } = await newPage6c(browser, opts, kind, "karim-mansour");
+    await nav(page, `${BASE}/profile?employeeId=ahmed-khalil`);
+    console.log(`  ${kind} HR view breadcrumb: ${(await page.locator('nav[aria-label="Breadcrumb"]').innerText()).replace(/\s+/g, " ")}`);
+    for (const t of ["Overview", "Documents", "Attendance", "Requests", "Probation", "Activity"]) {
+      await page.getByRole("tab", { name: new RegExp(`^${t}`) }).click(); await page.waitForTimeout(300);
+      await captureBoth(page, kind, `profile-hr-${t.toLowerCase()}`);
+    }
+    await page.getByRole("tab", { name: /^Documents/ }).click();
+    const docMenu = page.getByRole("button", { name: /^More actions for / }).first();
+    await dialogShot(page, kind, "profile-delete-document", async () => { await docMenu.click(); await page.getByRole("menuitem", { name: /Delete from the checklist/ }).click(); });
+    await dialogShot(page, kind, "profile-add-document", () => page.getByRole("button", { name: "Add document" }).click());
+    await dialogShot(page, kind, "profile-edit", () => page.getByRole("button", { name: "Edit", exact: true }).click());
+    const edit = page.getByRole("button", { name: "Edit", exact: true });
+    await checkFocusReturn(page, `${kind} profile edit`, edit, () => edit.click());
+    await page.getByRole("tab", { name: /^Overview/ }).click();
+    await dialogShot(page, kind, "profile-assign-equipment", () => page.getByRole("button", { name: "Assign item" }).click());
+    await ctx.close();
+
+    const own = await newPage6c(browser, opts, kind, "ahmed-khalil");
+    await nav(own.page, `${BASE}/profile`);
+    await captureBoth(own.page, kind, "profile-own-overview");
+    for (const t of ["Documents", "Attendance", "Requests"]) {
+      await own.page.getByRole("tab", { name: new RegExp(`^${t}`) }).click(); await own.page.waitForTimeout(300);
+      await captureBoth(own.page, kind, `profile-own-${t.toLowerCase()}`);
+    }
+    console.log(`  ${kind} own view hides HR tabs: ${await own.page.getByRole("tab", { name: /^(Probation|Activity)/ }).count() === 0 ? "yes" : "NO"}`);
+    await own.ctx.close();
+  }
+}
+
+/** Phase 6c: My requests (/requests): each form, validation, history, old-URL redirects. */
+async function runMyRequestsScreenshots(browser) {
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const { ctx, page } = await newPage6c(browser, opts, kind, "ahmed-khalil");
+    for (const t of ["leave", "excuse", "letter", "history"]) {
+      await nav(page, `${BASE}/requests?tab=${t}`);
+      await captureBoth(page, kind, `requests-${t}`);
+      if (t !== "history") {
+        await page.locator("form button[type=submit]").first().click();
+        await captureBoth(page, kind, `requests-${t}-missing`);
+      }
+    }
+    const row = kind === "desktop" ? page.locator("tbody tr").first() : page.locator("ul li button").first();
+    if (await row.count()) await dialogShot(page, kind, "requests-history-sheet", () => row.click());
+    if (kind === "desktop") {
+      for (const [from, want] of [["/requests/excuse?tab=vacation", "/requests?tab=vacation"], ["/requests/excuse?tab=attendance", "/attendance"]]) {
+        await nav(page, `${BASE}${from}`);
+        const u = new URL(page.url());
+        console.log(`  ${from} lands on ${u.pathname}${u.search}${`${u.pathname}${u.search}`.startsWith(want) ? "" : "  <-- expected " + want}`);
+      }
+    }
+    await ctx.close();
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -767,8 +902,12 @@ async function run() {
   } else if (PHASE === "6") {
     // 6a re-checks the Team Pipeline leftovers with the 5b suites.
     if (PAGES === null || PAGES.has("lifecycle") || PAGES.has("targets")) await runLifecycleScreenshots(browser);
-    if (PAGES === null || PAGES.has("requests")) await runRequestsScreenshots(browser);
+    // "client-requests" reruns the 5b Client Requests suite; "requests" is My requests (6c).
+    if (PAGES === null || PAGES.has("client-requests")) await runRequestsScreenshots(browser);
     if (PAGES === null || PAGES.has("admin")) await runAdminScreenshots(browser);
+    if (PAGES === null || PAGES.has("hr")) await runHRScreenshots(browser);
+    if (PAGES === null || PAGES.has("profile")) await runProfileScreenshots(browser);
+    if (PAGES === null || PAGES.has("requests")) await runMyRequestsScreenshots(browser);
     if (PAGES === null || PAGES.has("recruitment")) await runRecruitmentScreenshots(browser);
     if (PAGES === null || PAGES.has("shell")) await runShellChatScreenshots(browser);
   } else {

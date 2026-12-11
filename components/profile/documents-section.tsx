@@ -137,7 +137,8 @@ export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
                     {d.notes && <p className="mt-0.5 text-sm text-muted" dir="auto">{d.notes}</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <StatusPill status={DOC_STATUS_LABEL[d.status]} tone={DOC_STATUS_TONE[d.status]} />
+                    {/* "Not requested" is already said by the line under the name. */}
+                    {d.status !== "pending" && <StatusPill status={DOC_STATUS_LABEL[d.status]} tone={DOC_STATUS_TONE[d.status]} />}
                     {hrView && (d.status === "pending" || d.status === "requested") && (
                       <Button size="sm" variant="outline" onClick={() => { requestDoc(emp.id, d.id, viewerName); refresh(); }}>
                         <Bell aria-hidden className="h-4 w-4" /> {d.status === "requested" ? "Ask again" : "Request"}
