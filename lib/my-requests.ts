@@ -4,6 +4,7 @@
 
 import type { PermissionKey } from "./permissions-store";
 import { addMonthsISO, fmtDateGB, parseLocalDate } from "./format";
+import { EMERGENCY_BACKDATE_DAYS, isEmergencyLeave } from "./leave-rules";
 
 export type MyRequestsTab = "leave" | "excuse" | "letter" | "history";
 
@@ -11,7 +12,7 @@ export type MyRequestsTabDef = { key: MyRequestsTab; label: string; description:
 
 /** `permission`: the Settings › Roles switch that must be on for the tab to show (unchanged rules). */
 export const MY_REQUESTS_TABS: readonly MyRequestsTabDef[] = [
-  { key: "leave",   label: "Leave",     description: "Annual or casual leave, from your yearly balance.", permission: "submit_leave" },
+  { key: "leave",   label: "Leave",     description: "Annual or emergency leave, from your yearly balance.", permission: "submit_leave" },
   { key: "excuse",  label: "Excuse",    description: "Arrive late or leave early, from your monthly hours.", permission: "submit_excuse" },
   { key: "letter",  label: "HR letter", description: "An employment or salary certificate, addressed to whoever needs it." },
   { key: "history", label: "History",   description: "Everything you asked for and what HR decided." },
@@ -37,16 +38,22 @@ export type FormErrors<K extends string> = Partial<Record<K, string>>;
 
 export type LeaveForm = { leaveType: string; fromDate: string; toDate: string; reason: string };
 
-/** Leave: a type, a start on or after the notice date, an end within the type's limit, a reason. */
+/**
+ * Leave: a type, a start on or after the earliest date for that type (annual: 2 days' notice;
+ * emergency: up to 3 days back), an end within the type's limit, a reason.
+ */
 export function leaveErrors(f: LeaveForm, opts: { minDate: string; maxDays: number; days: number }): FormErrors<keyof LeaveForm> {
   const e: FormErrors<keyof LeaveForm> = {};
+  const emergency = isEmergencyLeave(f.leaveType);
   if (!f.leaveType) e.leaveType = "Choose the type of leave.";
   if (!f.fromDate) e.fromDate = "Pick the first day.";
-  else if (f.fromDate < opts.minDate) e.fromDate = `The earliest start is ${fmtDateGB(opts.minDate)} (2 days' notice).`;
+  else if (f.fromDate < opts.minDate) e.fromDate = emergency
+    ? `Emergency leave can start at most ${EMERGENCY_BACKDATE_DAYS} days back: the earliest is ${fmtDateGB(opts.minDate)}.`
+    : `The earliest start is ${fmtDateGB(opts.minDate)} (2 days' notice).`;
   if (!f.toDate) e.toDate = "Pick the last day.";
   else if (f.fromDate && f.toDate < f.fromDate) e.toDate = "The last day can't be before the first.";
   else if (f.leaveType && opts.days > opts.maxDays) e.toDate = `This type allows at most ${opts.maxDays} days in one request.`;
-  if (!f.reason.trim()) e.reason = "Say briefly why.";
+  if (!f.reason.trim()) e.reason = emergency ? "Emergency leave needs a reason: say what happened." : "Say briefly why.";
   return e;
 }
 

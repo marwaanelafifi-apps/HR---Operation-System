@@ -33,15 +33,15 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
   },
   {
     key: "Casual",
-    labelEn: "Casual / Emergency",
+    labelEn: "Emergency (casual)",
     labelAr: "إجازة عارضة",
-    description: "For urgent personal matters · Max 15 days per year · 2 days advance notice required.",
+    description: "For something urgent · today or up to 3 days back · a reason is required · HR still approves it.",
     maxDays: 4,
     fromBalance: true,
   },
 ];
 
-/** Minimum calendar days advance notice required when submitting a leave request. */
+/** Minimum calendar days advance notice for annual leave (emergency leave: lib/leave-rules.ts). */
 export const ADVANCE_NOTICE_DAYS = 2;
 
 /** Parse a date string that may be ISO ("2023-01-15") or human-readable ("Jan 2023"). */

@@ -2,7 +2,8 @@
 
 import type { ReactNode } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { fmtDateGB, fmtTimeShort, fmtWeekdayDateYear, timeLabel } from "@/lib/format";
+import { fmtDateGB, fmtTimeShort, fmtWeekdayDateYear, localDateISO, timeLabel } from "@/lib/format";
+import { LEAVE_TYPE_INFO } from "@/lib/hr-requests-store";
 import { KIND_LABEL, requestWhen, type HRRequestItem } from "@/lib/hr-request-items";
 import { KindPill, RequestStatusPill } from "./request-pills";
 
@@ -12,8 +13,10 @@ function rowsFor(item: HRRequestItem): [string, string | undefined][] {
   const rows: [string, string | undefined][] = [];
   if (item.kind === "leave") {
     const v = item.data;
-    rows.push(["Leave type", v.leaveType], ["From", fmtWeekdayDateYear(v.fromDate)], ["To", fmtWeekdayDateYear(v.toDate)],
-      ["Days", `${v.days} calendar day${v.days === 1 ? "" : "s"}`], ["Reason", v.reason]);
+    const late = v.fromDate < localDateISO(new Date(v.submittedAt));
+    rows.push(["Leave type", LEAVE_TYPE_INFO.find(t => t.key === v.leaveType)?.labelEn ?? v.leaveType], ["From", fmtWeekdayDateYear(v.fromDate)], ["To", fmtWeekdayDateYear(v.toDate)],
+      ["Days", `${v.days} calendar day${v.days === 1 ? "" : "s"}`], ["Reason", v.reason],
+      ["Note", late ? "Sent after the leave had started (emergency leave)" : undefined]);
   } else if (item.kind === "excuse") {
     const e = item.data;
     rows.push(["Day", fmtWeekdayDateYear(e.date)], ["Late or early", e.slot === "Morning" ? "Arrive late" : "Leave early"],

@@ -5,6 +5,7 @@
 import type { ExcuseRequest } from "./requests-store";
 import type { LetterRequest, VacationRequest } from "./hr-requests-store";
 import { fmtDateGB, fmtDateRange, localDateISO, timeLabel } from "./format";
+import { leaveTypeShort } from "./leave-rules";
 
 export type RequestKind = "leave" | "excuse" | "letter";
 
@@ -71,7 +72,7 @@ const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 
 /** One line about what was asked: "Annual · 3 days", "Morning slot · 1.5 hours", "Salary certificate · Bank". */
 export function requestSummary(item: HRRequestItem): string {
-  if (item.kind === "leave") return `${item.data.leaveType} · ${plural(item.data.days, "day")}`;
+  if (item.kind === "leave") return `${leaveTypeShort(item.data.leaveType)} · ${plural(item.data.days, "day")}`;
   if (item.kind === "excuse") {
     const h = item.data.hoursUsed ?? 1;
     return `${item.data.slot === "Morning" ? "Arrive late" : "Leave early"} · ${plural(h, "hour")}${item.data.isAutoDeducted ? " (automatic)" : ""}`;
