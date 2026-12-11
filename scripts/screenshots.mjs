@@ -227,6 +227,33 @@ async function checkOverflow(page, label) {
   console.log(`  overflow ${label}: page ${o.doc}px, main ${o.main}px${o.doc > 0 || o.main > 0 ? "  <-- SIDEWAYS SCROLL" : ""}`);
 }
 
+/**
+ * Opens a dialog through `open()`, closes it with `close` ("Escape" or "button" = the dialog's
+ * Close button) and reports whether focus went back to `opener` (a locator for the element the
+ * user started from: a button, or the trigger of the menu the item was in).
+ */
+async function checkFocusReturn(page, label, opener, open, close = "Escape") {
+  // Start from a closed page: an open dialog hides the page, and the locator would match inside it.
+  for (let i = 0; i < 3 && await page.getByRole("dialog").count(); i++) {
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+  }
+  const handle = await opener.elementHandle();
+  await open();
+  await page.waitForTimeout(400);
+  if (close === "Escape") {
+    // The first Esc may only close a picker inside the dialog (its own Esc behaviour).
+    for (let i = 0; i < 3 && await page.getByRole("dialog").count(); i++) {
+      await page.keyboard.press("Escape");
+      await page.waitForTimeout(300);
+    }
+  } else await page.getByRole("dialog").getByRole("button", { name: "Close", exact: true }).last().click();
+  await page.waitForTimeout(400);
+  const ok = await page.evaluate(el => document.activeElement === el, handle);
+  const on = await page.evaluate(() => { const a = document.activeElement; return a ? `${a.tagName.toLowerCase()} "${(a.getAttribute("aria-label") || a.textContent || "").trim().slice(0, 40)}"` : "none"; });
+  console.log(`  focus after ${close === "Escape" ? "Esc" : "Close"} ${label}: ${ok ? "returned to opener" : `NOT returned (on ${on})  <-- FOCUS LOST`}`);
+}
+
 /** Edits the demo request store in this throwaway profile, then tells the app to reload it. */
 async function editRequests(page, fn) {
   await page.evaluate(fnSrc => {
@@ -537,6 +564,16 @@ async function runAdminScreenshots(browser) {
     await shot(page, `${kind}-admin-users-form-light`);
     await page.keyboard.press("Escape");
 
+    // Focus goes back to what opened the dialog (button, and the row menu for a menu item).
+    const addUser = page.getByRole("button", { name: "Add user" }).first();
+    await checkFocusReturn(page, `${kind} admin add user`, addUser, () => addUser.click());
+    await checkFocusReturn(page, `${kind} admin add user (close button)`, addUser, () => addUser.click(), "button");
+    const rowMenu = page.getByRole("button", { name: /^More actions for / }).filter({ visible: true }).first();
+    await checkFocusReturn(page, `${kind} admin reset link (menu item)`, rowMenu, async () => {
+      await rowMenu.click();
+      await page.getByRole("menuitem", { name: /reset link/i }).click();
+    });
+
     await nav(page, `${BASE}/admin?tab=task-rules`);
     await page.getByRole("button", { name: /^Raise client requests/ }).click();
     await checkOverflow(page, `${kind} admin task rules dirty`);
@@ -653,6 +690,24 @@ async function runRecruitmentScreenshots(browser) {
     await page.getByRole("button", { name: "Create employee profile" }).first().click();
     await both(page, kind, "dialog-onboard", false);
     await closeDialog();
+
+    // Focus goes back to what opened each dialog.
+    await openDetail(RICH);
+    const accept = kind === "desktop"
+      ? page.locator("header").getByRole("button", { name: "Accept", exact: true })
+      : page.getByRole("button", { name: "Actions", exact: true });
+    await checkFocusReturn(page, `${kind} recruitment accept`, accept, () => headerAction("Accept"));
+    await checkFocusReturn(page, `${kind} recruitment accept (close button)`, accept, () => headerAction("Accept"), "button");
+    if (kind === "desktop") {
+      const more = page.getByRole("button", { name: "More actions", exact: true });
+      await checkFocusReturn(page, `${kind} recruitment delete (menu item)`, more, async () => {
+        await more.click();
+        await page.getByRole("menuitem", { name: "Delete application" }).click();
+      });
+    }
+    await page.getByRole("tab", { name: /^Interviews/ }).click();
+    const complete = page.getByRole("button", { name: "Complete", exact: true }).first();
+    await checkFocusReturn(page, `${kind} recruitment complete interview`, complete, () => complete.click());
 
     await ctx.close();
   }
