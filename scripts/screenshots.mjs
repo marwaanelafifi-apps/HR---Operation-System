@@ -1188,9 +1188,166 @@ async function chatPhase7Checks(page, kind) {
   console.log(`  ${kind} A6 panel Esc: thread → list ${backToList ? "yes" : "NO"}; list → closed, focus on Chats button ${focused ? "yes" : "NO"}`);
 }
 
-/** Phase 7 Step B: sign-in and public pages (filled in with the redesign). */
-async function runPublicScreenshots() {
-  console.log("  public suite: not written yet");
+/**
+ * Phase 7 Step B: sign-in and public pages, every state, desktop + 390 px, light + dark, with an
+ * overflow check each. Data: scripts/fixtures/public-fixture.mjs (+ the recruitment fixture).
+ * Controls are found by role / type so the suite runs against the old and the new pages alike.
+ */
+async function runPublicScreenshots(browser) {
+  const { recruitmentFixture } = await import(new URL("scripts/fixtures/recruitment-fixture.mjs", rootUrl).href);
+  const { publicFixture } = await import(new URL("scripts/fixtures/public-fixture.mjs", rootUrl).href);
+  const fx = publicFixture(SEED_EMPLOYEES, recruitmentFixture());
+  const step = async (label, fn) => {
+    try { await fn(); } catch (e) { console.log(`  ${label}: FAILED ${String(e.message).split("\n")[0].slice(0, 200)}`); }
+  };
+  const fresh = async (page, extra = {}) => {
+    await nav(page, `${BASE}/login`);
+    await page.evaluate(({ storage, extra }) => {
+      localStorage.clear();
+      sessionStorage.clear();
+      for (const [k, v] of Object.entries({ ...storage, ...extra })) localStorage.setItem(k, v);
+    }, { storage: fx.storage, extra });
+  };
+  const button = (page, name) => page.getByRole("button", { name }).first();
+
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const ctx = await browser.newContext({ ...opts, permissions: [] });
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", m => { if (m.type() === "error" && !/tile|leaflet|ERR_/i.test(m.text())) console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+
+    // ── Sign in ──
+    await step(`${kind} login`, async () => {
+      await fresh(page);
+      await nav(page, `${BASE}/login`);
+      await captureBoth(page, kind, "login");
+      await page.locator("input[type=email]").fill("nobody@example.com");
+      await page.locator("input[type=password]").first().fill("wrong-password-1");
+      await page.locator("button[type=submit]").click();
+      await page.waitForTimeout(2500);
+      await captureBoth(page, kind, "login-error");
+      await nav(page, `${BASE}/login?ended=1`);
+      await captureBoth(page, kind, "login-ended");
+    });
+    await step(`${kind} forgot`, async () => {
+      await nav(page, `${BASE}/forgot-password`);
+      await captureBoth(page, kind, "forgot");
+      await page.locator("input[type=email]").fill("someone@example.com");
+      await page.locator("button[type=submit]").click();
+      await page.waitForTimeout(800);
+      await captureBoth(page, kind, "forgot-sent");
+    });
+    await step(`${kind} change password`, async () => {
+      await fresh(page, { opshub_session: JSON.stringify({ employeeId: fx.mustChange, expiresAt: new Date(Date.now() + 3600e3).toISOString() }) });
+      await nav(page, `${BASE}/change-password`);
+      await captureBoth(page, kind, "change-password");
+      const pw = page.locator("input[type=password]");
+      if (await pw.count() >= 3) {
+        await pw.nth(0).fill("Wrong-current-1");
+        await pw.nth(1).fill("short1");
+        await pw.nth(2).fill("short2");
+        await captureBoth(page, kind, "change-password-typing");
+        await page.locator("button[type=submit]").click();
+        await page.waitForTimeout(1500);
+        await captureBoth(page, kind, "change-password-error");
+      }
+    });
+
+    // ── Welcome link ──
+    await step(`${kind} welcome`, async () => {
+      await fresh(page);
+      await nav(page, `${BASE}/welcome/${fx.welcome.valid.token}`);
+      await captureBoth(page, kind, "welcome-verify");
+      await page.locator("input:visible").first().fill("wrong@example.com");
+      await button(page, /verify|continue/i).click();
+      await page.waitForTimeout(600);
+      await captureBoth(page, kind, "welcome-verify-error");
+      await page.locator("input:visible").first().fill(fx.welcomeEmail);
+      await button(page, /verify|continue/i).click();
+      await page.waitForTimeout(800);
+      await captureBoth(page, kind, "welcome-details");
+      const next = page.getByRole("button", { name: /^(continue|next)/i });
+      if (await next.count()) { await next.first().click(); await page.waitForTimeout(600); }
+      const pw = page.locator("input[type=password]");
+      if (await pw.count()) {
+        await pw.nth(0).fill("Weak");
+        await captureBoth(page, kind, "welcome-password");
+      }
+      for (const state of ["expired", "used"]) {
+        await nav(page, `${BASE}/welcome/${fx.welcome[state].token}`);
+        await captureBoth(page, kind, `welcome-${state}`);
+      }
+      await nav(page, `${BASE}/welcome/wel_no_such_token`);
+      await captureBoth(page, kind, "welcome-invalid");
+    });
+
+    // ── Apply ──
+    await step(`${kind} apply`, async () => {
+      await fresh(page);
+      await nav(page, `${BASE}/apply/${fx.applyLinks.open}`);
+      await captureBoth(page, kind, "apply");
+      const next = page.getByRole("button", { name: /^(next|continue)/i });
+      if (await next.count()) {
+        await next.first().click();
+        await page.waitForTimeout(500);
+        await captureBoth(page, kind, "apply-step1-errors");
+      }
+      await nav(page, `${BASE}/apply/${fx.applyLinks.expired}`);
+      await captureBoth(page, kind, "apply-expired");
+      await nav(page, `${BASE}/apply/app_no_such_link`);
+      await captureBoth(page, kind, "apply-invalid");
+    });
+
+    // ── Application status ──
+    await step(`${kind} status`, async () => {
+      await nav(page, `${BASE}/apply/status`);
+      await captureBoth(page, kind, "status");
+      for (const [name, q] of [["status-interview", fx.refs.interview], ["status-accepted", fx.refs.accepted], ["status-not-found", "ZZZZ9999"]]) {
+        await nav(page, `${BASE}/apply/status`);
+        await page.locator("input:visible").first().fill(q);
+        await page.locator("button[type=submit]").click();
+        await page.waitForTimeout(800);
+        await captureBoth(page, kind, name);
+      }
+    });
+
+    // ── Exam ──
+    await step(`${kind} exam`, async () => {
+      await fresh(page);
+      await nav(page, `${BASE}/exam/${fx.exams.fresh}`);
+      await captureBoth(page, kind, "exam-verify");
+      await page.locator("input:visible").first().fill(fx.candidateEmail);
+      await button(page, /verify|continue/i).click();
+      await page.waitForTimeout(800);
+      await captureBoth(page, kind, "exam-rules");
+      const ack = page.getByRole("checkbox");
+      if (await ack.count()) await ack.first().check();
+      await button(page, /start exam/i).click();
+      await page.waitForTimeout(1200);
+      const area = page.locator("textarea:visible");
+      if (await area.count()) { await area.first().fill("I explain what the payment plan includes before talking about price."); await page.waitForTimeout(1200); }
+      await captureBoth(page, kind, "exam-question", false);
+      for (const state of ["locked", "submitted"]) {
+        await fresh(page);
+        await nav(page, `${BASE}/exam/${fx.exams[state]}`);
+        await captureBoth(page, kind, `exam-${state}`);
+      }
+      await nav(page, `${BASE}/exam/exam_no_such_token`);
+      await captureBoth(page, kind, "exam-invalid");
+    });
+
+    // ── Live tracking ──
+    await step(`${kind} tracking`, async () => {
+      await fresh(page);
+      for (const state of ["live", "stale", "none"]) {
+        await nav(page, `${BASE}/tracking/${fx.visits[state]}`);
+        await page.waitForTimeout(2500);
+        await captureBoth(page, kind, `tracking-${state}`, false);
+      }
+    });
+
+    await ctx.close();
+  }
 }
 
 // ── Runner ────────────────────────────────────────────────────────────────────
