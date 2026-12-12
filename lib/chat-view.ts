@@ -114,3 +114,33 @@ export function fmtBytes(n: number): string {
 export function attachmentError(size: number): string | null {
   return size > MAX_ATTACH_BYTES ? `That file is ${fmtBytes(size)}; the limit is 2 MB.` : null;
 }
+
+// ── Phase 7 A2: who manages a group ─────────────────────────────────────────
+
+/** The role that may edit or delete any group it is in, besides the group's creator. */
+export const GROUP_OVERRIDE_ROLE = "CEO / Owner";
+
+/** Edit name/members and delete: the group's creator, or a CEO / Owner. Other members can only leave. */
+export function canManageGroup(c: Conversation, viewer: { id: string; role: string }): boolean {
+  if (c.kind !== "group" || !viewer.id) return false;
+  return c.createdById === viewer.id || viewer.role === GROUP_OVERRIDE_ROLE;
+}
+
+/** Members after an edit: the people picked, plus the editor and the creator (who always stays). */
+export function groupMembersAfterEdit(c: Conversation, picked: { id: string; name: string }[], editor: { id: string; name: string }): { id: string; name: string }[] {
+  const out = [...picked];
+  const creator = c.members.find(m => m.id === c.createdById) ?? { id: c.createdById, name: c.createdByName };
+  for (const keep of [creator, editor]) if (keep.id && !out.some(m => m.id === keep.id)) out.unshift(keep);
+  return out;
+}
+
+/** Delete: a direct chat by either member (unchanged); a group only by those who manage it. */
+export function canDeleteConversation(c: Conversation, viewer: { id: string; role: string }): boolean {
+  return c.kind === "group" ? canManageGroup(c, viewer) : c.members.some(m => m.id === viewer.id);
+}
+
+/** Any member except the creator may leave (the creator deletes the group instead). */
+export function canLeaveGroup(c: Conversation, myId: string): boolean {
+  return c.kind === "group" && !!myId && c.createdById !== myId && c.members.some(m => m.id === myId);
+}
+

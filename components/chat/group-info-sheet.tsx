@@ -1,20 +1,26 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { LogOut, Pencil, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import type { Conversation } from "@/lib/chat-store";
 import { fmtDateGB } from "@/lib/format";
 import { MiniAvatar } from "./shared";
 
-/** Group name, members (the creator marked as admin), and Edit / Delete. Who may edit is unchanged: any member. */
-export function GroupInfoSheet({ conv, myId, open, onOpenChange, onEdit, onDelete }: {
+/**
+ * Group name, members (the creator marked as admin), and what the viewer may do (Phase 7 A2):
+ * the creator or a CEO / Owner edits and deletes; any other member can leave.
+ */
+export function GroupInfoSheet({ conv, myId, open, onOpenChange, canManage, canLeave, onEdit, onDelete, onLeave }: {
   conv: Conversation | null;
   myId: string;
   open: boolean;
   onOpenChange: (o: boolean) => void;
+  canManage: boolean;
+  canLeave: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  onLeave: () => void;
 }) {
   const members = conv ? [...conv.members].sort((a, b) => (a.id === myId ? -1 : b.id === myId ? 1 : a.name.localeCompare(b.name))) : [];
   return (
@@ -39,8 +45,12 @@ export function GroupInfoSheet({ conv, myId, open, onOpenChange, onEdit, onDelet
               </ul>
             </section>
             <SheetFooter className="flex-col gap-2 sm:flex-col">
-              <Button variant="outline" onClick={onEdit}><Pencil aria-hidden className="h-4 w-4" /> Edit name and members</Button>
-              <Button variant="destructive" onClick={onDelete}><Trash2 aria-hidden className="h-4 w-4" /> Delete group</Button>
+              {!canManage && (
+                <p className="text-xs text-secondary">Only {conv.createdById === myId ? "you" : conv.createdByName} (who made the group) or a CEO / Owner can change or delete it.</p>
+              )}
+              {canManage && <Button variant="outline" onClick={onEdit}><Pencil aria-hidden className="h-4 w-4" /> Edit name and members</Button>}
+              {canLeave && <Button variant="outline" onClick={onLeave}><LogOut aria-hidden className="h-4 w-4" /> Leave group</Button>}
+              {canManage && <Button variant="destructive" onClick={onDelete}><Trash2 aria-hidden className="h-4 w-4" /> Delete group</Button>}
             </SheetFooter>
           </>
         )}

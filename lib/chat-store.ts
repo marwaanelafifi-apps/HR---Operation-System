@@ -1,5 +1,6 @@
 "use client";
 
+import { canDeleteConversation, canLeaveGroup, canManageGroup } from "./chat-view";
 import { uid } from "./ids";
 import { repairStoreIds } from "./store-id-migration";
 
@@ -62,9 +63,11 @@ export function loadConversations(): Conversation[] {
   catch { return []; }
 }
 
-function saveConversations(convs: Conversation[]) {
-  try { window.localStorage.setItem(CONVS_KEY, JSON.stringify(convs)); } catch { /* noop */ }
+function saveConversations(convs: Conversation[]): boolean {
+  let ok = true;
+  try { window.localStorage.setItem(CONVS_KEY, JSON.stringify(convs)); } catch { ok = false; }
   dispatch();
+  return ok;
 }
 
 export function createDirectConversation(me: ChatMember, other: ChatMember): Conversation {
@@ -100,15 +103,33 @@ export function createGroupConversation(name: string, members: ChatMember[], cre
   return conv;
 }
 
-export function updateGroupConversation(id: string, name: string, members: ChatMember[]) {
-  const convs = loadConversations().map(c => c.id === id ? { ...c, name, members } : c);
-  saveConversations(convs);
+/** Who is acting: groups are edited / deleted only by their creator or a CEO / Owner (Phase 7 A2). */
+export type ChatActor = { id: string; role: string };
+
+/** Rename / change members. Refused (false) unless the actor manages the group. */
+export function updateGroupConversation(id: string, name: string, members: ChatMember[], actor: ChatActor): boolean {
+  const convs = loadConversations();
+  const conv = convs.find(c => c.id === id);
+  if (!conv || !canManageGroup(conv, actor)) return false;
+  return saveConversations(convs.map(c => c.id === id ? { ...c, name, members } : c));
 }
 
-export function deleteConversation(id: string) {
+/** Delete a conversation: any member of a direct chat; a group only by its creator or a CEO / Owner. */
+export function deleteConversation(id: string, actor: ChatActor): boolean {
+  const conv = loadConversations().find(c => c.id === id);
+  if (!conv || !canDeleteConversation(conv, actor)) return false;
   saveConversations(loadConversations().filter(c => c.id !== id));
   try { window.localStorage.removeItem(MSG_KEY(id)); } catch { /* noop */ }
   dispatch();
+  return true;
+}
+
+/** A member (not the creator) leaves a group; its messages stay for the others. */
+export function leaveGroup(id: string, memberId: string): boolean {
+  const convs = loadConversations();
+  const conv = convs.find(c => c.id === id);
+  if (!conv || !canLeaveGroup(conv, memberId)) return false;
+  return saveConversations(convs.map(c => c.id === id ? { ...c, members: c.members.filter(m => m.id !== memberId) } : c));
 }
 
 // ── Messages ──────────────────────────────────────────────────────────────────

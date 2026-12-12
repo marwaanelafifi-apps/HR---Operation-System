@@ -11,11 +11,11 @@ import { PageHeader } from "@/components/ui/page-header";
 import { loadEmployees } from "@/lib/employees-store";
 import { isFullAccessRole } from "@/lib/leads-store";
 import {
-  createDirectConversation, createGroupConversation, deleteConversation, loadConversations, loadMessages,
+  createDirectConversation, createGroupConversation, deleteConversation, leaveGroup, loadConversations, loadMessages,
   markConversationRead, onChatChanged, sendMessage, updateGroupConversation,
   type ChatAttachment, type ChatMember, type ChatMessage, type Conversation,
 } from "@/lib/chat-store";
-import { conversationName, visibleConversations } from "@/lib/chat-view";
+import { canLeaveGroup, canManageGroup, conversationName, groupMembersAfterEdit, visibleConversations } from "@/lib/chat-view";
 import { cn } from "@/lib/utils";
 import { GroupDialog, NewChatDialog } from "./chat-dialogs";
 import { ConversationList } from "./conversation-list";
@@ -25,7 +25,8 @@ import { MessageThread } from "./message-thread";
 /**
  * Chats: conversations on the left and the open thread on the right (≥ 1024 px); one pane with
  * Back below. The open conversation is in ?c= so a reload or a link from the top-bar panel opens it.
- * Who may create groups (full-access roles) and what members may do are unchanged.
+ * Group creation stays with full-access roles; a group is edited or deleted by its creator or a
+ * CEO / Owner, and other members can leave it (Phase 7 A2).
  */
 export function ChatWorkspace() {
   const identity = useIdentity();
@@ -45,6 +46,9 @@ export function ChatWorkspace() {
   const [editing, setEditing] = useState<Conversation | null>(null);
   const [infoOpen, setInfoOpen] = useState(false);
   const [deleting, setDeleting] = useState<Conversation | null>(null);
+  const [leaving, setLeaving] = useState<Conversation | null>(null);
+  const [notice, setNotice] = useState("");
+  const viewer = { id: identity.employeeId, role: identity.employeeRole };
 
   // The store listener is subscribed once, so it reads the open conversation from a ref (CH-F1:
   // reading state there kept the first render's value and the thread never reloaded).
@@ -91,6 +95,13 @@ export function ChatWorkspace() {
     sendMessage(activeId, me, text, attachment);
   }
 
+  function confirmLeave() {
+    if (!leaving) return;
+    if (leaveGroup(leaving.id, me.id)) { setInfoOpen(false); openConv(null); setNotice(`You left ${leaving.name}.`); }
+    else setNotice("You could not leave the group. Try again.");
+    setLeaving(null);
+  }
+
   function startChat(other: ChatMember) {
     const conv = createDirectConversation(me, other);
     setNewChat(false);
@@ -105,13 +116,15 @@ export function ChatWorkspace() {
 
   function saveGroup(name: string, members: ChatMember[]) {
     if (!editing) return;
-    updateGroupConversation(editing.id, name, members.some(m => m.id === me.id) ? members : [me, ...members]);
+    if (!updateGroupConversation(editing.id, name, groupMembersAfterEdit(editing, members, me), viewer)) {
+      setNotice("Only the group's creator or a CEO / Owner can change it.");
+    }
     setEditing(null);
   }
 
   function confirmDelete() {
     if (!deleting) return;
-    deleteConversation(deleting.id);
+    if (!deleteConversation(deleting.id, viewer)) { setNotice("Only the group's creator or a CEO / Owner can delete it."); setDeleting(null); return; }
     if (deleting.id === activeId) { setInfoOpen(false); openConv(null); }
     setDeleting(null);
   }
@@ -130,6 +143,7 @@ export function ChatWorkspace() {
 
   return (
     <div className="space-y-4">
+      <p role="status" aria-live="polite" className="sr-only">{notice}</p>
       {/* On a phone with a thread open the header gives its height to the messages. */}
       <div className={cn(activeId && "sr-only lg:not-sr-only")}>
         <PageHeader className="mb-0" title="Chats" description="Messages with colleagues, kept in this browser only." actions={actions} />
@@ -159,7 +173,13 @@ export function ChatWorkspace() {
       <GroupDialog open={!!editing} onOpenChange={o => { if (!o) setEditing(null); }} onConfirm={saveGroup}
         initial={editing ? { name: editing.name, members: editing.members.filter(m => m.id !== me.id) } : undefined} />
       <GroupInfoSheet conv={active?.kind === "group" ? active : null} myId={me.id} open={infoOpen} onOpenChange={setInfoOpen}
-        onEdit={() => { setInfoOpen(false); setEditing(active); }} onDelete={() => { setInfoOpen(false); setDeleting(active); }} />
+        canManage={!!active && canManageGroup(active, viewer)} canLeave={!!active && canLeaveGroup(active, me.id)}
+        onEdit={() => { setInfoOpen(false); setEditing(active); }} onDelete={() => { setInfoOpen(false); setDeleting(active); }}
+        onLeave={() => { setInfoOpen(false); setLeaving(active); }} />
+      <ConfirmDialog open={!!leaving} onOpenChange={o => { if (!o) setLeaving(null); }}
+        title={leaving ? `Leave ${leaving.name}?` : ""}
+        description="You stop getting its messages and it leaves your list. The group and its messages stay for the others; someone who manages it can add you back."
+        confirmLabel="Leave group" onConfirm={confirmLeave} />
       <ConfirmDialog open={!!deleting} onOpenChange={o => { if (!o) setDeleting(null); }}
         title={deleting ? `Delete ${deleting.kind === "group" ? "the group" : "the chat with"} ${conversationName(deleting, me.id)}?` : ""}
         description={deleting?.kind === "group"

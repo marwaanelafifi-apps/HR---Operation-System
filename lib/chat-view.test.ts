@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ChatMessage, Conversation } from "./chat-store";
 import {
-  attachmentError, canSend, chatDayLabel, composerShouldSend, conversationName, conversationPreview,
-  convTimeLabel, groupMessages, readState, unreadLabel, visibleConversations,
+  attachmentError, canDeleteConversation, canLeaveGroup, canManageGroup, canSend, chatDayLabel,
+  composerShouldSend, conversationName, conversationPreview, convTimeLabel, groupMembersAfterEdit, groupMessages,
+  readState, unreadLabel, visibleConversations,
 } from "./chat-view";
 
 const NOW = new Date(2026, 11, 12, 15, 0); // Sat 12 Dec 2026, 3 PM Cairo
@@ -82,5 +83,33 @@ describe("chat: read state and composer", () => {
   it("refuses files over 2 MB with the size", () => {
     expect(attachmentError(1024)).toBeNull();
     expect(attachmentError(3 * 1024 * 1024)).toBe("That file is 3.0 MB; the limit is 2 MB.");
+  });
+});
+
+describe("chat: Phase 7 A2 group rights", () => {
+  const ceo = { id: "karim", role: "CEO / Owner" };
+  it("the creator or a CEO / Owner manages a group; other members cannot", () => {
+    expect(canManageGroup(group, { id: "me", role: "Broker" })).toBe(true);
+    expect(canManageGroup(group, ceo)).toBe(true);
+    expect(canManageGroup(group, { id: "nour", role: "Sales Manager" })).toBe(false);
+    expect(canManageGroup(group, { id: "", role: "Broker" })).toBe(false);
+    expect(canManageGroup(dm, { id: "me", role: "Broker" })).toBe(false);
+  });
+  it("other members leave; the creator does not (deletes instead)", () => {
+    expect(canLeaveGroup(group, "nour")).toBe(true);
+    expect(canLeaveGroup(group, "me")).toBe(false);
+    expect(canLeaveGroup(group, "stranger")).toBe(false);
+    expect(canLeaveGroup(dm, "nour")).toBe(false);
+  });
+  it("delete: either member of a direct chat; a group only by those who manage it", () => {
+    expect(canDeleteConversation(dm, { id: "nour", role: "Broker" })).toBe(true);
+    expect(canDeleteConversation(dm, { id: "omar", role: "Broker" })).toBe(false);
+    expect(canDeleteConversation(group, { id: "nour", role: "Broker" })).toBe(false);
+    expect(canDeleteConversation(group, ceo)).toBe(true);
+  });
+  it("an edit keeps the creator and the editor in the group", () => {
+    const ids = groupMembersAfterEdit(group, [{ id: "omar", name: "Omar Nasser" }], { id: "karim", name: "Karim Mansour" }).map(m => m.id);
+    expect(ids.sort()).toEqual(["karim", "me", "omar"]);
+    expect(groupMembersAfterEdit(group, [{ id: "nour", name: "Nour Adel" }], { id: "me", name: "Me Person" }).map(m => m.id)).toEqual(["me", "nour"]);
   });
 });
