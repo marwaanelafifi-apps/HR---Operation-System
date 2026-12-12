@@ -43,10 +43,12 @@ export const DOC_STATUS_LABEL: Record<DocStatus, string> = {
   pending: "Not requested",
   requested: "Requested",
   employee_submitted: "Waiting for HR review",
+  pending_review: "Pending review",
+  rejected: "Rejected",
   received: "Received",
 };
-export const DOC_STATUS_TONE: Record<DocStatus, "neutral" | "warning" | "info" | "success"> = {
-  pending: "neutral", requested: "warning", employee_submitted: "info", received: "success",
+export const DOC_STATUS_TONE: Record<DocStatus, "neutral" | "warning" | "info" | "success" | "danger"> = {
+  pending: "neutral", requested: "warning", employee_submitted: "info", pending_review: "info", rejected: "danger", received: "success",
 };
 
 export function docProgress(docs: EmployeeDocument[]) {
@@ -57,8 +59,8 @@ export function docProgress(docs: EmployeeDocument[]) {
     requiredReceived: required.filter(d => d.status === "received").length,
     requiredTotal: required.length,
     toRequest: docs.filter(d => d.status === "pending").length,
-    toReview: docs.filter(d => d.status === "employee_submitted").length,
-    withEmployee: docs.filter(d => d.status === "requested").length,
+    toReview: docs.filter(d => d.status === "employee_submitted" || d.status === "pending_review").length,
+    withEmployee: docs.filter(d => d.status === "requested" || d.status === "rejected").length,
   };
 }
 

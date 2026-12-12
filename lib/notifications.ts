@@ -2,7 +2,8 @@
 
 import { isOwnRecord } from "./request-owner-migration";
 import { loadRequests } from "./requests-store";
-import { loadEmployeeDocs } from "./employee-documents-store";
+import { awaitingReview, reviewOutcomes } from "./document-review";
+import { loadAllEmployeeDocs, loadEmployeeDocs } from "./employee-documents-store";
 import { loadLeads, loadActions } from "./leads-store";
 import { loadAdjustments, loadExtraTasks } from "./crm-store";
 import { loadWorkSchedule, loadHolidayNotices } from "./work-schedule";
@@ -500,6 +501,57 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
       });
     }
   } catch { /* storage unavailable */ }
+
+  // 9b. Document review (Phase 7 A4): the employee hears the decision on each upload;
+  // whoever has hr_manage hears about uploads waiting for review.
+  try {
+    const { rejected, approved } = reviewOutcomes(loadEmployeeDocs(identity.employeeId));
+    for (const d of rejected) {
+      notifications.push({
+        id: `doc-rejected-${d.id}-${d.reviewedAt ?? ""}`,
+        title: `${d.name} was not accepted`,
+        desc: d.rejectedReason ? `${d.reviewedBy ?? "HR"}: ${d.rejectedReason}. Upload a new file.` : "Upload a new file.",
+        time: relTime(d.reviewedAt),
+        unread: true,
+        href: "/profile?tab=documents",
+        tone: "danger",
+        _ts: ts(d.reviewedAt),
+      });
+    }
+    for (const d of approved) {
+      notifications.push({
+        id: `doc-approved-${d.id}-${d.reviewedAt ?? ""}`,
+        title: `${d.name} approved`,
+        desc: `${d.reviewedBy ?? "HR"} accepted your file.`,
+        time: relTime(d.reviewedAt),
+        unread: true,
+        href: "/profile?tab=documents",
+        tone: "success",
+        _ts: ts(d.reviewedAt),
+      });
+    }
+  } catch { /* storage unavailable */ }
+  if (hasPermission(identity.employeeRole, "hr_manage")) {
+    try {
+      const waiting = awaitingReview(loadAllEmployeeDocs().filter(d => d.employeeId !== identity.employeeId));
+      const people = [...waiting.entries()];
+      const total = people.reduce((n, [, ds]) => n + ds.length, 0);
+      if (total > 0) {
+        const names = new Map(loadEmployees().map(e => [e.id, e.name]));
+        const oldest = people[0][1][0];
+        notifications.push({
+          id: `docs-to-review-${total}-${oldest.submittedAt ?? ""}`,
+          title: `${total} document${total > 1 ? "s" : ""} to review`,
+          desc: people.slice(0, 3).map(([id, ds]) => `${names.get(id) ?? "An employee"} (${ds.length})`).join(", ") + (people.length > 3 ? ` +${people.length - 3} more` : ""),
+          time: relTime(oldest.submittedAt),
+          unread: true,
+          href: people.length === 1 ? `/profile?employeeId=${encodeURIComponent(people[0][0])}&tab=documents` : "/hr?tab=employees",
+          tone: "warning",
+          _ts: ts(oldest.submittedAt),
+        });
+      }
+    } catch { /* storage unavailable */ }
+  }
 
   // 10. Probation end notifications — notify management / HR
   const PROBATION_ROLES = new Set(["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"]);

@@ -1,10 +1,16 @@
 // Employee required documents — stored in localStorage per employee.
 
+import { logAuditEvent } from "./audit-log";
+import { approveUpload, rejectUpload, uploadForReview, type DocChange, type Reviewer } from "./document-review";
 import { uid } from "./ids";
 import { repairStoreIds } from "./store-id-migration";
 
-/** pending = not yet actioned · requested = admin asked employee to submit · employee_submitted = employee confirmed · received = admin marked as received */
-export type DocStatus = "pending" | "requested" | "employee_submitted" | "received";
+/**
+ * pending = not yet actioned · requested = admin asked employee to submit · employee_submitted = employee confirmed (legacy, text only)
+ * · pending_review = employee uploaded a file, HR has not decided (Phase 7 A4) · rejected = HR rejected the upload with a reason
+ * · received = admin marked as received (or approved the upload)
+ */
+export type DocStatus = "pending" | "requested" | "employee_submitted" | "pending_review" | "rejected" | "received";
 
 export interface DocAttachment {
   fileName: string;
@@ -30,6 +36,12 @@ export interface EmployeeDocument {
   expiresAt?: string;
   notes?: string;
   attachment?: DocAttachment;
+  /** Phase 7 A4: who decided on the employee's upload, and when. */
+  reviewedAt?: string;
+  reviewedBy?: string;
+  reviewedById?: string;
+  /** Shown to the employee while the document is rejected. */
+  rejectedReason?: string;
 }
 
 export const DEFAULT_DOCS: Omit<EmployeeDocument, "id" | "employeeId" | "status">[] = [
@@ -121,15 +133,42 @@ export function employeeSubmitDoc(employeeId: string, docId: string) {
   patch(employeeId, docId, { status: "employee_submitted", submittedAt: new Date().toISOString() });
 }
 
-/** Employee submits with an attached file — auto-receives since the file is proof of receipt. */
-export function employeeSubmitWithAttachment(employeeId: string, docId: string, attachment: DocAttachment) {
-  patch(employeeId, docId, {
-    status: "received",
-    submittedAt: attachment.attachedAt,
-    receivedAt: attachment.attachedAt,
-    receivedBy: attachment.attachedBy,
-    attachment,
-  });
+/** Every employee's documents (no seeding), for HR's review count. */
+export function loadAllEmployeeDocs(): EmployeeDocument[] {
+  return load();
+}
+
+function applyChange(employeeId: string, docId: string, change: (d: EmployeeDocument) => DocChange): DocChange {
+  const doc = load().find(d => d.id === docId && d.employeeId === employeeId);
+  if (!doc) return { ok: false, error: "This document is no longer on the checklist." };
+  const res = change(doc);
+  if (res.ok) patch(employeeId, docId, res.changes);
+  return res;
+}
+
+/** Employee uploads a file: it waits for HR's review (Phase 7 A4; it used to count as received at once). */
+export function employeeUploadForReview(employeeId: string, docId: string, attachment: DocAttachment): DocChange {
+  return applyChange(employeeId, docId, d => uploadForReview(d, attachment));
+}
+
+/** hr_manage: approve the employee's upload (→ Received). Audit-logged. */
+export function approveDocument(employee: { id: string; name: string }, docId: string, by: Reviewer): DocChange {
+  const res = applyChange(employee.id, docId, d => approveUpload(d, by, new Date().toISOString()));
+  if (res.ok) {
+    const name = load().find(d => d.id === docId)?.name ?? "Document";
+    logAuditEvent({ category: "documents", action: "document_approved", actorId: by.id, actorName: by.name, subjectId: employee.id, subjectName: employee.name, description: `${name} approved` });
+  }
+  return res;
+}
+
+/** hr_manage: reject the employee's upload with a reason they see. Audit-logged. */
+export function rejectDocument(employee: { id: string; name: string }, docId: string, by: Reviewer, reason: string): DocChange {
+  const res = applyChange(employee.id, docId, d => rejectUpload(d, by, reason, new Date().toISOString()));
+  if (res.ok) {
+    const name = load().find(d => d.id === docId)?.name ?? "Document";
+    logAuditEvent({ category: "documents", action: "document_rejected", actorId: by.id, actorName: by.name, subjectId: employee.id, subjectName: employee.name, description: `${name} rejected`, details: reason.trim() });
+  }
+  return res;
 }
 
 /** Admin marks document as received (physically attached/filed). */
@@ -146,6 +185,7 @@ export function resetDoc(employeeId: string, docId: string) {
     receivedAt: undefined, receivedBy: undefined,
     attachment: undefined,
     expiresAt: undefined, notes: undefined,
+    reviewedAt: undefined, reviewedBy: undefined, reviewedById: undefined, rejectedReason: undefined,
   });
 }
 

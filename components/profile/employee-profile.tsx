@@ -162,7 +162,7 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
           </TabsList>
         </div>
         <TabsContent value="overview" className="mt-0"><OverviewTab emp={emp} hrView={hrView} access={access} viewerName={identity.employeeName} onEdit={hrView ? () => setEditing(true) : undefined} /></TabsContent>
-        {access.idAndDocuments && <TabsContent value="documents" className="mt-0"><DocumentsSection emp={emp} docs={docs} hrView={hrView} viewerName={identity.employeeName} refresh={refresh} onNotice={setNotice} /></TabsContent>}
+        {access.idAndDocuments && <TabsContent value="documents" className="mt-0"><DocumentsSection emp={emp} docs={docs} hrView={hrView} viewerId={identity.employeeId} viewerName={identity.employeeName} refresh={refresh} onNotice={setNotice} /></TabsContent>}
         {access.records && <TabsContent value="attendance" className="mt-0"><AttendanceTab emp={emp} isSelf={isSelf} hrView={hrView} /></TabsContent>}
         {access.records && <TabsContent value="requests" className="mt-0"><RequestsTab emp={emp} isSelf={isSelf} hrView={hrView} /></TabsContent>}
         {hrView && <TabsContent value="probation" className="mt-0"><ProbationPanel emp={emp} refresh={refresh} /></TabsContent>}

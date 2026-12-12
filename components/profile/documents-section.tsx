@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Bell, Check, Download, Eye, FileText, MoreHorizontal, Paperclip, Plus, RotateCcw, Trash2, Upload, X } from "lucide-react";
+import { Bell, Check, FileSearch, FileText, MoreHorizontal, Paperclip, Plus, RotateCcw, Trash2, Upload, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -12,26 +12,17 @@ import { StatusPill } from "@/components/ui/status-pill";
 import { IdImage } from "@/components/recruitment/tabs/documents-panel";
 import { Lightbox, Panel, type PreviewItem } from "@/components/recruitment/ui";
 import { fmtDateGB } from "@/lib/format";
+import { canEmployeeUpload } from "@/lib/document-review";
 import { DOC_STATUS_LABEL, DOC_STATUS_TONE, docProgress } from "@/lib/employee-profile";
 import type { Employee } from "@/lib/employees-store";
 import {
-  attachDocFile, deleteDoc, employeeSubmitWithAttachment, removeDocAttachment, requestDoc, resetDoc,
+  attachDocFile, deleteDoc, employeeUploadForReview, removeDocAttachment, requestDoc, resetDoc,
   type DocAttachment, type EmployeeDocument,
 } from "@/lib/employee-documents-store";
-import { AddDocumentDialog, ReceiveDocumentDialog } from "./document-dialogs";
+import { AddDocumentDialog, FileChip, ReceiveDocumentDialog, ReviewDocumentDialog } from "./document-dialogs";
 
 const MAX_MB = 5;
 const ACCEPT = "application/pdf,image/*";
-
-function openBlob(dataUrl: string, fileType: string, fileName?: string) {
-  const bytes = atob(dataUrl.split(",")[1] ?? "");
-  const buf = new Uint8Array(bytes.length);
-  for (let i = 0; i < bytes.length; i++) buf[i] = bytes.charCodeAt(i);
-  const url = URL.createObjectURL(new Blob([buf], { type: fileType }));
-  if (fileName) { const a = document.createElement("a"); a.href = url; a.download = fileName; a.click(); }
-  else window.open(url, "_blank", "noopener,noreferrer");
-  window.setTimeout(() => URL.revokeObjectURL(url), 10_000);
-}
 
 type Pending =
   | { kind: "delete"; doc: EmployeeDocument }
@@ -39,14 +30,17 @@ type Pending =
   | { kind: "reset"; doc: EmployeeDocument };
 
 /**
- * HR documents checklist. HR requests, receives, attaches and removes; the employee submits what
- * was requested. National ID images are blurred until revealed. Anything that removes a file or
- * a record asks first. Files are kept in this browser only (5 MB each).
+ * HR documents checklist. HR requests, receives, attaches and removes; the employee uploads what
+ * was requested and the upload waits for HR's review (Phase 7 A4: approve, or reject with a reason
+ * the employee sees). National ID images are blurred until revealed. Anything that removes a file
+ * or a record asks first. Files are kept in this browser only (5 MB each).
  */
-export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refresh, onNotice = () => {} }: {
+export function DocumentsSection({ emp, docs: allDocs, hrView, viewerId, viewerName, refresh, onNotice = () => {} }: {
   emp: Employee;
   docs: EmployeeDocument[];
+  /** HR tools on this profile (hr_manage): request, receive, review uploads. */
   hrView: boolean;
+  viewerId: string;
   viewerName: string;
   refresh: () => void;
   /** A short confirmation shown by the page after a change (no toasts in this app yet). */
@@ -59,6 +53,7 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
   const toRequest = allDocs.filter(d => d.status === "pending");
   const [adding, setAdding] = useState(false);
   const [receiving, setReceiving] = useState<EmployeeDocument | null>(null);
+  const [reviewing, setReviewing] = useState<EmployeeDocument | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,14 +63,16 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
   const attachInput = useRef<HTMLInputElement>(null);
   const attachTarget = useRef<EmployeeDocument | null>(null);
 
-  function readFile(doc: EmployeeDocument, file: File, save: (a: DocAttachment) => void) {
+  /** `save` returns an error to show, or nothing when stored. */
+  function readFile(doc: EmployeeDocument, file: File, save: (a: DocAttachment) => string | void) {
     setError(null);
     if (file.size > MAX_MB * 1024 * 1024) { setError(`${file.name} is larger than ${MAX_MB} MB. Choose a smaller file.`); return; }
     setBusyId(doc.id);
     const reader = new FileReader();
     reader.onload = () => {
       try {
-        save({ fileName: file.name, fileType: file.type, fileSizeBytes: file.size, dataUrl: reader.result as string, attachedAt: new Date().toISOString(), attachedBy: viewerName });
+        const err = save({ fileName: file.name, fileType: file.type, fileSizeBytes: file.size, dataUrl: reader.result as string, attachedAt: new Date().toISOString(), attachedBy: viewerName });
+        if (err) setError(err);
       } catch { setError("The browser's storage is full. Remove an older file and try again."); }
       setBusyId(null);
       refresh();
@@ -101,6 +98,8 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
   const subLine = (d: EmployeeDocument) => {
     if (d.status === "requested") return `Requested${d.requestedBy ? ` by ${d.requestedBy}` : ""} · ${fmtDateGB(d.requestedAt, "")}`;
     if (d.status === "employee_submitted") return `Submitted ${fmtDateGB(d.submittedAt, "")} · waiting for HR to check it`;
+    if (d.status === "pending_review") return `Uploaded ${fmtDateGB(d.submittedAt, "")} · ${hrView ? "waiting for your review" : "waiting for HR to review it"}`;
+    if (d.status === "rejected") return `Rejected${d.reviewedBy ? ` by ${d.reviewedBy}` : ""} · ${fmtDateGB(d.reviewedAt, "")}${hrView ? "" : " · upload a new file"}`;
     if (d.status === "received") return `Received${d.receivedBy ? ` by ${d.receivedBy}` : ""} · ${fmtDateGB(d.receivedAt, "")}${d.expiresAt ? ` · expires ${fmtDateGB(d.expiresAt)}` : ""}`;
     return hrView ? "Not asked for yet" : "HR will ask you for this when it's needed";
   };
@@ -152,9 +151,16 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
                       ? <Button size="sm" variant="outline" onClick={() => { requestDoc(emp.id, d.id, viewerName); refresh(); onNotice(`${d.name} requested from ${emp.name.split(" ")[0]}.`); }}><Bell aria-hidden className="h-4 w-4" /> Request</Button>
                       : d.status === "employee_submitted"
                         ? <Button size="sm" onClick={() => setReceiving(d)}><Check aria-hidden className="h-4 w-4" /> Mark received</Button>
-                        : null
-                    : d.status === "requested"
-                      ? <FileButton doc={d} label="Attach and submit" primary onFile={f => readFile(d, f, a => employeeSubmitWithAttachment(emp.id, d.id, a))} />
+                        : d.status === "pending_review"
+                          ? <Button size="sm" onClick={() => setReviewing(d)}><FileSearch aria-hidden className="h-4 w-4" /> Review</Button>
+                          : null
+                    : canEmployeeUpload(d)
+                      ? <FileButton doc={d} label={d.status === "rejected" ? "Upload a new file" : "Attach and submit"} primary
+                          onFile={f => readFile(d, f, a => {
+                            const res = employeeUploadForReview(emp.id, d.id, a);
+                            if (!res.ok) return res.error;
+                            onNotice(`${d.name} uploaded. HR will review it; the result shows here.`);
+                          })} />
                       : null;
                   return (
                     <>
@@ -166,6 +172,11 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
                             {d.nameAr && <span className="text-sm text-secondary" dir="rtl" lang="ar">{d.nameAr}</span>}
                           </p>
                           <p className="mt-0.5 text-sm text-secondary">{subLine(d)}</p>
+                          {d.status === "rejected" && d.rejectedReason && (
+                            <p className="mt-1 rounded-md bg-danger-50 px-2 py-1 text-sm text-danger-700 dark:bg-rose-950 dark:text-rose-200" dir="auto">
+                              <span className="font-medium">Reason:</span> {d.rejectedReason}
+                            </p>
+                          )}
                           {d.notes && <p className="mt-0.5 text-sm text-muted" dir="auto">{d.notes}</p>}
                         </div>
                         <div className="flex shrink-0 items-center gap-1.5">
@@ -212,13 +223,7 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
                 )}
 
                 {d.attachment && !(isId && front === d.attachment.dataUrl) && (
-                  <div className="mt-2 inline-flex max-w-full items-center gap-1 rounded-md border border-border bg-surface-page px-2 py-1 text-sm">
-                    <Paperclip aria-hidden className="h-4 w-4 shrink-0 text-muted" />
-                    <span className="truncate text-primary">{d.attachment.fileName}</span>
-                    <span className="shrink-0 tabular-nums text-muted">{Math.max(1, Math.round(d.attachment.fileSizeBytes / 1024))} KB</span>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Open ${d.attachment.fileName}`} onClick={() => openBlob(d.attachment!.dataUrl, d.attachment!.fileType)}><Eye aria-hidden className="h-4 w-4" /></Button>
-                    <Button variant="ghost" size="icon" className="h-8 w-8" aria-label={`Download ${d.attachment.fileName}`} onClick={() => openBlob(d.attachment!.dataUrl, d.attachment!.fileType, d.attachment!.fileName)}><Download aria-hidden className="h-4 w-4" /></Button>
-                  </div>
+                  <div className="mt-2"><FileChip file={d.attachment} /></div>
                 )}
               </li>
             );
@@ -234,6 +239,8 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
       )}
       <Lightbox preview={preview} onClose={() => setPreview(null)} />
       <AddDocumentDialog open={adding} onOpenChange={setAdding} employeeId={emp.id} onAdded={refresh} />
+      <ReviewDocumentDialog doc={reviewing} employee={emp} reviewer={{ id: viewerId, name: viewerName }}
+        onOpenChange={o => { if (!o) setReviewing(null); }} onDone={msg => { refresh(); onNotice(msg); }} />
       <ReceiveDocumentDialog doc={receiving} employee={emp} viewerName={viewerName} onOpenChange={o => { if (!o) setReceiving(null); }} onDone={() => { refresh(); if (receiving) onNotice(`${receiving.name} marked as received.`); }} />
       <ConfirmDialog
         open={pending !== null}
