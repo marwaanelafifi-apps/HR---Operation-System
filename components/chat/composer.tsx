@@ -14,13 +14,15 @@ const iconBtn = "h-10 w-10 shrink-0 text-secondary hover:text-primary";
 
 /**
  * Message input with attachments, emoji and voice notes. Enter sends, Shift+Enter adds a line;
- * 16 px text on phones so iOS does not zoom. The draft survives switching conversations.
+ * 16 px text on phones so iOS does not zoom. The draft survives switching conversations, and stays
+ * (with its attachment) when the browser could not save the message (Phase 7 A5).
  */
 export function Composer({ placeholder, recipient, onSend }: {
   placeholder: string;
   /** Who the message goes to, for the screen-reader label. */
   recipient: string;
-  onSend: (text: string, attachment?: ChatAttachment) => void;
+  /** True when stored; false keeps the draft so nothing typed is lost. */
+  onSend: (text: string, attachment?: ChatAttachment) => boolean;
 }) {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<ChatAttachment | null>(null);
@@ -49,7 +51,7 @@ export function Composer({ placeholder, recipient, onSend }: {
 
   function send() {
     if (!ready) return;
-    onSend(draft, pending ?? undefined);
+    if (!onSend(draft, pending ?? undefined)) { inputRef.current?.focus(); return; }
     setDraft("");
     setPending(null);
     setError("");

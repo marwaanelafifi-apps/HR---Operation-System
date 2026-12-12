@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { ChatMessage, Conversation } from "./chat-store";
 import {
-  attachmentError, canDeleteConversation, canLeaveGroup, canManageGroup, canSend, chatDayLabel,
+  attachmentError, canDeleteConversation, canDeleteMessage, canLeaveGroup, canManageGroup, canSend, chatDayLabel,
   composerShouldSend, conversationName, conversationPreview, convTimeLabel, groupMembersAfterEdit, groupMessages,
-  readState, unreadLabel, visibleConversations,
+  lastMessageFields, readState, sendFailureText, unreadLabel, visibleConversations,
 } from "./chat-view";
 
 const NOW = new Date(2026, 11, 12, 15, 0); // Sat 12 Dec 2026, 3 PM Cairo
@@ -111,5 +111,26 @@ describe("chat: Phase 7 A2 group rights", () => {
     const ids = groupMembersAfterEdit(group, [{ id: "omar", name: "Omar Nasser" }], { id: "karim", name: "Karim Mansour" }).map(m => m.id);
     expect(ids.sort()).toEqual(["karim", "me", "omar"]);
     expect(groupMembersAfterEdit(group, [{ id: "nour", name: "Nour Adel" }], { id: "me", name: "Me Person" }).map(m => m.id)).toEqual(["me", "nour"]);
+  });
+});
+
+describe("chat: Phase 7 A5 messages", () => {
+  it("only your own messages can be deleted", () => {
+    const m = msg("m1", "me", NOW);
+    expect(canDeleteMessage(m, "me")).toBe(true);
+    expect(canDeleteMessage(m, "nour")).toBe(false);
+    expect(canDeleteMessage(m, "")).toBe(false);
+  });
+  it("the last-message line follows a delete", () => {
+    const a = msg("a", "nour", new Date(2026, 11, 12, 9, 0));
+    const b = msg("b", "me", new Date(2026, 11, 12, 9, 5));
+    expect(lastMessageFields([a, b])).toEqual({ lastMessageAt: b.sentAt, lastMessageText: "b", lastMessageSenderId: "me" });
+    expect(lastMessageFields([a])).toEqual({ lastMessageAt: a.sentAt, lastMessageText: "a", lastMessageSenderId: "nour" });
+    expect(lastMessageFields([])).toEqual({ lastMessageAt: undefined, lastMessageText: undefined, lastMessageSenderId: undefined });
+  });
+  it("a failed save says why and that the draft is kept", () => {
+    expect(sendFailureText(false)).toMatch(/^Not sent: this browser's storage is full\./);
+    expect(sendFailureText(false)).toMatch(/still in the box below/);
+    expect(sendFailureText(true)).toMatch(/smaller file/);
   });
 });

@@ -1,5 +1,5 @@
 /**
- * Chat store against an in-memory localStorage (Phase 7): group rights (A2).
+ * Chat store against an in-memory localStorage (Phase 7): group rights (A2) and failed saves (A5).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -50,3 +50,25 @@ describe("chat store: Phase 7 A2 group rights", () => {
   });
 });
 
+describe("chat store: Phase 7 A5 failed saves and own-message delete", () => {
+  it("a message that cannot be stored is reported, not stored, and the list line is unchanged", () => {
+    const dm = store.createDirectConversation(me, nour);
+    expect(store.sendMessage(dm.id, me, "hello").ok).toBe(true);
+    full = true;
+    const res = store.sendMessage(dm.id, me, "too big");
+    expect(res.ok).toBe(false);
+    expect(res.message.text).toBe("too big");
+    expect(store.loadMessages(dm.id).map(m => m.text)).toEqual(["hello"]);
+    expect(store.loadConversations()[0].lastMessageText).toBe("hello");
+  });
+  it("you delete only your own message, and the list line follows", () => {
+    const dm = store.createDirectConversation(me, nour);
+    const a = store.sendMessage(dm.id, nour, "from nour");
+    const b = store.sendMessage(dm.id, me, "from omar");
+    if (!a.ok || !b.ok) throw new Error("send failed");
+    expect(store.deleteMessage(dm.id, a.message.id, "omar")).toBe(false);
+    expect(store.deleteMessage(dm.id, b.message.id, "omar")).toBe(true);
+    expect(store.loadMessages(dm.id).map(m => m.text)).toEqual(["from nour"]);
+    expect(store.loadConversations()[0]).toMatchObject({ lastMessageText: "from nour", lastMessageSenderId: "nour" });
+  });
+});

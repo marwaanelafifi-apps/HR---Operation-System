@@ -1,6 +1,6 @@
 "use client";
 
-import { canDeleteConversation, canLeaveGroup, canManageGroup } from "./chat-view";
+import { canDeleteConversation, canDeleteMessage, canLeaveGroup, canManageGroup, lastMessageFields } from "./chat-view";
 import { uid } from "./ids";
 import { repairStoreIds } from "./store-id-migration";
 
@@ -138,11 +138,15 @@ export function loadMessages(conversationId: string): ChatMessage[] {
   catch { return []; }
 }
 
-function saveMessages(conversationId: string, messages: ChatMessage[]) {
-  try { window.localStorage.setItem(MSG_KEY(conversationId), JSON.stringify(messages)); } catch { /* noop */ }
+/** False when the browser refused the write (for example, storage full). */
+function saveMessages(conversationId: string, messages: ChatMessage[]): boolean {
+  try { window.localStorage.setItem(MSG_KEY(conversationId), JSON.stringify(messages)); return true; } catch { return false; }
 }
 
-export function sendMessage(conversationId: string, sender: ChatMember, text: string, attachment?: ChatAttachment): ChatMessage {
+/** `ok: false` means nothing was stored: the caller keeps the draft and never shows "Sent" (Phase 7 A5). */
+export type SendResult = { ok: true; message: ChatMessage } | { ok: false; message: ChatMessage };
+
+export function sendMessage(conversationId: string, sender: ChatMember, text: string, attachment?: ChatAttachment): SendResult {
   const msg: ChatMessage = {
     id: uid("msg"),
     conversationId,
@@ -153,7 +157,7 @@ export function sendMessage(conversationId: string, sender: ChatMember, text: st
     readBy: [sender.id],
     ...(attachment ? { attachment } : {}),
   };
-  saveMessages(conversationId, [...loadMessages(conversationId), msg]);
+  if (!saveMessages(conversationId, [...loadMessages(conversationId), msg])) return { ok: false, message: msg };
   // Update conversation lastMessage
   const convs = loadConversations().map(c =>
     c.id === conversationId
@@ -161,7 +165,18 @@ export function sendMessage(conversationId: string, sender: ChatMember, text: st
       : c
   );
   saveConversations(convs);
-  return msg;
+  return { ok: true, message: msg };
+}
+
+/** Delete your own message for everyone; the conversation's last-message line follows. */
+export function deleteMessage(conversationId: string, messageId: string, actorId: string): boolean {
+  const msgs = loadMessages(conversationId);
+  const target = msgs.find(m => m.id === messageId);
+  if (!target || !canDeleteMessage(target, actorId)) return false;
+  const rest = msgs.filter(m => m.id !== messageId);
+  if (!saveMessages(conversationId, rest)) return false;
+  saveConversations(loadConversations().map(c => c.id === conversationId ? { ...c, ...lastMessageFields(rest) } : c));
+  return true;
 }
 
 export function markConversationRead(conversationId: string, employeeId: string) {

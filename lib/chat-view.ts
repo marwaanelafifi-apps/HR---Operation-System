@@ -144,3 +144,24 @@ export function canLeaveGroup(c: Conversation, myId: string): boolean {
   return c.kind === "group" && !!myId && c.createdById !== myId && c.members.some(m => m.id === myId);
 }
 
+// ── Phase 7 A5: messages ────────────────────────────────────────────────────
+
+/** Only your own, saved messages can be deleted (for everyone). */
+export function canDeleteMessage(m: ChatMessage, myId: string): boolean {
+  return !!myId && m.senderId === myId;
+}
+
+/** The conversation's "last message" fields after a message list changed (e.g. a delete). */
+export function lastMessageFields(messages: ChatMessage[]): Pick<Conversation, "lastMessageAt" | "lastMessageText" | "lastMessageSenderId"> {
+  const last = messages[messages.length - 1];
+  return last
+    ? { lastMessageAt: last.sentAt, lastMessageText: last.text, lastMessageSenderId: last.senderId }
+    : { lastMessageAt: undefined, lastMessageText: undefined, lastMessageSenderId: undefined };
+}
+
+/** Shown on a message the browser could not save. */
+export function sendFailureText(hasAttachment: boolean): string {
+  return hasAttachment
+    ? "Not sent: this browser's storage is full. Try a smaller file, or delete old chats with attachments. Your message is still in the box below."
+    : "Not sent: this browser's storage is full. Delete old chats with attachments, then send again. Your message is still in the box below.";
+}

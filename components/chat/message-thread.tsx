@@ -6,15 +6,22 @@ import { Button } from "@/components/ui/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Lightbox, type PreviewItem } from "@/components/recruitment/ui";
 import type { ChatAttachment, ChatMessage, Conversation } from "@/lib/chat-store";
-import { conversationName, groupMessages, messageTime, readState } from "@/lib/chat-view";
+import { canDeleteMessage, conversationName, groupMessages, messageTime, readState } from "@/lib/chat-view";
 import { fmtWeekdayDateYear, localDateISO } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { AttachmentBubble } from "./attachments";
 import { Composer } from "./composer";
+import { FailedMessage, MessageActions } from "./message-actions";
 import { GroupAvatar, MiniAvatar } from "./shared";
 
-/** Right pane: who the chat is with, the messages by day, and the composer. */
-export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, onDelete, onSend }: {
+export type FailedSend = { msg: ChatMessage; error: string };
+
+/**
+ * Right pane: who the chat is with, the messages by day, and the composer. Messages the browser
+ * could not save are shown last with their error (never "Sent"); each saved message has a menu
+ * (copy, delete your own).
+ */
+export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, onDelete, onSend, failed = [], onDismissFailed, onDeleteMessage, onCopied }: {
   conv: Conversation;
   messages: ChatMessage[];
   myId: string;
@@ -22,7 +29,13 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
   onBack: () => void;
   onInfo: () => void;
   onDelete: () => void;
-  onSend: (text: string, attachment?: ChatAttachment) => void;
+  /** True when the message was stored; false keeps the draft in the composer. */
+  onSend: (text: string, attachment?: ChatAttachment) => boolean;
+  failed?: FailedSend[];
+  onDismissFailed?: (id: string) => void;
+  onDeleteMessage?: (msg: ChatMessage) => void;
+  /** Announces the copy result. */
+  onCopied?: (ok: boolean) => void;
 }) {
   const name = conversationName(conv, myId);
   const days = useMemo(() => groupMessages(messages, myId), [messages, myId]);
@@ -38,9 +51,13 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
     if (!el) return;
     el.scrollTo({ top: el.scrollHeight, behavior: firstPaint.current ? "auto" : "smooth" });
     firstPaint.current = false;
-  }, [messages.length, conv.id]);
+  }, [messages.length, failed.length, conv.id]);
 
   const openImage = (att: ChatAttachment) => setPreview({ src: att.data, title: att.name, filename: att.name });
+  const copy = (text: string) => {
+    if (!navigator.clipboard) { onCopied?.(false); return; }
+    navigator.clipboard.writeText(text).then(() => onCopied?.(true), () => onCopied?.(false));
+  };
 
   return (
     <section aria-labelledby="thread-title" className="flex h-full min-h-0 flex-col">
@@ -75,7 +92,7 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
 
       <div ref={scrollRef} role="log" aria-live="polite" aria-label={`Messages with ${name}`} tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto bg-surface-page px-3 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 sm:px-5">
-        {messages.length === 0 ? (
+        {messages.length === 0 && failed.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
             <MessageSquare aria-hidden className="h-8 w-8 text-muted" />
             <p className="text-sm text-secondary">No messages yet. Write the first one below.</p>
@@ -94,12 +111,17 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
                     const first = i === 0;
                     const last = i === run.messages.length - 1;
                     return (
-                      <div key={msg.id} title={`${fmtWeekdayDateYear(localDateISO(new Date(msg.sentAt)))}, ${messageTime(msg.sentAt)}`}
-                        className={cn("rounded-xl px-3 py-2 text-sm leading-relaxed",
-                          run.mine ? "bg-brand-700 text-white" : "border border-border bg-surface-card text-primary",
-                          run.mine ? (first ? "" : "rounded-tr-sm") + (last ? "" : " rounded-br-sm") : (first ? "" : "rounded-tl-sm") + (last ? "" : " rounded-bl-sm"))}>
-                        {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
-                        {msg.attachment && <AttachmentBubble att={msg.attachment} mine={run.mine} onOpenImage={openImage} />}
+                      <div key={msg.id} className={cn("group/msg flex max-w-full items-center gap-1", run.mine ? "justify-end" : "justify-start")}>
+                        <div title={`${fmtWeekdayDateYear(localDateISO(new Date(msg.sentAt)))}, ${messageTime(msg.sentAt)}`}
+                          className={cn("min-w-0 rounded-xl px-3 py-2 text-sm leading-relaxed",
+                            run.mine ? "bg-brand-700 text-white" : "border border-border bg-surface-card text-primary",
+                            run.mine ? (first ? "" : "rounded-tr-sm") + (last ? "" : " rounded-br-sm") : (first ? "" : "rounded-tl-sm") + (last ? "" : " rounded-bl-sm"))}>
+                          {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
+                          {msg.attachment && <AttachmentBubble att={msg.attachment} mine={run.mine} onOpenImage={openImage} />}
+                        </div>
+                        {onDeleteMessage && (
+                          <MessageActions msg={msg} mine={run.mine} canDelete={canDeleteMessage(msg, myId)} onCopy={copy} onDelete={onDeleteMessage} />
+                        )}
                       </div>
                     );
                   })}
@@ -116,6 +138,11 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
             ))}
           </div>
         ))}
+        {failed.length > 0 && (
+          <div className="mt-3 space-y-3">
+            {failed.map(f => <FailedMessage key={f.msg.id} msg={f.msg} error={f.error} onDismiss={() => onDismissFailed?.(f.msg.id)} />)}
+          </div>
+        )}
       </div>
 
       <Composer placeholder={`Message ${name.split(" ")[0]}`} recipient={name} onSend={onSend} />

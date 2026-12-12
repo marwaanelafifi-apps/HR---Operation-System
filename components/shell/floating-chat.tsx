@@ -11,6 +11,7 @@ import {
   createDirectConversation, getConversationUnread, convDisplayName,
   type Conversation, type ChatMessage, type ChatMember, type ChatAttachment,
 } from "@/lib/chat-store";
+import { sendFailureText } from "@/lib/chat-view";
 import { nameInitials, avatarBg } from "@/lib/format";
 import { CHAT_LAUNCHER_ATTR } from "./chat-launcher";
 
@@ -106,7 +107,8 @@ export function FloatingChat({ open, onOpenChange }: { open: boolean; onOpenChan
 
   function handleSend() {
     if ((!draft.trim() && !pendingAttach) || !activeId) return;
-    sendMessage(activeId, me, draft, pendingAttach ?? undefined);
+    // A message the browser could not save keeps the draft and says so (Phase 7 A5).
+    if (!sendMessage(activeId, me, draft, pendingAttach ?? undefined).ok) { setAttachErr(sendFailureText(!!pendingAttach)); return; }
     setDraft("");
     setPendingAttach(null);
     setAttachErr("");
