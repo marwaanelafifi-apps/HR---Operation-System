@@ -55,7 +55,7 @@ export function SuppliesExpenseSection() {
                 <TableBody>
                   {recent.map(r => (
                     <TableRow key={r.id}>
-                      <TableCell className="whitespace-nowrap">{fmtDateGB(r.updatedAt || r.createdAt)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{fmtDateGB(r.doneAt || r.updatedAt || r.createdAt)}</TableCell>
                       <TableCell className="font-medium text-primary">{r.employeeName}</TableCell>
                       <TableCell className="text-secondary">{r.items.map(i => `${i.name} × ${i.quantity}`).join(", ")}</TableCell>
                       <TableCell className="text-right font-semibold tabular-nums text-primary">{fmtEGPFull(r.cost!)}</TableCell>
@@ -72,7 +72,7 @@ export function SuppliesExpenseSection() {
                     <span className="shrink-0 font-semibold tabular-nums text-primary">{fmtEGPFull(r.cost!)}</span>
                   </div>
                   <p className="mt-0.5 text-pretty text-sm text-secondary">{r.items.map(i => `${i.name} × ${i.quantity}`).join(", ")}</p>
-                  <p className="mt-0.5 text-xs text-muted">Fulfilled {fmtDateGB(r.updatedAt || r.createdAt)}</p>
+                  <p className="mt-0.5 text-xs text-muted">Fulfilled {fmtDateGB(r.doneAt || r.updatedAt || r.createdAt)}</p>
                 </li>
               ))}
             </ul>

@@ -1,9 +1,13 @@
 "use client";
-import { localDateISO } from "./format";
-
+import { logAuditEvent } from "./audit-log";
 import { uid } from "./ids";
+import {
+  applyNote, applyStatusChange, applyWithdraw, costChangeDetails, supplyExpenseTotal,
+  type Actor, type SupplyChange,
+} from "./office-supplies-view";
 
-export type SupplyStatus = "New" | "In Progress" | "Done" | "Cancelled";
+/** "Withdrawn" (Phase 7 A1) is set only by the requester, while the request is New. */
+export type SupplyStatus = "New" | "In Progress" | "Done" | "Cancelled" | "Withdrawn";
 
 export type SupplyItem = {
   name: string;
@@ -19,7 +23,11 @@ export type OfficeSupplyRequest = {
   items: SupplyItem[];
   urgency: "Normal" | "Urgent";
   status: SupplyStatus;
-  cost?: number;          // EGP — set by admin when marking Done
+  cost?: number;          // EGP — required when marking Done (0 = from stock); the latest Done's cost
+  /** Latest time it was marked Done: the day Finance counts the cost on (older records: updatedAt). */
+  doneAt?: string;
+  withdrawnAt?: string;
+  /** The office team's note, visible to the requester. */
   adminNote: string;
   updatedById: string;
   updatedByName: string;
@@ -75,27 +83,48 @@ export function submitRequest(
   return req;
 }
 
-export function updateRequestStatus(
-  id: string,
-  status: SupplyStatus,
-  adminNote: string,
-  updatedById: string,
-  updatedByName: string,
-  cost?: number,
-) {
-  const reqs = loadRequests().map(r =>
-    r.id === id
-      ? { ...r, status, adminNote, updatedById, updatedByName, cost: cost ?? r.cost, updatedAt: new Date().toISOString() }
-      : r
-  );
-  save(reqs);
+function apply(id: string, change: (r: OfficeSupplyRequest) => SupplyChange): SupplyChange {
+  const all = loadRequests();
+  const cur = all.find(r => r.id === id);
+  if (!cur) return { ok: false, error: "This request no longer exists." };
+  const res = change(cur);
+  if (res.ok) save(all.map(r => (r.id === id ? res.req : r)));
+  return res;
 }
 
-/** Returns total cost of Done requests within a date range (ISO date strings). */
+/** Office team: change the status. Done needs a cost; every cost change is audit-logged (old → new). */
+export function updateRequestStatus(id: string, status: SupplyStatus, by: Actor, cost?: number): SupplyChange {
+  const res = apply(id, r => applyStatusChange(r, status, by, new Date().toISOString(), cost));
+  if (res.ok && res.costChange) {
+    logAuditEvent({
+      category: "admin", action: "supply_cost_changed", actorId: by.id, actorName: by.name,
+      subjectId: res.req.employeeId, subjectName: res.req.employeeName,
+      description: "Office supplies cost recorded", details: costChangeDetails(res.costChange),
+    });
+  }
+  return res;
+}
+
+/** Requester: withdraw their own request while it is still New. */
+export function withdrawSupplyRequest(id: string, by: Actor): SupplyChange {
+  const res = apply(id, r => applyWithdraw(r, by.id, by.name, new Date().toISOString()));
+  if (res.ok) {
+    logAuditEvent({
+      category: "admin", action: "supply_withdrawn", actorId: by.id, actorName: by.name,
+      subjectId: res.req.employeeId, subjectName: res.req.employeeName, description: "Office supplies request withdrawn",
+    });
+  }
+  return res;
+}
+
+/** Office team: set or clear the note the requester sees. */
+export function setSupplyNote(id: string, note: string, by: Actor): SupplyChange {
+  return apply(id, r => applyNote(r, note, by, new Date().toISOString()));
+}
+
+/** Total cost of Done requests within a date range (ISO date strings), each at its latest cost. */
 export function supplyExpenses(from: string, to: string): number {
-  return loadRequests()
-    .filter(r => { const day = localDateISO(new Date(r.updatedAt)); return r.status === "Done" && r.cost != null && day >= from && day <= to; })
-    .reduce((sum, r) => sum + (r.cost ?? 0), 0);
+  return supplyExpenseTotal(loadRequests(), from, to);
 }
 
 export function deleteRequest(id: string) {

@@ -13,6 +13,7 @@ const STATUS_HUE: Record<SupplyStatus, CategoryHue> = {
   "In Progress": "amber",
   Done: "green",
   Cancelled: "slate",
+  Withdrawn: "cyan",
 };
 
 export function SupplyStatusPill({ status, className }: { status: SupplyStatus; className?: string }) {

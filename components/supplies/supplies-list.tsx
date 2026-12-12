@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { SortableHead } from "@/components/ui/sortable-head";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { OfficeSupplyRequest } from "@/lib/office-supplies-store";
-import { itemsSummary, type SortDir, type SupplySortKey } from "@/lib/office-supplies-view";
+import { isClosedSupply, itemsSummary, type SortDir, type SupplySortKey } from "@/lib/office-supplies-view";
 import { fmtDateGB, fmtEGPFull, fmtTimeShort } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { StatusControl } from "./status-control";
@@ -42,7 +42,7 @@ export function SuppliesTable({ rows, showRequester, canManage, canViewCost, onO
         </TableHeader>
         <TableBody>
           {rows.map(r => (
-            <TableRow key={r.id} className={cn("cursor-pointer", r.urgency === "Urgent" && r.status !== "Done" && r.status !== "Cancelled" && "bg-rose-50/60 dark:bg-rose-950/30")} onClick={() => onOpen(r)}>
+            <TableRow key={r.id} className={cn("cursor-pointer", r.urgency === "Urgent" && !isClosedSupply(r.status) && "bg-rose-50/60 dark:bg-rose-950/30")} onClick={() => onOpen(r)}>
               <TableCell className="whitespace-nowrap">
                 <p className="font-medium tabular-nums text-primary">{fmtDateGB(r.createdAt)}</p>
                 <p className="text-xs tabular-nums text-muted">{fmtTimeShort(r.createdAt)}</p>
@@ -86,7 +86,7 @@ export function SuppliesCards({ rows, showRequester, canViewCost, onOpen }: Prop
           <button type="button" onClick={() => onOpen(r)}
             className={cn(
               "flex w-full items-start gap-3 rounded-xl border border-border bg-surface-card p-4 text-left transition-colors duration-fast hover:border-brand-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2",
-              r.urgency === "Urgent" && r.status !== "Done" && r.status !== "Cancelled" && "border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30",
+              r.urgency === "Urgent" && !isClosedSupply(r.status) && "border-rose-200 bg-rose-50/60 dark:border-rose-900 dark:bg-rose-950/30",
             )}>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">

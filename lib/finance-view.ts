@@ -21,11 +21,11 @@ export function expensePeriods(now: Date = new Date()): Period[] {
   ];
 }
 
-/** Fulfilled requests that carry a cost, most recently updated first. */
+/** Fulfilled requests that carry a cost, most recently done first (older records: last update). */
 export function recentFulfilled(requests: OfficeSupplyRequest[], limit = 8): OfficeSupplyRequest[] {
   return requests
     .filter(r => r.status === "Done" && r.cost != null)
-    .sort((a, b) => (b.updatedAt || b.createdAt).localeCompare(a.updatedAt || a.createdAt))
+    .sort((a, b) => (b.doneAt || b.updatedAt || b.createdAt).localeCompare(a.doneAt || a.updatedAt || a.createdAt))
     .slice(0, limit);
 }
 
