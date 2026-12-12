@@ -1,0 +1,125 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, Check, CheckCheck, Info, MessageSquare, MoreVertical, Trash2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { Lightbox, type PreviewItem } from "@/components/recruitment/ui";
+import type { ChatAttachment, ChatMessage, Conversation } from "@/lib/chat-store";
+import { conversationName, groupMessages, messageTime, readState } from "@/lib/chat-view";
+import { fmtWeekdayDateYear, localDateISO } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { AttachmentBubble } from "./attachments";
+import { Composer } from "./composer";
+import { GroupAvatar, MiniAvatar } from "./shared";
+
+/** Right pane: who the chat is with, the messages by day, and the composer. */
+export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, onDelete, onSend }: {
+  conv: Conversation;
+  messages: ChatMessage[];
+  myId: string;
+  subtitle: string;
+  onBack: () => void;
+  onInfo: () => void;
+  onDelete: () => void;
+  onSend: (text: string, attachment?: ChatAttachment) => void;
+}) {
+  const name = conversationName(conv, myId);
+  const days = useMemo(() => groupMessages(messages, myId), [messages, myId]);
+  const lastMine = [...messages].reverse().find(m => m.senderId === myId);
+  const [preview, setPreview] = useState<PreviewItem | null>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const firstPaint = useRef(true);
+
+  // Open a conversation at its newest message; then follow new ones smoothly.
+  useEffect(() => { firstPaint.current = true; }, [conv.id]);
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (!el) return;
+    el.scrollTo({ top: el.scrollHeight, behavior: firstPaint.current ? "auto" : "smooth" });
+    firstPaint.current = false;
+  }, [messages.length, conv.id]);
+
+  const openImage = (att: ChatAttachment) => setPreview({ src: att.data, title: att.name, filename: att.name });
+
+  return (
+    <section aria-labelledby="thread-title" className="flex h-full min-h-0 flex-col">
+      <header className="flex items-center gap-2 border-b border-border px-2 py-2 sm:px-3">
+        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 lg:hidden" aria-label="Back to conversations" onClick={onBack}>
+          <ArrowLeft aria-hidden className="h-5 w-5" />
+        </Button>
+        {conv.kind === "group" ? <GroupAvatar size="md" /> : <MiniAvatar name={name} size="md" />}
+        <div className="min-w-0 flex-1">
+          <h2 id="thread-title" className="truncate text-base font-semibold text-primary">{name}</h2>
+          {subtitle && <p className="truncate text-xs text-secondary">{subtitle}</p>}
+        </div>
+        {conv.kind === "group" ? (
+          <Button variant="outline" size="sm" className="h-10 shrink-0" onClick={onInfo}>
+            <Info aria-hidden className="h-4 w-4" /> <span className="hidden sm:inline">Group info</span><span className="sr-only sm:hidden">Group info</span>
+          </Button>
+        ) : (
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0" aria-label={`Options for the chat with ${name}`}>
+                <MoreVertical aria-hidden className="h-5 w-5" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={onDelete} className="text-danger-700 dark:text-rose-300">
+                <Trash2 aria-hidden className="h-4 w-4" /> Delete conversation
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        )}
+      </header>
+
+      <div ref={scrollRef} role="log" aria-live="polite" aria-label={`Messages with ${name}`} tabIndex={0}
+        className="min-h-0 flex-1 overflow-y-auto bg-surface-page px-3 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 sm:px-5">
+        {messages.length === 0 ? (
+          <div className="flex h-full flex-col items-center justify-center gap-2 text-center">
+            <MessageSquare aria-hidden className="h-8 w-8 text-muted" />
+            <p className="text-sm text-secondary">No messages yet. Write the first one below.</p>
+          </div>
+        ) : days.map(day => (
+          <div key={day.ds} className="space-y-3">
+            <div role="separator" aria-label={day.label} className="sticky top-0 z-10 flex justify-center pt-1">
+              <span className="rounded-full border border-border bg-surface-card px-3 py-0.5 text-xs font-medium text-secondary shadow-sm">{day.label}</span>
+            </div>
+            {day.runs.map(run => (
+              <div key={run.messages[0].id} className={cn("flex items-end gap-2", run.mine ? "justify-end" : "justify-start")}>
+                {!run.mine && <MiniAvatar name={run.senderName} size="xs" className="mb-5" />}
+                <div className={cn("flex max-w-[85%] flex-col gap-0.5 sm:max-w-[70%]", run.mine ? "items-end" : "items-start")}>
+                  {!run.mine && conv.kind === "group" && <span className="px-1 text-xs font-medium text-secondary">{run.senderName}</span>}
+                  {run.messages.map((msg, i) => {
+                    const first = i === 0;
+                    const last = i === run.messages.length - 1;
+                    return (
+                      <div key={msg.id} title={`${fmtWeekdayDateYear(localDateISO(new Date(msg.sentAt)))}, ${messageTime(msg.sentAt)}`}
+                        className={cn("rounded-xl px-3 py-2 text-sm leading-relaxed",
+                          run.mine ? "bg-brand-700 text-white" : "border border-border bg-surface-card text-primary",
+                          run.mine ? (first ? "" : "rounded-tr-sm") + (last ? "" : " rounded-br-sm") : (first ? "" : "rounded-tl-sm") + (last ? "" : " rounded-bl-sm"))}>
+                        {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
+                        {msg.attachment && <AttachmentBubble att={msg.attachment} mine={run.mine} onOpenImage={openImage} />}
+                      </div>
+                    );
+                  })}
+                  <span className="flex items-center gap-1 px-1 text-xs text-muted">
+                    <span className="tabular-nums">{messageTime(run.messages[run.messages.length - 1].sentAt)}</span>
+                    {lastMine && run.messages.some(m => m.id === lastMine.id) && (
+                      readState(lastMine, conv, myId) === "read"
+                        ? <span className="flex items-center gap-0.5 text-brand-700 dark:text-brand-300"><CheckCheck aria-hidden className="h-3.5 w-3.5" />{conv.kind === "group" ? "Read by all" : "Read"}</span>
+                        : <span className="flex items-center gap-0.5"><Check aria-hidden className="h-3.5 w-3.5" />Sent</span>
+                    )}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+
+      <Composer placeholder={`Message ${name.split(" ")[0]}`} recipient={name} onSend={onSend} />
+      <Lightbox preview={preview} onClose={() => setPreview(null)} />
+    </section>
+  );
+}

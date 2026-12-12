@@ -1,346 +1,172 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, Edit2, MessageSquare, Search, Trash2, UserPlus, Users, Check, CheckCheck } from "lucide-react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { MessageSquare, UserPlus, Users } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
+import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { loadEmployees } from "@/lib/employees-store";
 import { isFullAccessRole } from "@/lib/leads-store";
 import {
-  loadConversations, loadMessages, sendMessage, markConversationRead,
-  createDirectConversation, createGroupConversation, updateGroupConversation,
-  deleteConversation, getConversationUnread, convDisplayName,
-  onChatChanged,
-  type Conversation, type ChatMessage, type ChatMember, type ChatAttachment,
+  createDirectConversation, createGroupConversation, deleteConversation, loadConversations, loadMessages,
+  markConversationRead, onChatChanged, sendMessage, updateGroupConversation,
+  type ChatAttachment, type ChatMember, type ChatMessage, type Conversation,
 } from "@/lib/chat-store";
-import { AttachmentBubble } from "./attachments";
-import { ConfirmDeleteModal, GroupModal, NewDMModal } from "./chat-dialogs";
-import { Composer } from "./composer";
-import { GroupAvatar, MiniAvatar, fmtFull, fmtTime } from "./shared";
+import { conversationName, visibleConversations } from "@/lib/chat-view";
+import { cn } from "@/lib/utils";
+import { GroupDialog, NewChatDialog } from "./chat-dialogs";
+import { ConversationList } from "./conversation-list";
+import { GroupInfoSheet } from "./group-info-sheet";
+import { MessageThread } from "./message-thread";
 
+/**
+ * Chats: conversations on the left and the open thread on the right (≥ 1024 px); one pane with
+ * Back below. The open conversation is in ?c= so a reload or a link from the top-bar panel opens it.
+ * Who may create groups (full-access roles) and what members may do are unchanged.
+ */
 export function ChatWorkspace() {
   const identity = useIdentity();
   const me: ChatMember = { id: identity.employeeId, name: identity.employeeName };
   const canCreateGroup = isFullAccessRole(identity.employeeRole);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const activeId = searchParams.get("c");
 
+  const [loaded, setLoaded] = useState(false);
   const [convs, setConvs] = useState<Conversation[]>([]);
-  const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
-  const [search, setSearch] = useState("");
-  const [showNewDM, setShowNewDM] = useState(false);
-  const [showNewGroup, setShowNewGroup] = useState(false);
-  const [editGroup, setEditGroup] = useState<Conversation | null>(null);
-  const [deletingId, setDeletingId] = useState<string | null>(null);
-  const [showMembers, setShowMembers] = useState(false);
-  const [sidebarOpen, setSidebarOpen] = useState(true);
-  const bottomRef = useRef<HTMLDivElement>(null);
+  const [query, setQuery] = useState("");
+  const [newChat, setNewChat] = useState(false);
+  const [newGroup, setNewGroup] = useState(false);
+  const [editing, setEditing] = useState<Conversation | null>(null);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [deleting, setDeleting] = useState<Conversation | null>(null);
 
-  // The store listener is subscribed once, so it reads the open conversation from a ref: reading the
-  // `activeId` state there kept the first render's value (null) and the open thread never reloaded
-  // after a send or an incoming message (Phase 6e critique CH-F1).
-  const activeIdRef = useRef<string | null>(null);
+  // The store listener is subscribed once, so it reads the open conversation from a ref (CH-F1:
+  // reading state there kept the first render's value and the thread never reloaded).
+  const activeIdRef = useRef<string | null>(activeId);
   activeIdRef.current = activeId;
+  const meRef = useRef(me);
+  meRef.current = me;
 
   function refresh() {
-    const all = loadConversations().filter(c => c.members.some(m => m.id === me.id));
-    all.sort((a, b) => (b.lastMessageAt ?? b.createdAt).localeCompare(a.lastMessageAt ?? a.createdAt));
-    setConvs(all);
+    const myId = meRef.current.id;
+    setConvs(loadConversations().filter(c => c.members.some(m => m.id === myId)));
+    setLoaded(true);
     const openId = activeIdRef.current;
-    if (!openId) return;
+    if (!openId) { setMessages([]); return; }
     const msgs = loadMessages(openId);
     setMessages(msgs);
     // A message that arrives in the open thread is read; marking only when something is unread
     // keeps the store event from looping.
-    if (msgs.some(m => m.senderId !== me.id && !m.readBy.includes(me.id))) markConversationRead(openId, me.id);
+    if (msgs.some(m => m.senderId !== myId && !m.readBy.includes(myId))) markConversationRead(openId, myId);
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { refresh(); }, [identity.employeeId]);
+  useEffect(() => { if (identity.employeeId) refresh(); return onChatChanged(refresh); }, [identity.employeeId]);
+  // Opening a conversation (click, link or browser back) loads it and marks it read.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { const unsub = onChatChanged(refresh); return unsub; }, [identity.employeeId]);
+  useEffect(() => { if (identity.employeeId) refresh(); setInfoOpen(false); }, [activeId]);
 
-  useEffect(() => {
-    if (!activeId) return;
-    setMessages(loadMessages(activeId));
-    markConversationRead(activeId, me.id);
-    setShowMembers(false);
-    setTimeout(() => bottomRef.current?.scrollIntoView({ behavior: "instant" }), 50);
-  }, [activeId]);
+  const openConv = (id: string | null) => {
+    const q = new URLSearchParams(searchParams.toString());
+    if (id) q.set("c", id); else q.delete("c");
+    const s = q.toString();
+    // Opening pushes (phone Back returns to the list); switching between chats on desktop replaces.
+    const url = s ? `${pathname}?${s}` : pathname;
+    if (id && !activeId) router.push(url, { scroll: false }); else router.replace(url, { scroll: false });
+  };
 
-  useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
-
-  const activeConv = convs.find(c => c.id === activeId) ?? null;
-  const myConvs = convs.filter(c => {
-    const name = convDisplayName(c, me.id);
-    return name.toLowerCase().includes(search.toLowerCase());
-  });
-
+  const active = convs.find(c => c.id === activeId) ?? null;
+  const list = visibleConversations(convs, me.id, query);
+  const subtitle = !active ? "" : active.kind === "group"
+    ? `${active.members.length} members`
+    : (() => { const other = loadEmployees().find(e => e.id === active.members.find(m => m.id !== me.id)?.id); return other ? `${other.role} · ${other.department}` : ""; })();
 
   function handleSend(text: string, attachment?: ChatAttachment) {
     if (!activeId) return;
     sendMessage(activeId, me, text, attachment);
   }
 
-  function openConv(id: string) {
-    setActiveId(id);
-    setSidebarOpen(false);
-  }
-
-  function handleNewDM(other: ChatMember) {
+  function startChat(other: ChatMember) {
     const conv = createDirectConversation(me, other);
-    setShowNewDM(false);
-    setActiveId(conv.id);
-    setSidebarOpen(false);
+    setNewChat(false);
+    openConv(conv.id);
   }
 
-  function handleCreateGroup(name: string, members: ChatMember[]) {
+  function createGroup(name: string, members: ChatMember[]) {
     const conv = createGroupConversation(name, members, me);
-    setShowNewGroup(false);
-    setActiveId(conv.id);
-    setSidebarOpen(false);
+    setNewGroup(false);
+    openConv(conv.id);
   }
 
-  function handleEditGroup(name: string, members: ChatMember[]) {
-    if (!editGroup) return;
-    const withMe = members.some(m => m.id === me.id) ? members : [me, ...members];
-    updateGroupConversation(editGroup.id, name, withMe);
-    setEditGroup(null);
+  function saveGroup(name: string, members: ChatMember[]) {
+    if (!editing) return;
+    updateGroupConversation(editing.id, name, members.some(m => m.id === me.id) ? members : [me, ...members]);
+    setEditing(null);
   }
 
-  function handleDelete(id: string) {
-    deleteConversation(id);
-    setDeletingId(null);
-    if (activeId === id) { setActiveId(null); setSidebarOpen(true); }
+  function confirmDelete() {
+    if (!deleting) return;
+    deleteConversation(deleting.id);
+    if (deleting.id === activeId) { setInfoOpen(false); openConv(null); }
+    setDeleting(null);
   }
 
-  // ── Sidebar ────────────────────────────────────────────────────────────────
-  const sidebar = (
-    <div className="flex h-full flex-col border-r border-brand-100 dark:border-slate-700 bg-white dark:bg-slate-900">
-      {/* Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-brand-100 dark:border-slate-700 px-4 py-3">
-        <h2 className="text-sm font-bold text-slate-900 dark:text-white">Chats</h2>
-        <div className="flex items-center gap-1">
-          <button onClick={() => setShowNewDM(true)} title="New direct message"
-            className="rounded-lg p-1.5 text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-            <UserPlus className="h-4 w-4" />
-          </button>
-          {canCreateGroup && (
-            <button onClick={() => setShowNewGroup(true)} title="New group"
-              className="rounded-lg p-1.5 text-slate-400 hover:text-brand-700 dark:hover:text-brand-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-              <Users className="h-4 w-4" />
-            </button>
-          )}
-        </div>
-      </div>
-      {/* Search */}
-      <div className="px-3 py-2">
-        <div className="relative">
-          <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-          <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search…"
-            className="w-full rounded-xl border border-brand-100 bg-slate-50 pl-7 pr-3 py-1.5 text-xs placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-        </div>
-      </div>
-      {/* List */}
-      <div className="flex-1 overflow-y-auto">
-        {myConvs.length === 0 && (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 px-4 text-center">
-            <MessageSquare className="h-8 w-8 text-slate-200 dark:text-slate-700" />
-            <p className="text-xs text-slate-400">No conversations yet.<br />Start a DM or create a group.</p>
-          </div>
-        )}
-        {myConvs.map(c => {
-          const name = convDisplayName(c, me.id);
-          const unread = getConversationUnread(c.id, me.id);
-          const isActive = c.id === activeId;
-          return (
-            <button key={c.id} onClick={() => openConv(c.id)}
-              className={`group relative flex w-full items-center gap-3 px-3 py-3 text-left transition ${isActive ? "bg-brand-700/8 dark:bg-brand-300/8" : "hover:bg-slate-50 dark:hover:bg-slate-800/50"}`}>
-              {c.kind === "direct" ? <MiniAvatar name={name} /> : <GroupAvatar />}
-              <div className="min-w-0 flex-1">
-                <div className="flex items-baseline justify-between gap-1">
-                  <p className={`truncate text-sm ${unread > 0 ? "font-bold text-slate-900 dark:text-white" : "font-medium text-slate-700 dark:text-slate-200"}`}>{name}</p>
-                  {c.lastMessageAt && <span className="shrink-0 text-[10px] text-slate-400">{fmtTime(c.lastMessageAt)}</span>}
-                </div>
-                <p className={`truncate text-xs mt-0.5 ${unread > 0 ? "font-semibold text-slate-700 dark:text-slate-200" : "text-slate-400"}`}>
-                  {c.lastMessageText ? (c.lastMessageSenderId === me.id ? `You: ${c.lastMessageText}` : c.lastMessageText) : <span className="italic">No messages yet</span>}
-                </p>
-              </div>
-              {unread > 0 && (
-                <span className="shrink-0 rounded-full bg-brand-700 dark:bg-brand-300 text-white dark:text-slate-900 text-[10px] font-bold px-1.5 py-0.5 min-w-[18px] text-center">
-                  {unread > 9 ? "9+" : unread}
-                </span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-
-  // ── Chat panel ─────────────────────────────────────────────────────────────
-  const chatPanel = activeConv ? (
-    <div className="flex h-full flex-col bg-white dark:bg-slate-900">
-      {/* Header */}
-      <div className="flex items-center gap-3 border-b border-brand-100 dark:border-slate-700 px-4 py-3">
-        <button className="lg:hidden rounded-lg p-1.5 text-slate-400 hover:text-slate-600" onClick={() => setSidebarOpen(true)}>
-          <ChevronDown className="h-4 w-4 rotate-90" />
-        </button>
-        {activeConv.kind === "direct"
-          ? <MiniAvatar name={convDisplayName(activeConv, me.id)} size="md" />
-          : <GroupAvatar size="md" />
-        }
-        <div className="flex-1 min-w-0">
-          <p className="font-bold text-slate-900 dark:text-white truncate">{convDisplayName(activeConv, me.id)}</p>
-          <p className="text-xs text-slate-400">
-            {activeConv.kind === "group"
-              ? `${activeConv.members.length} members`
-              : loadEmployees().find(e => e.id === activeConv.members.find(m => m.id !== me.id)?.id)?.role ?? ""}
-          </p>
-        </div>
-        <div className="flex items-center gap-1">
-          {activeConv.kind === "group" && (
-            <>
-              <button onClick={() => setShowMembers(v => !v)} title="Members"
-                className={`rounded-lg p-1.5 transition ${showMembers ? "bg-brand-700/10 text-brand-700 dark:text-brand-300" : "text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800"}`}>
-                <Users className="h-4 w-4" />
-              </button>
-              <button onClick={() => setEditGroup(activeConv)} title="Edit group"
-                className="rounded-lg p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 dark:hover:bg-slate-800 transition">
-                <Edit2 className="h-4 w-4" />
-              </button>
-            </>
-          )}
-          <button onClick={() => setDeletingId(activeConv.id)} title="Delete conversation"
-            className="rounded-lg p-1.5 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition">
-            <Trash2 className="h-4 w-4" />
-          </button>
-        </div>
-      </div>
-
-      <div className="flex flex-1 overflow-hidden">
-        {/* Messages */}
-        <div className="flex-1 overflow-y-auto px-4 py-4 space-y-1">
-          {messages.length === 0 && (
-            <div className="flex flex-col items-center justify-center gap-2 h-full text-center">
-              <MessageSquare className="h-8 w-8 text-slate-200 dark:text-slate-700" />
-              <p className="text-xs text-slate-400">No messages yet. Say hello!</p>
-            </div>
-          )}
-          {messages.map((msg, i) => {
-            const isMe = msg.senderId === me.id;
-            const prevMsg = messages[i - 1];
-            const sameGroup = prevMsg && prevMsg.senderId === msg.senderId &&
-              new Date(msg.sentAt).getTime() - new Date(prevMsg.sentAt).getTime() < 60000 * 5;
-            const allRead = activeConv.members.every(m => m.id === me.id || msg.readBy.includes(m.id));
-            return (
-              <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"} ${sameGroup ? "mt-0.5" : "mt-3"}`}>
-                {!isMe && !sameGroup && (
-                  <div className="mr-2 mt-auto">
-                    <MiniAvatar name={msg.senderName} size="xs" />
-                  </div>
-                )}
-                {!isMe && sameGroup && <div className="mr-2 w-6" />}
-                <div className={`max-w-[72%] ${isMe ? "items-end" : "items-start"} flex flex-col`}>
-                  {!isMe && !sameGroup && (
-                    <span className="mb-1 text-[10px] font-semibold text-slate-500 ml-1">{msg.senderName}</span>
-                  )}
-                  <div className={`group relative rounded-2xl px-3.5 py-2 text-sm leading-relaxed ${
-                    isMe
-                      ? "rounded-tr-sm bg-brand-700 text-white"
-                      : "rounded-tl-sm bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white"
-                  }`}>
-                    {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
-                    {msg.attachment && <AttachmentBubble att={msg.attachment} light={isMe} />}
-                    <div className={`mt-0.5 flex items-center gap-1 ${isMe ? "justify-end" : "justify-start"}`}>
-                      <span className={`text-[10px] ${isMe ? "text-white/60" : "text-slate-400"}`}>{fmtTime(msg.sentAt)}</span>
-                      {isMe && (allRead
-                        ? <CheckCheck className="h-3 w-3 text-white/70" />
-                        : <Check className="h-3 w-3 text-white/50" />
-                      )}
-                    </div>
-                    <span className="pointer-events-none absolute bottom-full mb-1 hidden group-hover:block left-0 rounded-lg bg-slate-900 px-2 py-1 text-[10px] text-white whitespace-nowrap z-10">
-                      {fmtFull(msg.sentAt)}
-                    </span>
-                  </div>
-                </div>
-              </div>
-            );
-          })}
-          <div ref={bottomRef} />
-        </div>
-
-        {/* Members panel */}
-        {showMembers && activeConv.kind === "group" && (
-          <div className="w-52 shrink-0 border-l border-brand-100 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 overflow-y-auto p-3 space-y-1">
-            <p className="mb-2 text-[10px] font-bold uppercase tracking-widest text-slate-400">Members · {activeConv.members.length}</p>
-            {activeConv.members.map(m => (
-              <div key={m.id} className="flex items-center gap-2 rounded-xl px-2 py-1.5">
-                <MiniAvatar name={m.name} size="xs" />
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-slate-800 dark:text-slate-200 truncate">{m.name}</p>
-                  {m.id === activeConv.createdById && <p className="text-[9px] text-brand-700 dark:text-brand-300 font-semibold">Admin</p>}
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      <Composer key="composer" placeholder={`Message ${convDisplayName(activeConv, me.id)}…`} onSend={handleSend} />
-    </div>
-  ) : (
-    <div className="flex h-full flex-col items-center justify-center gap-4 bg-slate-50 dark:bg-slate-900/50">
-      <div className="rounded-full bg-brand-700/8 dark:bg-brand-300/8 p-6">
-        <MessageSquare className="h-10 w-10 text-brand-700 dark:text-brand-300" />
-      </div>
-      <div className="text-center">
-        <p className="font-semibold text-slate-700 dark:text-slate-200">Welcome to Chats</p>
-        <p className="mt-1 text-sm text-slate-400">Select a conversation or start a new one.</p>
-      </div>
-      <div className="flex gap-2">
-        <button onClick={() => { setShowNewDM(true); setSidebarOpen(true); }}
-          className="flex items-center gap-2 rounded-xl bg-brand-700 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition">
-          <UserPlus className="h-4 w-4" /> New Message
-        </button>
-        {canCreateGroup && (
-          <button onClick={() => { setShowNewGroup(true); setSidebarOpen(true); }}
-            className="flex items-center gap-2 rounded-xl border border-brand-100 dark:border-slate-700 px-4 py-2 text-sm font-semibold text-slate-700 dark:text-slate-200 hover:bg-white dark:hover:bg-slate-800 transition">
-            <Users className="h-4 w-4" /> New Group
-          </button>
-        )}
-      </div>
+  const actions = (
+    <div className="flex gap-2">
+      <Button className="whitespace-nowrap" onClick={() => setNewChat(true)}><UserPlus aria-hidden className="h-4 w-4" /> New chat</Button>
+      {/* Icon only on phones so both fit beside the title; the name is still read out. */}
+      {canCreateGroup && (
+        <Button variant="outline" className="whitespace-nowrap px-3 sm:px-4" aria-label="New group" onClick={() => setNewGroup(true)}>
+          <Users aria-hidden className="h-4 w-4" /><span aria-hidden className="hidden sm:inline">New group</span>
+        </Button>
+      )}
     </div>
   );
 
   return (
-    <div className="flex h-[calc(100vh-9rem)] overflow-hidden rounded-2xl border border-brand-100 dark:border-slate-700 shadow-sm">
-      {/* Sidebar — always visible on lg, toggle on mobile */}
-      <div className={`${sidebarOpen ? "flex" : "hidden"} lg:flex w-full lg:w-72 xl:w-80 shrink-0 flex-col`}>
-        {sidebar}
+    <div className="space-y-4">
+      {/* On a phone with a thread open the header gives its height to the messages. */}
+      <div className={cn(activeId && "sr-only lg:not-sr-only")}>
+        <PageHeader className="mb-0" title="Chats" description="Messages with colleagues, kept in this browser only." actions={actions} />
       </div>
-      {/* Chat panel */}
-      <div className={`${!sidebarOpen || activeId ? "flex" : "hidden"} lg:flex flex-1 flex-col min-w-0`}>
-        {chatPanel}
+      <div className={cn("flex overflow-hidden rounded-lg border border-border bg-surface-card shadow-sm",
+        activeId ? "h-[calc(100dvh-8.5rem)] lg:h-[calc(100dvh-14rem)]" : "h-[calc(100dvh-14rem)]", "min-h-[26rem]")}>
+        <div className={cn("w-full shrink-0 border-r border-border lg:block lg:w-80 xl:w-96", activeId ? "hidden" : "block")}>
+          <ConversationList loading={!loaded} conversations={list} hasAny={convs.length > 0} myId={me.id} activeId={activeId}
+            query={query} onQuery={setQuery} onOpen={openConv} onNewChat={() => setNewChat(true)} />
+        </div>
+        <div className={cn("min-w-0 flex-1 lg:block", activeId ? "block" : "hidden")}>
+          {active ? (
+            <MessageThread conv={active} messages={messages} myId={me.id} subtitle={subtitle}
+              onBack={() => openConv(null)} onInfo={() => setInfoOpen(true)} onDelete={() => setDeleting(active)} onSend={handleSend} />
+          ) : activeId && loaded ? (
+            <EmptyState className="h-full" icon={<MessageSquare className="h-8 w-8" aria-hidden />} title="Conversation not found"
+              description="It may have been deleted, or you are not a member." action={<Button variant="outline" onClick={() => openConv(null)}>Back to conversations</Button>} />
+          ) : (
+            <EmptyState className="h-full" icon={<MessageSquare className="h-8 w-8" aria-hidden />} title="Choose a conversation"
+              description="Pick one on the left, or start a new chat." />
+          )}
+        </div>
       </div>
 
-      {/* Modals */}
-      {showNewDM && <NewDMModal onSelect={handleNewDM} onClose={() => setShowNewDM(false)} />}
-      {showNewGroup && <GroupModal onConfirm={handleCreateGroup} onClose={() => setShowNewGroup(false)} />}
-      {editGroup && (
-        <GroupModal
-          initial={{ name: editGroup.name, members: editGroup.members.filter(m => m.id !== me.id) }}
-          onConfirm={handleEditGroup}
-          onClose={() => setEditGroup(null)}
-        />
-      )}
-      {deletingId && (
-        <ConfirmDeleteModal
-          label={convDisplayName(convs.find(c => c.id === deletingId)!, me.id)}
-          onConfirm={() => handleDelete(deletingId)}
-          onClose={() => setDeletingId(null)}
-        />
-      )}
+      <NewChatDialog open={newChat} onOpenChange={setNewChat} onSelect={startChat} />
+      <GroupDialog open={newGroup} onOpenChange={setNewGroup} onConfirm={createGroup} />
+      <GroupDialog open={!!editing} onOpenChange={o => { if (!o) setEditing(null); }} onConfirm={saveGroup}
+        initial={editing ? { name: editing.name, members: editing.members.filter(m => m.id !== me.id) } : undefined} />
+      <GroupInfoSheet conv={active?.kind === "group" ? active : null} myId={me.id} open={infoOpen} onOpenChange={setInfoOpen}
+        onEdit={() => { setInfoOpen(false); setEditing(active); }} onDelete={() => { setInfoOpen(false); setDeleting(active); }} />
+      <ConfirmDialog open={!!deleting} onOpenChange={o => { if (!o) setDeleting(null); }}
+        title={deleting ? `Delete ${deleting.kind === "group" ? "the group" : "the chat with"} ${conversationName(deleting, me.id)}?` : ""}
+        description={deleting?.kind === "group"
+          ? "The group and all its messages are removed for every member. This cannot be undone."
+          : "The conversation and all its messages are removed for both of you. This cannot be undone."}
+        confirmLabel={deleting?.kind === "group" ? "Delete group" : "Delete conversation"} onConfirm={confirmDelete} />
     </div>
   );
 }

@@ -1,38 +1,23 @@
-import { Hash } from "lucide-react";
+import { Users } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { avatarBg, nameInitials } from "@/lib/format";
 
-// ── Helpers ───────────────────────────────────────────────────────────────────
-export function fmtTime(iso: string) {
-  const d = new Date(iso);
-  const now = new Date();
-  const sameDay = d.toDateString() === now.toDateString();
-  if (sameDay) return d.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" });
-  const diff = Math.floor((now.getTime() - d.getTime()) / 86400000);
-  if (diff === 1) return "Yesterday";
-  if (diff < 7) return d.toLocaleDateString("en", { weekday: "short" });
-  return d.toLocaleDateString("en", { month: "short", day: "numeric" });
-}
+const SIZE = { xs: "h-7 w-7 text-[11px]", sm: "h-9 w-9 text-xs", md: "h-10 w-10 text-sm" } as const;
 
-export function fmtFull(iso: string) {
-  return new Date(iso).toLocaleString("en", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
-}
-
-// ── Avatar ────────────────────────────────────────────────────────────────────
-export function MiniAvatar({ name, size = "sm" }: { name: string; size?: "xs" | "sm" | "md" }) {
-  const sz = size === "xs" ? "h-6 w-6 text-[9px]" : size === "sm" ? "h-8 w-8 text-xs" : "h-10 w-10 text-sm";
+/** A person's initials on their deterministic colour. Decorative: the name is always written next to it. */
+export function MiniAvatar({ name, size = "sm", className }: { name: string; size?: keyof typeof SIZE; className?: string }) {
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-full font-bold ${sz} ${avatarBg(name)}`}>
+    <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center rounded-full font-semibold", SIZE[size], avatarBg(name), className)}>
       {nameInitials(name)}
     </span>
   );
 }
 
-// ── Group icon ────────────────────────────────────────────────────────────────
-export function GroupAvatar({ size = "sm" }: { size?: "sm" | "md" }) {
-  const sz = size === "sm" ? "h-8 w-8" : "h-10 w-10";
+/** Group conversations get a people icon instead of initials. */
+export function GroupAvatar({ size = "sm" }: { size?: keyof typeof SIZE }) {
   return (
-    <span className={`inline-flex shrink-0 items-center justify-center rounded-full bg-brand-700/10 text-brand-700 dark:bg-brand-300/10 dark:text-brand-300 ${sz}`}>
-      <Hash className="h-4 w-4" />
+    <span aria-hidden className={cn("inline-flex shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-200", SIZE[size])}>
+      <Users className="h-4 w-4" />
     </span>
   );
 }

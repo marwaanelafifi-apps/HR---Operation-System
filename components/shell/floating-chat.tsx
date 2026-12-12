@@ -216,6 +216,11 @@ export function FloatingChat({ open, onOpenChange }: { open: boolean; onOpenChan
                   <p className="text-sm font-bold text-white truncate">{convDisplayName(activeConv, me.id)}</p>
                   <p className="text-[10px] text-white/60">{activeConv.kind === "group" ? `${activeConv.members.length} members` : "Direct message"}</p>
                 </div>
+                {/* Same conversation on the full Chats page (it reads ?c=). */}
+                <button onClick={() => { setOpen(false); router.push(`/chat?c=${encodeURIComponent(activeConv.id)}`); }}
+                  className="rounded-lg px-2 py-1 text-xs font-semibold text-white/80 hover:bg-white/10 hover:text-white transition">
+                  Open in Chats
+                </button>
               </>
             ) : showNewDM ? (
               <>

@@ -1,157 +1,147 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Check, Search, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { Search } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
-import { loadEmployees } from "@/lib/employees-store";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { loadEmployees, type Employee } from "@/lib/employees-store";
 import type { ChatMember } from "@/lib/chat-store";
 import { MiniAvatar } from "./shared";
 
-// ── Create / Edit Group Modal ─────────────────────────────────────────────────
-export function GroupModal({
-  initial,
-  onConfirm,
-  onClose,
-}: {
+/** Active colleagues other than me, filtered by name, role or department. */
+function usePeople(query: string): Employee[] {
+  const identity = useIdentity();
+  return useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return loadEmployees()
+      .filter(e => e.id !== identity.employeeId && e.status === "Active")
+      .filter(e => !q || `${e.name} ${e.role} ${e.department}`.toLowerCase().includes(q))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [identity.employeeId, query]);
+}
+
+function PeopleSearch({ id, value, onChange }: { id: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="relative">
+      <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
+      <Input id={id} type="search" value={value} onChange={e => onChange(e.target.value)} placeholder="Name, role or department" className="pl-9" autoComplete="off" />
+    </div>
+  );
+}
+
+/** Pick one colleague; an existing chat with them opens instead of a second one. */
+export function NewChatDialog({ open, onOpenChange, onSelect }: {
+  open: boolean; onOpenChange: (o: boolean) => void; onSelect: (member: ChatMember) => void;
+}) {
+  const [query, setQuery] = useState("");
+  const people = usePeople(query);
+  useEffect(() => { if (!open) setQuery(""); }, [open]);
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>New chat</DialogTitle>
+          <DialogDescription>Choose a colleague. If you already have a chat with them, it opens.</DialogDescription>
+        </DialogHeader>
+        <label htmlFor="new-chat-search" className="sr-only">Search colleagues</label>
+        <PeopleSearch id="new-chat-search" value={query} onChange={setQuery} />
+        <ul className="-mx-2 max-h-80 overflow-y-auto" aria-label="Colleagues">
+          {people.map(e => (
+            <li key={e.id}>
+              <button type="button" onClick={() => onSelect({ id: e.id, name: e.name })}
+                className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-brand-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:hover:bg-slate-800">
+                <MiniAvatar name={e.name} />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium text-primary">{e.name}</span>
+                  <span className="block truncate text-xs text-secondary">{e.role} · {e.department}</span>
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+        {people.length === 0 && <p className="py-6 text-center text-sm text-secondary">No colleague matches &ldquo;{query}&rdquo;.</p>}
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Create a group, or edit its name and members. I am always a member and am not listed. */
+export function GroupDialog({ open, onOpenChange, initial, onConfirm }: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
   initial?: { name: string; members: ChatMember[] };
   onConfirm: (name: string, members: ChatMember[]) => void;
-  onClose: () => void;
 }) {
-  const [name, setName] = useState(initial?.name ?? "");
-  const [selected, setSelected] = useState<ChatMember[]>(initial?.members ?? []);
-  const [search, setSearch] = useState("");
-  const identity = useIdentity();
-  const employees = loadEmployees().filter(e => e.id !== identity.employeeId && e.status === "Active");
-  const filtered = employees.filter(e => e.name.toLowerCase().includes(search.toLowerCase()));
+  const [name, setName] = useState("");
+  const [selected, setSelected] = useState<ChatMember[]>([]);
+  const [query, setQuery] = useState("");
+  const [tried, setTried] = useState(false);
+  const people = usePeople(query);
 
   useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
+    if (!open) return;
+    setName(initial?.name ?? "");
+    setSelected(initial?.members ?? []);
+    setQuery("");
+    setTried(false);
+  }, [open, initial]);
 
-  function toggle(e: typeof employees[0]) {
+  const toggle = (e: Employee) =>
     setSelected(s => s.some(m => m.id === e.id) ? s.filter(m => m.id !== e.id) : [...s, { id: e.id, name: e.name }]);
+  const nameError = tried && !name.trim() ? "Give the group a name." : undefined;
+  const membersError = tried && selected.length === 0 ? "Choose at least one member." : undefined;
+
+  function submit() {
+    setTried(true);
+    if (!name.trim() || selected.length === 0) return;
+    onConfirm(name.trim(), selected);
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-md rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-brand-100 dark:border-slate-700 px-5 py-4">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">{initial ? "Edit Group" : "New Group"}</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
-        </div>
-        <div className="p-5 space-y-4">
-          <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Group name</label>
-            <input
-              autoFocus value={name} onChange={e => setName(e.target.value)}
-              placeholder="e.g. Sales Team, Marketing Crew…"
-              className="w-full rounded-xl border border-brand-100 bg-white px-3 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white"
-            />
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold uppercase tracking-wide text-slate-500">Add members ({selected.length} selected)</label>
-            <div className="relative mb-2">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-              <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search employees…"
-                className="w-full rounded-xl border border-brand-100 bg-white pl-8 pr-3 py-2 text-sm placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-            </div>
-            <div className="max-h-52 overflow-y-auto space-y-1 rounded-xl border border-brand-100 dark:border-slate-700 p-1">
-              {filtered.map(e => {
-                const sel = selected.some(m => m.id === e.id);
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-w-md">
+        <DialogHeader>
+          <DialogTitle>{initial ? "Edit group" : "New group"}</DialogTitle>
+          <DialogDescription>{initial ? "Rename the group or change who is in it. You stay a member." : "You are added as a member and the group admin."}</DialogDescription>
+        </DialogHeader>
+        <form className="space-y-4" onSubmit={e => { e.preventDefault(); submit(); }}>
+          <FormField label="Group name" htmlFor="group-name" error={nameError} required>
+            <Input id="group-name" value={name} onChange={e => setName(e.target.value)} placeholder="For example: Sales team" maxLength={60} />
+          </FormField>
+          <fieldset className="space-y-2">
+            <legend className="text-sm font-medium text-primary">Members <span className="font-normal text-secondary">· {selected.length} chosen</span></legend>
+            <label htmlFor="group-search" className="sr-only">Search colleagues</label>
+            <PeopleSearch id="group-search" value={query} onChange={setQuery} />
+            <ul className="max-h-60 overflow-y-auto rounded-md border border-border" aria-label="Colleagues">
+              {people.map(e => {
+                const id = `member-${e.id}`;
                 return (
-                  <button key={e.id} onClick={() => toggle(e)}
-                    className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left transition ${sel ? "bg-brand-700/8 dark:bg-brand-300/8" : "hover:bg-slate-50 dark:hover:bg-slate-800"}`}>
-                    <MiniAvatar name={e.name} size="xs" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{e.name}</p>
-                      <p className="text-[10px] text-slate-400 truncate">{e.role}</p>
-                    </div>
-                    {sel && <Check className="h-3.5 w-3.5 text-brand-700 dark:text-brand-300 shrink-0" />}
-                  </button>
+                  <li key={e.id} className="flex min-h-12 items-center gap-3 border-b border-border px-3 py-2 last:border-b-0">
+                    <Checkbox id={id} checked={selected.some(m => m.id === e.id)} onCheckedChange={() => toggle(e)} />
+                    <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
+                      <MiniAvatar name={e.name} size="xs" />
+                      <span className="min-w-0">
+                        <span className="block truncate text-sm text-primary">{e.name}</span>
+                        <span className="block truncate text-xs text-secondary">{e.role}</span>
+                      </span>
+                    </label>
+                  </li>
                 );
               })}
-              {filtered.length === 0 && <p className="py-4 text-center text-xs text-slate-400">No employees found</p>}
-            </div>
-          </div>
-        </div>
-        <div className="flex gap-2 border-t border-brand-100 dark:border-slate-700 px-5 py-4">
-          <button onClick={onClose} className="flex-1 rounded-xl border border-brand-100 dark:border-slate-700 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
-          <button
-            disabled={!name.trim() || selected.length === 0}
-            onClick={() => { if (name.trim() && selected.length > 0) onConfirm(name.trim(), selected); }}
-            className="flex-1 rounded-xl bg-brand-700 py-2 text-sm font-semibold text-white hover:bg-brand-800 transition disabled:opacity-40">
-            {initial ? "Save changes" : "Create group"}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── New DM Modal ──────────────────────────────────────────────────────────────
-export function NewDMModal({ onSelect, onClose }: { onSelect: (member: ChatMember) => void; onClose: () => void }) {
-  const [search, setSearch] = useState("");
-  const identity = useIdentity();
-  const employees = loadEmployees().filter(e => e.id !== identity.employeeId && e.status === "Active");
-  const filtered = employees.filter(e => e.name.toLowerCase().includes(search.toLowerCase()));
-
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
-
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-2xl border border-brand-100 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="flex items-center justify-between border-b border-brand-100 dark:border-slate-700 px-5 py-4">
-          <h3 className="text-base font-bold text-slate-900 dark:text-white">New Direct Message</h3>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
-        </div>
-        <div className="p-4 space-y-3">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <input autoFocus value={search} onChange={e => setSearch(e.target.value)} placeholder="Search employees…"
-              className="w-full rounded-xl border border-brand-100 bg-white pl-8 pr-3 py-2 text-sm placeholder:text-slate-400 focus:border-brand-700 focus:outline-none dark:border-slate-700 dark:bg-slate-800 dark:text-white" />
-          </div>
-          <div className="max-h-72 overflow-y-auto space-y-0.5">
-            {filtered.map(e => (
-              <button key={e.id} onClick={() => onSelect({ id: e.id, name: e.name })}
-                className="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-slate-50 dark:hover:bg-slate-800 transition">
-                <MiniAvatar name={e.name} />
-                <div className="min-w-0">
-                  <p className="text-sm font-medium text-slate-900 dark:text-white truncate">{e.name}</p>
-                  <p className="text-xs text-slate-400 truncate">{e.role}</p>
-                </div>
-              </button>
-            ))}
-            {filtered.length === 0 && <p className="py-6 text-center text-xs text-slate-400">No employees found</p>}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-// ── Confirm Delete ────────────────────────────────────────────────────────────
-export function ConfirmDeleteModal({ label, onConfirm, onClose }: { label: string; onConfirm: () => void; onClose: () => void }) {
-  useEffect(() => {
-    const h = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", h);
-    return () => window.removeEventListener("keydown", h);
-  }, [onClose]);
-  return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm" onClick={onClose}>
-      <div className="w-full max-w-sm rounded-2xl border border-brand-100 bg-white p-6 shadow-xl dark:border-slate-700 dark:bg-slate-900" onClick={e => e.stopPropagation()}>
-        <div className="mb-1 flex items-center gap-2 text-rose-600"><Trash2 className="h-4 w-4" /><h3 className="font-bold">Delete conversation?</h3></div>
-        <p className="mt-2 text-sm text-slate-500">&ldquo;{label}&rdquo; and all its messages will be permanently removed.</p>
-        <div className="mt-5 flex gap-2">
-          <button onClick={onClose} className="flex-1 rounded-xl border border-brand-100 dark:border-slate-700 py-2 text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition">Cancel</button>
-          <button onClick={onConfirm} className="flex-1 rounded-xl bg-rose-600 py-2 text-sm font-semibold text-white hover:bg-rose-700 transition">Delete</button>
-        </div>
-      </div>
-    </div>
+              {people.length === 0 && <li className="px-3 py-6 text-center text-sm text-secondary">No colleague matches &ldquo;{query}&rdquo;.</li>}
+            </ul>
+            {membersError && <p role="alert" className="text-sm text-danger-700 dark:text-rose-300">{membersError}</p>}
+          </fieldset>
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>Cancel</Button>
+            <Button type="submit">{initial ? "Save changes" : "Create group"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
