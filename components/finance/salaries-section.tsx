@@ -33,7 +33,7 @@ export function SalariesSection() {
 
   return (
     <Section title="Salaries" description="Read-only. HR enters and changes salaries in each employee's profile; every change is in the audit trail."
-      actions={<Button variant="outline" className="h-11" onClick={exportCsv}><Download className="h-4 w-4" aria-hidden />Export CSV</Button>}>
+      actions={<Button variant="outline" className="h-11 shrink-0 whitespace-nowrap" onClick={exportCsv}><Download className="h-4 w-4" aria-hidden />Export CSV</Button>}>
       <p role="status" className="mb-3 text-sm text-success-700 dark:text-emerald-300">{done}</p>
       {missing > 0 && <p className="mb-3 text-sm text-warning-700 dark:text-amber-200">{missing} active {missing === 1 ? "person has" : "people have"} no salary yet. Ask HR to set it before closing payroll.</p>}
       {rows.length === 0 ? <EmptyState title="No employees" description="Employees appear here once HR adds them." /> : (

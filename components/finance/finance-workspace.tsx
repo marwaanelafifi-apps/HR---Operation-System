@@ -35,7 +35,7 @@ export function FinanceWorkspace() {
         <EmptyState title="Nothing to show for your role" description="Finance shows team attendance, month end, salaries and supply costs. Your role has none of those switches in Settings › Roles." />
       ) : (
         <Tabs value={tab} onValueChange={changeTab}>
-          <TabsList aria-label="Finance sections" className="mb-4 max-w-full overflow-x-auto">
+          <TabsList aria-label="Finance sections" className="mb-4 grid h-auto w-full grid-cols-2 gap-1 sm:inline-flex sm:w-auto">
             {FINANCE_TABS.filter(t => allowed.includes(t.key)).map(t => (
               <TabsTrigger key={t.key} value={t.key} className="min-h-11 px-4">
                 <span className="sm:hidden">{t.short}</span><span className="hidden sm:inline">{t.label}</span>

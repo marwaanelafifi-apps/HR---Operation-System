@@ -866,6 +866,17 @@ async function runProfileScreenshots(browser) {
     }
     console.log(`  ${kind} own view hides HR tabs: ${await own.page.getByRole("tab", { name: /^(Probation|Activity)/ }).count() === 0 ? "yes" : "NO"}`);
     await own.ctx.close();
+
+    // Phase 6e A4: a Sales Manager opens a team member (work information only) and someone outside the team.
+    const sm = await newPage6c(browser, opts, kind, "omar-nasser");
+    await nav(sm.page, `${BASE}/profile?employeeId=ahmed-khalil`);
+    await captureBoth(sm.page, kind, "profile-manager-team");
+    const current = await sm.page.locator('nav[aria-label="Primary"] [aria-current="page"], aside [aria-current="page"]').count();
+    console.log(`  ${kind} manager view: h1 ${await sm.page.locator("h1").count()}, tabs ${await sm.page.getByRole("tab").count()}, sidebar items marked current ${current}, breadcrumb "${(await sm.page.locator('nav[aria-label="Breadcrumb"]').innerText().catch(() => "")).replace(/\s+/g, " ")}"`);
+    await nav(sm.page, `${BASE}/profile?employeeId=layla-hassan`);
+    await captureBoth(sm.page, kind, "profile-manager-denied");
+    console.log(`  ${kind} denied view: h1 ${await sm.page.locator("h1").count()}, Go back ${await sm.page.getByRole("button", { name: "Go back" }).count()}`);
+    await sm.ctx.close();
   }
 }
 
@@ -936,7 +947,7 @@ async function runAttendanceScreenshots(browser) {
     await page.getByRole("tab", { name: "Month" }).click(); await page.waitForTimeout(800);
     console.log(`  ${kind} month tab in URL: ${new URL(page.url()).searchParams.get("tab") === "month" ? "yes" : "NO"}`);
     await captureBoth(page, kind, "attendance-month");
-    const lateDay = page.getByRole("button", { name: /: Late/ }).first();
+    const lateDay = page.getByRole("button", { name: /min late/ }).first();
     if (await lateDay.count()) {
       await dialogShot(page, kind, "attendance-day-sheet", () => lateDay.click());
       await checkFocusReturn(page, `${kind} attendance day sheet`, lateDay, () => lateDay.click());
@@ -944,11 +955,12 @@ async function runAttendanceScreenshots(browser) {
     console.log(`  ${kind} /attendance h1 count: ${await page.locator("h1").count()}`);
     await ctx.close();
 
-    // Late arrival: a fixed clock on a working Thursday at 11:47.
+    // Late arrival: a fixed clock on a working Thursday at 11:47, no excuse that day.
     const late = await browser.newContext({ ...opts, ...OFFICE_GEO });
     const lp = await late.newPage();
     await lp.clock.install({ time: new Date(2026, 11, 10, 11, 47) });
-    await signInAs(lp, "ahmed-khalil", attendanceFixture("ahmed-khalil", new Date(2026, 11, 10)));
+    // Nour: the demo seed gives Ahmed an approved excuse for "today", which (correctly) covers the lateness.
+    await signInAs(lp, "nour-adel", attendanceFixture("nour-adel", new Date(2026, 11, 10)));
     await nav(lp, `${BASE}/attendance`);
     await lp.getByRole("button", { name: /^Check in/ }).first().click();
     await lp.waitForTimeout(1500);
@@ -956,7 +968,10 @@ async function runAttendanceScreenshots(browser) {
       await captureBoth(lp, kind, "attendance-late-dialog", false);
       await lp.keyboard.press("Escape"); await lp.waitForTimeout(300);
       console.log(`  ${kind} late dialog closes with Esc: ${await lp.getByRole("dialog").count() ? "NO" : "yes"}`);
-    } else console.log(`  ${kind} late dialog did not open  <-- check`);
+    } else {
+      console.log(`  ${kind} late dialog did not open  <-- check`);
+      console.log(`  ${kind} page says: ${(await lp.locator("main").innerText()).replace(/\s+/g, " ").slice(0, 400)}`);
+    }
     await late.close();
   }
 }
@@ -974,10 +989,15 @@ async function runFinanceScreenshots(browser) {
     await page.locator("#finance-employee").click(); await page.waitForTimeout(300);
     await page.getByRole("option", { name: /^Ahmed Khalil/ }).click(); await page.waitForTimeout(600);
     await captureBoth(page, kind, "finance-ahmed");
-    const day = page.getByRole("button", { name: /: Late/ }).first();
+    const day = page.getByRole("button", { name: /min late/ }).first();
     if (await day.count()) await dialogShot(page, kind, "finance-day-sheet", () => day.click());
     const show = kind === "desktop" ? page.getByRole("button", { name: /^Show/ }).first() : page.locator("ul li button[aria-current]").first();
     if (await show.count()) { await show.click(); await page.waitForTimeout(600); }
+    for (const [tab, key] of [[/Month end/, "month-end"], [/Salaries/, "salaries"]]) {
+      await page.getByRole("tab", { name: tab }).click(); await page.waitForTimeout(800);
+      console.log(`  ${kind} ${key} tab in URL: ${new URL(page.url()).searchParams.get("tab") === key ? "yes" : "NO"}`);
+      await captureBoth(page, kind, `finance-${key}`);
+    }
     await page.getByRole("tab", { name: /Supplies/ }).click(); await page.waitForTimeout(800);
     console.log(`  ${kind} supplies tab in URL: ${new URL(page.url()).searchParams.get("tab") === "supplies" ? "yes" : "NO"}`);
     await captureBoth(page, kind, "finance-supplies");
