@@ -1072,6 +1072,66 @@ async function runSuppliesScreenshots(browser) {
   }
 }
 
+/** Phase 6e: a DM (Karim ↔ Ahmed) over two days with a photo-less thread, and a group made by Omar. */
+function chatFixture(now = new Date()) {
+  const t = (daysAgo, h, m) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, h, m).toISOString();
+  const members = [{ id: "karim-mansour", name: "Karim Mansour" }, { id: "ahmed-khalil", name: "Ahmed Khalil" }];
+  const msg = (id, conv, who, name, text, at, readBy) => ({ id, conversationId: conv, senderId: who, senderName: name, text, sentAt: at, readBy });
+  const dm = [
+    msg("fx-m1", "chat-fx-dm", "ahmed-khalil", "Ahmed Khalil", "Good morning. The Haddad family confirmed the visit.", t(1, 9, 2), ["ahmed-khalil", "karim-mansour"]),
+    msg("fx-m2", "chat-fx-dm", "ahmed-khalil", "Ahmed Khalil", "Meeting at 4 at the New Capital site.", t(1, 9, 3), ["ahmed-khalil", "karim-mansour"]),
+    msg("fx-m3", "chat-fx-dm", "karim-mansour", "Karim Mansour", "Great. Bring the payment plan sheet.", t(1, 9, 20), ["karim-mansour", "ahmed-khalil"]),
+    msg("fx-m4", "chat-fx-dm", "ahmed-khalil", "Ahmed Khalil", "Done. They want a second visit next week.", t(0, 8, 45), ["ahmed-khalil"]),
+  ];
+  const group = [
+    msg("fx-g1", "chat-fx-group", "omar-nasser", "Omar Nasser", "Team: targets review at 5 today.", t(0, 7, 30), ["omar-nasser"]),
+  ];
+  return {
+    opshub_chat_conversations_v1: JSON.stringify([
+      { id: "chat-fx-dm", kind: "direct", name: "", members, createdAt: t(3, 9, 0), createdById: "ahmed-khalil", createdByName: "Ahmed Khalil", lastMessageAt: dm[3].sentAt, lastMessageText: dm[3].text, lastMessageSenderId: "ahmed-khalil" },
+      { id: "chat-fx-group", kind: "group", name: "Sales Team", members: [...members, { id: "omar-nasser", name: "Omar Nasser" }], createdAt: t(5, 9, 0), createdById: "omar-nasser", createdByName: "Omar Nasser", lastMessageAt: group[0].sentAt, lastMessageText: group[0].text, lastMessageSenderId: "omar-nasser" },
+    ]),
+    "opshub_chat_messages_v1_chat-fx-dm": JSON.stringify(dm),
+    "opshub_chat_messages_v1_chat-fx-group": JSON.stringify(group),
+  };
+}
+
+/** Phase 6e: /chat: list, open thread, send (must show at once), an incoming message while open. */
+async function runChatScreenshots(browser) {
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const ctx = await browser.newContext(opts);
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", m => { if (m.type() === "error") console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+    await signInAs(page, "karim-mansour", chatFixture());
+    await nav(page, `${BASE}/chat`);
+    await captureBoth(page, kind, "chat-list", false);
+    console.log(`  ${kind} /chat h1 count: ${await page.locator("h1").count()}`);
+    await page.getByRole("button", { name: /Ahmed Khalil/ }).first().click(); await page.waitForTimeout(500);
+    await captureBoth(page, kind, "chat-thread", false);
+    const composer = page.locator("textarea").first();
+    await composer.fill("Sent from the screenshot check");
+    await composer.press("Enter"); await page.waitForTimeout(500);
+    console.log(`  ${kind} sent message shows in the open thread: ${await page.getByText("Sent from the screenshot check", { exact: true }).count() ? "yes" : "NO  <-- CH-F1"}`);
+    await composer.fill("line one");
+    await composer.press("Shift+Enter");
+    console.log(`  ${kind} Shift+Enter keeps the draft: ${(await composer.inputValue()).includes("\n") ? "yes" : "NO"}`);
+    await composer.fill("");
+    await page.evaluate(() => {
+      const key = "opshub_chat_messages_v1_chat-fx-dm";
+      const list = JSON.parse(localStorage.getItem(key) ?? "[]");
+      list.push({ id: "fx-incoming", conversationId: "chat-fx-dm", senderId: "ahmed-khalil", senderName: "Ahmed Khalil", text: "Incoming while the thread is open", sentAt: new Date().toISOString(), readBy: ["ahmed-khalil"] });
+      localStorage.setItem(key, JSON.stringify(list));
+      window.dispatchEvent(new Event("opshub_chat_changed"));
+    });
+    await page.waitForTimeout(500);
+    const readBy = await page.evaluate(() => JSON.parse(localStorage.getItem("opshub_chat_messages_v1_chat-fx-dm") ?? "[]").find(m => m.id === "fx-incoming")?.readBy ?? []);
+    console.log(`  ${kind} incoming message shows: ${await page.getByText("Incoming while the thread is open", { exact: true }).count() ? "yes" : "NO"}; marked read: ${readBy.includes("karim-mansour") ? "yes" : "NO"}`);
+    await captureBoth(page, kind, "chat-after-send", false);
+    await ctx.close();
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -1097,6 +1157,7 @@ async function run() {
     if (PAGES === null || PAGES.has("attendance")) await runAttendanceScreenshots(browser);
     if (PAGES === null || PAGES.has("finance")) await runFinanceScreenshots(browser);
     if (PAGES === null || PAGES.has("supplies")) await runSuppliesScreenshots(browser);
+    if (PAGES === null || PAGES.has("chat")) await runChatScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6`);
     process.exit(1);

@@ -322,11 +322,23 @@ export function ChatWorkspace() {
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
 
+  // The store listener is subscribed once, so it reads the open conversation from a ref: reading the
+  // `activeId` state there kept the first render's value (null) and the open thread never reloaded
+  // after a send or an incoming message (Phase 6e critique CH-F1).
+  const activeIdRef = useRef<string | null>(null);
+  activeIdRef.current = activeId;
+
   function refresh() {
     const all = loadConversations().filter(c => c.members.some(m => m.id === me.id));
     all.sort((a, b) => (b.lastMessageAt ?? b.createdAt).localeCompare(a.lastMessageAt ?? a.createdAt));
     setConvs(all);
-    if (activeId) setMessages(loadMessages(activeId));
+    const openId = activeIdRef.current;
+    if (!openId) return;
+    const msgs = loadMessages(openId);
+    setMessages(msgs);
+    // A message that arrives in the open thread is read; marking only when something is unread
+    // keeps the store event from looping.
+    if (msgs.some(m => m.senderId !== me.id && !m.readBy.includes(me.id))) markConversationRead(openId, me.id);
   }
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
