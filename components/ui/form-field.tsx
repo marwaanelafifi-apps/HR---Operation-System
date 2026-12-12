@@ -31,8 +31,8 @@ export function FormField({
         {required && <span className="ml-0.5 text-danger-500">*</span>}
       </LabelPrimitive.Root>
       {children}
-      {error && <p className="text-xs text-danger-700 dark:text-rose-300">{error}</p>}
-      {help && !error && <p className="text-xs text-muted">{help}</p>}
+      {error && <p id={htmlFor ? `${htmlFor}-error` : undefined} className="text-xs text-danger-700 dark:text-rose-300">{error}</p>}
+      {help && !error && <p id={htmlFor ? `${htmlFor}-help` : undefined} className="text-xs text-muted">{help}</p>}
     </div>
   );
 }

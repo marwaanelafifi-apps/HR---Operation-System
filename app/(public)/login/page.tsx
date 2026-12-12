@@ -1,25 +1,31 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
-import Image from "next/image";
-import { Eye, EyeOff, LogIn } from "lucide-react";
 import { authenticateUser, setSession, getSession, loadEmployees } from "@/lib/employees-store";
 import { SIGN_IN_FAILED_MESSAGE, signInFailureDetail } from "@/lib/sign-in";
 import { saveIdentity } from "@/lib/identity-store";
 import { logAuthEvent } from "@/lib/auth-audit";
+import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { FormAlert, PasswordInput, PublicCard, PUBLIC_INPUT, Spinner } from "@/components/public/public-ui";
 
 export default function LoginPage() {
   const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [rememberMe, setRememberMe] = useState(false);
-  const [showPw, setShowPw] = useState(false);
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [notice, setNotice] = useState("");
+  const emailRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
-  // Already logged in → redirect to home
+  // Already signed in → home.
   useEffect(() => {
     if (getSession()) { router.replace("/"); return; }
     // Sent here because the session was ended (e.g. the account was deactivated). Neutral wording.
@@ -31,9 +37,16 @@ export default function LoginPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
-    setLoading(true);
-
     const trimmedEmail = email.trim();
+    const missing = {
+      email: trimmedEmail ? undefined : "Enter your work email.",
+      password: password ? undefined : "Enter your password.",
+    };
+    setFieldErrors(missing);
+    if (missing.email) { emailRef.current?.focus(); return; }
+    if (missing.password) { passwordRef.current?.focus(); return; }
+
+    setLoading(true);
     try {
       const result = await authenticateUser(trimmedEmail, password);
       if (result.ok) {
@@ -49,11 +62,7 @@ export default function LoginPage() {
           details: rememberMe ? "remember-me (30 days)" : "standard (8 hours)",
         });
         if (emp.mustChangePassword) {
-          logAuthEvent({
-            employeeId: emp.id,
-            employeeName: emp.name,
-            action: "forced_change_required",
-          });
+          logAuthEvent({ employeeId: emp.id, employeeName: emp.name, action: "forced_change_required" });
         }
         router.replace(emp.mustChangePassword ? "/change-password" : "/");
       } else {
@@ -68,6 +77,7 @@ export default function LoginPage() {
         });
         setError(SIGN_IN_FAILED_MESSAGE);
         setLoading(false);
+        passwordRef.current?.select();
       }
     } catch {
       setError("Something went wrong signing you in. Please try again.");
@@ -76,113 +86,60 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-brand-25 px-4">
-      {/* Card */}
-      <div className="w-full max-w-sm rounded-3xl bg-white shadow-2xl shadow-slate-200 overflow-hidden">
-        {/* Header band */}
-        <div className="bg-brand-700 px-8 py-8 flex flex-col items-center gap-4">
-          <Image src="/Logo.png" alt="Logo" width={56} height={56} className="rounded-2xl" />
-          <div className="text-center">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-300">OpsHub</p>
-            <h1 className="mt-0.5 text-xl font-bold text-white">Sign in to your account</h1>
-          </div>
-        </div>
+    <div className="flex flex-1 items-start justify-center sm:items-center">
+      <PublicCard title="Sign in" description="Use the work email and password you set up from your welcome link.">
+        <form onSubmit={handleSubmit} noValidate className="space-y-4" aria-describedby={error ? "login-error" : undefined}>
+          {notice && !error && <FormAlert tone="info">{notice}</FormAlert>}
+          {error && <FormAlert id="login-error">{error}</FormAlert>}
 
-        {/* Form */}
-        <form onSubmit={handleSubmit} className="px-8 py-8 space-y-4">
-          {/* Email */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Email / Username
-            </label>
-            <input
+          <FormField label="Work email" htmlFor="login-email" error={fieldErrors.email}>
+            <Input
+              ref={emailRef}
+              id="login-email"
               type="email"
-              value={email}
-              onChange={e => setEmail(e.target.value)}
-              required
+              inputMode="email"
               autoComplete="username"
+              autoCapitalize="none"
+              spellCheck={false}
+              value={email}
+              onChange={e => { setEmail(e.target.value); setFieldErrors(f => ({ ...f, email: undefined })); }}
+              aria-invalid={!!fieldErrors.email}
+              aria-describedby={fieldErrors.email ? "login-email-error" : undefined}
               placeholder="name@company.com"
-              className="w-full rounded-xl border border-brand-100 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
+              className={PUBLIC_INPUT}
             />
-          </div>
+          </FormField>
 
-          {/* Password */}
-          <div>
-            <label className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-slate-500">
-              Password
-            </label>
-            <div className="relative">
-              <input
-                type={showPw ? "text" : "password"}
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                autoComplete="current-password"
-                placeholder="Enter your password"
-                className="w-full rounded-xl border border-brand-100 px-3.5 py-2.5 pr-10 text-sm text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
-              />
-              <button
-                type="button"
-                onClick={() => setShowPw(v => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition"
-              >
-                {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-              </button>
+          <FormField label="Password" htmlFor="login-password" error={fieldErrors.password}>
+            <PasswordInput
+              ref={passwordRef}
+              id="login-password"
+              autoComplete="current-password"
+              value={password}
+              onChange={e => { setPassword(e.target.value); setFieldErrors(f => ({ ...f, password: undefined })); }}
+              aria-invalid={!!fieldErrors.password}
+              aria-describedby={fieldErrors.password ? "login-password-error" : undefined}
+            />
+          </FormField>
+
+          <div className="flex items-start gap-2.5 pt-1">
+            <Checkbox id="login-remember" checked={rememberMe} onCheckedChange={v => setRememberMe(v === true)} className="mt-0.5" aria-describedby="login-remember-help" />
+            <div>
+              <label htmlFor="login-remember" className="text-sm text-primary">Keep me signed in on this device</label>
+              <p id="login-remember-help" className="text-[13px] text-muted">30 days instead of 8 hours. Leave it off on a shared device.</p>
             </div>
           </div>
 
-          {/* Remember me */}
-          <label className="flex items-center gap-2 text-xs text-slate-600 select-none">
-            <input
-              type="checkbox"
-              checked={rememberMe}
-              onChange={e => setRememberMe(e.target.checked)}
-              className="h-3.5 w-3.5 rounded border-slate-300 text-brand-700 focus:ring-brand-700"
-            />
-            Keep me signed in for 30 days on this device
-          </label>
-
-          {/* Session ended notice */}
-          {notice && !error && (
-            <p role="status" className="rounded-xl border border-info-500/30 bg-info-50 px-3.5 py-2.5 text-xs font-medium text-info-700">
-              {notice}
-            </p>
-          )}
-
-          {/* Error */}
-          {error && (
-            <p className="rounded-xl bg-rose-50 border border-rose-100 px-3.5 py-2.5 text-xs font-medium text-rose-600">
-              {error}
-            </p>
-          )}
-
-          {/* Submit */}
-          <button
-            type="submit"
-            disabled={loading || !email || !password}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed"
-          >
-            {loading ? (
-              <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-            ) : (
-              <LogIn className="h-4 w-4" />
-            )}
+          <Button type="submit" disabled={loading} aria-busy={loading} className="h-11 w-full">
+            {loading && <Spinner />}
             {loading ? "Signing in…" : "Sign in"}
-          </button>
+          </Button>
+
+          <p className="text-center text-sm">
+            <Link href="/forgot-password" className="font-medium text-link underline-offset-4 hover:text-link-hover hover:underline">Forgot your password?</Link>
+          </p>
         </form>
-
-        {/* Forgot password */}
-        <div className="pb-2 text-center">
-          <a href="/forgot-password" className="text-xs text-brand-700 hover:underline dark:text-brand-300">
-            Forgot your password?
-          </a>
-        </div>
-
-        {/* Footer */}
-        <p className="pb-6 text-center text-[11px] text-slate-400">
-          Sessions expire after 8 hours unless &quot;Keep me signed in&quot; is checked.
-        </p>
-      </div>
+      </PublicCard>
     </div>
   );
 }

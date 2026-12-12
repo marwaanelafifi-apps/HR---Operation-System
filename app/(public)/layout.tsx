@@ -1,5 +1,7 @@
+import { PublicFrame } from "@/components/public/public-frame";
+
 /** Public and sign-in pages (no session needed): login, password pages, welcome link, job
- *  application and status, candidate exam. Phase 7 Step B gives them one shared frame here. */
+ *  application and status, candidate exam. One frame: brand header, content, support footer. */
 export default function PublicLayout({ children }: { children: React.ReactNode }) {
-  return <>{children}</>;
+  return <PublicFrame>{children}</PublicFrame>;
 }

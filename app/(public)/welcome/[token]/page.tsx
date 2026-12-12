@@ -1,17 +1,26 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
-import Image from "next/image";
-import { AlertTriangle, CheckCircle2, KeyRound, Lock, ShieldCheck } from "lucide-react";
+import { use, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Lock } from "lucide-react";
 import {
-  getEmployeeByWelcomeToken, markWelcomeTokenUsed, isWelcomeTokenExpired,
+  getEmployeeByWelcomeToken, markWelcomeTokenUsed,
   clearSession, setEmployeePassword, updateEmployee, type Employee,
 } from "@/lib/employees-store";
-import { scorePassword, describeIssue, MIN_LENGTH } from "@/lib/password-policy";
+import { scorePassword } from "@/lib/password-policy";
 import { logAuthEvent } from "@/lib/auth-audit";
-import { useRouter } from "next/navigation";
+import { fmtDateGB, fmtTimeShort } from "@/lib/format";
+import { WELCOME_STEPS, welcomeLinkState } from "@/lib/welcome-link";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import {
+  FormAlert, PasswordChecklist, PasswordInput, PublicCard, PUBLIC_INPUT, Spinner, StatePanel, Steps,
+} from "@/components/public/public-ui";
+import { SupportContact } from "@/components/public/support-contact";
 
-type Stage = "loading" | "invalid" | "expired" | "locked" | "verify" | "setup" | "done";
+type Stage = "loading" | "invalid" | "expired" | "used" | "locked" | "verify" | "details" | "password" | "done";
 
 const MAX_VERIFY_ATTEMPTS = 5;
 const LOCKOUT_MINUTES = 15;
@@ -37,40 +46,37 @@ function clearAttempts(token: string) {
 
 export default function WelcomePage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
+  const router = useRouter();
   const [stage, setStage] = useState<Stage>("loading");
   const [emp, setEmp] = useState<Employee | null>(null);
   const [verifyInput, setVerifyInput] = useState("");
   const [verifyError, setVerifyError] = useState("");
-  const [logoError, setLogoError] = useState(false);
-  const router = useRouter();
-
   const [attemptsLeft, setAttemptsLeft] = useState(MAX_VERIFY_ATTEMPTS);
-  const [lockedUntil, setLockedUntil] = useState<Date | null>(null);
+  const [lockedUntil, setLockedUntil] = useState<string | null>(null);
 
-  // Password-setup state (post-verification)
   const [newPw, setNewPw] = useState("");
   const [confirmPw, setConfirmPw] = useState("");
-  const [showPw, setShowPw] = useState(false);
+  const [pwErrors, setPwErrors] = useState<{ next?: string; confirm?: string }>({});
   const [setupError, setSetupError] = useState("");
   const [saving, setSaving] = useState(false);
+  const verifyRef = useRef<HTMLInputElement>(null);
+  const nextRef = useRef<HTMLInputElement>(null);
+  const confirmRef = useRef<HTMLInputElement>(null);
+  const headingRef = useRef<HTMLDivElement>(null);
 
   const strength = useMemo(() => scorePassword(newPw), [newPw]);
 
-  function handleGoToSignIn() {
-    try { clearSession(); } catch { /* storage unavailable */ }
-    router.push("/login");
-  }
-
   useEffect(() => {
     const e = getEmployeeByWelcomeToken(token);
-    if (!e) { setStage("invalid"); return; }
-    if (isWelcomeTokenExpired(e)) { setEmp(e); setStage("expired"); return; }
+    const state = welcomeLinkState(e);
     setEmp(e);
+    // A link that already set a password is single-use: it never opens the form again.
+    if (state !== "ok") { setStage(state); return; }
 
     // Honor any lockout carried from a previous session on this device.
     const rec = readAttempts(token);
     if (rec.lockedUntil && new Date(rec.lockedUntil).getTime() > Date.now()) {
-      setLockedUntil(new Date(rec.lockedUntil));
+      setLockedUntil(rec.lockedUntil);
       setStage("locked");
       return;
     }
@@ -80,17 +86,23 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
       // Attempts exhausted without a formal lockUntil — treat as locked and start the clock now.
       const until = new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString();
       writeAttempts(token, { ...rec, lockedUntil: until });
-      setLockedUntil(new Date(until));
+      setLockedUntil(until);
       setStage("locked");
       return;
     }
     setStage("verify");
   }, [token]);
 
-  function handleVerify() {
+  // Each step change moves focus to the new step so keyboard and screen-reader users follow along.
+  useEffect(() => {
+    if (stage === "details" || stage === "password") headingRef.current?.focus();
+  }, [stage]);
+
+  function handleVerify(e: React.FormEvent) {
+    e.preventDefault();
     if (!emp) return;
     const input = verifyInput.trim().toLowerCase();
-    if (!input) { setVerifyError("Enter your email or phone number."); return; }
+    if (!input) { setVerifyError("Enter your email or phone number."); verifyRef.current?.focus(); return; }
     const emailMatch = emp.email?.toLowerCase() === input;
     const phoneDigits = (s: string) => s.replace(/\D/g, "");
     const phoneMatch = emp.phone && phoneDigits(emp.phone) === phoneDigits(input);
@@ -101,29 +113,32 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
       if (left === 0) {
         const until = new Date(Date.now() + LOCKOUT_MINUTES * 60 * 1000).toISOString();
         writeAttempts(token, { used, lockedUntil: until });
-        setLockedUntil(new Date(until));
+        setLockedUntil(until);
         setStage("locked");
         return;
       }
       writeAttempts(token, { used });
       setAttemptsLeft(left);
       setVerifyError(`That doesn't match our record. ${left} attempt${left === 1 ? "" : "s"} left.`);
+      verifyRef.current?.select();
       return;
     }
-    // Success — clear attempt record and move to password setup.
+    // Success — clear attempt record and show the login details.
     clearAttempts(token);
-    setStage("setup");
+    setStage("details");
   }
 
-  async function handleSetup() {
+  async function handleSetup(e: React.FormEvent) {
+    e.preventDefault();
     setSetupError("");
+    setPwErrors({});
     if (!emp) return;
-    if (!strength.meetsMinimum) { setSetupError("Your password doesn't meet the requirements below."); return; }
-    if (newPw !== confirmPw) { setSetupError("The two password entries don't match."); return; }
+    if (!strength.meetsMinimum) { setPwErrors({ next: "Your password doesn't meet every point in the list yet." }); nextRef.current?.focus(); return; }
+    if (newPw !== confirmPw) { setPwErrors({ confirm: "The two password entries don't match." }); confirmRef.current?.focus(); return; }
     setSaving(true);
     try {
       await setEmployeePassword(emp.id, newPw);
-      // Welcome-flow passwords are chosen by the candidate themselves — no forced change afterward.
+      // Welcome-flow passwords are chosen by the employee themselves — no forced change afterward.
       updateEmployee(emp.id, { mustChangePassword: false });
       markWelcomeTokenUsed(token);
       logAuthEvent({
@@ -145,221 +160,164 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
     }
   }
 
-  const CARD = "mx-auto w-full max-w-[460px] rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8";
+  function goToSignIn() {
+    try { clearSession(); } catch { /* storage unavailable */ }
+    router.push("/login");
+  }
 
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-slate-50 to-slate-100 px-4 py-10">
-      <div className="mx-auto mb-6 flex max-w-[460px] items-center gap-3 border-b border-slate-200 pb-4">
-        {logoError ? (
-          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-brand-700 text-sm font-bold text-white" aria-label="OpsHub">OH</div>
-        ) : (
-          <Image src="/Logo.png" alt="OpsHub" width={44} height={44} className="rounded-lg" onError={() => setLogoError(true)} />
-        )}
-        <div>
-          <h1 className="text-base font-semibold text-slate-900">B Investment</h1>
-          <p className="text-xs text-slate-500">Welcome — first-time sign-in</p>
-        </div>
+  const center = "flex flex-1 items-start justify-center sm:items-center";
+  const signIn = <Button className="h-11 w-full sm:w-auto" onClick={goToSignIn}>Go to sign in</Button>;
+  const contact = <p className="text-[14px] text-muted"><SupportContact lead="Need a new link?" /></p>;
+
+  if (stage === "loading") {
+    return <div className={center}><p role="status" className="text-sm text-muted">Checking your link…</p></div>;
+  }
+  if (stage === "invalid") {
+    return (
+      <div className={center}>
+        <StatePanel tone="warning" title="This link doesn't work">
+          <p>It may have been typed or copied incompletely, or replaced by a newer link from HR.</p>
+          {contact}
+        </StatePanel>
       </div>
-
-      {stage === "loading" && (
-        <div className={CARD}>
-          <p className="text-center text-sm text-slate-500">Loading…</p>
-        </div>
-      )}
-
-      {stage === "invalid" && (
-        <div className={CARD + " text-center"}>
-          <AlertTriangle className="mx-auto mb-3 h-10 w-10 text-amber-500" />
-          <h2 className="text-lg font-semibold text-slate-900">This welcome link is not valid</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">It may have been used already or replaced by a newer invitation.</p>
-          <p className="text-sm leading-6 text-slate-500">Please contact the hiring team for a new link.</p>
-        </div>
-      )}
-
-      {stage === "expired" && (
-        <div className={CARD + " text-center"}>
-          <AlertTriangle className="mx-auto mb-3 h-10 w-10 text-amber-500" />
-          <h2 className="text-lg font-semibold text-slate-900">This welcome link has expired</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">Welcome links are valid for 7 days after they are sent.</p>
-          <p className="text-sm leading-6 text-slate-500">Please contact the hiring team and ask them to send a new link.</p>
-        </div>
-      )}
-
-      {stage === "locked" && (
-        <div className={CARD + " text-center"}>
-          <Lock className="mx-auto mb-3 h-10 w-10 text-rose-500" />
-          <h2 className="text-lg font-semibold text-slate-900">Too many verification attempts</h2>
-          <p className="mt-2 text-sm leading-6 text-slate-500">
-            For your security, this link is temporarily locked
-            {lockedUntil ? ` until ${lockedUntil.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}.
-          </p>
-          <p className="text-sm leading-6 text-slate-500">Come back later, or contact the hiring team for a new link.</p>
-        </div>
-      )}
-
-      {stage === "verify" && emp && (
-        <div className={CARD}>
-          <div className="mb-5 flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-brand-700/10 text-brand-700"><Lock className="h-5 w-5" /></div>
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Verify your identity</h2>
-              <p className="mt-0.5 text-[13px] text-slate-500">Enter the email or phone number you used in your job application. You&apos;ll set your password next — no one else will ever see it.</p>
-            </div>
-          </div>
-          <label htmlFor="verify-input" className="mb-1.5 block text-xs font-semibold text-slate-600">Email or phone number</label>
-          <input
-            id="verify-input"
-            value={verifyInput}
-            onChange={e => { setVerifyInput(e.target.value); setVerifyError(""); }}
-            onKeyDown={e => e.key === "Enter" && handleVerify()}
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-700"
-            placeholder="name@example.com or 01xxxxxxxxx"
-          />
-          {verifyError && <p className="mt-2 text-xs font-medium text-rose-600">{verifyError}</p>}
-          <button
-            onClick={handleVerify}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-700/90"
-          >
-            <CheckCircle2 className="h-4 w-4" /> Verify &amp; continue
-          </button>
-          <p className="mt-3 text-center text-[11px] text-slate-400">
-            {attemptsLeft < MAX_VERIFY_ATTEMPTS ? `${attemptsLeft} attempt${attemptsLeft === 1 ? "" : "s"} left — ` : ""}
-            This link is single-use.
-          </p>
-        </div>
-      )}
-
-      {stage === "setup" && emp && (
-        <div className={CARD}>
-          <div className="mb-5 flex items-start gap-3">
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600"><ShieldCheck className="h-5 w-5" /></div>
-            <div>
-              <h2 className="text-lg font-semibold text-slate-900">Welcome, {emp.name.split(" ")[0]}</h2>
-              <p className="mt-0.5 text-[13px] text-slate-500">Set the password you&apos;ll use to sign in. HR cannot see it — only you.</p>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3 mb-4">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Your sign-in email</p>
-            <p className="mt-0.5 text-sm font-medium text-slate-900 break-all">{emp.email}</p>
-          </div>
-
-          <div className="space-y-3">
-            <div>
-              <label htmlFor="new-pw" className="mb-1 block text-xs font-semibold text-slate-600">New password</label>
-              <input
-                id="new-pw"
-                type={showPw ? "text" : "password"}
-                value={newPw}
-                onChange={e => setNewPw(e.target.value)}
-                autoComplete="new-password"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-700"
-              />
-            </div>
-
-            {newPw.length > 0 && (
-              <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-                <div className="flex items-center justify-between">
-                  <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Strength</p>
-                  <p className="text-[11px] font-semibold text-slate-700">{strength.label}</p>
-                </div>
-                <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
-                  <div
-                    className={`h-full transition-all ${
-                      strength.score <= 1 ? "bg-rose-500" :
-                      strength.score === 2 ? "bg-amber-500" :
-                      strength.score === 3 ? "bg-lime-500" : "bg-emerald-500"
-                    }`}
-                    style={{ width: `${(strength.score / 4) * 100}%` }}
-                  />
-                </div>
-                {strength.issues.length > 0 ? (
-                  <ul className="mt-2 space-y-0.5 text-[11px] text-slate-500">
-                    {strength.issues.map(k => (
-                      <li key={k} className="flex items-start gap-1.5"><span className="mt-0.5 text-rose-500">•</span><span>{describeIssue(k)}</span></li>
-                    ))}
-                  </ul>
-                ) : (
-                  <p className="mt-2 text-[11px] text-emerald-700">Meets all requirements (min {MIN_LENGTH} chars, upper + lower + digit).</p>
-                )}
-              </div>
-            )}
-
-            <div>
-              <label htmlFor="confirm-pw" className="mb-1 block text-xs font-semibold text-slate-600">Confirm password</label>
-              <input
-                id="confirm-pw"
-                type={showPw ? "text" : "password"}
-                value={confirmPw}
-                onChange={e => setConfirmPw(e.target.value)}
-                autoComplete="new-password"
-                className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-brand-700"
-              />
-            </div>
-
-            <label className="flex items-center gap-2 text-xs text-slate-600">
-              <input type="checkbox" checked={showPw} onChange={e => setShowPw(e.target.checked)} className="h-3.5 w-3.5 rounded border-slate-300 text-brand-700 focus:ring-brand-700" />
-              Show passwords while I type
-            </label>
-          </div>
-
-          {setupError && <p className="mt-3 text-xs font-medium text-rose-600">{setupError}</p>}
-
-          <button
-            onClick={handleSetup}
-            disabled={saving}
-            className="mt-6 flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-700/90 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            <KeyRound className="h-4 w-4" /> {saving ? "Saving…" : "Save password & continue"}
-          </button>
-          <p className="mt-3 text-center text-[11px] text-slate-400">The password is stored only as a one-way hash — even HR cannot read it.</p>
-        </div>
-      )}
-
-      {stage === "done" && emp && (
-        <div className={CARD + " space-y-5"}>
-          {/* Header */}
-          <div className="text-center">
-            <CheckCircle2 className="mx-auto mb-3 h-12 w-12 text-emerald-500" />
-            <h2 className="text-xl font-bold text-slate-900">Account activated!</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              Welcome to the team, <span className="font-semibold text-slate-700">{emp.name.split(" ")[0]}</span>.
-            </p>
-          </div>
-
-          {/* Sign-in credentials */}
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Your sign-in email</p>
-            <p className="mt-0.5 text-sm font-medium text-slate-900 break-all">{emp.email}</p>
-          </div>
-
-          {/* First-day guide */}
-          <div>
-            <p className="mb-3 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Your first day</p>
-            <ul className="space-y-2.5">
-              {[
-                { icon: "✅", text: "Password set — you're ready to sign in" },
-                { icon: "📍", text: "Open OpsHub and check in for attendance from your workplace" },
-                { icon: "👤", text: "Visit your profile to review your info and upload any pending documents" },
-                { icon: "📢", text: "Check the announcements board for any notices from your team" },
-                emp.manager ? { icon: "🤝", text: `Your manager is ${emp.manager} — introduce yourself!` } : null,
-              ].filter(Boolean).map((step, i) => (
-                <li key={i} className="flex items-start gap-2.5 text-sm text-slate-700">
-                  <span className="mt-0.5 text-base leading-none">{(step as { icon: string; text: string }).icon}</span>
-                  <span>{(step as { icon: string; text: string }).text}</span>
-                </li>
-              ))}
+    );
+  }
+  if (stage === "expired") {
+    return (
+      <div className={center}>
+        <StatePanel tone="warning" title="This link has expired">
+          <p>Welcome links work for 7 days after HR sends them. Ask HR to send you a new one.</p>
+          {contact}
+        </StatePanel>
+      </div>
+    );
+  }
+  if (stage === "used") {
+    return (
+      <div className={center}>
+        <StatePanel tone="neutral" title="Your password is already set" actions={signIn}>
+          <p>This link was used to set up your account{emp?.welcomeTokenUsedAt ? ` on ${fmtDateGB(emp.welcomeTokenUsedAt)}` : ""}. Each link works once, so sign in with the password you chose.</p>
+          <p className="text-[14px] text-muted"><SupportContact lead="Forgot it, or wasn't it you?" /></p>
+        </StatePanel>
+      </div>
+    );
+  }
+  if (stage === "locked") {
+    return (
+      <div className={center}>
+        <StatePanel tone="warning" icon={<Lock className="h-5 w-5" />} title="Too many attempts">
+          <p>For your security, this link is paused{lockedUntil ? ` until ${fmtTimeShort(lockedUntil)}` : ""}. Try again after that with the email or phone number you gave HR.</p>
+          {contact}
+        </StatePanel>
+      </div>
+    );
+  }
+  if (stage === "done" && emp) {
+    return (
+      <div className={center} role="status">
+        <StatePanel tone="success" title={`You're all set, ${emp.name.split(" ")[0]}`} actions={signIn}>
+          <p>Your password is saved. Sign in with <span className="font-medium text-primary break-all">{emp.email}</span> and the password you just chose.</p>
+          <div className="pt-2">
+            <p className="text-sm font-semibold text-primary">On your first day</p>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-[15px]">
+              <li>Check in from Attendance when you arrive at the office.</li>
+              <li>Open My profile to review your details and upload any documents HR asked for.</li>
+              <li>Read the announcements from your team.</li>
+              {emp.manager && <li>Your manager is {emp.manager}. Say hello!</li>}
             </ul>
           </div>
+        </StatePanel>
+      </div>
+    );
+  }
+  if (!emp) return null;
 
-          <button
-            onClick={handleGoToSignIn}
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-brand-700 py-2.5 text-sm font-semibold text-white hover:bg-brand-700/90 transition"
-          >
-            Sign in and start your first day →
-          </button>
+  const step = stage === "verify" ? 0 : stage === "details" ? 1 : 2;
+  const firstName = emp.name.split(" ")[0];
+  return (
+    <div className={center}>
+      <div className="mx-auto w-full max-w-[440px]">
+        <Steps steps={WELCOME_STEPS} current={step} className="mb-4" />
+        <div ref={headingRef} tabIndex={-1} className="outline-none">
+          {stage === "verify" && (
+            <PublicCard title="Welcome to the team" description="First, confirm it's you: enter the email or phone number you gave HR.">
+              <form onSubmit={handleVerify} noValidate className="space-y-4">
+                <FormField label="Email or phone number" htmlFor="verify-input" error={verifyError}>
+                  <Input
+                    ref={verifyRef}
+                    id="verify-input"
+                    inputMode="email"
+                    autoComplete="email"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    value={verifyInput}
+                    onChange={e => { setVerifyInput(e.target.value); setVerifyError(""); }}
+                    aria-invalid={!!verifyError}
+                    aria-describedby={verifyError ? "verify-input-error" : "verify-hint"}
+                    placeholder="name@example.com or 01xxxxxxxxx"
+                    className={PUBLIC_INPUT}
+                  />
+                </FormField>
+                <Button type="submit" className="h-11 w-full">Continue</Button>
+                <p id="verify-hint" className="text-[13px] text-muted">
+                  {attemptsLeft < MAX_VERIFY_ATTEMPTS ? `${attemptsLeft} attempt${attemptsLeft === 1 ? "" : "s"} left. ` : ""}
+                  This link works once and for 7 days.
+                </p>
+              </form>
+            </PublicCard>
+          )}
+
+          {stage === "details" && (
+            <PublicCard title={`Your login details, ${firstName}`} description="This is what you'll use to sign in to OpsHub.">
+              <dl className="divide-y divide-[var(--border-muted)] rounded-md border border-muted">
+                <Detail label="Sign-in email" value={emp.email} />
+                <Detail label="Name" value={emp.name} />
+                {emp.title || emp.role ? <Detail label="Role" value={emp.title || emp.role} /> : null}
+                {emp.department ? <Detail label="Department" value={emp.department} /> : null}
+              </dl>
+              <p className="mt-3 text-[13px] text-muted">Something wrong here? Tell HR before you continue.</p>
+              <Button className="mt-5 h-11 w-full" onClick={() => setStage("password")}>Continue</Button>
+            </PublicCard>
+          )}
+
+          {stage === "password" && (
+            <PublicCard title="Set your password" description="Choose a password only you know. It's stored as a one-way code, so even HR can't read it.">
+              <form onSubmit={handleSetup} noValidate className="space-y-4">
+                {setupError && <FormAlert>{setupError}</FormAlert>}
+                <input type="email" autoComplete="username" value={emp.email} readOnly hidden />
+                <FormField label="New password" htmlFor="new-pw" error={pwErrors.next}>
+                  <PasswordInput ref={nextRef} id="new-pw" autoComplete="new-password" revealLabel="new password"
+                    value={newPw} onChange={e => setNewPw(e.target.value)} aria-invalid={!!pwErrors.next}
+                    aria-describedby={pwErrors.next ? "new-pw-error welcome-rules" : "welcome-rules"} />
+                </FormField>
+                <FormField label="Confirm password" htmlFor="confirm-pw" error={pwErrors.confirm}>
+                  <PasswordInput ref={confirmRef} id="confirm-pw" autoComplete="new-password" revealLabel="confirmation"
+                    value={confirmPw} onChange={e => setConfirmPw(e.target.value)} aria-invalid={!!pwErrors.confirm}
+                    aria-describedby={pwErrors.confirm ? "confirm-pw-error" : undefined} />
+                </FormField>
+                <PasswordChecklist id="welcome-rules" password={newPw} confirm={confirmPw} />
+                <div className="flex flex-col-reverse gap-2 sm:flex-row">
+                  <Button type="button" variant="outline" className="h-11 sm:w-auto" onClick={() => setStage("details")}>Back</Button>
+                  <Button type="submit" disabled={saving} aria-busy={saving} className="h-11 flex-1">
+                    {saving && <Spinner />}
+                    {saving ? "Saving…" : "Save password"}
+                  </Button>
+                </div>
+              </form>
+            </PublicCard>
+          )}
         </div>
-      )}
+        {stage === "verify" && <p className="mt-4 text-center text-sm"><Link href="/login" className="font-medium text-link underline-offset-4 hover:text-link-hover hover:underline">I already have a password</Link></p>}
+      </div>
+    </div>
+  );
+}
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-col gap-0.5 px-3 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+      <dt className="text-[13px] text-muted">{label}</dt>
+      <dd className="break-all text-[15px] font-medium text-primary sm:text-right">{value}</dd>
     </div>
   );
 }
