@@ -1,6 +1,7 @@
 // CRM store — browser localStorage prototype only.
 // Real backend phase moves all of this server-side with proper RBAC.
 
+import { closedReason } from "./payroll-store";
 import { uid } from "./ids";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -411,7 +412,9 @@ export function loadAdjustments(): CRMAdjustment[] {
   return adjs;
 }
 
-export function addAdjustment(data: Omit<CRMAdjustment, "id" | "createdAt">): CRMAdjustment {
+/** Saves a manager deduction or bonus; refused (null) when its month's payroll is closed (Phase 6e). */
+export function addAdjustment(data: Omit<CRMAdjustment, "id" | "createdAt">): CRMAdjustment | null {
+  if (closedReason(data.date)) return null;
   const rec: CRMAdjustment = { ...data, id: uid(), createdAt: new Date().toISOString() };
   writeJson(ADJUSTMENTS_KEY, [...loadAdjustments(), rec]);
   // Mirror both deductions and bonuses into the finance/attendance feed.
@@ -433,10 +436,14 @@ export function addAdjustment(data: Omit<CRMAdjustment, "id" | "createdAt">): CR
   return rec;
 }
 
-export function deleteAdjustment(id: string) {
+/** Deletes a manager deduction or bonus; refused (false) when its month's payroll is closed. */
+export function deleteAdjustment(id: string): boolean {
+  const target = loadAdjustments().find(a => a.id === id);
+  if (target && closedReason(target.date)) return false;
   writeJson(ADJUSTMENTS_KEY, loadAdjustments().filter(a => a.id !== id));
   writeJson(DEDUCTIONS_KEY, loadCRMDeductions().filter(d => d.id !== id));
   notify();
+  return true;
 }
 
 export function adjustmentsForEmployeeOnDate(employeeId: string, date: string): CRMAdjustment[] {

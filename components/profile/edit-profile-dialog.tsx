@@ -11,7 +11,10 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { useIdentity } from "@/components/identity-context";
+import { logAuditEvent } from "@/lib/audit-log";
 import { generateEmployeeCode, loadEmployees, updateEmployee, type Employee } from "@/lib/employees-store";
+import { SALARY_CHANGED_ACTION } from "@/lib/finance-view";
 import { validateProfileEdit, type NewEmployeeErrors } from "@/lib/hr-employees";
 
 type Form = {
@@ -36,6 +39,7 @@ function formOf(emp: Employee): Form {
 export function EditProfileDialog({ emp, open, onOpenChange, onSaved }: {
   emp: Employee; open: boolean; onOpenChange: (o: boolean) => void; onSaved: () => void;
 }) {
+  const me = useIdentity();
   const [form, setForm] = useState<Form>(() => formOf(emp));
   const [errors, setErrors] = useState<NewEmployeeErrors>({});
   const [tried, setTried] = useState(false);
@@ -58,11 +62,18 @@ export function EditProfileDialog({ emp, open, onOpenChange, onSaved }: {
     const errs = check(form);
     setErrors(errs);
     if (Object.keys(errs).length) return;
+    const salary = form.salary.trim() ? Number(form.salary) : undefined;
+    // Finance pays from this figure, so every change is kept: old → new, by whom, when (the entry's time).
+    if (salary !== emp.salary) logAuditEvent({
+      category: "payroll", action: SALARY_CHANGED_ACTION, actorId: me.employeeId, actorName: me.employeeName,
+      subjectId: emp.id, subjectName: emp.name, description: `Changed ${emp.name}'s monthly salary`,
+      details: `${emp.salary ?? "not set"} → ${salary ?? "not set"} EGP`,
+    });
     updateEmployee(emp.id, {
       name: form.name.trim(), title: form.title.trim() || undefined, employeeCode: form.employeeCode.trim() || undefined,
       email: form.email.trim(), phone: form.phone.trim() || undefined, address: form.address.trim(), manager: form.manager || undefined,
       joined: form.joined, probationEndDate: form.probationEndDate || undefined,
-      salary: form.salary.trim() ? Number(form.salary) : undefined, showSalaryToEmployee: form.showSalaryToEmployee,
+      salary, showSalaryToEmployee: form.showSalaryToEmployee,
     });
     onOpenChange(false);
     onSaved();

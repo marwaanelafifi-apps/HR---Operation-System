@@ -1,5 +1,6 @@
 "use client";
 
+import { closedReason } from "@/lib/payroll-store";
 import { useState } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -35,8 +36,10 @@ export function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; 
   // Must have at least ONE action (task or adjustment). Adjustment-only requires a reason.
   const canSubmit = (hasTask || hasAdjustment) && !(hasAdjustment && !hasTask && !hasReason);
 
+  const closedMsg = hasAdjustment ? closedReason(date) : null;
+
   function handleSubmit() {
-    if (!canSubmit) return;
+    if (!canSubmit || closedMsg) return;
     const t = task.trim();
     const r = reason.trim();
 
@@ -69,6 +72,7 @@ export function AssignTaskModal({ emp, defaultDate, onClose }: { emp: Employee; 
           <div>
             <label className={labelCls}>Date</label>
             <DatePicker value={date} onChange={setDate} max={todayISO()} />
+            {closedMsg && <p role="alert" className="mt-1.5 text-sm text-danger-700 dark:text-rose-300">{closedMsg} Deductions and bonuses for that month cannot be added.</p>}
           </div>
           <div>
             <label className={labelCls}>

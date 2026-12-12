@@ -7,7 +7,8 @@ type Def = (typeof PERMISSION_DEFS)[number];
 /** Areas shown as row groups in the matrix, in screen order. Every permission sits in exactly one. */
 export const PERMISSION_GROUPS: { label: string; keys: PermissionKey[] }[] = [
   { label: "Requests", keys: ["submit_outside_meeting", "submit_excuse", "submit_leave"] },
-  { label: "Approvals", keys: ["approve_outside_meeting", "approve_excuse"] },
+  { label: "Approvals", keys: ["approve_outside_meeting"] },
+  { label: "HR and payroll", keys: ["hr_manage", "salary_view", "payroll_manage", "payroll_close", "payroll_reopen"] },
   { label: "Attendance and zones", keys: ["view_team_attendance", "manage_zones", "unlock_attendance"] },
   { label: "Leads", keys: ["manage_all_leads", "view_lead_timeline", "view_lead_rating"] },
   { label: "Office Supplies", keys: ["supplies_view_all", "supplies_manage", "supplies_view_cost"] },

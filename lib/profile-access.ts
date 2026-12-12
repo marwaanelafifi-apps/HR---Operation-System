@@ -3,13 +3,14 @@
 // profile-access.test.ts.
 //
 // - People data (salary, national ID, ID images, HR documents, address, birth date) is for
-//   CEO / Owner, Operations Admin and HR roles only (`isPeopleDataRole`).
+//   roles with the `hr_manage` switch only (`isPeopleDataRole`; CEO / Owner and Operations Admin by default).
 // - A Sales Manager sees work information only (contact, role, department, joined, probation)
 //   and only for their team: people in their department or who name them as manager.
 // - Everyone sees their own profile; their own salary only when HR chose to show it.
 // Prototype note: this runs in the browser; the backend phase must enforce it server-side.
 
 import { ROLE } from "./access";
+import { hasPermission } from "./permissions-store";
 
 export type ProfileViewer = { employeeId: string; employeeRole: string; employeeName: string; department: string };
 export type ProfileSubject = { id: string; name?: string; department: string; manager?: string; showSalaryToEmployee?: boolean };
@@ -17,9 +18,12 @@ export type ProfileSubject = { id: string; name?: string; department: string; ma
 /** self: own profile · people: full HR view · team: work info only · none: no access. */
 export type ProfileLevel = "self" | "people" | "team" | "none";
 
-/** CEO / Owner, Operations Admin, and any role whose name says HR or Human Resources (custom roles). */
+/**
+ * People-data roles: whoever has the `hr_manage` switch (Phase 6e; today CEO / Owner and Operations Admin).
+ * A future HR role gets it in Settings › Roles; nothing else changes. Role names no longer decide.
+ */
 export function isPeopleDataRole(role: string): boolean {
-  return role === ROLE.CEO || role === ROLE.OPS_ADMIN || /\bHR\b|human resources/i.test(role);
+  return !!role && hasPermission(role, "hr_manage");
 }
 
 const norm = (s?: string) => (s ?? "").trim().toLowerCase();

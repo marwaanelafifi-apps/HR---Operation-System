@@ -66,7 +66,7 @@ export const ROUTE_ACCESS: ReadonlyArray<{ path: string; rule: AccessRule }> = [
   { path: "/sales-target",         rule: { roles: SALES_TARGET_ROLES } },
 
   // People & operations
-  { path: "/hr",                   rule: { roles: HR_ROLES } },
+  { path: "/hr",                   rule: { permission: "hr_manage" } },
   { path: "/finance",              rule: { roles: FINANCE_ROLES } },
   { path: "/admin",                rule: { roles: ADMIN_ROLES } },
 ];

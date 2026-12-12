@@ -394,9 +394,11 @@ export function parseAttendanceTab(q: string | null | undefined): AttendanceTab 
   return q === "month" ? "month" : "today";
 }
 
-export type FinanceTab = "attendance" | "supplies";
+export type FinanceTab = "attendance" | "month-end" | "salaries" | "supplies";
 export const FINANCE_TABS: readonly { key: FinanceTab; label: string; short: string }[] = [
   { key: "attendance", label: "Employees Attendance", short: "Attendance" },
+  { key: "month-end", label: "Month end", short: "Month end" },
+  { key: "salaries", label: "Salaries", short: "Salaries" },
   { key: "supplies", label: "Office Supplies Expenses", short: "Supplies" },
 ];
 /** `?tab=` → a tab this viewer may open, else the first one they may. */

@@ -1,4 +1,4 @@
-// Finance › Office Supplies Expenses: periods and the recent fulfilled list. Pure, tested.
+// Finance: Office Supplies Expenses periods, Salaries rows, Month end rows and the URL state. Pure, tested.
 
 import { daysInMonth, isoDate, localDateISO } from "./format";
 import type { OfficeSupplyRequest } from "./office-supplies-store";
@@ -45,4 +45,38 @@ export function financeQuery(current: string, employeeId: string, year: number, 
   if (employeeId) p.set("employee", employeeId); else p.delete("employee");
   p.set("month", `${year}-${String(month + 1).padStart(2, "0")}`);
   return p.toString();
+}
+
+// ── Salaries (read-only for Finance; HR edits them in the profile) ───────────
+
+export const SALARY_CHANGED_ACTION = "salary_changed";
+
+export type SalaryRow = { id: string; name: string; role: string; department: string; status: string; salary: number | null; changedAt: string | null; changedBy: string | null };
+
+/** One row per person; "last changed" comes from the audit trail (the newest salary change for them). */
+export function salaryRows(
+  employees: readonly { id: string; name: string; role: string; department: string; status: string; salary?: number }[],
+  audit: readonly { action: string; subjectId?: string; at: string; actorName?: string }[],
+): SalaryRow[] {
+  const last = new Map<string, { at: string; by: string | null }>();
+  for (const a of audit) {
+    if (a.action !== SALARY_CHANGED_ACTION || !a.subjectId) continue;
+    const cur = last.get(a.subjectId);
+    if (!cur || a.at > cur.at) last.set(a.subjectId, { at: a.at, by: a.actorName ?? null });
+  }
+  return employees
+    .map(e => ({ id: e.id, name: e.name, role: e.role, department: e.department, status: e.status, salary: e.salary && e.salary > 0 ? e.salary : null, changedAt: last.get(e.id)?.at ?? null, changedBy: last.get(e.id)?.by ?? null }))
+    .sort((a, b) => Number(a.status === "Inactive") - Number(b.status === "Inactive") || a.name.localeCompare(b.name));
+}
+
+// ── Month end ────────────────────────────────────────────────────────────────
+
+/** Before Close payroll: what still needs attention (never blocks; Finance decides). */
+export function closeChecks(rows: readonly { name: string; salary: number | null; pendingDays: number }[]): string[] {
+  const out: string[] = [];
+  const noSalary = rows.filter(r => r.salary === null).map(r => r.name);
+  const waiting = rows.filter(r => r.pendingDays > 0);
+  if (noSalary.length) out.push(`Salary not set by HR: ${noSalary.join(", ")}.`);
+  if (waiting.length) out.push(`${waiting.reduce((s, r) => s + r.pendingDays, 0)} day(s) still waiting for an excuse decision or a same-day choice: ${waiting.map(r => r.name).join(", ")}. After closing they can no longer change.`);
+  return out;
 }

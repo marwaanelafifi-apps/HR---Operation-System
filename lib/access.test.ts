@@ -64,3 +64,24 @@ describe("lead contact rules", () => {
     expect([ROLE.BROKER, ROLE.MARKETEER, ROLE.FINANCE].some(canExportLeads)).toBe(false);
   });
 });
+
+describe("Phase 6e: HR and payroll switches", () => {
+  it("/hr opens by hr_manage (CEO / Owner and Operations Admin by default), never for Finance", async () => {
+    const { canAccessRoute } = await import("./access");
+    expect(canAccessRoute("/hr", "CEO / Owner")).toBe(true);
+    expect(canAccessRoute("/hr", "Operations Admin")).toBe(true);
+    for (const r of ["Finance", "Sales Manager", "Broker", "Marketeer"]) expect(canAccessRoute("/hr", r)).toBe(false);
+  });
+  it("defaults: Finance owns month end and close, only CEO / Owner reopens, Finance never manages HR", async () => {
+    const { hasPermission } = await import("./permissions-store");
+    expect(hasPermission("Finance", "payroll_manage")).toBe(true);
+    expect(hasPermission("Finance", "payroll_close")).toBe(true);
+    expect(hasPermission("Finance", "payroll_reopen")).toBe(false);
+    expect(hasPermission("Finance", "salary_view")).toBe(true);
+    expect(hasPermission("Finance", "hr_manage")).toBe(false);
+    expect(hasPermission("Operations Admin", "hr_manage")).toBe(true);
+    expect(hasPermission("Operations Admin", "payroll_manage")).toBe(false);
+    expect(hasPermission("CEO / Owner", "payroll_reopen")).toBe(true);
+    expect(hasPermission("Sales Manager", "hr_manage")).toBe(false);
+  });
+});

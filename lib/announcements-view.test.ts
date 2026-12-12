@@ -36,12 +36,12 @@ describe("announcements view", () => {
 
 describe("announcement permissions (Phase 6d A6)", () => {
   const me = (employeeRole: string, employeeId = "u1", employeeName = "Mona Adel") => ({ employeeId, employeeName, employeeRole });
-  it("only CEO / Owner, Operations Admin and HR roles post and pin", () => {
-    for (const r of ["CEO / Owner", "Operations Admin", "HR Officer"]) {
+  it("only roles with hr_manage post and pin (Phase 6e: CEO / Owner and Operations Admin by default)", () => {
+    for (const r of ["CEO / Owner", "Operations Admin"]) {
       expect(canPostAnnouncements(r)).toBe(true);
       expect(canPinAnnouncements(r)).toBe(true);
     }
-    for (const r of ["Sales Manager", "Broker", "Marketeer", "Finance", ""]) {
+    for (const r of ["Sales Manager", "Broker", "Marketeer", "Finance", "", "HR Officer"]) {
       expect(canPostAnnouncements(r)).toBe(false);
       expect(canPinAnnouncements(r)).toBe(false);
     }

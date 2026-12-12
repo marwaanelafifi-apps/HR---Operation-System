@@ -14,6 +14,8 @@ import { Toolbar, ToolbarSearch } from "@/components/ui/toolbar";
 import { KindPill, RequestStatusPill } from "@/components/requests/request-pills";
 import { RequestDetailsSheet } from "@/components/requests/request-details-sheet";
 import { DecisionDialog, type Decision } from "@/components/requests/decision-dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { MonthEndSection } from "@/components/finance/month-end-section";
 import { BulkApproveDialog } from "./bulk-approve-dialog";
 import { DecisionContext, overlapsFor } from "./decision-context";
 import { closedReason } from "@/lib/payroll-store";
@@ -39,13 +41,13 @@ const KIND_OPTIONS: { key: KindFilter; label: string }[] = [
 /**
  * HR › Approvals: one review queue for leave, excuse and HR-letter requests. Filters by type and
  * status, sortable table (cards below 1024 px), details in a Sheet, and every decision goes
- * through a Dialog (declining needs a reason). Excuses follow the "approve_excuse" switch.
+ * through a Dialog (declining needs a reason). Decisions need the "hr_manage" switch (Phase 6e).
  * Phase 6d A7: the sheet shows the person's balance and overlapping leave while deciding; leave
  * that overlaps is flagged in the list; waiting requests can be approved in bulk (never declined).
  */
 export function HRApprovalsTab() {
   const identity = useIdentity();
-  const canApproveExcuse = hasPermission(identity.employeeRole, "approve_excuse");
+  const canManage = hasPermission(identity.employeeRole, "hr_manage");
   const [items, setItems] = useState<HRRequestItem[]>([]);
   const [vacations, setVacations] = useState<VacationRequest[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -57,6 +59,7 @@ export function HRApprovalsTab() {
   const [deciding, setDeciding] = useState<{ item: HRRequestItem; decision: Decision } | null>(null);
   const [done, setDone] = useState<{ text: string; tone: "success" | "danger" } | null>(null);
   const [unmatched, setUnmatched] = useState<UnmatchedRecord[]>([]);
+  const [monthEnd, setMonthEnd] = useState(false);
 
   useEffect(() => {
     const refresh = () => {
@@ -78,7 +81,7 @@ export function HRApprovalsTab() {
   const open = openKey ? items.find(i => itemKey(i) === openKey) ?? null : null;
   const set = (patch: Partial<RequestFilters>) => setFilters(f => ({ ...f, ...patch }));
   // An excuse in a month whose payroll is closed can no longer be decided (rules of 2026-12-12, section 6).
-  const canDecide = (i: HRRequestItem) => i.data.status === "pending" && (i.kind !== "excuse" || (canApproveExcuse && !closedReason(i.data.date)));
+  const canDecide = (i: HRRequestItem) => i.data.status === "pending" && canManage && (i.kind !== "excuse" || !closedReason(i.data.date));
   const flagged = useMemo(() => new Set(items.filter(i => i.data.status === "pending" && overlapsFor(i, vacations).length > 0).map(itemKey)), [items, vacations]);
   const selectable = shown.filter(canDecide);
   const selectedItems = selectable.filter(i => selected.has(itemKey(i)));
@@ -167,7 +170,17 @@ export function HRApprovalsTab() {
           <SelectContent>{KIND_OPTIONS.map(o => <SelectItem key={o.key} value={o.key}>{o.label} ({counts.kind[o.key]})</SelectItem>)}</SelectContent>
         </Select>
         {(filters.search || filters.kind !== "all") && <Button variant="ghost" size="sm" className="h-9" onClick={() => set({ search: "", kind: "all" })}>Clear filters</Button>}
+        {canManage && <Button variant="link" size="sm" className="h-9 sm:ml-auto" onClick={() => setMonthEnd(true)}>Month end summary</Button>}
       </Toolbar>
+      <Sheet open={monthEnd} onOpenChange={setMonthEnd}>
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-3xl">
+          <SheetHeader className="text-left">
+            <SheetTitle>Month end summary</SheetTitle>
+            <SheetDescription>Unused excuse time and late / early deductions per person. Read-only: Finance applies unused time and closes payroll.</SheetDescription>
+          </SheetHeader>
+          <div className="mt-4">{monthEnd && <MonthEndSection readOnly />}</div>
+        </SheetContent>
+      </Sheet>
 
       {unmatched.length > 0 && (
         <details className="rounded-md border border-amber-200 bg-warning-50 px-3 py-2 text-sm text-warning-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">

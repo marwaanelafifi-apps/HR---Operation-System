@@ -31,7 +31,12 @@ export const PERMISSION_DEFS = [
   { key: "submit_excuse",          label: "Submit excuse request",             appliesTo: "My Requests › Excuse" },
   { key: "submit_leave",           label: "Submit leave request",              appliesTo: "My Requests › Leave" },
   { key: "approve_outside_meeting",label: "Approve outside meeting requests",  appliesTo: "Meeting Approvals page" },
-  { key: "approve_excuse",         label: "Approve excuse requests",           appliesTo: "HR › Approvals (excuse rows)" },
+  // HR and payroll (Phase 6e). `hr_manage` replaced `approve_excuse` and the old "role name says HR" check.
+  { key: "hr_manage",              label: "Manage HR (approvals, profiles, announcements)", appliesTo: "HR page · HR › Approvals decisions · full employee profiles · announcements · Month end summary (read-only)" },
+  { key: "salary_view",            label: "View salaries",                     appliesTo: "Finance › Salaries (read-only, CSV)" },
+  { key: "payroll_manage",         label: "Month end: apply unused excuse hours", appliesTo: "Finance › Month end (apply, undo)" },
+  { key: "payroll_close",          label: "Close a month's payroll",           appliesTo: "Finance › Month end › Close payroll" },
+  { key: "payroll_reopen",         label: "Reopen a closed payroll month",     appliesTo: "Finance › Month end › Reopen" },
   { key: "view_team_attendance",   label: "View team attendance",              appliesTo: "Finance › Employees Attendance" },
   { key: "manage_zones",           label: "Manage zones",                      appliesTo: "Settings › Zones" },
   { key: "unlock_attendance",      label: "Unlock employee attendance",        appliesTo: "Settings › Locks › Attendance" },
@@ -48,15 +53,17 @@ export const PERMISSION_DEFS = [
 export type PermissionKey = typeof PERMISSION_DEFS[number]["key"];
 
 // Defaults mirror the access each role had before these switches were enforced (Phase 1):
-// Sales Manager approves outside meetings, Operations Admin approves excuses and manages
-// zones and attendance locks, Finance sees team attendance in the Finance page.
+// Sales Manager approves outside meetings, Operations Admin manages zones and attendance locks,
+// Finance sees team attendance in the Finance page. Phase 6e (decided 2026-12-12): daily HR work
+// (hr_manage) is Operations Admin + CEO / Owner; Finance owns month end and payroll close and sees
+// salaries read-only; only CEO / Owner reopens a closed month. CEO / Owner can do everything.
 export const DEFAULT_PERMISSIONS: Record<string, Record<string, boolean>> = {
-  "CEO / Owner":      { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: true,  approve_excuse: true,  view_team_attendance: true,  manage_zones: true,  unlock_attendance: true,  manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true,  supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true  },
-  "Finance":          { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: true, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false, supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true  },
-  "Sales Manager":    { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: true, approve_excuse: true,  view_team_attendance: true,  manage_zones: false, unlock_attendance: false, manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true,  supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true  },
-  "Broker":           { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true,  supplies_view_all: false, supplies_manage: false, supplies_view_cost: false },
-  "Operations Admin": { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: true, view_team_attendance: false, manage_zones: true, unlock_attendance: true, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false, supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true  },
-  "Marketeer":        { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, approve_excuse: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true,  supplies_view_all: false, supplies_manage: false, supplies_view_cost: false },
+  "CEO / Owner":      { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: true,  view_team_attendance: true,  manage_zones: true,  unlock_attendance: true,  manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true,  supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true, hr_manage: true, salary_view: true, payroll_manage: true, payroll_close: true, payroll_reopen: true },
+  "Finance":          { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, view_team_attendance: true, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false, supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true, hr_manage: false, salary_view: true, payroll_manage: true, payroll_close: true, payroll_reopen: false },
+  "Sales Manager":    { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: true, view_team_attendance: true,  manage_zones: false, unlock_attendance: false, manage_all_leads: true,  view_lead_timeline: true,  view_lead_rating: true,  supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true, hr_manage: false, salary_view: false, payroll_manage: false, payroll_close: false, payroll_reopen: false },
+  "Broker":           { submit_outside_meeting: true,  submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true,  supplies_view_all: false, supplies_manage: false, supplies_view_cost: false, hr_manage: false, salary_view: false, payroll_manage: false, payroll_close: false, payroll_reopen: false },
+  "Operations Admin": { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, view_team_attendance: false, manage_zones: true, unlock_attendance: true, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: false, supplies_view_all: true,  supplies_manage: true,  supplies_view_cost: true, hr_manage: true, salary_view: true, payroll_manage: false, payroll_close: false, payroll_reopen: false },
+  "Marketeer":        { submit_outside_meeting: false, submit_excuse: true,  submit_leave: true,  approve_outside_meeting: false, view_team_attendance: false, manage_zones: false, unlock_attendance: false, manage_all_leads: false, view_lead_timeline: false, view_lead_rating: true,  supplies_view_all: false, supplies_manage: false, supplies_view_cost: false, hr_manage: false, salary_view: false, payroll_manage: false, payroll_close: false, payroll_reopen: false },
 };
 
 export function loadPermissions(): Record<string, Record<string, boolean>> {

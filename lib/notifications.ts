@@ -13,6 +13,7 @@ import { loadApplications, loadLinks } from "./job-applications-store";
 import { loadDeals } from "./deals-store";
 import type { GlobalIdentity } from "./identity-store";
 import { canAccessRoute } from "./access";
+import { hasPermission } from "./permissions-store";
 import { readAttendanceRecord } from "./attendance-store";
 import { dayPay, minutesLabel } from "./excuse-payroll";
 import { activeAllocations, loadMonthEndRuns } from "./payroll-store";
@@ -177,26 +178,30 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
     }
   }
 
+  // 4b. Excuses to decide: whoever has hr_manage (Phase 6e), in HR › Approvals.
+  if (hasPermission(identity.employeeRole, "hr_manage")) {
+    const pendingExcuses = requests.excuses.filter(e => e.status === "pending");
+    if (pendingExcuses.length > 0) {
+      notifications.push({
+        id: "pending-excuses",
+        title: `${pendingExcuses.length} excuse request${pendingExcuses.length > 1 ? "s" : ""} to review`,
+        desc: pendingExcuses.slice(0, 3).map(e => `${e.employeeName} · ${fmtDateGB(e.date)}`).join(", ") + (pendingExcuses.length > 3 ? ` +${pendingExcuses.length - 3} more` : ""),
+        time: "now",
+        unread: true,
+        href: hrTabHref("approvals"),
+        tone: "warning",
+      });
+    }
+  }
+
   // 5. Management: pending approvals + fresh unassigned leads
   if (MANAGEMENT_ROLES.has(identity.employeeRole)) {
     const pendingVisits = requests.visits.filter(v => v.status === "pending");
-    const pendingExcuses = requests.excuses.filter(e => e.status === "pending");
     if (pendingVisits.length > 0) {
       notifications.push({
         id: "pending-visits",
         title: `${pendingVisits.length} meeting request${pendingVisits.length > 1 ? "s" : ""} to review`,
         desc: pendingVisits.slice(0, 3).map(v => `${v.employeeName} → ${v.clientName}`).join(", ") + (pendingVisits.length > 3 ? ` +${pendingVisits.length - 3} more` : ""),
-        time: "now",
-        unread: true,
-        href: "/approvals",
-        tone: "warning",
-      });
-    }
-    if (pendingExcuses.length > 0) {
-      notifications.push({
-        id: "pending-excuses",
-        title: `${pendingExcuses.length} excuse request${pendingExcuses.length > 1 ? "s" : ""} to review`,
-        desc: pendingExcuses.slice(0, 3).map(e => `${e.employeeName} · ${e.slot}`).join(", ") + (pendingExcuses.length > 3 ? ` +${pendingExcuses.length - 3} more` : ""),
         time: "now",
         unread: true,
         href: "/approvals",

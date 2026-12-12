@@ -10,12 +10,11 @@ const managed = { id: "lina", name: "Lina Samy", role: "Marketeer", status: "Act
 const all = [broker, finance, managed];
 
 describe("people-data roles", () => {
-  it("CEO / Owner, Operations Admin and HR-named roles only", () => {
+  it("roles with the hr_manage switch only (Phase 6e); a role's name decides nothing", () => {
     expect(isPeopleDataRole("CEO / Owner")).toBe(true);
     expect(isPeopleDataRole("Operations Admin")).toBe(true);
-    expect(isPeopleDataRole("HR Officer")).toBe(true);
-    expect(isPeopleDataRole("Human Resources")).toBe(true);
-    for (const r of ["Sales Manager", "Finance", "Broker", "Marketeer", "", "Chrome Admin"]) expect(isPeopleDataRole(r)).toBe(false);
+    // A custom HR role gets people data once hr_manage is switched on in Settings › Roles, not by its name.
+    for (const r of ["Sales Manager", "Finance", "Broker", "Marketeer", "", "Chrome Admin", "HR Officer", "Human Resources"]) expect(isPeopleDataRole(r)).toBe(false);
   });
 });
 
@@ -26,8 +25,8 @@ describe("profile access per role", () => {
       expect(a).toEqual({ level: "people", canOpen: true, hrTools: true, salary: true, idAndDocuments: true, personal: true, records: true });
     }
   });
-  it("a custom HR role sees everything", () => {
-    expect(profileAccess(viewer("HR Officer", "Operations"), finance).level).toBe("people");
+  it("a custom role named HR sees nothing extra until it has hr_manage", () => {
+    expect(profileAccess(viewer("HR Officer", "Operations"), finance).level).toBe("none");
   });
   it("Sales Manager: work information for their team only", () => {
     const sm = viewer("Sales Manager", "Sales", "omar", "Omar Nasser");
