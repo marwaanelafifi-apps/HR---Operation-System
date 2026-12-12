@@ -6,7 +6,8 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { fmtDateGB, timeLabel, todayISO } from "@/lib/format";
+import { daysInMonth, fmtDateGB, isoDate, parseLocalDate, timeLabel, todayISO } from "@/lib/format";
+import { getHolidayName, isDayOff, loadWorkSchedule } from "@/lib/work-schedule";
 import { addExcuse, getExcuseBalance, loadRequests, onRequestsChanged, type ExcuseRequest } from "@/lib/requests-store";
 import { isOwnRecord } from "@/lib/request-owner-migration";
 import { excuseDuration, excuseErrors, excuseMonth, missingList, type ExcuseForm as Form, type FormErrors } from "@/lib/my-requests";
@@ -41,12 +42,16 @@ export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
   const remaining = Math.max(0, balance.total - balance.used - balance.auto);
   const exhausted = remaining <= 0;
   const { hours } = excuseDuration(form.fromTime, form.toTime);
-  const errors: FormErrors<keyof Form> = tried ? excuseErrors(form, remaining) : {};
+  // The hours are this month's: the day must be a working day of this month.
+  const dayRule = { today, dayOff: (ds: string) => { const s = loadWorkSchedule(); return getHolidayName(ds, s) ?? (isDayOff(parseLocalDate(ds), s) ? "Day off" : null); } };
+  const monthStart = `${today.slice(0, 7)}-01`;
+  const monthEnd = isoDate(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, daysInMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1));
+  const errors: FormErrors<keyof Form> = tried ? excuseErrors(form, remaining, dayRule) : {};
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
-    if (exhausted || Object.keys(excuseErrors(form, remaining)).length) return;
+    if (exhausted || Object.keys(excuseErrors(form, remaining, dayRule)).length) return;
     addExcuse({ employeeId, employeeName, date: form.date, slot: form.slot as "Morning" | "Evening", fromTime: form.fromTime, toTime: form.toTime, reason: form.reason.trim(), hoursUsed: hours });
     setSent({ hours, left: remaining - hours, when: `${fmtDateGB(form.date)}, ${timeLabel(form.fromTime)} – ${timeLabel(form.toTime)}` });
   }
@@ -71,7 +76,7 @@ export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
             </p>
           )}
           <FormField label="Day" required error={errors.date}>
-            <DatePicker value={form.date} onChange={v => setForm(f => ({ ...f, date: v }))} ariaLabel="Excuse day" disabled={exhausted} />
+            <DatePicker value={form.date} onChange={v => setForm(f => ({ ...f, date: v }))} ariaLabel="Excuse day" disabled={exhausted} min={monthStart} max={monthEnd} />
           </FormField>
           <fieldset disabled={exhausted}>
             <legend className="text-sm font-medium text-primary">Late arrival or early departure<span className="ml-0.5 text-danger-500">*</span></legend>

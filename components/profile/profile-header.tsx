@@ -110,8 +110,9 @@ export function ProfileHeader({ emp, hrView, isSelf, canManageLogins, showCode, 
                   <Bell aria-hidden className="h-4 w-4" /> Request all documents not yet asked for{pendingDocs ? ` (${pendingDocs})` : ""}
                 </DropdownMenuItem>
                 {hasLogin && canManageLogins && (
-                  <DropdownMenuItem className="gap-2" onSelect={() => setReissue(true)}>
-                    <RefreshCw aria-hidden className="h-4 w-4" /> Send a new welcome link
+                  // A new link invalidates the old one, so it is offered only when it can actually be sent.
+                  <DropdownMenuItem className="gap-2" disabled={!wa} onSelect={() => setReissue(true)}>
+                    <RefreshCw aria-hidden className="h-4 w-4" /> {wa ? "Send a new welcome link" : "New welcome link: add a phone first"}
                   </DropdownMenuItem>
                 )}
                 <DropdownMenuSeparator />
@@ -146,6 +147,7 @@ export function ProfileHeader({ emp, hrView, isSelf, canManageLogins, showCode, 
         description={`The link sent before stops working. ${emp.name}'s password does not change. WhatsApp opens with the new link.`}
         confirmLabel="Create and send link"
         onConfirm={() => {
+          if (!wa) { setNoPhone(true); return; } // never invalidate the working link when nothing can be sent
           const token = resendWelcomeToken(emp.id);
           if (token) setNoPhone(!sendWelcomeWhatsApp({ ...emp, welcomeToken: token, welcomeTokenUsedAt: undefined }));
           setReissue(false);

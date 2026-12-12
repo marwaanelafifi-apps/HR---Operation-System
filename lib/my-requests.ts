@@ -74,9 +74,19 @@ export function excuseDuration(fromTime: string, toTime: string): { minutes: num
  * left this month (it used to be cut down to the balance silently, so the record said less than
  * the person actually took).
  */
-export function excuseErrors(f: ExcuseForm, remainingHours: number): FormErrors<keyof ExcuseForm> {
+/**
+ * `day` (optional): the hours left are this month's, so the day must be in this month
+ * (`today`'s), and a day off or holiday needs no excuse (`dayOff` returns its name, or null).
+ */
+export function excuseErrors(
+  f: ExcuseForm,
+  remainingHours: number,
+  day?: { today: string; dayOff: (ds: string) => string | null },
+): FormErrors<keyof ExcuseForm> {
   const e: FormErrors<keyof ExcuseForm> = {};
   if (!f.date) e.date = "Pick the day.";
+  else if (day && f.date.slice(0, 7) !== day.today.slice(0, 7)) e.date = "Pick a day in this month: excuse hours are counted per month. For another month, ask HR.";
+  else if (day) { const off = day.dayOff(f.date); if (off) e.date = `${off}: no shift that day, so no excuse is needed.`; }
   if (!f.slot) e.slot = "Choose late arrival or early departure.";
   if (!f.fromTime || !f.toTime) e.toTime = "Enter the start and end time.";
   else {

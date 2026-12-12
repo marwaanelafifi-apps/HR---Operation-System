@@ -36,6 +36,11 @@ describe("request forms", () => {
     const f = { date: "2026-12-11", slot: "Morning", fromTime: "09:00", toTime: "12:00", reason: "Doctor" };
     expect(excuseErrors(f, 2).toTime).toBe("This needs 3 hours but you have 2 left this month. Shorten it or ask HR.");
     expect(excuseErrors({ ...f, toTime: "11:00" }, 2)).toEqual({});
+    // Phase 6d: the day must be a working day of this month (the hours are this month's).
+    const day = { today: "2026-12-10", dayOff: (ds: string) => (ds === "2026-12-11" ? "Day off" : null) };
+    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-11-30" }, 2, day).date).toMatch(/^Pick a day in this month/);
+    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-12-11" }, 2, day).date).toBe("Day off: no shift that day, so no excuse is needed.");
+    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-12-09" }, 2, day)).toEqual({});
     expect(excuseErrors({ ...f, toTime: "09:10" }, 2).toTime).toMatch(/half hours/);
     expect(excuseErrors({ ...f, toTime: "08:00" }, 2).toTime).toMatch(/after the start/);
   });
