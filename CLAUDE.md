@@ -222,6 +222,7 @@ Exports `loadMonthRecords(year, month)`, `readAttendanceRecord(dateStr?)`, `writ
 - Today: status pill (Not checked in / Checked in / Checked out) plus Day off / Holiday from the schedule (no "shift" on a day off; a check-in there is an extra day), full-width Check in / Check out on phones, field check-in choice when an approved meeting exists. Checkout gates (CRM tasks for Sales, open meetings) are unchanged and say what to do.
 - Location is honest (`locationView()` in `lib/attendance-view.ts`, `useLocationPermission()` reads the Permissions API without asking): **asking** (not asked yet / reading now), **allowed** (permission granted, or a reading ≤ 2 min old with distance ± accuracy and its age), **stale** (older reading: "does not show where you are now"), **denied** ("blocked for this site"), **unavailable**. Read once per tap (`maximumAge: 0`), never tracked; a missing reading is never presence. Field stamps say "office location not checked" (`stampSource()`).
 - Late / early: `LateExcusePopup` (Dialog, Esc, focus return) offers the three same-day choices of the Phase 6e rules (use excuse time for exactly the uncovered minutes, accept the deduction shown first, decide later). It loads the day itself, so the Today card ("Decide now") and the Month day sheet reopen it until the day ends. Today shows each late / early window with its state and deduction, plus manager deductions and bonuses with times. Demo reset asks first (ConfirmDialog).
+- The month's figures come from one hook, `useOwnMonthPay` (`components/attendance/use-own-month-pay.ts`), used by Attendance › Month and My profile › Attendance so both show the same Deductions / Bonuses / Net (HR's view of another profile shows manager adjustments only and links to Finance).
 - Month: month navigator (past months), `MonthSummary` StatTiles Deductions / Bonuses / Net, then Present (working days; off-day check-ins counted apart) / Late / Absent / Hours; `MonthCalendar` (every day a button with an aria-label, category palette hue + icon + word: present green, late amber, absent rose, holiday teal, day off slate, today blue; `−Xd` / `+Xd`); records Table ≥ 1024 px, cards below; day detail in `DaySheet` (stamps and their source, late / early with the reason, manager deductions / bonuses). Absences count only past working days (today is still open); a month with no check-in on this device shows "No record" and Absent "—" (own page and Finance alike). Excuse coverage, waiting excuses and same-day choices change the day's word and deduction live (Phase 6e). The calendar has one Tab stop with arrow keys / Home / End; reason edits in the day sheet are audit-logged (`late_reason_edited` / `early_reason_edited`, old → new). Focus moves to the status heading after a stamp and when the late dialog closes.
 - Rules (tested in `lib/attendance-view.test.ts`): `delayMinutesFor`, `hoursWorked`, `workedLabel`, `dayStatus`, `monthStats`, `payrollTotals`, `adjustmentsOn`, `calendarDay` / `monthCalendar`, `workingDaysSoFar`, `attendanceCsvRows`, `recordFor` / `ownRecord` / `unattributedDays`, `summaryRow` / `sortSummary` / `summaryTotals`, `locationView`.
 - A future admin attendance view needs server-side RBAC and may display team records, exceptions, corrections, and reports.
@@ -529,16 +530,22 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - `writeAttendanceRecord()` dispatches `ATTENDANCE_CHANGED` custom event so components can react without polling.
 - `recordMeetingCheckOut(meetingId, zone, project, lat?, lng?, employeeId?)` — called when an outside meeting is closed; creates a field checkout stamp if none exists for the day.
 
-## Office Supplies (`lib/office-supplies-store.ts`, `components/office-supplies-workspace.tsx`)
+## Office Supplies (`lib/office-supplies-store.ts`, `components/supplies/`) — Phase 6e
 
-- `OfficeSupplyRequest`: `id`, `employeeId`, `employeeName`, `employeeRole`, `items` (`SupplyItem[]`), `urgency` (`"Normal" | "Urgent"`), `status` (`SupplyStatus`), `adminNote`, `cost?`, `updatedById/Name`, `createdAt`.
-- `SupplyStatus`: `"New" | "In Progress" | "Done" | "Cancelled"`.
-- `SupplyItem`: `name`, `quantity`, `notes`.
-- Table view with pill-style sub-tabs (All, New, In Progress, Done, Cancelled) and count badges.
-- Status column: admin sees a **dropdown** selector; non-admin sees a badge. Selecting "Done" opens an inline cost input row.
-- Permissions: `supplies_view_all` (see all requests), `supplies_manage` (change status, delete), `supplies_view_cost` (see cost column).
-- `supplyExpenses(from, to)` — sum of costs for fulfilled requests in a date range; used by Finance dashboard.
-- `onSuppliesChanged(cb)` — custom event subscription for live updates.
+- `components/office-supplies-workspace.tsx` re-exports `SuppliesWorkspace` from `components/supplies/supplies-workspace.tsx` (page wrapped in Suspense).
+- `OfficeSupplyRequest`: `id`, `employeeId`, `employeeName`, `employeeRole`, `items` (`SupplyItem[]`), `urgency` (`"Normal" | "Urgent"`), `status` (`SupplyStatus`: `"New" | "In Progress" | "Done" | "Cancelled"`), `adminNote`, `cost?`, `updatedById/Name`, `createdAt`. `SupplyItem`: `name`, `quantity`, `notes`. Store, keys and events unchanged.
+- UI: PageHeader with New request ("New" on phones), status Tabs with counts synced with `?tab=` (`parseSupplyTab` / `supplyTabParam`), Toolbar (search, urgency, requester), sortable `SuppliesTable` (`SortableHead`) ≥ 1024 px and `SuppliesCards` below, show-more by 20, `SuppliesSkeleton`, EmptyStates, a visible `role=status` line after changes. `RequestFormDialog` (items named when invalid), `RequestDetailsSheet`, `StatusControl` (Radix Select; moving to Done opens a cost Dialog), delete via ConfirmDialog. Status hues in `supply-pills.tsx` (New blue, In progress amber, Done green, Cancelled slate).
+- Rules in `lib/office-supplies-view.ts` (tested): `visibleSupplies`, `supplyCounts`, `filterSupplies`, `sortSupplies`, `itemsSummary`, `validateSupplyItems`, `parseSupplyCost`, `statusNeedsCost`.
+- Permissions unchanged: `supplies_view_all`, `supplies_manage` (status, delete), `supplies_view_cost`. `supplyExpenses(from, to)` feeds Finance; `onSuppliesChanged(cb)`.
+- Waiting for approval (docs/PHASE-6.md): requester withdraw, cost required for Done, office-team note input, an emptied cost clearing the old one, `doneAt` for expenses.
+
+## Chats (`lib/chat-store.ts`, `components/chat/`) — Phase 6e
+
+- `components/chat-workspace.tsx` re-exports `ChatWorkspace` from `components/chat/chat-workspace.tsx` (page wrapped in Suspense). Pieces: `conversation-list.tsx`, `message-thread.tsx`, `composer.tsx`, `chat-dialogs.tsx` (`NewChatDialog`, `GroupDialog`), `group-info-sheet.tsx`, `attachments.tsx`, `shared.tsx` (avatars).
+- Two panes ≥ 1024 px, one pane with Back below; the open conversation is in `?c=` (push when opening, replace when switching). The top-bar panel (`components/shell/floating-chat.tsx`, still its own older UI) has "Open in Chats" → `/chat?c=<id>`. The nav badge (`use-nav-badges.ts`) and the panel both follow `onChatChanged`.
+- The store listener reads the open conversation from a ref (the Phase 6e P0: a sent or incoming message did not show in the open thread); an incoming message in the open thread is marked read only when something is unread (no event loop).
+- Thread: day separators (`groupMessages`, `chatDayLabel`), runs by sender with one time each, "Sent" / "Read" ("Read by all" in groups) under my last message (`readState`), `role=log`, image Lightbox, keyboard voice-note slider. Composer: Enter sends, Shift+Enter new line, IME-safe (`composerShouldSend`), 16 px on phones, 2 MB limit (`attachmentError`). Rules in `lib/chat-view.ts` (tested).
+- Unchanged rules: group creation for full-access roles (`isFullAccessRole`); any member may edit or delete a group (waiting for a decision); `createDirectConversation` reopens an existing chat. Known gap: a failed localStorage write is not reported.
 
 ## Finance dashboard (`components/finance/`) — Phase 6d Step B
 
@@ -679,6 +686,7 @@ docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=productio
 - Phase 2 cleanup: legacy `page-kit.tsx` / `crm-workspace.tsx` removed (old URLs redirect); duplicate date/time/initials/id helpers merged into `lib/format.ts` / `lib/ids.ts`; Team Performance and Finance read the live employee store; no browser dialogs; no explicit `any`.
 - Lead Ask system fully implemented: popup, responses panel, app-shell banner, inline assign/reassign modals.
 - No duplicate tabs across pages: HR Management owns employees/schedule/holidays/announcements/approvals(leave/excuse/letter); Admin panel owns zones/locks/roles/users/departments/projects; Approvals page owns meeting approvals only.
+- Phase 6 closed (2026-12-12): checklist, scores, rule changes, open items and per-role tests in `docs/PHASE-6.md`.
 - Office Supplies page fully functional with table view, dropdown status, inline cost input, role-based permissions.
 - Finance dashboard split into tabbed Employees Attendance + Office Supplies Expenses views.
 - HR Approvals has inline Approve/Decline and clickable detail popups — no modal needed.
