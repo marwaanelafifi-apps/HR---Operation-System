@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, Check, CheckCheck, Info, MessageSquare, MoreVertical, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Lightbox, type PreviewItem } from "@/components/recruitment/ui";
 import type { ChatAttachment, ChatMessage, Conversation } from "@/lib/chat-store";
@@ -19,9 +20,10 @@ export type FailedSend = { msg: ChatMessage; error: string };
 /**
  * Right pane: who the chat is with, the messages by day, and the composer. Messages the browser
  * could not save are shown last with their error (never "Sent"); each saved message has a menu
- * (copy, delete your own).
+ * (copy, delete your own, confirmed here). `compact` is the top-bar panel: Back always shows and
+ * `headerActions` replace the conversation menu.
  */
-export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, onDelete, onSend, failed = [], onDismissFailed, onDeleteMessage, onCopied }: {
+export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, onDelete, onSend, failed = [], onDismissFailed, onDeleteMessage, compact = false, headerActions }: {
   conv: Conversation;
   messages: ChatMessage[];
   myId: string;
@@ -33,9 +35,10 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
   onSend: (text: string, attachment?: ChatAttachment) => boolean;
   failed?: FailedSend[];
   onDismissFailed?: (id: string) => void;
-  onDeleteMessage?: (msg: ChatMessage) => void;
-  /** Announces the copy result. */
-  onCopied?: (ok: boolean) => void;
+  /** Called after the person confirms; true when deleted. */
+  onDeleteMessage?: (msg: ChatMessage) => boolean;
+  compact?: boolean;
+  headerActions?: ReactNode;
 }) {
   const name = conversationName(conv, myId);
   const days = useMemo(() => groupMessages(messages, myId), [messages, myId]);
@@ -54,15 +57,18 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
   }, [messages.length, failed.length, conv.id]);
 
   const openImage = (att: ChatAttachment) => setPreview({ src: att.data, title: att.name, filename: att.name });
+  const [deleting, setDeleting] = useState<ChatMessage | null>(null);
+  const [announce, setAnnounce] = useState("");
   const copy = (text: string) => {
-    if (!navigator.clipboard) { onCopied?.(false); return; }
-    navigator.clipboard.writeText(text).then(() => onCopied?.(true), () => onCopied?.(false));
+    const failedCopy = () => setAnnounce("This browser did not allow copying. Select the text instead.");
+    if (!navigator.clipboard) { failedCopy(); return; }
+    navigator.clipboard.writeText(text).then(() => setAnnounce("Copied."), failedCopy);
   };
 
   return (
     <section aria-labelledby="thread-title" className="flex h-full min-h-0 flex-col">
       <header className="flex items-center gap-2 border-b border-border px-2 py-2 sm:px-3">
-        <Button variant="ghost" size="icon" className="h-11 w-11 shrink-0 lg:hidden" aria-label="Back to conversations" onClick={onBack}>
+        <Button variant="ghost" size="icon" className={cn("h-11 w-11 shrink-0", !compact && "lg:hidden")} aria-label="Back to conversations" onClick={onBack}>
           <ArrowLeft aria-hidden className="h-5 w-5" />
         </Button>
         {conv.kind === "group" ? <GroupAvatar size="md" /> : <MiniAvatar name={name} size="md" />}
@@ -70,7 +76,7 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
           <h2 id="thread-title" className="truncate text-base font-semibold text-primary">{name}</h2>
           {subtitle && <p className="truncate text-xs text-secondary">{subtitle}</p>}
         </div>
-        {conv.kind === "group" ? (
+        {headerActions ?? (conv.kind === "group" ? (
           <Button variant="outline" size="sm" className="h-10 shrink-0" onClick={onInfo}>
             <Info aria-hidden className="h-4 w-4" /> <span className="hidden sm:inline">Group info</span><span className="sr-only sm:hidden">Group info</span>
           </Button>
@@ -87,8 +93,9 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
-        )}
+        ))}
       </header>
+      <p role="status" aria-live="polite" className="sr-only">{announce}</p>
 
       <div ref={scrollRef} role="log" aria-live="polite" aria-label={`Messages with ${name}`} tabIndex={0}
         className="min-h-0 flex-1 overflow-y-auto bg-surface-page px-3 py-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-600 sm:px-5">
@@ -120,7 +127,7 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
                           {msg.attachment && <AttachmentBubble att={msg.attachment} mine={run.mine} onOpenImage={openImage} />}
                         </div>
                         {onDeleteMessage && (
-                          <MessageActions msg={msg} mine={run.mine} canDelete={canDeleteMessage(msg, myId)} onCopy={copy} onDelete={onDeleteMessage} />
+                          <MessageActions msg={msg} mine={run.mine} canDelete={canDeleteMessage(msg, myId)} onCopy={copy} onDelete={setDeleting} />
                         )}
                       </div>
                     );
@@ -145,8 +152,16 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
         )}
       </div>
 
-      <Composer placeholder={`Message ${name.split(" ")[0]}`} recipient={name} onSend={onSend} />
+      <Composer placeholder={`Message ${name.split(" ")[0]}`} recipient={name} onSend={onSend} hideHint={compact} />
       <Lightbox preview={preview} onClose={() => setPreview(null)} />
+      <ConfirmDialog open={!!deleting} onOpenChange={o => { if (!o) setDeleting(null); }}
+        title="Delete this message for everyone?"
+        description="It is removed from this conversation for every member. This cannot be undone."
+        confirmLabel="Delete message"
+        onConfirm={() => {
+          if (deleting && onDeleteMessage) setAnnounce(onDeleteMessage(deleting) ? "Message deleted." : "The message could not be deleted. Try again.");
+          setDeleting(null);
+        }} />
     </section>
   );
 }

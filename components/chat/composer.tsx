@@ -17,12 +17,14 @@ const iconBtn = "h-10 w-10 shrink-0 text-secondary hover:text-primary";
  * 16 px text on phones so iOS does not zoom. The draft survives switching conversations, and stays
  * (with its attachment) when the browser could not save the message (Phase 7 A5).
  */
-export function Composer({ placeholder, recipient, onSend }: {
+export function Composer({ placeholder, recipient, onSend, hideHint = false }: {
   placeholder: string;
   /** Who the message goes to, for the screen-reader label. */
   recipient: string;
   /** True when stored; false keeps the draft so nothing typed is lost. */
   onSend: (text: string, attachment?: ChatAttachment) => boolean;
+  /** No "Enter to send" line (the narrow top-bar panel). */
+  hideHint?: boolean;
 }) {
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<ChatAttachment | null>(null);
@@ -179,7 +181,7 @@ export function Composer({ placeholder, recipient, onSend }: {
           </>
         )}
       </div>
-      {!recording && <p aria-hidden className="hidden px-3 pb-2 text-xs text-muted sm:block">Enter to send · Shift+Enter for a new line</p>}
+      {!recording && !hideHint && <p aria-hidden className="hidden px-3 pb-2 text-xs text-muted sm:block">Enter to send · Shift+Enter for a new line</p>}
     </div>
   );
 }

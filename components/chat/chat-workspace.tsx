@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { MessageSquare, UserPlus, Users } from "lucide-react";
 import { useIdentity } from "@/components/identity-context";
@@ -11,18 +11,16 @@ import { PageHeader } from "@/components/ui/page-header";
 import { loadEmployees } from "@/lib/employees-store";
 import { isFullAccessRole } from "@/lib/leads-store";
 import {
-  createDirectConversation, createGroupConversation, deleteConversation, deleteMessage, leaveGroup, loadConversations,
-  loadMessages, markConversationRead, onChatChanged, sendMessage, updateGroupConversation,
-  type ChatAttachment, type ChatMember, type ChatMessage, type Conversation,
+  createDirectConversation, createGroupConversation, deleteConversation, leaveGroup, updateGroupConversation,
+  type ChatMember, type Conversation,
 } from "@/lib/chat-store";
-import {
-  canLeaveGroup, canManageGroup, conversationName, groupMembersAfterEdit, sendFailureText, visibleConversations,
-} from "@/lib/chat-view";
+import { canLeaveGroup, canManageGroup, conversationName, groupMembersAfterEdit, visibleConversations } from "@/lib/chat-view";
 import { cn } from "@/lib/utils";
 import { GroupDialog, NewChatDialog } from "./chat-dialogs";
 import { ConversationList } from "./conversation-list";
 import { GroupInfoSheet } from "./group-info-sheet";
-import { MessageThread, type FailedSend } from "./message-thread";
+import { MessageThread } from "./message-thread";
+import { useChatData } from "./use-chat-data";
 
 /**
  * Chats: conversations on the left and the open thread on the right (≥ 1024 px); one pane with
@@ -40,9 +38,7 @@ export function ChatWorkspace() {
   const searchParams = useSearchParams();
   const activeId = searchParams.get("c");
 
-  const [loaded, setLoaded] = useState(false);
-  const [convs, setConvs] = useState<Conversation[]>([]);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const { loaded, convs, messages, failed, send, dismissFailed, removeMessage } = useChatData(me, activeId);
   const [query, setQuery] = useState("");
   const [newChat, setNewChat] = useState(false);
   const [newGroup, setNewGroup] = useState(false);
@@ -50,35 +46,10 @@ export function ChatWorkspace() {
   const [infoOpen, setInfoOpen] = useState(false);
   const [deleting, setDeleting] = useState<Conversation | null>(null);
   const [leaving, setLeaving] = useState<Conversation | null>(null);
-  const [deletingMsg, setDeletingMsg] = useState<ChatMessage | null>(null);
-  const [failed, setFailed] = useState<Record<string, FailedSend[]>>({});
   const [notice, setNotice] = useState("");
   const viewer = { id: identity.employeeId, role: identity.employeeRole };
 
-  // The store listener is subscribed once, so it reads the open conversation from a ref (CH-F1:
-  // reading state there kept the first render's value and the thread never reloaded).
-  const activeIdRef = useRef<string | null>(activeId);
-  activeIdRef.current = activeId;
-  const meRef = useRef(me);
-  meRef.current = me;
-
-  function refresh() {
-    const myId = meRef.current.id;
-    setConvs(loadConversations().filter(c => c.members.some(m => m.id === myId)));
-    setLoaded(true);
-    const openId = activeIdRef.current;
-    if (!openId) { setMessages([]); return; }
-    const msgs = loadMessages(openId);
-    setMessages(msgs);
-    // A message that arrives in the open thread is read; marking only when something is unread
-    // keeps the store event from looping.
-    if (msgs.some(m => m.senderId !== myId && !m.readBy.includes(myId))) markConversationRead(openId, myId);
-  }
-
-  useEffect(() => { if (identity.employeeId) refresh(); return onChatChanged(refresh); }, [identity.employeeId]);
-  // Opening a conversation (click, link or browser back) loads it and marks it read.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { if (identity.employeeId) refresh(); setInfoOpen(false); }, [activeId]);
+  useEffect(() => { setInfoOpen(false); }, [activeId]);
 
   const openConv = (id: string | null) => {
     const q = new URLSearchParams(searchParams.toString());
@@ -94,20 +65,6 @@ export function ChatWorkspace() {
   const subtitle = !active ? "" : active.kind === "group"
     ? `${active.members.length} members`
     : (() => { const other = loadEmployees().find(e => e.id === active.members.find(m => m.id !== me.id)?.id); return other ? `${other.role} · ${other.department}` : ""; })();
-
-  function handleSend(text: string, attachment?: ChatAttachment): boolean {
-    if (!activeId) return false;
-    const res = sendMessage(activeId, me, text, attachment);
-    const convId = activeId;
-    setFailed(f => ({ ...f, [convId]: res.ok ? [] : [...(f[convId] ?? []), { msg: res.message, error: sendFailureText(!!attachment) }] }));
-    return res.ok;
-  }
-
-  function confirmDeleteMessage() {
-    if (!deletingMsg || !activeId) return;
-    setNotice(deleteMessage(activeId, deletingMsg.id, me.id) ? "Message deleted." : "The message could not be deleted. Try again.");
-    setDeletingMsg(null);
-  }
 
   function confirmLeave() {
     if (!leaving) return;
@@ -171,11 +128,8 @@ export function ChatWorkspace() {
         <div className={cn("min-w-0 flex-1 lg:block", activeId ? "block" : "hidden")}>
           {active ? (
             <MessageThread conv={active} messages={messages} myId={me.id} subtitle={subtitle}
-              onBack={() => openConv(null)} onInfo={() => setInfoOpen(true)} onDelete={() => setDeleting(active)} onSend={handleSend}
-              failed={failed[active.id] ?? []}
-              onDismissFailed={id => setFailed(f => ({ ...f, [active.id]: (f[active.id] ?? []).filter(x => x.msg.id !== id) }))}
-              onDeleteMessage={setDeletingMsg}
-              onCopied={ok => setNotice(ok ? "Copied." : "This browser did not allow copying. Select the text instead.")} />
+              onBack={() => openConv(null)} onInfo={() => setInfoOpen(true)} onDelete={() => setDeleting(active)} onSend={send}
+              failed={failed} onDismissFailed={dismissFailed} onDeleteMessage={removeMessage} />
           ) : activeId && loaded ? (
             <EmptyState className="h-full" icon={<MessageSquare className="h-8 w-8" aria-hidden />} title="Conversation not found"
               description="It may have been deleted, or you are not a member." action={<Button variant="outline" onClick={() => openConv(null)}>Back to conversations</Button>} />
@@ -198,10 +152,6 @@ export function ChatWorkspace() {
         title={leaving ? `Leave ${leaving.name}?` : ""}
         description="You stop getting its messages and it leaves your list. The group and its messages stay for the others; someone who manages it can add you back."
         confirmLabel="Leave group" onConfirm={confirmLeave} />
-      <ConfirmDialog open={!!deletingMsg} onOpenChange={o => { if (!o) setDeletingMsg(null); }}
-        title="Delete this message for everyone?"
-        description="It is removed from this conversation for every member. This cannot be undone."
-        confirmLabel="Delete message" onConfirm={confirmDeleteMessage} />
       <ConfirmDialog open={!!deleting} onOpenChange={o => { if (!o) setDeleting(null); }}
         title={deleting ? `Delete ${deleting.kind === "group" ? "the group" : "the chat with"} ${conversationName(deleting, me.id)}?` : ""}
         description={deleting?.kind === "group"

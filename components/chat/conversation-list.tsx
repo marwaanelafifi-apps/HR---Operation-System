@@ -11,7 +11,7 @@ import { cn } from "@/lib/utils";
 import { GroupAvatar, MiniAvatar } from "./shared";
 
 /** Left pane: search, then every conversation with its last message, time and unread count. */
-export function ConversationList({ loading, conversations, hasAny, myId, activeId, query, onQuery, onOpen, onNewChat }: {
+export function ConversationList({ loading, conversations, hasAny, myId, activeId, query, onQuery, onOpen, onNewChat, searchId = "chat-search" }: {
   loading: boolean;
   conversations: Conversation[];
   /** Whether the viewer has any conversation at all (vs. none matching the search). */
@@ -22,14 +22,16 @@ export function ConversationList({ loading, conversations, hasAny, myId, activeI
   onQuery: (q: string) => void;
   onOpen: (id: string) => void;
   onNewChat: () => void;
+  /** Unique id for the search field (the top-bar panel uses its own). */
+  searchId?: string;
 }) {
   return (
     <nav aria-label="Conversations" className="flex h-full min-h-0 flex-col">
       <div className="border-b border-border p-3">
-        <label htmlFor="chat-search" className="sr-only">Search conversations</label>
+        <label htmlFor={searchId} className="sr-only">Search conversations</label>
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
-          <Input id="chat-search" type="search" value={query} onChange={e => onQuery(e.target.value)}
+          <Input id={searchId} type="search" value={query} onChange={e => onQuery(e.target.value)}
             placeholder="Search people, groups or last message" className="pl-9" autoComplete="off" />
         </div>
       </div>

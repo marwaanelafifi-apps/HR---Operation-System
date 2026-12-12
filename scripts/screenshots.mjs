@@ -7,6 +7,7 @@
  * --phase   Output folder: docs/screenshots/phase-{value}  (default: 5a)
  * --pages   Comma-separated page keys to capture; omit to capture all for the phase.
  *           Phase 5a keys: shell, leads, deals, broker
+ *           Phase 7 keys: shell, chat, supplies, profile (Step A re-checks), public (Step B)
  *           Phase 5b keys: perf, meetings, approvals, lifecycle, targets, requests
  *           Phase 6 keys:  lifecycle, targets, requests (Team Pipeline re-check), admin (Settings),
  *                          recruitment (HR › Recruitment, synthetic data from scripts/fixtures/recruitment-fixture.mjs)
@@ -1143,8 +1144,53 @@ async function runChatScreenshots(browser) {
     const readBy = await page.evaluate(() => JSON.parse(localStorage.getItem("opshub_chat_messages_v1_chat-fx-dm") ?? "[]").find(m => m.id === "fx-incoming")?.readBy ?? []);
     console.log(`  ${kind} incoming message shows: ${await page.getByText("Incoming while the thread is open", { exact: true }).count() ? "yes" : "NO"}; marked read: ${readBy.includes("karim-mansour") ? "yes" : "NO"}`);
     await captureBoth(page, kind, "chat-after-send", false);
+    if (PHASE === "7") await chatPhase7Checks(page, kind);
     await ctx.close();
   }
+}
+
+/** Phase 7 A5 / A6: a failed save, the message menu, and a thread inside the top-bar panel. */
+async function chatPhase7Checks(page, kind) {
+  // A5: storage full → the message shows its error, the draft stays, and it is never "Sent".
+  await page.evaluate(() => {
+    const orig = Storage.prototype.setItem;
+    window.__restoreSetItem = () => { Storage.prototype.setItem = orig; };
+    Storage.prototype.setItem = function (k, v) {
+      if (String(k).startsWith("opshub_chat_messages")) throw new DOMException("full", "QuotaExceededError");
+      return orig.call(this, k, v);
+    };
+  });
+  const composer = page.locator("textarea").first();
+  await composer.fill("This one cannot be saved");
+  await composer.press("Enter"); await page.waitForTimeout(500);
+  const failedShown = await page.getByText(/^Not sent: this browser's storage is full/).count();
+  console.log(`  ${kind} A5 failed save shows an error: ${failedShown ? "yes" : "NO"}; draft kept: ${(await composer.inputValue()) === "This one cannot be saved" ? "yes" : "NO"}`);
+  await captureBoth(page, kind, "chat-send-failed", false);
+  await page.evaluate(() => window.__restoreSetItem());
+  await composer.fill("");
+  // A5: the message menu on my own message.
+  const menu = page.locator("div.group\\/msg", { hasText: "Sent from the screenshot check" }).getByRole("button", { name: /^Actions for the message/ });
+  await menu.click({ force: true }); await page.waitForTimeout(300);
+  console.log(`  ${kind} A5 menu items: ${(await page.getByRole("menuitem").allInnerTexts()).join(" | ")}`);
+  await captureBoth(page, kind, "chat-message-menu", false);
+  await page.keyboard.press("Escape");
+  // A6: the top-bar panel uses the same thread.
+  await nav(page, `${BASE}/leads`);
+  await page.getByRole("button", { name: /^Chats/ }).click(); await page.waitForTimeout(400);
+  await page.getByRole("dialog", { name: "Chats" }).getByRole("button", { name: /Ahmed Khalil/ }).first().click(); await page.waitForTimeout(500);
+  await captureBoth(page, kind, "chat-panel-thread", false);
+  await page.locator("[role=dialog][aria-label=Chats] textarea").focus();
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  const backToList = await page.getByRole("dialog", { name: "Chats" }).getByRole("heading", { name: "Chats" }).count();
+  await page.getByRole("dialog", { name: "Chats" }).locator("input").first().focus();
+  await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+  const focused = await page.evaluate(() => document.activeElement?.hasAttribute("data-chat-launcher"));
+  console.log(`  ${kind} A6 panel Esc: thread → list ${backToList ? "yes" : "NO"}; list → closed, focus on Chats button ${focused ? "yes" : "NO"}`);
+}
+
+/** Phase 7 Step B: sign-in and public pages (filled in with the redesign). */
+async function runPublicScreenshots() {
+  console.log("  public suite: not written yet");
 }
 
 // ── Runner ────────────────────────────────────────────────────────────────────
@@ -1173,8 +1219,15 @@ async function run() {
     if (PAGES === null || PAGES.has("finance")) await runFinanceScreenshots(browser);
     if (PAGES === null || PAGES.has("supplies")) await runSuppliesScreenshots(browser);
     if (PAGES === null || PAGES.has("chat")) await runChatScreenshots(browser);
+  } else if (PHASE === "7") {
+    // Step A re-checks the Phase 6 suites it touched; "public" is Step B (sign-in and public pages).
+    if (PAGES === null || PAGES.has("shell")) await runShellChatScreenshots(browser);
+    if (PAGES === null || PAGES.has("chat")) await runChatScreenshots(browser);
+    if (PAGES === null || PAGES.has("supplies")) await runSuppliesScreenshots(browser);
+    if (PAGES === null || PAGES.has("profile")) await runProfileScreenshots(browser);
+    if (PAGES === null || PAGES.has("public")) await runPublicScreenshots(browser);
   } else {
-    console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6`);
+    console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6, 7`);
     process.exit(1);
   }
 
