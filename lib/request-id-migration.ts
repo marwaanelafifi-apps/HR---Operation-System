@@ -16,7 +16,8 @@ import type { ExcuseRequest, VisitRequest } from "./requests-store";
 
 export const REQUEST_IDS_MIGRATION_FLAG = "opshub_request_ids_migrated_v1";
 
-const ATTENDANCE_KEY = /^opshub-demo-attendance-(\d{4}-\d{2}-\d{2})$/;
+// Old per-day keys and, since Phase 6e, per-person keys (`opshub-demo-attendance:<employeeId>:<date>`).
+const ATTENDANCE_KEY = /^opshub-demo-attendance(?:-|:[^:]+:)(\d{4}-\d{2}-\d{2})$/;
 const NOTIF_READ_PREFIX = "opshub_notif_read_";
 
 export type IdRename<T> = { oldId: string; newId: string; record: T };
