@@ -54,7 +54,8 @@ export function OverviewTab({ emp, hrView, access, viewerName }: { emp: Employee
           <Fact label="Probation" value={probationLabel(emp) ?? (emp.probationOutcome ? `Done: ${emp.probationOutcome}` : undefined)} />
           <Fact label="Email" value={emp.email} href={emp.email ? `mailto:${emp.email}` : undefined} />
           <Fact label="Phone" value={emp.phone} href={emp.phone ? `tel:${emp.phone.replace(/[^\d+]/g, "")}` : undefined} />
-          {access.personal && <Fact label="Address" value={emp.address || emp.location} />}
+          {access.personal && <Fact label="Home address" value={emp.address} />}
+          <Fact label="Work location" value={emp.location} />
           {access.salary && <Fact label="Monthly salary" value={emp.salary ? <span className="tabular-nums">{fmtEGPFull(emp.salary)}</span> : undefined} />}
           {hrView && <Fact label="Sign-in account" value={accountStatus(emp, hasLoginCredential(emp), isWelcomeTokenExpired(emp))} />}
           {hrView && <Fact label="Salary shown to the employee" value={emp.showSalaryToEmployee ? "Yes" : "No"} />}
@@ -127,18 +128,25 @@ function OthersAttendance({ emp }: { emp: Employee }) {
   const canOpenFinance = canAccessRoute("/finance", identity.employeeRole) && hasPermission(identity.employeeRole, "view_team_attendance");
   return (
     <div className="space-y-4">
+      {/* Say first what this tab cannot show, and where to find it (critique PF3-F1). */}
+      <div className="flex flex-col gap-3 rounded-md border border-border bg-surface-raised p-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="max-w-[72ch] text-sm text-secondary">
+          Check-ins, late arrivals and their deductions are kept on each person&apos;s own device in this prototype, so they are not shown here.
+        </p>
+        {canOpenFinance && (
+          <Button asChild variant="outline" size="sm" className="shrink-0 self-start sm:self-auto">
+            <Link href={financeHref}>See {emp.name.split(" ")[0]}&apos;s month in Finance</Link>
+          </Button>
+        )}
+      </div>
       {adj && (
         <div className="grid gap-3 sm:grid-cols-2">
           <StatTile label={`Manager deductions · ${month}`} tone={adj.deduction > 0 ? "danger" : "default"} value={adj.deduction > 0 ? `−${adj.deduction}d` : "0"}
-            sub="Entered by managers. Late arrivals are counted from check-ins (not on this device)." />
+            sub="Entered by managers" />
           <StatTile label={`Manager bonuses · ${month}`} tone={adj.bonus > 0 ? "success" : "default"} value={adj.bonus > 0 ? `+${adj.bonus}d` : "0"} sub="Entered by managers" />
         </div>
       )}
       <BalanceTiles emp={emp} />
-      <p className="max-w-[72ch] text-sm text-secondary">
-        Check-ins, late arrivals and their deductions are kept on each person&apos;s own device in this prototype, so they are not shown here.
-        {canOpenFinance && <> <Link href={financeHref} className="font-medium text-link underline-offset-2 hover:text-link-hover hover:underline">See {emp.name.split(" ")[0]}&apos;s month in Finance</Link>.</>}
-      </p>
     </div>
   );
 }

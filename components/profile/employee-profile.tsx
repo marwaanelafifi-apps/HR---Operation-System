@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Lock, UserX } from "lucide-react";
+import { ArrowLeft, Check, Lock, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIdentity } from "@/components/identity-context";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -35,6 +35,9 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
   const [emp, setEmp] = useState<Employee | null | undefined>(undefined);
   const [docs, setDocs] = useState<EmployeeDocument[]>([]);
   const [editing, setEditing] = useState(false);
+  // One visible confirmation after a change (request, receive, edit); the app has no toasts yet.
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => { if (!notice) return; const t = window.setTimeout(() => setNotice(null), 8000); return () => window.clearTimeout(t); }, [notice]);
 
   const refresh = useCallback(() => {
     const e = loadEmployees().find(x => x.id === employeeId) ?? null;
@@ -104,7 +107,12 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
       <ProfileHeader emp={emp} hrView={hrView} isSelf={isSelf} canManageLogins={LOGIN_MANAGER_ROLES.includes(identity.employeeRole)}
         showCode={access.personal} backToEmployees={!isSelf && canAccessRoute("/hr", identity.employeeRole)}
         pendingDocs={progress.toRequest} onEdit={() => setEditing(true)} refresh={refresh}
-        onRequestAll={() => { docs.filter(d => d.status === "pending").forEach(d => requestDoc(emp.id, d.id, identity.employeeName)); refresh(); }} />
+        onRequestAll={() => { const open = docs.filter(d => d.status === "pending"); open.forEach(d => requestDoc(emp.id, d.id, identity.employeeName)); refresh(); setNotice(`${open.length} document${open.length === 1 ? "" : "s"} requested from ${emp.name.split(" ")[0]}.`); }} />
+
+      <p role="status" className={notice ? "flex items-center gap-2 rounded-md border border-green-200 bg-green-50 px-3 py-2 text-sm text-success-700 dark:border-green-900 dark:bg-green-950 dark:text-green-300" : "sr-only"}>
+        {notice && <><Check className="h-4 w-4 shrink-0" aria-hidden /><span className="flex-1">{notice}</span>
+          <Button variant="ghost" size="sm" className="h-8 px-2" onClick={() => setNotice(null)}>Dismiss</Button></>}
+      </p>
 
       {/* HR view: the name is the h1, so section headings are h2 (own view: h1 page, h2 name, h3 sections). */}
       <PanelLevelContext.Provider value={isSelf ? 3 : 2}>
@@ -114,7 +122,18 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
       ) : (
       <Tabs value={tab} onValueChange={v => setTab(v as ProfileTab)} className="space-y-4">
         {/* Below 768 px six tabs do not fit: a labelled Select, as HR and Settings do. */}
-        <div className="md:hidden">
+        <div className="space-y-2 md:hidden">
+          {/* The closed Select hides the counts, so on phones name what needs attention (PF3-F11). */}
+          {tabs.some(t => t.key !== tab && count(t.key) > 0) && (
+            <div className="flex flex-wrap gap-2">
+              {tabs.filter(t => t.key !== tab && count(t.key) > 0).map(t => (
+                <Button key={t.key} variant="outline" size="sm" className="h-9 border-amber-200 bg-warning-50 text-warning-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300"
+                  onClick={() => setTab(t.key)}>
+                  {t.key === "probation" ? "Probation decision due" : `${t.label}: ${count(t.key)} ${hrView ? "to review" : "requested"}`}
+                </Button>
+              ))}
+            </div>
+          )}
           <label htmlFor="profile-section" className="sr-only">Profile section</label>
           <Select value={tab} onValueChange={v => setTab(v as ProfileTab)}>
             <SelectTrigger id="profile-section" className="h-11 w-full">
@@ -142,7 +161,7 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
           </TabsList>
         </div>
         <TabsContent value="overview" className="mt-0"><OverviewTab emp={emp} hrView={hrView} access={access} viewerName={identity.employeeName} /></TabsContent>
-        {access.idAndDocuments && <TabsContent value="documents" className="mt-0"><DocumentsSection emp={emp} docs={docs} hrView={hrView} viewerName={identity.employeeName} refresh={refresh} /></TabsContent>}
+        {access.idAndDocuments && <TabsContent value="documents" className="mt-0"><DocumentsSection emp={emp} docs={docs} hrView={hrView} viewerName={identity.employeeName} refresh={refresh} onNotice={setNotice} /></TabsContent>}
         {access.records && <TabsContent value="attendance" className="mt-0"><AttendanceTab emp={emp} isSelf={isSelf} hrView={hrView} /></TabsContent>}
         {access.records && <TabsContent value="requests" className="mt-0"><RequestsTab emp={emp} isSelf={isSelf} hrView={hrView} /></TabsContent>}
         {hrView && <TabsContent value="probation" className="mt-0"><ProbationPanel emp={emp} refresh={refresh} /></TabsContent>}
@@ -151,7 +170,7 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
       )}
       </PanelLevelContext.Provider>
 
-      {hrView && <EditProfileDialog emp={emp} open={editing} onOpenChange={setEditing} onSaved={refresh} />}
+      {hrView && <EditProfileDialog emp={emp} open={editing} onOpenChange={setEditing} onSaved={() => { refresh(); setNotice("Profile changes saved."); }} />}
     </div>
   );
 }

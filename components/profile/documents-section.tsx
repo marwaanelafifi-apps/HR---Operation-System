@@ -43,20 +43,27 @@ type Pending =
  * was requested. National ID images are blurred until revealed. Anything that removes a file or
  * a record asks first. Files are kept in this browser only (5 MB each).
  */
-export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
+export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refresh, onNotice = () => {} }: {
   emp: Employee;
   docs: EmployeeDocument[];
   hrView: boolean;
   viewerName: string;
   refresh: () => void;
+  /** A short confirmation shown by the page after a change (no toasts in this app yet). */
+  onNotice?: (msg: string) => void;
 }) {
+  // The employee sees only what HR has asked for or has; the rest is one line, not seven rows
+  // they cannot act on (critique PF3-F10). HR sees the whole checklist.
+  const docs = hrView ? allDocs : allDocs.filter(d => d.status !== "pending");
+  const notAskedYet = allDocs.length - docs.length;
+  const toRequest = allDocs.filter(d => d.status === "pending");
   const [adding, setAdding] = useState(false);
   const [receiving, setReceiving] = useState<EmployeeDocument | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewItem | null>(null);
-  const p = docProgress(docs);
+  const p = docProgress(allDocs);
 
   function readFile(doc: EmployeeDocument, file: File, save: (a: DocAttachment) => void) {
     setError(null);
@@ -97,8 +104,17 @@ export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
 
   return (
     <Panel id="docs-heading" title="HR documents"
-      description={`${p.received} of ${p.total} received · ${p.requiredReceived} of ${p.requiredTotal} required`}
-      actions={hrView && <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus aria-hidden className="h-4 w-4" /> Add document</Button>}>
+      description={hrView || docs.length > 0 ? `${p.received} of ${p.total} received · ${p.requiredReceived} of ${p.requiredTotal} required` : "HR has not asked you for any documents yet."}
+      actions={hrView && (
+        <div className="flex flex-wrap gap-2">
+          {toRequest.length > 0 && (
+            <Button size="sm" onClick={() => { toRequest.forEach(d => requestDoc(emp.id, d.id, viewerName)); refresh(); onNotice(`${toRequest.length} document${toRequest.length === 1 ? "" : "s"} requested from ${emp.name.split(" ")[0]}.`); }}>
+              <Bell aria-hidden className="h-4 w-4" /> Request all {toRequest.length}
+            </Button>
+          )}
+          <Button variant="outline" size="sm" onClick={() => setAdding(true)}><Plus aria-hidden className="h-4 w-4" /> Add document</Button>
+        </div>
+      )}>
       <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800" role="progressbar"
         aria-label="Documents received" aria-valuemin={0} aria-valuemax={p.total} aria-valuenow={p.received}>
         <div className="h-full rounded-full bg-brand-700 dark:bg-brand-400" style={{ width: `${p.total ? (p.received / p.total) * 100 : 0}%` }} />
@@ -116,7 +132,7 @@ export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
       )}
 
       {docs.length === 0 ? (
-        <p className="py-6 text-center text-sm text-secondary"><FileText aria-hidden className="mx-auto mb-2 h-6 w-6 text-muted" />No documents tracked yet.</p>
+        <p className="py-6 text-center text-sm text-secondary"><FileText aria-hidden className="mx-auto mb-2 h-6 w-6 text-muted" />{hrView ? "No documents tracked yet." : "Nothing needed from you right now."}</p>
       ) : (
         <ul className="divide-y divide-border border-t border-border">
           {docs.map(d => {
@@ -141,7 +157,7 @@ export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
                     {/* "Not requested" is already said by the line under the name. */}
                     {d.status !== "pending" && <StatusPill status={DOC_STATUS_LABEL[d.status]} tone={DOC_STATUS_TONE[d.status]} />}
                     {hrView && (d.status === "pending" || d.status === "requested") && (
-                      <Button size="sm" variant="outline" onClick={() => { requestDoc(emp.id, d.id, viewerName); refresh(); }}>
+                      <Button size="sm" variant="outline" onClick={() => { requestDoc(emp.id, d.id, viewerName); refresh(); onNotice(`${d.name} ${d.status === "requested" ? "asked for again" : "requested"} from ${emp.name.split(" ")[0]}.`); }}>
                         <Bell aria-hidden className="h-4 w-4" /> {d.status === "requested" ? "Ask again" : "Request"}
                       </Button>
                     )}
@@ -191,17 +207,18 @@ export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
           })}
         </ul>
       )}
+      {!hrView && notAskedYet > 0 && <p className="mt-3 text-xs text-muted">{notAskedYet} more document{notAskedYet === 1 ? "" : "s"} HR may ask you for later. Nothing to do until they do.</p>}
       {hrView && <p className="mt-3 text-xs text-muted">Files: PDF or image, up to {MAX_MB} MB each. Stored in this browser only.</p>}
 
       <Lightbox preview={preview} onClose={() => setPreview(null)} />
       <AddDocumentDialog open={adding} onOpenChange={setAdding} employeeId={emp.id} onAdded={refresh} />
-      <ReceiveDocumentDialog doc={receiving} employee={emp} viewerName={viewerName} onOpenChange={o => { if (!o) setReceiving(null); }} onDone={refresh} />
+      <ReceiveDocumentDialog doc={receiving} employee={emp} viewerName={viewerName} onOpenChange={o => { if (!o) setReceiving(null); }} onDone={() => { refresh(); if (receiving) onNotice(`${receiving.name} marked as received.`); }} />
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={o => { if (!o) setPending(null); }}
         variant={pending?.kind === "reset" && !pending.doc.attachment ? "default" : "danger"}
         title={!pending ? "" : pending.kind === "delete" ? `Delete ${pending.doc.name} from the checklist?` : pending.kind === "detach" ? `Remove the file attached to ${pending.doc.name}?` : `Mark ${pending.doc.name} as not received?`}
-        description={!pending ? "" : pending.kind === "delete" ? "The document, its status and any attached file are removed from this employee's checklist. This cannot be undone."
+        description={!pending ? "" : pending.kind === "delete" ? `The document, its status and any attached file are removed from this employee's checklist.${pending.doc.required ? " It is a required document." : ""} This cannot be undone.`
           : pending.kind === "detach" ? `${pending.doc.attachment?.fileName ?? "The file"} is deleted from this browser. The document keeps its status.`
           : `It goes back to Not requested, so it can be requested again.${pending.doc.attachment ? ` The attached file, ${pending.doc.attachment.fileName}, is deleted too.` : ""}`}
         confirmLabel={!pending ? "" : pending.kind === "delete" ? "Delete document" : pending.kind === "detach" ? "Remove file" : "Mark not received"}
