@@ -2,8 +2,9 @@
 // my-requests.test.ts. Attendance has its own page (/attendance); old /requests/excuse links
 // redirect here (lib/legacy-redirects.ts).
 
+import { minutesLabel } from "./excuse-payroll";
 import type { PermissionKey } from "./permissions-store";
-import { addMonthsISO, fmtDateGB, parseLocalDate } from "./format";
+import { addDaysISO, addMonthsISO, fmtDateGB, parseLocalDate } from "./format";
 import { EMERGENCY_BACKDATE_DAYS, isEmergencyLeave } from "./leave-rules";
 
 export type MyRequestsTab = "leave" | "excuse" | "letter" | "history";
@@ -62,38 +63,44 @@ export type ExcuseForm = { date: string; slot: string; fromTime: string; toTime:
 
 const mins = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + m; };
 
-/** Minutes between two HH:MM times, and the hours taken from the balance (rounded to the half hour). */
+/** Minutes between two HH:MM times, and the same in hours (exact: excuses count in minutes since Phase 6e). */
 export function excuseDuration(fromTime: string, toTime: string): { minutes: number; hours: number } {
   if (!fromTime || !toTime) return { minutes: 0, hours: 0 };
   const minutes = Math.max(0, mins(toTime) - mins(fromTime));
-  return { minutes, hours: Math.round(minutes / 30) * 0.5 };
+  return { minutes, hours: +(minutes / 60).toFixed(4) };
 }
 
+/** Shortest excuse, in minutes. */
+export const MIN_EXCUSE_MINUTES = 15;
+
+/** First day a planned excuse may be for: tomorrow (it must be sent at least one day before). */
+export const earliestPlannedExcuse = (today: string) => addDaysISO(1, today);
+
 /**
- * Excuse: day, slot, a time range of at least 15 minutes, a reason, and no more hours than are
- * left this month (it used to be cut down to the balance silently, so the record said less than
- * the person actually took).
- */
-/**
- * `day` (optional): the hours left are this month's, so the day must be in this month
- * (`today`'s), and a day off or holiday needs no excuse (`dayOff` returns its name, or null).
+ * Planned excuse (My Requests, rules of 2026-12-12): sent at least one day before the excuse day (no
+ * same-day, past or backdated days; unplanned lateness is excused only from the Attendance popup on the
+ * day), a working day, a time range of at least 15 minutes, a reason, and no more minutes than are left
+ * in the excuse day's own month (`minutesLeftIn("YYYY-MM")`; approved + pending count).
  */
 export function excuseErrors(
   f: ExcuseForm,
-  remainingHours: number,
-  day?: { today: string; dayOff: (ds: string) => string | null },
+  minutesLeftIn: (month: string) => number,
+  day: { today: string; dayOff: (ds: string) => string | null },
 ): FormErrors<keyof ExcuseForm> {
   const e: FormErrors<keyof ExcuseForm> = {};
   if (!f.date) e.date = "Pick the day.";
-  else if (day && f.date.slice(0, 7) !== day.today.slice(0, 7)) e.date = "Pick a day in this month: excuse hours are counted per month. For another month, ask HR.";
-  else if (day) { const off = day.dayOff(f.date); if (off) e.date = `${off}: no shift that day, so no excuse is needed.`; }
+  else if (f.date < earliestPlannedExcuse(day.today)) e.date = "Send a planned excuse at least one day before. For lateness today, use the choice on the Attendance page after you check in or out.";
+  else { const off = day.dayOff(f.date); if (off) e.date = `${off}: no shift that day, so no excuse is needed.`; }
   if (!f.slot) e.slot = "Choose late arrival or early departure.";
   if (!f.fromTime || !f.toTime) e.toTime = "Enter the start and end time.";
   else {
-    const { minutes, hours } = excuseDuration(f.fromTime, f.toTime);
+    const { minutes } = excuseDuration(f.fromTime, f.toTime);
     if (minutes <= 0) e.toTime = "The end time must be after the start time.";
-    else if (hours === 0) e.toTime = "Excuses count in half hours: make it at least 15 minutes.";
-    else if (hours > remainingHours) e.toTime = `This needs ${hours} hours but you have ${remainingHours} left this month. Shorten it or ask HR.`;
+    else if (minutes < MIN_EXCUSE_MINUTES) e.toTime = `Make it at least ${MIN_EXCUSE_MINUTES} minutes.`;
+    else if (f.date && !e.date) {
+      const left = minutesLeftIn(f.date.slice(0, 7));
+      if (minutes > left) e.toTime = `This needs ${minutesLabel(minutes)} but you have ${minutesLabel(left)} left in ${excuseMonth(f.date).month}. Shorten it or ask HR.`;
+    }
   }
   if (!f.reason.trim()) e.reason = "Say briefly why.";
   return e;

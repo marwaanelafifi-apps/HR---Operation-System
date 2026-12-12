@@ -12,8 +12,8 @@ import { deductionsForEmployeeInMonth } from "@/lib/crm-store";
 import { fmtTimeShort, localDateISO } from "@/lib/format";
 import { hrTabHref } from "@/lib/hr-tabs";
 import type { OfficeLocation } from "@/lib/office-location";
-import type { ExcuseRequest } from "@/lib/requests-store";
-import { calcDelayMinutes, deductionForDelay, deductionLabel, type WorkSchedule } from "@/lib/work-schedule";
+import { minutesLabel, PAY_STATE_LABEL, type DayPay, type WindowKind } from "@/lib/excuse-payroll";
+import { deductionLabel, type WorkSchedule } from "@/lib/work-schedule";
 import { Line } from "./parts";
 
 type TodayProps = {
@@ -21,19 +21,20 @@ type TodayProps = {
   record: DayRecord;
   workSchedule: WorkSchedule | null;
   shiftText: string;
-  /** Today's excuses waiting for HR. */
-  pendingExcuses: ExcuseRequest[];
+  /** Today's late / early minutes after excuses and choices. */
+  pay: DayPay;
+  /** Opens the same-day choice for a window that still needs one. */
+  onDecide: (kind: WindowKind) => void;
   onReset: () => void;
 };
 
 /** Shift, stamps (with where they came from), worked time and today's deductions / bonuses with times. */
-export function TodayCard({ employeeId, record, workSchedule, shiftText, pendingExcuses, onReset }: TodayProps) {
+export function TodayCard({ employeeId, record, workSchedule, shiftText, pay, onDecide, onReset }: TodayProps) {
   const [confirmReset, setConfirmReset] = useState(false);
   const now = new Date();
   const today = adjustmentsOn(deductionsForEmployeeInMonth(employeeId, now.getFullYear(), now.getMonth()), localDateISO(now));
-  const delayMins = record.checkIn && workSchedule ? calcDelayMinutes(record.checkIn.at, workSchedule) : 0;
-  const delayFrac = delayMins > 0 && workSchedule ? deductionForDelay(delayMins, workSchedule) : 0;
-  const hasDeductions = today.deductions.length > 0 || delayFrac > 0;
+  const windows = workSchedule ? pay.windows.filter(w => w.state !== "no-deduction") : [];
+  const hasDeductions = today.deductions.length > 0 || windows.length > 0;
 
   return (
     <Section title="Today">
@@ -48,16 +49,21 @@ export function TodayCard({ employeeId, record, workSchedule, shiftText, pending
         <section aria-labelledby="today-deductions" className="mt-5">
           <h3 id="today-deductions" className="text-sm font-semibold text-danger-700 dark:text-rose-300">Deductions today</h3>
           <ul className="mt-1 divide-y">
-            {delayFrac > 0 && (
-              <li className="flex items-start justify-between gap-3 py-2 text-sm">
+            {windows.map(w => (
+              <li key={w.kind} className="flex items-start justify-between gap-3 py-2 text-sm">
                 <span className="min-w-0 text-secondary">
-                  Late arrival · {delayMins} min
-                  {record.checkIn && <span className="block text-xs text-muted">Checked in at {fmtTimeShort(record.checkIn.at)}</span>}
-                  {pendingExcuses.length > 0 && <span className="block text-xs text-info-700 dark:text-blue-300">Excuse sent ({pendingExcuses.reduce((s, e) => s + e.hoursUsed, 0)} h), waiting for HR</span>}
+                  {w.kind === "late" ? "Late arrival" : "Early departure"} · {minutesLabel(w.minutes)}
+                  {(w.kind === "late" ? record.checkIn : record.checkOut) && <span className="block text-xs text-muted">{w.kind === "late" ? "Checked in" : "Checked out"} at {fmtTimeShort((w.kind === "late" ? record.checkIn : record.checkOut)!.at)}</span>}
+                  <span className="block text-xs text-primary">{PAY_STATE_LABEL[w.state]}{w.approved + w.pending + w.monthEnd > 0 ? ` · ${minutesLabel(w.approved + w.pending + w.monthEnd)} covered` : ""}</span>
+                  {w.state === "needs-decision" && (
+                    <Button size="sm" variant="outline" className="mt-1.5" onClick={() => onDecide(w.kind)}>Decide now</Button>
+                  )}
                 </span>
-                <span className="shrink-0 font-semibold tabular-nums text-danger-700 dark:text-rose-300">{deductionLabel(delayFrac)}</span>
+                <span className="shrink-0 font-semibold tabular-nums text-danger-700 dark:text-rose-300">
+                  {w.deduction > 0 ? deductionLabel(w.deduction) : w.state === "needs-decision" ? <span className="font-normal text-secondary">{deductionLabel(w.wouldDeduct)} if accepted</span> : "—"}
+                </span>
               </li>
-            )}
+            ))}
             {today.deductions.map(d => (
               <li key={d.id} className="flex items-start justify-between gap-3 py-2 text-sm">
                 <span className="min-w-0 text-pretty text-secondary" dir="auto">

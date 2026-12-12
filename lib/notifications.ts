@@ -13,6 +13,9 @@ import { loadApplications, loadLinks } from "./job-applications-store";
 import { loadDeals } from "./deals-store";
 import type { GlobalIdentity } from "./identity-store";
 import { canAccessRoute } from "./access";
+import { readAttendanceRecord } from "./attendance-store";
+import { dayPay, minutesLabel } from "./excuse-payroll";
+import { activeAllocations, loadMonthEndRuns } from "./payroll-store";
 
 export type AppNotification = {
   id: string;
@@ -62,8 +65,8 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
     .forEach(e => {
       notifications.push({
         id: `excuse-${e.id}`,
-        title: e.status === "approved" ? "Excuse approved" : "Excuse rejected",
-        desc: `${e.slot} · ${e.reason}${e.decisionNote ? ` — ${e.decisionNote}` : ""}`,
+        title: e.status === "approved" ? "Excuse approved" : "Excuse declined",
+        desc: `${fmtDateGB(e.date)} · ${e.reason}${e.decisionNote ? ` — ${e.decisionNote}` : ""}${e.status === "rejected" ? ". The deduction for those minutes applies; the excuse time is back in your balance." : ""}`,
         time: relTime(e.decidedAt),
         unread: true,
         href: "/requests?tab=history",
@@ -71,6 +74,38 @@ export function getNotifications(identity: GlobalIdentity): AppNotification[] {
         _ts: ts(e.decidedAt),
       });
     });
+
+  // 1b. Late or early minutes today that still need a choice (rules of 2026-12-12, section 3), and
+  //     unused excuse time Finance applied at month end (section 5).
+  {
+    const ds = todayISO();
+    const record = readAttendanceRecord(ds, identity.employeeId);
+    const pay = dayPay(ds, record, loadWorkSchedule(), { excuses: requests.excuses.filter(e => isOwnRecord(e, identity)), monthEnd: activeAllocations(identity.employeeId, ds.slice(0, 7)) });
+    for (const w of pay.windows.filter(x => x.state === "needs-decision")) {
+      notifications.push({
+        id: `decide-${ds}-${w.kind}`,
+        title: w.kind === "late" ? "Late today: choose by the end of the day" : "Left early today: choose by the end of the day",
+        desc: `${minutesLabel(w.uncovered)} not covered. Use excuse time or accept the deduction; after today the deduction applies.`,
+        time: "today",
+        unread: true,
+        href: "/attendance?tab=month",
+        tone: "warning",
+        _ts: now,
+      });
+    }
+    loadMonthEndRuns().filter(r => r.employeeId === identity.employeeId && !r.undoneAt && isRecent(r.appliedAt)).forEach(r => {
+      notifications.push({
+        id: `month-end-${r.id}`,
+        title: "Unused excuse time applied",
+        desc: `Finance used ${minutesLabel(r.minutes)} of your unused ${r.month} excuse time to cancel late or early deductions.`,
+        time: relTime(r.appliedAt),
+        unread: true,
+        href: "/attendance?tab=month",
+        tone: "success",
+        _ts: ts(r.appliedAt),
+      });
+    });
+  }
 
   // 2. Extra tasks assigned to me
   loadExtraTasks()

@@ -15,11 +15,11 @@ import type { ProfileAccess } from "@/lib/profile-access";
 import { joinedLabel, probationLabel } from "@/lib/hr-employees";
 import { hasLoginCredential, isWelcomeTokenExpired, type Employee } from "@/lib/employees-store";
 import { deductionsForEmployeeInMonth } from "@/lib/crm-store";
-import { getExcuseBalance, loadRequests, onRequestsChanged } from "@/lib/requests-store";
+import { getRemainingExcuseHours, loadRequests, onRequestsChanged } from "@/lib/requests-store";
 import { isOwnRecord } from "@/lib/request-owner-migration";
 import { annualLeaveEntitlement, annualLeaveUsed, loadHRRequests, onHRRequestsChanged } from "@/lib/hr-requests-store";
 import { calcDelayMinutes, loadWorkSchedule } from "@/lib/work-schedule";
-import { loadMonthRecords } from "@/lib/attendance-store";
+import { loadOwnMonth } from "@/lib/attendance-store";
 import { loadAuditLog } from "@/lib/audit-log";
 import { loadEquipment } from "@/lib/equipment-store";
 import type { EmployeeDocument } from "@/lib/employee-documents-store";
@@ -71,18 +71,18 @@ export function AttendanceTab({ emp, isSelf, hrView }: { emp: Employee; isSelf: 
   useEffect(() => {
     const now = new Date();
     const adj = monthAdjustments(deductionsForEmployeeInMonth(emp.id, now.getFullYear(), now.getMonth()));
-    const ex = getExcuseBalance({ employeeId: emp.id, employeeName: emp.name });
+    const excuseLeft = getRemainingExcuseHours({ employeeId: emp.id, employeeName: emp.name });
     let daysIn = 0, late = 0;
     if (isSelf) {
       const schedule = loadWorkSchedule();
-      for (const rec of Object.values(loadMonthRecords(now.getFullYear(), now.getMonth()))) {
+      for (const rec of Object.values(loadOwnMonth(emp.id, now.getFullYear(), now.getMonth()))) {
         if (!rec.checkIn) continue;
         daysIn += 1;
         if (!rec.checkIn.waived && calcDelayMinutes(rec.checkIn.at, schedule) > 0) late += 1;
       }
     }
     setSummary({
-      ...adj, excuseLeft: Math.max(0, ex.totalHours - ex.usedHours - ex.autoDeductedHours), excuseTotal: ex.totalHours,
+      ...adj, excuseLeft, excuseTotal: 4,
       leaveUsed: annualLeaveUsed(emp.id, now.getFullYear()), leaveTotal: annualLeaveEntitlement(emp.joined ?? "", emp.birthDate), daysIn, late,
     });
   }, [emp, isSelf]);

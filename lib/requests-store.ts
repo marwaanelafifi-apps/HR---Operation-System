@@ -6,6 +6,8 @@ import { uid } from "@/lib/ids";
 import { migrateDuplicateRequestIds } from "@/lib/request-id-migration";
 import { loadEmployees } from "@/lib/employees-store";
 import { isOwnRecord, migrateRequestOwners } from "@/lib/request-owner-migration";
+import { excuseMinutes, excuseMinutesLeft } from "@/lib/excuse-payroll";
+import { closedReason, monthEndMinutes } from "@/lib/payroll-store";
 
 /** `withdrawn`: the employee took back their own pending excuse (Phase 6d); visits never use it. */
 export type Status = "pending" | "approved" | "rejected" | "cancellation_pending" | "cancelled" | "reschedule_pending" | "withdrawn";
@@ -164,19 +166,25 @@ export function addVisit(visit: Omit<VisitRequest, "id" | "status" | "submittedA
   save({ ...store, visits: [{ ...visit, id: uid("omr"), status: "pending", submittedAt: nowLabel(), createdDate: _cd }, ...store.visits] });
 }
 
-export function addExcuse(excuse: Omit<ExcuseRequest, "id" | "status" | "submittedAt" | "employeeId"> & { employeeId: string; hoursUsed?: number; delayMinutes?: number }) {
+/**
+ * Saves an excuse. Refused (with the reason) when its month's payroll is closed or it needs more time than
+ * the owner has left that month (exact minutes; approved + pending count). Excuses of 30 minutes or less are
+ * still approved automatically (kept by decision, 2026-12-12).
+ */
+export function addExcuse(excuse: Omit<ExcuseRequest, "id" | "status" | "submittedAt" | "employeeId" | "hoursUsed"> & { employeeId: string; hoursUsed?: number; delayMinutes?: number }): { ok: true; id: string; autoApproved: boolean } | { ok: false; reason: string } {
   const store = loadRequests();
   const { delayMinutes: explicitDelay, ...rest } = excuse;
-  // Derive minutes from from/to times if not explicitly supplied
-  let mins = explicitDelay;
-  if (mins === undefined && excuse.fromTime && excuse.toTime) {
-    const [fh, fm] = excuse.fromTime.split(":").map(Number);
-    const [th, tm] = excuse.toTime.split(":").map(Number);
-    mins = Math.max(0, (th * 60 + tm) - (fh * 60 + fm));
-  }
-  const autoApproved = typeof mins === "number" && mins <= 30;
+  const closed = closedReason(excuse.date);
+  if (closed) return { ok: false, reason: closed };
+  const minutes = excuseMinutes({ fromTime: excuse.fromTime, toTime: excuse.toTime, hoursUsed: excuse.hoursUsed ?? 1 });
+  const left = excuseMinutesLeftFor(excuse, excuse.date.slice(0, 7));
+  if (minutes > left) return { ok: false, reason: `This needs ${minutes} min but only ${left} min of excuse time are left that month.` };
+  const mins = explicitDelay ?? minutes;
+  const autoApproved = mins <= 30;
   const status: Status = autoApproved ? "approved" : "pending";
-  save({ ...store, excuses: [{ ...rest, id: uid("exc"), status, submittedAt: nowLabel(), hoursUsed: excuse.hoursUsed ?? 1, ...(autoApproved ? { autoApproved: true } : {}) }, ...store.excuses] });
+  const id = uid("exc");
+  save({ ...store, excuses: [{ ...rest, id, status, submittedAt: nowLabel(), hoursUsed: +(minutes / 60).toFixed(4), ...(autoApproved ? { autoApproved: true, decidedAt: nowLabel() } : {}) }, ...store.excuses] });
+  return { ok: true, id, autoApproved };
 }
 
 export function decide(
@@ -185,8 +193,12 @@ export function decide(
   status: Exclude<Status, "pending">,
   note?: string,
   attendanceOverride?: { checkIn: boolean; checkOut: boolean }
-) {
+): boolean {
   const store = loadRequests();
+  if (kind === "excuse") {
+    const target = store.excuses.find(r => r.id === id);
+    if (target && closedReason(target.date)) return false;
+  }
   const patch = {
     status,
     decidedAt: nowLabel(),
@@ -196,6 +208,7 @@ export function decide(
   save(kind === "visit"
     ? { ...store, visits: store.visits.map((r) => (r.id === id ? { ...r, ...patch } : r)) }
     : { ...store, excuses: store.excuses.map((r) => (r.id === id ? { ...r, ...patch } : r)) });
+  return true;
 }
 
 /**
@@ -205,7 +218,7 @@ export function decide(
 export function withdrawExcuse(id: string, owner: RequestOwner): boolean {
   const store = loadRequests();
   const target = store.excuses.find(r => r.id === id);
-  if (!target || target.status !== "pending" || !isOwnRecord(target, owner)) return false;
+  if (!target || target.status !== "pending" || !isOwnRecord(target, owner) || closedReason(target.date)) return false;
   save({ ...store, excuses: store.excuses.map(r => (r.id === id ? { ...r, status: "withdrawn" as Status, withdrawnAt: new Date().toISOString() } : r)) });
   return true;
 }
@@ -331,50 +344,30 @@ export function confirmFieldCheckIn(visitId: string) {
   });
 }
 
-/** Get the owner's excuse balance for the current month. Creates one if missing. */
-export function getExcuseBalance(owner: RequestOwner): ExcuseBalance {
-  const today = new Date();
-  const currentMonth = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}`;
-  const store = loadRequests();
-
-  let balance = store.excuseBalances.find((b) => isOwnRecord(b, owner) && b.month === currentMonth);
-  if (!balance) {
-    balance = { employeeId: owner.employeeId, employeeName: owner.employeeName, month: currentMonth, totalHours: 4, usedHours: 0, autoDeductedHours: 0 };
-    save({ ...store, excuseBalances: [...store.excuseBalances, balance] });
-  }
-  return balance;
+/** The owner's excuses (by id, legacy records by name). */
+export function excusesOf(owner: RequestOwner): ExcuseRequest[] {
+  return loadRequests().excuses.filter(e => isOwnRecord(e, owner));
 }
 
-/** Remaining hours available (not used + not auto-deducted). */
+/**
+ * Minutes of excuse time left in a month ("YYYY-MM"): 240 − approved − pending excuses dated in it − hours
+ * applied at month end. The stored `usedHours` figure is ignored (the app never kept it up to date), and
+ * "Accept deduction" never uses excuse time (rules of 2026-12-12).
+ */
+export function excuseMinutesLeftFor(owner: RequestOwner, month: string): number {
+  return excuseMinutesLeft(excusesOf(owner), month, owner.employeeId ? monthEndMinutes(owner.employeeId, month) : 0);
+}
+
+const thisMonth = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; };
+
+/** Hours left this month (exact, e.g. 3.25). */
 export function getRemainingExcuseHours(owner: RequestOwner): number {
-  const balance = getExcuseBalance(owner);
-  return balance.totalHours - balance.usedHours - balance.autoDeductedHours;
+  return +(excuseMinutesLeftFor(owner, thisMonth()) / 60).toFixed(2);
 }
 
-/** Excuse hours left in one month ("YYYY-MM"); a month with no balance yet has the full 4 hours. Reads only. */
+/** Hours left in one month ("YYYY-MM"). Reads only. */
 export function excuseHoursLeftIn(owner: RequestOwner, month: string): number {
-  const b = loadRequests().excuseBalances.find(x => isOwnRecord(x, owner) && x.month === month);
-  return b ? b.totalHours - b.usedHours - b.autoDeductedHours : 4;
-}
-
-/** Auto-deduct delay minutes from excuse balance. */
-export function autoDeductDelay(owner: RequestOwner, delayMinutes: number): number {
-  const store = loadRequests();
-  const balance = getExcuseBalance(owner);
-  const delayHours = delayMinutes / 60;
-  const remaining = getRemainingExcuseHours(owner);
-  const deductHours = Math.min(delayHours, remaining);
-
-  if (deductHours > 0) {
-    const updated = store.excuseBalances.map((b) =>
-      isOwnRecord(b, owner) && b.month === balance.month
-        ? { ...b, autoDeductedHours: b.autoDeductedHours + deductHours }
-        : b
-    );
-    save({ ...store, excuseBalances: updated });
-    return deductHours;
-  }
-  return 0;
+  return +(excuseMinutesLeftFor(owner, month) / 60).toFixed(2);
 }
 
 export function pendingCount() {

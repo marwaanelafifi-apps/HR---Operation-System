@@ -4,7 +4,8 @@
 import type { DayRecord } from "./attendance-store";
 import type { CRMDeduction } from "./crm-store";
 import { daysInMonth, fmtTimeShort, isoDate, localDateISO, parseLocalDate } from "./format";
-import { calcDelayMinutes, deductionForDelay, deductionLabel, type WorkSchedule } from "./work-schedule";
+import { calcDelayMinutes, deductionLabel, type WorkSchedule } from "./work-schedule";
+import { dayPay, EMPTY_PAY, PAY_STATE_LABEL, type DayPay, type PayContext, type WindowState } from "./excuse-payroll";
 
 export const WEEKDAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
 
@@ -54,8 +55,10 @@ export type MonthStats = {
   absent: number;
   lateMinTotal: number;
   hoursTotal: number;
-  /** Day fractions deducted for late arrivals. */
+  /** Day fractions deducted for late arrivals and early leave, after excuses and month-end hours. */
   delayDeductDays: number;
+  /** Days still waiting: an excuse HR has not decided, or a same-day choice not made yet. */
+  pendingDays: number;
 };
 
 /**
@@ -71,8 +74,10 @@ export function monthStats(
   now: Date = new Date(),
   /** Days whose stamp names nobody: no check-in is credited, and no absence is charged. */
   unknownDays: ReadonlySet<number> = new Set(),
+  /** The person's excuses and month-end hours (Phase 6e coverage rules). */
+  pay: PayContext = EMPTY_PAY,
 ): MonthStats {
-  const acc: MonthStats = { present: 0, presentOnDaysOff: 0, late: 0, absent: 0, lateMinTotal: 0, hoursTotal: 0, delayDeductDays: 0 };
+  const acc: MonthStats = { present: 0, presentOnDaysOff: 0, late: 0, absent: 0, lateMinTotal: 0, hoursTotal: 0, delayDeductDays: 0, pendingDays: 0 };
   for (const [dayStr, r] of Object.entries(records)) {
     const d = parseInt(dayStr, 10);
     if (isFutureDay(isoDate(year, month, d), now)) continue;
@@ -85,7 +90,11 @@ export function monthStats(
       if (dm > 0 && isWorkday) {
         acc.late++;
         acc.lateMinTotal += dm;
-        acc.delayDeductDays += deductionForDelay(dm, schedule);
+      }
+      if (isWorkday) {
+        const dp = dayPay(isoDate(year, month, d), r, schedule, pay, now);
+        acc.delayDeductDays = +(acc.delayDeductDays + dp.deduction).toFixed(2);
+        if (dp.state === "pending" || dp.state === "needs-decision") acc.pendingDays++;
       }
     } else if (isWorkday && !isToday && !unknownDays.has(d)) {
       acc.absent++; // today is still open, not an absence
@@ -154,8 +163,9 @@ export function attendanceCsvRows(
   adjustments: CRMDeduction[] = [],
   now: Date = new Date(),
   unknown: boolean | ReadonlySet<number> = false,
+  pay: PayContext = EMPTY_PAY,
 ): string[][] {
-  return monthCalendar(year, month, records, offDays, holidayOf, schedule, adjustments, now, unknown).map(c => {
+  return monthCalendar(year, month, records, offDays, holidayOf, schedule, adjustments, now, unknown, pay).map(c => {
     const r = records[c.day] ?? {};
     return [
       employeeName,
@@ -168,7 +178,7 @@ export function attendanceCsvRows(
       c.delayDeduct > 0 ? deductionLabel(c.delayDeduct) : "",
       c.deductionDays > 0 ? String(c.deductionDays) : "",
       c.bonusDays > 0 ? String(c.bonusDays) : "",
-      c.kind === "future" ? "" : CALENDAR_LABEL[c.kind] + (c.holidayName ? ` (${c.holidayName})` : ""),
+      c.kind === "future" ? "" : dayWord(c) + (c.holidayName ? ` (${c.holidayName})` : ""),
     ];
   });
 }
@@ -185,8 +195,11 @@ export type CalendarDay = {
   holidayName: string | null;
   isDayOff: boolean;
   delay: number;
-  /** Day fraction deducted for the late arrival. */
+  /** Day fraction deducted for late arrival and early leave (after excuses and month-end hours). */
   delayDeduct: number;
+  /** Excuse / decision state of the day's late or early minutes (null when on time). */
+  payState: WindowState | null;
+  pay: DayPay;
   hours: number;
   deductionDays: number;
   bonusDays: number;
@@ -208,6 +221,7 @@ export function calendarDay(
   now: Date = new Date(),
   /** No stamp on this device names the person (this month, or this day): a missing check-in proves nothing. */
   noRecords = false,
+  pay: PayContext = EMPTY_PAY,
 ): CalendarDay {
   const ds = isoDate(year, month, day);
   const isOff = offDays.has(day);
@@ -222,13 +236,22 @@ export function calendarDay(
     : ds > today ? "future"
     : noRecords ? "unknown"
     : "absent";
+  const dp: DayPay = isOff ? { windows: [], deduction: 0, state: null } : dayPay(ds, record, schedule, pay, now);
   return {
     day, ds, isToday: ds === today, kind, holidayName, isDayOff: isOff, delay,
-    delayDeduct: delay > 0 ? deductionForDelay(delay, schedule) : 0,
+    delayDeduct: dp.deduction,
+    payState: dp.state,
+    pay: dp,
     hours: hoursWorked(record),
     deductionDays: sumDays(deductions),
     bonusDays: sumDays(bonuses),
   };
+}
+
+/** The day's word: the excuse / deduction state when lateness or early leave matters, else the kind. */
+export function dayWord(c: Pick<CalendarDay, "kind" | "payState">): string {
+  if (c.payState && c.payState !== "no-deduction") return PAY_STATE_LABEL[c.payState];
+  return CALENDAR_LABEL[c.kind];
 }
 
 export const CALENDAR_LABEL: Record<CalendarKind, string> = {
@@ -417,11 +440,12 @@ export function summaryRow(
   schedule: WorkSchedule,
   now: Date = new Date(),
   unknownDays: ReadonlySet<number> = new Set(),
+  pay: PayContext = EMPTY_PAY,
 ): SummaryRow {
-  const s = monthStats(records, year, month, offDays, schedule, now, unknownDays);
-  const pay = payrollTotals(adjustments, s.delayDeductDays);
+  const s = monthStats(records, year, month, offDays, schedule, now, unknownDays, pay);
+  const totals = payrollTotals(adjustments, s.delayDeductDays);
   const absent = hasAnyStamp(records) ? s.absent : null;
-  return { id: person.id, name: person.name, role: person.role, present: s.present, late: s.late, absent, hours: s.hoursTotal, deduction: pay.deduction, bonus: pay.bonus, net: pay.net };
+  return { id: person.id, name: person.name, role: person.role, present: s.present, late: s.late, absent, hours: s.hoursTotal, deduction: totals.deduction, bonus: totals.bonus, net: totals.net };
 }
 
 export function sortSummary(rows: SummaryRow[], sort: { key: SummarySortKey; dir: "asc" | "desc" }): SummaryRow[] {
@@ -451,10 +475,11 @@ export function monthCalendar(
   adjustments: CRMDeduction[] = [],
   now: Date = new Date(),
   noRecords: boolean | ReadonlySet<number> = false,
+  pay: PayContext = EMPTY_PAY,
 ): CalendarDay[] {
   return Array.from({ length: daysInMonth(year, month) }, (_, i) => {
     const day = i + 1;
-    return calendarDay(day, year, month, records[day] ?? {}, offDays, holidayOf(isoDate(year, month, day)), schedule, adjustments, now, typeof noRecords === "boolean" ? noRecords : noRecords.has(day));
+    return calendarDay(day, year, month, records[day] ?? {}, offDays, holidayOf(isoDate(year, month, day)), schedule, adjustments, now, typeof noRecords === "boolean" ? noRecords : noRecords.has(day), pay);
   });
 }
 

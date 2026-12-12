@@ -109,7 +109,7 @@ describe("attendanceCsvRows", () => {
     const rows = attendanceCsvRows("Sara Ali", records, 2026, 11, off, hol, S, [adj("2026-12-02", 0.5), adj("2026-12-02", 1, "bonus")], NOW);
     expect(rows).toHaveLength(31);
     expect(rows.every(r => r.length === ATTENDANCE_CSV_HEADER.length)).toBe(true);
-    expect(rows[1]).toEqual(["Sara Ali", "2026-12-02", "Wed", "11:20 AM", "7:00 PM", "7.67", "20", "¼ day", "0.5", "1", "Late"]);
+    expect(rows[1]).toEqual(["Sara Ali", "2026-12-02", "Wed", "11:20 AM", "7:00 PM", "7.67", "20", "¼ day", "0.5", "1", "Deducted"]);
     expect(rows[0][10]).toBe("Absent");
     expect(rows[3][10]).toBe("Day off"); // Friday 4 Dec
     expect(rows[9][10]).toBe("Today");

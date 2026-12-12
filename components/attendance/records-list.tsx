@@ -4,7 +4,7 @@ import { ChevronRight } from "lucide-react";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { DayRecord } from "@/lib/attendance-store";
-import { CALENDAR_LABEL, clockLabel, workedLabel, type CalendarDay } from "@/lib/attendance-view";
+import { clockLabel, dayWord, workedLabel, type CalendarDay } from "@/lib/attendance-view";
 import { fmtWeekdayDate } from "@/lib/format";
 import { KIND_HUE } from "./month-calendar";
 
@@ -52,7 +52,7 @@ export function RecordsList({ days, records, onOpen }: { days: CalendarDay[]; re
               return (
                 <TableRow key={c.day}>
                   <TableCell className="font-medium text-primary">{fmtWeekdayDate(c.ds)}</TableCell>
-                  <TableCell><StatusPill status={CALENDAR_LABEL[c.kind]} hue={KIND_HUE[c.kind] ?? "slate"} /></TableCell>
+                  <TableCell><StatusPill status={dayWord(c)} hue={KIND_HUE[c.kind] ?? "slate"} /></TableCell>
                   <TableCell className="tabular-nums">{r.checkIn ? clockLabel(r.checkIn.at) : "—"}</TableCell>
                   <TableCell className="tabular-nums">{r.checkOut ? clockLabel(r.checkOut.at) : "—"}</TableCell>
                   <TableCell className="tabular-nums">{workedLabel(r)}</TableCell>
@@ -79,7 +79,7 @@ export function RecordsList({ days, records, onOpen }: { days: CalendarDay[]; re
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-medium text-primary">{fmtWeekdayDate(c.ds)}</span>
-                    <StatusPill status={CALENDAR_LABEL[c.kind]} hue={KIND_HUE[c.kind] ?? "slate"} />
+                    <StatusPill status={dayWord(c)} hue={KIND_HUE[c.kind] ?? "slate"} />
                   </div>
                   <p className="mt-1 text-sm tabular-nums text-secondary">
                     {r.checkIn ? `${clockLabel(r.checkIn.at)} → ${r.checkOut ? clockLabel(r.checkOut.at) : "no check-out"}` : "No check-in"}

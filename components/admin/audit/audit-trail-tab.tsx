@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 
 const PILL: Record<AuditCategory, string> = {
   auth: CATEGORY_PILL.slate, hr: CATEGORY_PILL.green, recruitment: CATEGORY_PILL.orange, admin: CATEGORY_PILL.blue,
-  crm: CATEGORY_PILL.amber, leads: CATEGORY_PILL.cyan, documents: CATEGORY_PILL.teal,
+  crm: CATEGORY_PILL.amber, leads: CATEGORY_PILL.cyan, documents: CATEGORY_PILL.teal, payroll: CATEGORY_PILL.rose,
 };
 const TONE = { danger: "text-danger-700 dark:text-rose-300", success: "text-success-700 dark:text-emerald-300", neutral: "text-primary" };
 const PAGE = 100;

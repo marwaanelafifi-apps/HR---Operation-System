@@ -1,143 +1,162 @@
 "use client";
 
-import { useId } from "react";
-import { CheckCircle2, Minus, Plus } from "lucide-react";
+import { useId, useMemo, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { readAttendanceRecord, writeAttendanceRecord } from "@/lib/attendance-store";
-import { localDateISO, timeLabel } from "@/lib/format";
-import { addExcuse, autoDeductDelay, getRemainingExcuseHours, type RequestOwner } from "@/lib/requests-store";
-import { deductionLabel } from "@/lib/work-schedule";
-
-export type LatePopupState = {
-  kind: "in" | "out";
-  delayMinutes: number;
-  deductionFrac: number;
-  excuseReason: string;
-  stampTime: string;
-  rawStampHHMM: string;
-  scheduledEndTime?: string;
-  excuseHours: number;
-};
+import { logAuditEvent } from "@/lib/audit-log";
+import { canChooseOn, coverRestCheck, coverRestExcuse, dayPay, minutesLabel, type WindowKind } from "@/lib/excuse-payroll";
+import { fmtTimeShort, timeLabel } from "@/lib/format";
+import { activeAllocations, closedReason } from "@/lib/payroll-store";
+import { addExcuse, excuseMinutesLeftFor, excusesOf, type RequestOwner } from "@/lib/requests-store";
+import { deductionLabel, loadWorkSchedule } from "@/lib/work-schedule";
 
 type Props = {
-  popup: LatePopupState;
-  setPopup: (update: (p: LatePopupState | null) => LatePopupState | null) => void;
-  submitted: boolean;
-  onSubmitted: () => void;
+  /** The window to decide: the late arrival or the early departure of `ds`. */
+  kind: WindowKind;
+  ds: string;
   owner: RequestOwner;
+  onClose: () => void;
   /** Where focus goes when the dialog closes (the status heading). */
   returnFocusTo?: () => void;
 };
 
-/** Saves the reason on today's record so the calendar and Finance can show it. */
-function saveNote(kind: "in" | "out", reason: string) {
-  if (!reason) return;
-  const rec = readAttendanceRecord();
-  writeAttendanceRecord({ ...rec, [kind === "out" ? "earlyNote" : "deductionNote"]: reason });
-}
+type Done = { kind: "excuse"; minutes: number; auto: boolean } | { kind: "deduct"; label: string };
 
 /**
- * Late arrival / early departure: send an excuse (HR decides) or use the excuse balance now.
- * "Decide later" closes it: the stamp is already saved and nothing else is recorded.
+ * Same-day choice for late or early minutes no excuse covers (rules of 2026-12-12, section 3):
+ * use excuse time for exactly those minutes (HR approves; 30 minutes or less is approved automatically),
+ * accept the deduction the table gives (shown before confirming; excuse time untouched), or decide later
+ * (the day shows "Needs a decision" until it ends, then the normal deduction applies).
  */
-export function LateExcusePopup({ popup, setPopup, submitted, onSubmitted, owner, returnFocusTo }: Props) {
+export function LateExcusePopup({ kind, ds, owner, onClose, returnFocusTo }: Props) {
   const reasonId = useId();
-  const remaining = getRemainingExcuseHours(owner);
-  const maxHours = Math.min(remaining, 4);
-  const canExcuse = remaining > 0;
-  const reason = popup.excuseReason.trim();
-  const late = popup.kind === "in";
-  const close = () => setPopup(() => null);
+  const [reason, setReason] = useState("");
+  const [tried, setTried] = useState(false);
+  const [done, setDone] = useState<Done | null>(null);
+  const [error, setError] = useState("");
 
-  function sendExcuse() {
-    addExcuse({
-      employeeId: owner.employeeId,
-      employeeName: owner.employeeName,
-      date: localDateISO(),
-      slot: late ? "Morning" : "Evening",
-      reason,
-      hoursUsed: popup.excuseHours,
-      delayMinutes: popup.delayMinutes,
-      ...(!late && popup.scheduledEndTime ? { fromTime: popup.rawStampHHMM, toTime: popup.scheduledEndTime } : {}),
+  const view = useMemo(() => {
+    const schedule = loadWorkSchedule();
+    const record = readAttendanceRecord(ds, owner.employeeId);
+    const pay = dayPay(ds, record, schedule, { excuses: excusesOf(owner), monthEnd: activeAllocations(owner.employeeId, ds.slice(0, 7)) });
+    const w = pay.windows.find(x => x.kind === kind) ?? null;
+    return { record, w, left: excuseMinutesLeftFor(owner, ds.slice(0, 7)) };
+    // Recomputed when the dialog opens; a decision closes it.
+  }, [ds, kind, owner]);
+
+  const { record, w, left } = view;
+  const late = kind === "late";
+  const closed = closedReason(ds);
+  const open = !!w && canChooseOn(ds) && !closed;
+
+  function saveNote() {
+    const text = reason.trim();
+    if (!text) return;
+    const rec = readAttendanceRecord(ds, owner.employeeId);
+    writeAttendanceRecord({ ...rec, [late ? "deductionNote" : "earlyNote"]: text }, ds, owner.employeeId);
+  }
+
+  function useHours() {
+    setTried(true);
+    if (!w || !reason.trim()) return;
+    const cover = coverRestExcuse(w);
+    const res = addExcuse({ employeeId: owner.employeeId, employeeName: owner.employeeName, date: ds, slot: cover.slot, fromTime: cover.fromTime, toTime: cover.toTime, reason: reason.trim() });
+    if (!res.ok) { setError(res.reason); return; }
+    saveNote();
+    setDone({ kind: "excuse", minutes: cover.minutes, auto: res.autoApproved });
+  }
+
+  function acceptDeduction() {
+    if (!w) return;
+    const rec = readAttendanceRecord(ds, owner.employeeId);
+    writeAttendanceRecord({ ...rec, [late ? "lateChoice" : "earlyChoice"]: "deduct" }, ds, owner.employeeId);
+    saveNote();
+    logAuditEvent({
+      category: "payroll", action: late ? "late_deduction_accepted" : "early_deduction_accepted",
+      actorId: owner.employeeId, actorName: owner.employeeName, subjectId: owner.employeeId, subjectName: owner.employeeName,
+      description: `Accepted ${deductionLabel(w.wouldDeduct)} deduction for ${w.uncovered} min ${late ? "late" : "early"} on ${ds}`,
     });
-    saveNote(popup.kind, reason);
-    onSubmitted();
+    setDone({ kind: "deduct", label: deductionLabel(w.wouldDeduct) });
   }
 
-  function accept() {
-    autoDeductDelay(owner, popup.delayMinutes);
-    saveNote(popup.kind, reason);
-    close();
-  }
+  const stampAt = late ? record.checkIn?.at : record.checkOut?.at;
+  const covered = w ? w.approved + w.pending + w.monthEnd : 0;
+  const check = w ? coverRestCheck(w.uncovered, left) : null;
 
   return (
-    <Dialog open onOpenChange={o => { if (!o) close(); }}>
+    <Dialog open onOpenChange={o => { if (!o) onClose(); }}>
       <DialogContent className="sm:max-w-md"
-        onOpenAutoFocus={e => { e.preventDefault(); document.getElementById(reasonId)?.focus(); }}
+        onOpenAutoFocus={e => { if (!done) { e.preventDefault(); document.getElementById(reasonId)?.focus(); } }}
         onCloseAutoFocus={e => { if (returnFocusTo) { e.preventDefault(); returnFocusTo(); } }}>
-        {submitted ? (
+        {done ? (
           <>
             <DialogHeader>
               <CheckCircle2 className="h-8 w-8 text-success-700 dark:text-emerald-300" aria-hidden />
-              <DialogTitle>Excuse sent</DialogTitle>
-              <DialogDescription>HR decides; you will see the decision in My requests and the bell. In this prototype the late-arrival deduction on your month stays as shown until payroll is connected.</DialogDescription>
+              <DialogTitle>{done.kind === "excuse" ? (done.auto ? "Excuse approved" : "Excuse sent") : "Deduction accepted"}</DialogTitle>
+              <DialogDescription>
+                {done.kind === "excuse"
+                  ? done.auto
+                    ? `${minutesLabel(done.minutes)} of excuse time used. Excuses of 30 minutes or less are approved automatically, so nothing is deducted for these minutes.`
+                    : `${minutesLabel(done.minutes)} of excuse time is held while HR decides. The day shows "Excuse pending"; if HR declines, the deduction applies and the time comes back.`
+                  : `${done.label} is deducted for this day. Your excuse time is untouched.`}
+              </DialogDescription>
             </DialogHeader>
-            <DialogFooter><Button onClick={close}>Done</Button></DialogFooter>
+            <DialogFooter><Button onClick={onClose}>Done</Button></DialogFooter>
+          </>
+        ) : !w || !open ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>{late ? "Late arrival" : "Early departure"}</DialogTitle>
+              <DialogDescription>{closed ?? (w ? "The choice was open only on the day itself; the normal deduction applies. Finance can still use unused excuse time at month end." : "Nothing to decide for this day.")}</DialogDescription>
+            </DialogHeader>
+            <DialogFooter><Button onClick={onClose}>Close</Button></DialogFooter>
           </>
         ) : (
           <>
             <DialogHeader>
-              <DialogTitle>{late ? "You checked in late" : "You checked out early"}</DialogTitle>
+              <DialogTitle>{late ? `You are ${minutesLabel(w.minutes)} late today` : `You left ${minutesLabel(w.minutes)} early today`}</DialogTitle>
               <DialogDescription>
-                {late ? `Checked in at ${popup.stampTime}` : `Checked out at ${popup.stampTime}${popup.scheduledEndTime ? `; your shift ends at ${timeLabel(popup.scheduledEndTime)}` : ""}`}
-                {` · ${late ? "late" : "early"} by ${popup.delayMinutes} min`}
-                {popup.deductionFrac > 0 ? ` · ${deductionLabel(popup.deductionFrac)} deduction applies` : ""}.
+                {stampAt ? `${late ? "Checked in" : "Checked out"} at ${fmtTimeShort(stampAt)}. ` : ""}
+                {covered > 0 ? `Your excuse covers ${minutesLabel(covered)}; ${minutesLabel(w.uncovered)} are not covered. ` : ""}
+                You have {minutesLabel(left)} of excuse time left this month.
               </DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
-              {canExcuse ? (
-                <div>
-                  <p className="text-sm font-medium text-primary">Hours to excuse</p>
-                  <p className="text-xs text-muted">{remaining} h of excuse time left this month; at most {maxHours} h for one excuse.</p>
-                  <div className="mt-2 flex items-center gap-3">
-                    <Button type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="Half an hour less"
-                      disabled={popup.excuseHours <= 0.5}
-                      onClick={() => setPopup(p => p ? { ...p, excuseHours: Math.max(0.5, +(p.excuseHours - 0.5).toFixed(1)) } : p)}>
-                      <Minus className="h-4 w-4" />
-                    </Button>
-                    <p className="min-w-16 text-center text-xl font-semibold tabular-nums text-primary" aria-live="polite">{popup.excuseHours} h</p>
-                    <Button type="button" variant="outline" size="icon" className="h-11 w-11" aria-label="Half an hour more"
-                      disabled={popup.excuseHours >= maxHours}
-                      onClick={() => setPopup(p => p ? { ...p, excuseHours: Math.min(maxHours, +(p.excuseHours + 0.5).toFixed(1)) } : p)}>
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              ) : (
-                <p className="rounded-md border border-amber-200 bg-warning-50 px-3 py-2 text-sm text-warning-700 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-200">
-                  Your excuse time for this month is used up, so an excuse cannot be sent.
-                </p>
-              )}
               <div>
                 <label htmlFor={reasonId} className="text-sm font-medium text-primary">Reason</label>
-                <p className="text-xs text-muted">Needed to send an excuse; optional if you accept the deduction.</p>
-                <Textarea id={reasonId} rows={2} className="mt-1.5" value={popup.excuseReason}
+                <p className="text-xs text-muted">Needed to use excuse time; optional if you accept the deduction.</p>
+                <Textarea id={reasonId} rows={2} className="mt-1.5" value={reason} dir="auto"
                   placeholder={late ? "For example: traffic, a medical appointment" : "For example: a family matter, an appointment"}
-                  onChange={e => setPopup(p => p ? { ...p, excuseReason: e.target.value } : p)} />
+                  aria-invalid={tried && !reason.trim()} aria-describedby={tried && !reason.trim() ? `${reasonId}-err` : undefined}
+                  onChange={e => setReason(e.target.value)} />
+                {tried && !reason.trim() && <p id={`${reasonId}-err`} className="mt-1 text-xs text-danger-700 dark:text-rose-300">Say briefly why, to use excuse time.</p>}
               </div>
+
+              <div className="rounded-md border border-border p-3">
+                <p className="text-sm font-medium text-primary">{covered > 0 ? `Cover the remaining ${minutesLabel(w.uncovered)} with excuse time` : `Use ${minutesLabel(w.uncovered)} of my excuse time`}</p>
+                <p className="mt-0.5 text-xs text-secondary">
+                  {coverRestExcuse(w).fromTime && `${timeLabel(coverRestExcuse(w).fromTime)} – ${timeLabel(coverRestExcuse(w).toTime)}. `}
+                  {check?.ok ? `${minutesLabel(left)} left → ${minutesLabel(left - w.uncovered)} after. HR approves; 30 minutes or less is approved automatically.` : check?.reason}
+                </p>
+                <Button className="mt-2 w-full sm:w-auto" onClick={useHours} disabled={!check?.ok}>Use excuse time</Button>
+              </div>
+
+              <div className="rounded-md border border-border p-3">
+                <p className="text-sm font-medium text-primary">Accept the deduction</p>
+                <p className="mt-0.5 text-xs text-secondary">This will deduct {deductionLabel(w.wouldDeduct)} for the {minutesLabel(w.uncovered)} not covered. Your excuse time is not used.</p>
+                <Button variant="outline" className="mt-2 w-full sm:w-auto" onClick={acceptDeduction}>Accept {deductionLabel(w.wouldDeduct)} deduction</Button>
+              </div>
+              {error && <p role="alert" className="text-sm text-danger-700 dark:text-rose-300">{error}</p>}
             </div>
 
-            {canExcuse && <p id={`${reasonId}-cost`} className="text-xs text-muted">Accepting also uses up to {Math.round(Math.min(popup.delayMinutes, remaining * 60))} min of this month&apos;s excuse time.</p>}
-            <DialogFooter className="flex-col-reverse gap-2 sm:flex-row sm:justify-between">
-              <Button variant="ghost" onClick={close}>Decide later</Button>
-              <div className="flex flex-col-reverse gap-2 sm:flex-row">
-                <Button variant="outline" onClick={accept} aria-describedby={`${reasonId}-cost`}>Accept deduction</Button>
-                <Button onClick={sendExcuse} disabled={!canExcuse || !reason}>Send excuse</Button>
-              </div>
+            <DialogFooter>
+              <Button variant="ghost" onClick={onClose}>Decide later</Button>
             </DialogFooter>
+            <p className="text-xs text-muted">Decide later: nothing is deducted or used now. You can still choose from the day on your Month view until the end of today; after that the deduction applies.</p>
           </>
         )}
       </DialogContent>

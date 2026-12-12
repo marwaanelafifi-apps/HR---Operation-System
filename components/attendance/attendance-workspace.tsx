@@ -12,18 +12,20 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { distanceMetres, getPosition, loadOffice, loadUnlocks, type GeoFailure, type OfficeLocation } from "@/lib/office-location";
-import { confirmFieldCheckIn, getTodayFieldVisits, getRemainingExcuseHours, loadRequests, onRequestsChanged, openVisitsForUser, type ExcuseRequest, type VisitRequest } from "@/lib/requests-store";
+import { confirmFieldCheckIn, excusesOf, getTodayFieldVisits, onRequestsChanged, openVisitsForUser, type VisitRequest } from "@/lib/requests-store";
 import { isOwnRecord } from "@/lib/request-owner-migration";
 import { fmtLongDate, localDateISO, timeLabel } from "@/lib/format";
 import { ATTENDANCE_CHANGED, readAttendanceRecord, writeAttendanceRecord, type DayRecord } from "@/lib/attendance-store";
 import { ATTENDANCE_TABS, clockLabel, ownRecord, parseAttendanceTab, withTab, workedLabel, type AttendanceTab, type LocationReading } from "@/lib/attendance-view";
-import { calcDelayMinutes, calcEarlyMinutes, deductionForDelay, deductionLabel, formatDayHours, getHolidayName, isDayOff, loadWorkSchedule, shiftEndHHMM, type WorkSchedule } from "@/lib/work-schedule";
+import { calcDelayMinutes, deductionLabel, formatDayHours, getHolidayName, isDayOff, loadWorkSchedule, type WorkSchedule } from "@/lib/work-schedule";
 import { loadDailyTasks, type DailyTaskType } from "@/lib/crm-store";
 import { useIdentity } from "@/components/identity-context";
 import { canAccessRoute } from "@/lib/access";
 import { hrTabHref } from "@/lib/hr-tabs";
 import { CheckoutBlockers } from "./checkout-blockers";
-import { LateExcusePopup, type LatePopupState } from "./late-excuse-popup";
+import { LateExcusePopup } from "./late-excuse-popup";
+import { dayPay, EMPTY_PAY, PAY_STATE_LABEL, type PayContext, type WindowKind } from "@/lib/excuse-payroll";
+import { activeAllocations, onPayrollChanged } from "@/lib/payroll-store";
 import { LocationStatus, useLocationPermission } from "./location-status";
 import { MonthView } from "./month-view";
 import { BlockedMessage, type Blocked } from "./parts";
@@ -59,10 +61,9 @@ export function AttendanceWorkspace() {
   const [fieldVisits, setFieldVisits] = useState<{ checkIn: VisitRequest | null; checkOut: VisitRequest | null }>({ checkIn: null, checkOut: null });
   const [stampMode, setStampMode] = useState<"in" | "out" | null>(null);
   const [workSchedule, setWorkSchedule] = useState<WorkSchedule | null>(null);
-  const [latePopup, setLatePopup] = useState<LatePopupState | null>(null);
-  const [excuseSubmitted, setExcuseSubmitted] = useState(false);
+  const [decide, setDecide] = useState<{ kind: WindowKind; ds: string } | null>(null);
   const [pendingTasks, setPendingTasks] = useState<DailyTaskType[]>([]);
-  const [pendingExcuses, setPendingExcuses] = useState<ExcuseRequest[]>([]);
+  const [payCtx, setPayCtx] = useState<PayContext>(EMPTY_PAY);
   const statusHeading = useRef<HTMLHeadingElement>(null);
   const focusStatus = () => statusHeading.current?.focus();
 
@@ -79,20 +80,20 @@ export function AttendanceWorkspace() {
 
   useEffect(() => {
     setOffice(loadOffice());
-    setRawRecord(readAttendanceRecord());
+    setRawRecord(readAttendanceRecord(undefined, EMPLOYEE_ID));
     setUnlocked(Boolean(loadUnlocks()[EMPLOYEE_ID]));
     setWorkSchedule(loadWorkSchedule());
     const refresh = () => {
       setOpenVisits(openVisitsForUser(EMPLOYEE_NAME));
       setFieldVisits(getTodayFieldVisits(EMPLOYEE_NAME));
-      const today = localDateISO();
-      setPendingExcuses(loadRequests().excuses.filter(e => e.date === today && e.status === "pending" && isOwnRecord(e, owner)));
+      setPayCtx({ excuses: excusesOf(owner), monthEnd: activeAllocations(EMPLOYEE_ID) });
       refreshPendingTasks();
     };
     refresh();
     const unsubscribe = onRequestsChanged(refresh);
+    const offPayroll = onPayrollChanged(refresh);
     // Re-read today's stamp if a meeting checkout wrote it from outside this component
-    const onAttendanceChanged = () => setRawRecord(readAttendanceRecord());
+    const onAttendanceChanged = () => setRawRecord(readAttendanceRecord(undefined, EMPLOYEE_ID));
     window.addEventListener(ATTENDANCE_CHANGED, onAttendanceChanged);
     const onVisible = () => { if (!document.hidden) refreshPendingTasks(); };
     document.addEventListener("visibilitychange", onVisible);
@@ -100,6 +101,7 @@ export function AttendanceWorkspace() {
     setReady(true);
     return () => {
       unsubscribe();
+      offPayroll();
       window.removeEventListener(ATTENDANCE_CHANGED, onAttendanceChanged);
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", refreshPendingTasks);
@@ -150,30 +152,6 @@ export function AttendanceWorkspace() {
       }
       const stampedAt = new Date().toISOString();
 
-      // Late arrival / early departure: the person chooses what happens (an excuse or the deduction).
-      if (!fromField && !unlocked && workSchedule) {
-        const nowDate = new Date(stampedAt);
-        const hhmm = `${String(nowDate.getHours()).padStart(2, "0")}:${String(nowDate.getMinutes()).padStart(2, "0")}`;
-        const remaining = getRemainingExcuseHours(owner);
-        if (kind === "in") {
-          const delayMinutes = calcDelayMinutes(stampedAt, workSchedule);
-          if (delayMinutes > 0) {
-            const rawHours = Math.max(0.5, Math.ceil((delayMinutes / 60) * 2) / 2);
-            setLatePopup({ kind: "in", delayMinutes, deductionFrac: deductionForDelay(delayMinutes, workSchedule), excuseReason: "", stampTime: timeLabel(hhmm), rawStampHHMM: hhmm, excuseHours: Math.min(rawHours, remaining, 4) });
-            setExcuseSubmitted(false);
-          }
-        } else {
-          const earlyMinutes = calcEarlyMinutes(stampedAt, workSchedule);
-          // Skip when the employee has an approved field meeting today (the meeting counts as work).
-          const hasMeetingToday = openVisitsForUser(EMPLOYEE_NAME).some(v => v.date === localDateISO(nowDate));
-          if (earlyMinutes > 0 && !hasMeetingToday) {
-            const rawHours = Math.max(0.5, Math.ceil((earlyMinutes / 60) * 2) / 2);
-            setLatePopup({ kind: "out", delayMinutes: earlyMinutes, deductionFrac: deductionForDelay(earlyMinutes, workSchedule), excuseReason: "", stampTime: timeLabel(hhmm), rawStampHHMM: hhmm, scheduledEndTime: shiftEndHHMM(stampedAt, workSchedule), excuseHours: Math.min(rawHours, remaining, 4) });
-            setExcuseSubmitted(false);
-          }
-        }
-      }
-
       const next: DayRecord = {
         ...record,
         [kind === "in" ? "checkIn" : "checkOut"]: {
@@ -189,7 +167,14 @@ export function AttendanceWorkspace() {
         },
       };
       setRawRecord(next);
-      writeAttendanceRecord(next);
+      writeAttendanceRecord(next, undefined, EMPLOYEE_ID);
+      // Late or early minutes no excuse covers: the person chooses now or later today (rules of 2026-12-12).
+      if (workSchedule) {
+        const ds = localDateISO(new Date(stampedAt));
+        const p = dayPay(ds, next, workSchedule, payCtx);
+        const w = p.windows.find(x => x.kind === (kind === "in" ? "late" : "early"));
+        if (w?.state === "needs-decision") setDecide({ kind: w.kind, ds });
+      }
       // The pressed button is replaced: keep keyboard and screen-reader users on the new status.
       window.setTimeout(focusStatus, 0);
       if (fromField && visit) confirmFieldCheckIn(visit.id);
@@ -201,10 +186,13 @@ export function AttendanceWorkspace() {
   }
 
   function resetToday() {
-    writeAttendanceRecord({});
+    writeAttendanceRecord({}, undefined, EMPLOYEE_ID);
     setRawRecord({});
     setBlocked(null);
   }
+
+  const todayDs = localDateISO(now);
+  const todayPay = workSchedule ? dayPay(todayDs, record, workSchedule, payCtx) : { windows: [], deduction: 0, state: null };
 
   function statusLine(): string {
     if (done) return `Checked out at ${clockLabel(record.checkOut!.at)}. Worked ${workedLabel(record)} today.`;
@@ -213,8 +201,9 @@ export function AttendanceWorkspace() {
       if (!workSchedule) return "";
       const late = calcDelayMinutes(record.checkIn!.at, workSchedule);
       if (late <= 0) return "On time.";
-      const frac = deductionForDelay(late, workSchedule);
-      return `Late by ${late} min${frac > 0 ? ` · ${deductionLabel(frac)} deduction` : ""}.`;
+      const w = todayPay.windows.find(x => x.kind === "late");
+      if (w?.state === "needs-decision") return `Late by ${late} min. Choose by the end of today: excuse time or the deduction.`;
+      return `Late by ${late} min${w ? ` · ${PAY_STATE_LABEL[w.state]}${w.deduction > 0 ? ` (${deductionLabel(w.deduction)})` : ""}` : ""}.`;
     }
     if (holiday) return `${holiday}: no shift today. You can still check in if you are working.`;
     if (dayOff) return "Day off: no shift today. You can still check in if you are working.";
@@ -313,7 +302,7 @@ export function AttendanceWorkspace() {
             <aside className="min-w-0 space-y-4">
               {ready ? (
                 <>
-                  <TodayCard employeeId={EMPLOYEE_ID} record={record} workSchedule={workSchedule} shiftText={shiftText} pendingExcuses={pendingExcuses} onReset={resetToday} />
+                  <TodayCard employeeId={EMPLOYEE_ID} record={record} workSchedule={workSchedule} shiftText={shiftText} pay={todayPay} onDecide={k => setDecide({ kind: k, ds: todayDs })} onReset={resetToday} />
                   <OfficeCard office={office} hasOffice={hasOffice} radius={radius} canEditOffice={canEditOffice} />
                 </>
               ) : (
@@ -324,12 +313,12 @@ export function AttendanceWorkspace() {
         </TabsContent>
 
         <TabsContent value="month" className="mt-0">
-          {ready && workSchedule ? <MonthView employeeId={EMPLOYEE_ID} workSchedule={workSchedule} /> : <Skeleton className="h-96 w-full" />}
+          {ready && workSchedule ? <MonthView employeeId={EMPLOYEE_ID} employeeName={EMPLOYEE_NAME} workSchedule={workSchedule} /> : <Skeleton className="h-96 w-full" />}
         </TabsContent>
       </Tabs>
 
-      {latePopup && (
-        <LateExcusePopup popup={latePopup} setPopup={setLatePopup} submitted={excuseSubmitted} onSubmitted={() => setExcuseSubmitted(true)} owner={owner} returnFocusTo={focusStatus} />
+      {decide && (
+        <LateExcusePopup key={`${decide.ds}-${decide.kind}`} kind={decide.kind} ds={decide.ds} owner={owner} onClose={() => setDecide(null)} returnFocusTo={focusStatus} />
       )}
     </div>
   );

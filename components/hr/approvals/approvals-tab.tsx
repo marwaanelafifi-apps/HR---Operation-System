@@ -16,6 +16,7 @@ import { RequestDetailsSheet } from "@/components/requests/request-details-sheet
 import { DecisionDialog, type Decision } from "@/components/requests/decision-dialog";
 import { BulkApproveDialog } from "./bulk-approve-dialog";
 import { DecisionContext, overlapsFor } from "./decision-context";
+import { closedReason } from "@/lib/payroll-store";
 import { logAuditEvent } from "@/lib/audit-log";
 import { fmtDateGB } from "@/lib/format";
 import {
@@ -76,7 +77,8 @@ export function HRApprovalsTab() {
   const shown = useMemo(() => sortRequestItems(filterRequestItems(items, filters), sort), [items, filters, sort]);
   const open = openKey ? items.find(i => itemKey(i) === openKey) ?? null : null;
   const set = (patch: Partial<RequestFilters>) => setFilters(f => ({ ...f, ...patch }));
-  const canDecide = (i: HRRequestItem) => i.data.status === "pending" && (i.kind !== "excuse" || canApproveExcuse);
+  // An excuse in a month whose payroll is closed can no longer be decided (rules of 2026-12-12, section 6).
+  const canDecide = (i: HRRequestItem) => i.data.status === "pending" && (i.kind !== "excuse" || (canApproveExcuse && !closedReason(i.data.date)));
   const flagged = useMemo(() => new Set(items.filter(i => i.data.status === "pending" && overlapsFor(i, vacations).length > 0).map(itemKey)), [items, vacations]);
   const selectable = shown.filter(canDecide);
   const selectedItems = selectable.filter(i => selected.has(itemKey(i)));
@@ -86,7 +88,7 @@ export function HRApprovalsTab() {
 
   /** Records one decision: store, audit trail. Shared by the single and the bulk path. */
   function applyDecision(item: HRRequestItem, decision: Decision, note: string) {
-    if (item.kind === "excuse") decide("excuse", item.data.id, decision, note);
+    if (item.kind === "excuse" && !decide("excuse", item.data.id, decision, note)) return;
     else decideHR(item.kind === "leave" ? "vacation" : "letter", item.data.id, decision, note);
     const typeLabel = item.kind === "excuse" ? "Excuse request" : item.kind === "leave" ? "Leave request" : "HR letter request";
     logAuditEvent({

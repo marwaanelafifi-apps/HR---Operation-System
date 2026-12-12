@@ -32,17 +32,22 @@ describe("request forms", () => {
     expect(leaveErrors({ ...ok, toDate: "2026-12-20" }, { minDate: "2026-12-13", maxDays: 4, days: 7 }).toDate).toMatch(/at most 4/);
   });
   it("counts excuse hours in half hours and never more than the balance", () => {
-    expect(excuseDuration("09:00", "10:40")).toEqual({ minutes: 100, hours: 1.5 });
+    // Phase 6e: exact minutes, sent at least one day before, hours of the excuse day's own month.
+    expect(excuseDuration("09:00", "10:40")).toEqual({ minutes: 100, hours: 1.6667 });
+    const day = { today: "2026-12-10", dayOff: (ds: string) => (ds === "2026-12-12" ? "Day off" : null) };
+    const left = (m: string) => (m === "2026-12" ? 120 : 240);
     const f = { date: "2026-12-11", slot: "Morning", fromTime: "09:00", toTime: "12:00", reason: "Doctor" };
-    expect(excuseErrors(f, 2).toTime).toBe("This needs 3 hours but you have 2 left this month. Shorten it or ask HR.");
-    expect(excuseErrors({ ...f, toTime: "11:00" }, 2)).toEqual({});
-    // Phase 6d: the day must be a working day of this month (the hours are this month's).
-    const day = { today: "2026-12-10", dayOff: (ds: string) => (ds === "2026-12-11" ? "Day off" : null) };
-    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-11-30" }, 2, day).date).toMatch(/^Pick a day in this month/);
-    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-12-11" }, 2, day).date).toBe("Day off: no shift that day, so no excuse is needed.");
-    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-12-09" }, 2, day)).toEqual({});
-    expect(excuseErrors({ ...f, toTime: "09:10" }, 2).toTime).toMatch(/half hours/);
-    expect(excuseErrors({ ...f, toTime: "08:00" }, 2).toTime).toMatch(/after the start/);
+    expect(excuseErrors(f, left, day).toTime).toBe("This needs 3 h but you have 2 h left in December 2026. Shorten it or ask HR.");
+    expect(excuseErrors({ ...f, toTime: "11:00" }, left, day)).toEqual({});
+    expect(excuseErrors({ ...f, toTime: "09:45" }, left, day)).toEqual({}); // 45 min, exact
+    expect(excuseErrors({ ...f, toTime: "09:10" }, left, day).toTime).toBe("Make it at least 15 minutes.");
+    expect(excuseErrors({ ...f, toTime: "08:00" }, left, day).toTime).toMatch(/after the start/);
+    // no same-day, past or backdated planned excuses
+    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-12-10" }, left, day).date).toMatch(/^Send a planned excuse at least one day before/);
+    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-11-30" }, left, day).date).toMatch(/^Send a planned excuse/);
+    expect(excuseErrors({ ...f, toTime: "11:00", date: "2026-12-12" }, left, day).date).toBe("Day off: no shift that day, so no excuse is needed.");
+    // next month's day is checked against next month's hours
+    expect(excuseErrors({ ...f, date: "2027-01-03" }, left, day)).toEqual({});
   });
   it("validates letters", () => {
     expect(letterErrors({ letterType: "Salary certificate", addressedTo: "CIB", purpose: "Loan", neededBy: "2026-12-20" }, "2026-12-11")).toEqual({});

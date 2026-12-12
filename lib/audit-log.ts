@@ -7,7 +7,7 @@ import { uid } from "./ids";
 const KEY = "opshub_audit_log";
 const MAX_EVENTS = 2000;
 
-export type AuditCategory = "auth" | "hr" | "recruitment" | "admin" | "crm" | "leads" | "documents";
+export type AuditCategory = "auth" | "hr" | "recruitment" | "admin" | "crm" | "leads" | "documents" | "payroll";
 
 export type AuditEntry = {
   id: string;

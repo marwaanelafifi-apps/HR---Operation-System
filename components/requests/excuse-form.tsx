@@ -6,60 +6,67 @@ import { DatePicker } from "@/components/ui/date-picker";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { daysInMonth, fmtDateGB, isoDate, parseLocalDate, timeLabel, todayISO } from "@/lib/format";
+import { fmtDateGB, parseLocalDate, timeLabel, todayISO } from "@/lib/format";
 import { getHolidayName, isDayOff, loadWorkSchedule } from "@/lib/work-schedule";
-import { addExcuse, getExcuseBalance, loadRequests, onRequestsChanged, type ExcuseRequest } from "@/lib/requests-store";
-import { isOwnRecord } from "@/lib/request-owner-migration";
-import { excuseDuration, excuseErrors, excuseMonth, missingList, type ExcuseForm as Form, type FormErrors } from "@/lib/my-requests";
+import { addExcuse, excuseMinutesLeftFor, excusesOf, onRequestsChanged, type ExcuseRequest } from "@/lib/requests-store";
+import { EXCUSE_ALLOWANCE_MIN, excuseMinutes, minutesLabel } from "@/lib/excuse-payroll";
+import { onPayrollChanged } from "@/lib/payroll-store";
+import { earliestPlannedExcuse, excuseDuration, excuseErrors, excuseMonth, missingList, type ExcuseForm as Form, type FormErrors } from "@/lib/my-requests";
 import { RequestStatusPill } from "./request-pills";
 import { ChoiceCard, RequestFormCard, SideCard, SubmittedNotice } from "./form-bits";
 
 const LABELS: Record<keyof Form, string> = { date: "day", slot: "late or early", fromTime: "start time", toTime: "time range", reason: "reason" };
-const blank = (): Form => ({ date: todayISO(), slot: "", fromTime: "", toTime: "", reason: "" });
+const blank = (): Form => ({ date: earliestPlannedExcuse(todayISO()), slot: "", fromTime: "", toTime: "", reason: "" });
 
-/** Excuse from the 4-hour monthly balance: arrive late or leave early. */
+/** Planned excuse from the 4-hour monthly allowance: arrive late or leave early on a later day. */
 export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
   const { employeeId, employeeName } = useIdentity();
   const [form, setForm] = useState<Form>(blank);
   const [tried, setTried] = useState(false);
-  const [sent, setSent] = useState<{ hours: number; left: number; when: string } | null>(null);
-  const [balance, setBalance] = useState({ total: 4, used: 0, auto: 0 });
+  const [sent, setSent] = useState<{ minutes: number; left: number; when: string; month: string; auto: boolean } | null>(null);
+  const [refusal, setRefusal] = useState("");
+  const [, setTick] = useState(0);
   const [mine, setMine] = useState<ExcuseRequest[]>([]);
   const today = todayISO();
-  const { month, resets } = excuseMonth(today);
+  const owner = { employeeId, employeeName };
+  // The balance shown is the excuse day's month (a planned excuse for the 1st uses next month's hours).
+  const balanceMonth = (form.date || earliestPlannedExcuse(today)).slice(0, 7);
+  const { month, resets } = excuseMonth(`${balanceMonth}-01`);
 
   useEffect(() => {
     const refresh = () => {
-      const me = { employeeId, employeeName };
-      const b = getExcuseBalance(me);
-      setBalance({ total: b.totalHours, used: b.usedHours, auto: b.autoDeductedHours });
-      setMine(loadRequests().excuses.filter(r => isOwnRecord(r, me) && r.date.slice(0, 7) === todayISO().slice(0, 7)));
+      setMine(excusesOf({ employeeId, employeeName }));
+      setTick(t => t + 1);
     };
     refresh();
-    return onRequestsChanged(refresh);
+    const a = onRequestsChanged(refresh);
+    const b = onPayrollChanged(refresh);
+    return () => { a(); b(); };
   }, [employeeId, employeeName]);
 
-  const remaining = Math.max(0, balance.total - balance.used - balance.auto);
-  const exhausted = remaining <= 0;
-  const { hours } = excuseDuration(form.fromTime, form.toTime);
-  // The hours are this month's: the day must be a working day of this month.
+  const leftMin = excuseMinutesLeftFor(owner, balanceMonth);
+  const usedMin = EXCUSE_ALLOWANCE_MIN - leftMin;
+  const exhausted = leftMin <= 0;
+  const { minutes } = excuseDuration(form.fromTime, form.toTime);
   const dayRule = { today, dayOff: (ds: string) => { const s = loadWorkSchedule(); return getHolidayName(ds, s) ?? (isDayOff(parseLocalDate(ds), s) ? "Day off" : null); } };
-  const monthStart = `${today.slice(0, 7)}-01`;
-  const monthEnd = isoDate(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1, daysInMonth(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1));
-  const errors: FormErrors<keyof Form> = tried ? excuseErrors(form, remaining, dayRule) : {};
+  const leftIn = (m: string) => excuseMinutesLeftFor(owner, m);
+  const errors: FormErrors<keyof Form> = tried ? excuseErrors(form, leftIn, dayRule) : {};
+  const monthList = mine.filter(r => r.date.slice(0, 7) === balanceMonth);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
-    if (exhausted || Object.keys(excuseErrors(form, remaining, dayRule)).length) return;
-    addExcuse({ employeeId, employeeName, date: form.date, slot: form.slot as "Morning" | "Evening", fromTime: form.fromTime, toTime: form.toTime, reason: form.reason.trim(), hoursUsed: hours });
-    setSent({ hours, left: remaining - hours, when: `${fmtDateGB(form.date)}, ${timeLabel(form.fromTime)} – ${timeLabel(form.toTime)}` });
+    setRefusal("");
+    if (exhausted || Object.keys(excuseErrors(form, leftIn, dayRule)).length) return;
+    const res = addExcuse({ employeeId, employeeName, date: form.date, slot: form.slot as "Morning" | "Evening", fromTime: form.fromTime, toTime: form.toTime, reason: form.reason.trim() });
+    if (!res.ok) { setRefusal(res.reason); return; }
+    setSent({ minutes, left: leftMin - minutes, month, auto: res.autoApproved, when: `${fmtDateGB(form.date)}, ${timeLabel(form.fromTime)} – ${timeLabel(form.toTime)}` });
   }
 
   if (sent) {
     return (
       <SubmittedNotice title="Excuse sent" onHistory={onHistory} onAnother={() => { setSent(null); setForm(blank()); setTried(false); }}>
-        {sent.when} ({sent.hours} hour{sent.hours === 1 ? "" : "s"}). {sent.left} hour{sent.left === 1 ? "" : "s"} left in {month}.
+        {sent.when} ({minutesLabel(sent.minutes)}). {sent.auto ? "Approved automatically (30 minutes or less)." : "HR decides; the time is held while it waits."} {minutesLabel(sent.left)} left in {sent.month}.
       </SubmittedNotice>
     );
   }
@@ -68,15 +75,16 @@ export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem]">
       <form id="excuse-form" onSubmit={submit} noValidate>
         <RequestFormCard id="excuse-form" title="Ask for an excuse" submitLabel="Send excuse" disabled={exhausted}
-          description="Arrive late or leave early using your monthly excuse hours. Time is counted in half hours."
+          description="Plan a late arrival or early departure at least one day ahead. Time is counted in minutes from your 4 monthly hours."
           missing={tried && !exhausted ? missingList(errors, LABELS) : undefined}>
           {exhausted && (
             <p className="rounded-md bg-danger-50 px-3 py-2 text-sm text-danger-700 dark:bg-rose-950 dark:text-rose-200">
-              You have used all your excuse hours for {month}. They come back on {resets}. For something urgent, talk to HR or your manager.
+              You have no excuse time left for {month}. It comes back on {resets}. For something urgent, talk to HR or your manager.
             </p>
           )}
+          {refusal && <p role="alert" className="rounded-md bg-danger-50 px-3 py-2 text-sm text-danger-700 dark:bg-rose-950 dark:text-rose-200">{refusal}</p>}
           <FormField label="Day" required error={errors.date}>
-            <DatePicker value={form.date} onChange={v => setForm(f => ({ ...f, date: v }))} ariaLabel="Excuse day" disabled={exhausted} min={monthStart} max={monthEnd} />
+            <DatePicker value={form.date} onChange={v => setForm(f => ({ ...f, date: v }))} ariaLabel="Excuse day" min={earliestPlannedExcuse(today)} />
           </FormField>
           <fieldset disabled={exhausted}>
             <legend className="text-sm font-medium text-primary">Late arrival or early departure<span className="ml-0.5 text-danger-500">*</span></legend>
@@ -94,9 +102,9 @@ export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
               <Input id="ex-to" type="time" value={form.toTime} min={form.fromTime || undefined} onChange={e => setForm(f => ({ ...f, toTime: e.target.value }))} disabled={exhausted} className="tabular-nums" />
             </FormField>
           </div>
-          {hours > 0 && !errors.toTime && (
+          {minutes > 0 && !errors.toTime && (
             <p className="text-sm text-secondary" aria-live="polite">
-              {timeLabel(form.fromTime)} – {timeLabel(form.toTime)}: <span className="font-semibold tabular-nums text-primary">{hours} hour{hours === 1 ? "" : "s"}</span> from your balance ({remaining} left).
+              {timeLabel(form.fromTime)} – {timeLabel(form.toTime)}: <span className="font-semibold tabular-nums text-primary">{minutesLabel(minutes)}</span> from {month} ({minutesLabel(leftMin)} left, {minutesLabel(Math.max(0, leftMin - minutes))} after).
             </p>
           )}
           <FormField label="Reason" htmlFor="ex-reason" required error={errors.reason}>
@@ -105,24 +113,24 @@ export function ExcuseForm({ onHistory }: { onHistory: () => void }) {
         </RequestFormCard>
       </form>
 
-      <SideCard title={`Excuse hours · ${month}`}>
+      <SideCard title={`Excuse time · ${month}`}>
         <div>
-          <p><span className="text-2xl font-semibold tabular-nums text-primary">{remaining}</span> of {balance.total} hours left</p>
-          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800" role="progressbar" aria-label="Excuse hours left"
-            aria-valuemin={0} aria-valuemax={balance.total} aria-valuenow={remaining}>
-            <div className="h-full rounded-full bg-brand-700 dark:bg-brand-400" style={{ width: `${(remaining / balance.total) * 100}%` }} />
+          <p><span className="text-2xl font-semibold tabular-nums text-primary">{minutesLabel(leftMin)}</span> of 4 h left</p>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800" role="progressbar" aria-label="Excuse time left, in minutes"
+            aria-valuemin={0} aria-valuemax={EXCUSE_ALLOWANCE_MIN} aria-valuenow={leftMin}>
+            <div className="h-full rounded-full bg-brand-700 dark:bg-brand-400" style={{ width: `${(leftMin / EXCUSE_ALLOWANCE_MIN) * 100}%` }} />
           </div>
-          <p className="mt-2">{balance.used} used{balance.auto ? `, ${balance.auto} taken for late arrivals` : ""}. Resets on {resets}.</p>
+          <p className="mt-2">{minutesLabel(usedMin)} held by approved and waiting excuses (and month-end use). Resets on {resets}; unused time does not carry over.</p>
         </div>
         <div>
-          <h3 className="font-medium text-primary">This month</h3>
-          {mine.length === 0 ? <p className="mt-1">No excuses yet.</p> : (
+          <h3 className="font-medium text-primary">{month}</h3>
+          {monthList.length === 0 ? <p className="mt-1">No excuses yet.</p> : (
             <ul className="mt-2 divide-y divide-border">
-              {mine.map(r => (
+              {monthList.map(r => (
                 <li key={r.id} className="flex items-start justify-between gap-2 py-2">
                   <span className="min-w-0">
                     <span className="block text-primary">{fmtDateGB(r.date)}{r.fromTime && r.toTime ? `, ${timeLabel(r.fromTime)} – ${timeLabel(r.toTime)}` : ""}</span>
-                    <span className="block truncate">{r.isAutoDeducted ? "Late arrival (automatic)" : r.reason}</span>
+                    <span className="block truncate">{minutesLabel(excuseMinutes(r))} · {r.reason}</span>
                   </span>
                   <RequestStatusPill status={r.status} />
                 </li>

@@ -4,7 +4,7 @@ import { toCsv } from "./csv";
 import { fmtDateGB, fmtTimeShort } from "./format";
 
 export const AUDIT_CATEGORY_LABEL: Record<AuditCategory, string> = {
-  auth: "Security", hr: "HR", recruitment: "Recruitment", admin: "Settings", crm: "CRM", leads: "Leads", documents: "Documents",
+  auth: "Security", hr: "HR", recruitment: "Recruitment", admin: "Settings", crm: "CRM", leads: "Leads", documents: "Documents", payroll: "Payroll",
 };
 
 const DAY = 86_400_000;
