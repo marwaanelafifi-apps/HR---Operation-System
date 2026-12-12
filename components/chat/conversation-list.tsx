@@ -30,7 +30,7 @@ export function ConversationList({ loading, conversations, hasAny, myId, activeI
         <div className="relative">
           <Search aria-hidden className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted" />
           <Input id="chat-search" type="search" value={query} onChange={e => onQuery(e.target.value)}
-            placeholder="Search people, groups, messages" className="pl-9" autoComplete="off" />
+            placeholder="Search people, groups or last message" className="pl-9" autoComplete="off" />
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto">

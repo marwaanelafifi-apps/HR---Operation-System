@@ -118,7 +118,7 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
       <PanelLevelContext.Provider value={isSelf ? 3 : 2}>
       {tabs.length === 1 ? (
         // One section only (a Sales Manager's team view): no lonely tab strip, just the summary.
-        <OverviewTab emp={emp} hrView={hrView} access={access} viewerName={identity.employeeName} />
+        <OverviewTab emp={emp} hrView={hrView} access={access} viewerName={identity.employeeName} onEdit={hrView ? () => setEditing(true) : undefined} />
       ) : (
       <Tabs value={tab} onValueChange={v => setTab(v as ProfileTab)} className="space-y-4">
         {/* Below 768 px six tabs do not fit: a labelled Select, as HR and Settings do. */}
@@ -160,7 +160,7 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
             ))}
           </TabsList>
         </div>
-        <TabsContent value="overview" className="mt-0"><OverviewTab emp={emp} hrView={hrView} access={access} viewerName={identity.employeeName} /></TabsContent>
+        <TabsContent value="overview" className="mt-0"><OverviewTab emp={emp} hrView={hrView} access={access} viewerName={identity.employeeName} onEdit={hrView ? () => setEditing(true) : undefined} /></TabsContent>
         {access.idAndDocuments && <TabsContent value="documents" className="mt-0"><DocumentsSection emp={emp} docs={docs} hrView={hrView} viewerName={identity.employeeName} refresh={refresh} onNotice={setNotice} /></TabsContent>}
         {access.records && <TabsContent value="attendance" className="mt-0"><AttendanceTab emp={emp} isSelf={isSelf} hrView={hrView} /></TabsContent>}
         {access.records && <TabsContent value="requests" className="mt-0"><RequestsTab emp={emp} isSelf={isSelf} hrView={hrView} /></TabsContent>}

@@ -177,6 +177,7 @@ export function Composer({ placeholder, recipient, onSend }: {
           </>
         )}
       </div>
+      {!recording && <p aria-hidden className="hidden px-3 pb-2 text-xs text-muted sm:block">Enter to send · Shift+Enter for a new line</p>}
     </div>
   );
 }

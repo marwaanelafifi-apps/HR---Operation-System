@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -40,26 +40,43 @@ import { EquipmentSection } from "./equipment-section";
  * HR view; salary only when allowed; address and code are people data; a Sales Manager's team
  * view shows work information only.
  */
-export function OverviewTab({ emp, hrView, access, viewerName }: { emp: Employee; hrView: boolean; access: ProfileAccess; viewerName: string }) {
+export function OverviewTab({ emp, hrView, access, viewerName, onEdit }: { emp: Employee; hrView: boolean; access: ProfileAccess; viewerName: string; onEdit?: () => void }) {
   const self = access.level === "self";
+  // HR sees an empty field it can fill as "Not set · Add", which opens Edit (critique PF4-3); everyone else sees "—".
+  const fill = (v: ReactNode) => (v === undefined || v === null || v === "") && hrView && onEdit
+    ? <button type="button" onClick={onEdit} className="rounded-sm text-link underline-offset-2 hover:text-link-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">Not set · Add</button>
+    : v;
+  const group = (title: string, children: ReactNode) => (
+    <div className="space-y-3">
+      <h4 className="text-xs font-semibold uppercase tracking-wide text-muted">{title}</h4>
+      <FactGrid className="lg:grid-cols-3">{children}</FactGrid>
+    </div>
+  );
+  const payAccess = access.salary || hrView;
   return (
     <div className="space-y-4">
       <Panel id="details-heading" title="Details" description={self ? "Something wrong? Ask HR to correct it." : access.level === "team" ? "Work information. Pay, ID and HR documents are visible to HR only." : undefined}>
-        <FactGrid className="lg:grid-cols-3">
-          <Fact label="Job title" value={emp.title} />
-          <Fact label="Department" value={emp.department} />
-          <Fact label="Direct manager" value={emp.manager} />
-          {access.personal && <Fact label="Employee code" value={emp.employeeCode} />}
-          <Fact label="Hiring date" value={emp.joined ? joinedLabel(emp.joined) : undefined} />
-          <Fact label="Probation" value={probationLabel(emp) ?? (emp.probationOutcome ? `Done: ${emp.probationOutcome}` : undefined)} />
-          <Fact label="Email" value={emp.email} href={emp.email ? `mailto:${emp.email}` : undefined} />
-          <Fact label="Phone" value={emp.phone} href={emp.phone ? `tel:${emp.phone.replace(/[^\d+]/g, "")}` : undefined} />
-          {access.personal && <Fact label="Home address" value={emp.address} />}
-          <Fact label="Work location" value={emp.location} />
-          {access.salary && <Fact label="Monthly salary" value={emp.salary ? <span className="tabular-nums">{fmtEGPFull(emp.salary)}</span> : undefined} />}
-          {hrView && <Fact label="Sign-in account" value={accountStatus(emp, hasLoginCredential(emp), isWelcomeTokenExpired(emp))} />}
-          {hrView && <Fact label="Salary shown to the employee" value={emp.showSalaryToEmployee ? "Yes" : "No"} />}
-        </FactGrid>
+        <div className="space-y-6">
+          {group("Work", <>
+            <Fact label="Job title" value={fill(emp.title)} />
+            <Fact label="Department" value={emp.department} />
+            <Fact label="Direct manager" value={fill(emp.manager)} />
+            {access.personal && <Fact label="Employee code" value={fill(emp.employeeCode)} />}
+            <Fact label="Hiring date" value={emp.joined ? joinedLabel(emp.joined) : fill(undefined)} />
+            <Fact label="Probation" value={probationLabel(emp) ?? (emp.probationOutcome ? `Done: ${emp.probationOutcome}` : undefined)} />
+            <Fact label="Work location" value={emp.location} />
+          </>)}
+          {group("Contact", <>
+            <Fact label="Email" value={emp.email} href={emp.email ? `mailto:${emp.email}` : undefined} />
+            <Fact label="Phone" value={emp.phone || fill(undefined)} href={emp.phone ? `tel:${emp.phone.replace(/[^\d+]/g, "")}` : undefined} />
+            {access.personal && <Fact label="Home address" value={fill(emp.address)} />}
+          </>)}
+          {payAccess && group(hrView ? "Pay and access" : "Pay", <>
+            {access.salary && <Fact label="Monthly salary" value={emp.salary ? <span className="tabular-nums">{fmtEGPFull(emp.salary)}</span> : fill(undefined)} />}
+            {hrView && <Fact label="Salary shown to the employee" value={emp.showSalaryToEmployee ? "Yes" : "No"} />}
+            {hrView && <Fact label="Sign-in account" value={accountStatus(emp, hasLoginCredential(emp), isWelcomeTokenExpired(emp))} />}
+          </>)}
+        </div>
       </Panel>
       {access.records && <EquipmentSection employeeId={emp.id} employeeName={emp.name} hrView={hrView} viewerName={viewerName} />}
     </div>
@@ -142,7 +159,7 @@ function OthersAttendance({ emp }: { emp: Employee }) {
       {adj && (
         <div className="grid gap-3 sm:grid-cols-2">
           <StatTile label={`Manager deductions · ${month}`} tone={adj.deduction > 0 ? "danger" : "default"} value={adj.deduction > 0 ? `−${adj.deduction}d` : "0"}
-            sub="Entered by managers" />
+            sub="Entered by managers. Late-arrival deductions are not included." />
           <StatTile label={`Manager bonuses · ${month}`} tone={adj.bonus > 0 ? "success" : "default"} value={adj.bonus > 0 ? `+${adj.bonus}d` : "0"} sub="Entered by managers" />
         </div>
       )}

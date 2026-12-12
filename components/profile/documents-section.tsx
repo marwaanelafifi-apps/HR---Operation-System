@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Bell, Check, Download, Eye, FileText, MoreHorizontal, Paperclip, Plus, RotateCcw, Trash2, Upload, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -64,6 +64,9 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
   const [error, setError] = useState<string | null>(null);
   const [preview, setPreview] = useState<PreviewItem | null>(null);
   const p = docProgress(allDocs);
+  // "Attach a file and mark received" lives in the row menu; the menu closes, so one hidden input does the picking.
+  const attachInput = useRef<HTMLInputElement>(null);
+  const attachTarget = useRef<EmployeeDocument | null>(null);
 
   function readFile(doc: EmployeeDocument, file: File, save: (a: DocAttachment) => void) {
     setError(null);
@@ -142,49 +145,64 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
             const stem = emp.name.replace(/\s+/g, "_");
             return (
               <li key={d.id} className="py-3">
-                <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-                  {/* Phones: the text takes the full width and the actions wrap under it. */}
-                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
-                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                      <span className="font-medium text-primary">{d.name}</span>
-                      {d.required && <Badge tone="brand" className="py-0.5">Required</Badge>}
-                      {d.nameAr && <span className="text-sm text-secondary" dir="rtl" lang="ar">{d.nameAr}</span>}
-                    </p>
-                    <p className="mt-0.5 text-sm text-secondary">{subLine(d)}</p>
-                    {d.notes && <p className="mt-0.5 text-sm text-muted" dir="auto">{d.notes}</p>}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {/* "Not requested" is already said by the line under the name. */}
-                    {d.status !== "pending" && <StatusPill status={DOC_STATUS_LABEL[d.status]} tone={DOC_STATUS_TONE[d.status]} />}
-                    {hrView && (d.status === "pending" || d.status === "requested") && (
-                      <Button size="sm" variant="outline" onClick={() => { requestDoc(emp.id, d.id, viewerName); refresh(); onNotice(`${d.name} ${d.status === "requested" ? "asked for again" : "requested"} from ${emp.name.split(" ")[0]}.`); }}>
-                        <Bell aria-hidden className="h-4 w-4" /> {d.status === "requested" ? "Ask again" : "Request"}
-                      </Button>
-                    )}
-                    {hrView && d.status === "employee_submitted" && (
-                      <Button size="sm" onClick={() => setReceiving(d)}><Check aria-hidden className="h-4 w-4" /> Mark received</Button>
-                    )}
-                    {hrView && !d.attachment && <FileButton doc={d} label="Attach and mark received" onFile={f => readFile(d, f, a => attachDocFile(emp.id, d.id, a))} />}
-                    {!hrView && d.status === "requested" && (
-                      <FileButton doc={d} label="Attach and submit" primary onFile={f => readFile(d, f, a => employeeSubmitWithAttachment(emp.id, d.id, a))} />
-                    )}
-                    {hrView && (
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={`More actions for ${d.name}`}><MoreHorizontal aria-hidden className="h-4 w-4" /></Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-56">
-                          {d.status === "received" && <DropdownMenuItem className="gap-2" onSelect={() => setPending({ kind: "reset", doc: d })}><RotateCcw aria-hidden className="h-4 w-4" /> Mark as not received</DropdownMenuItem>}
-                          {d.attachment && <DropdownMenuItem className="gap-2" onSelect={() => setPending({ kind: "detach", doc: d })}><Paperclip aria-hidden className="h-4 w-4" /> Remove the attached file</DropdownMenuItem>}
-                          {(d.status === "received" || d.attachment) && <DropdownMenuSeparator />}
-                          <DropdownMenuItem className="gap-2 text-danger-700 focus:text-danger-700 dark:text-rose-300" onSelect={() => setPending({ kind: "delete", doc: d })}>
-                            <Trash2 aria-hidden className="h-4 w-4" /> Delete from the checklist
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    )}
-                  </div>
-                </div>
+                {(() => {
+                  // One action per row, chosen by status (critique PF4-1); the rest is in the row menu.
+                  const primary = hrView
+                    ? d.status === "pending"
+                      ? <Button size="sm" variant="outline" onClick={() => { requestDoc(emp.id, d.id, viewerName); refresh(); onNotice(`${d.name} requested from ${emp.name.split(" ")[0]}.`); }}><Bell aria-hidden className="h-4 w-4" /> Request</Button>
+                      : d.status === "employee_submitted"
+                        ? <Button size="sm" onClick={() => setReceiving(d)}><Check aria-hidden className="h-4 w-4" /> Mark received</Button>
+                        : null
+                    : d.status === "requested"
+                      ? <FileButton doc={d} label="Attach and submit" primary onFile={f => readFile(d, f, a => employeeSubmitWithAttachment(emp.id, d.id, a))} />
+                      : null;
+                  return (
+                    <>
+                      <div className="flex items-start gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                            <span className="font-medium text-primary">{d.name}</span>
+                            {d.required && <Badge tone="brand" className="py-0.5">Required</Badge>}
+                            {d.nameAr && <span className="text-sm text-secondary" dir="rtl" lang="ar">{d.nameAr}</span>}
+                          </p>
+                          <p className="mt-0.5 text-sm text-secondary">{subLine(d)}</p>
+                          {d.notes && <p className="mt-0.5 text-sm text-muted" dir="auto">{d.notes}</p>}
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          {/* "Not requested" is already said by the line under the name. */}
+                          {d.status !== "pending" && <StatusPill status={DOC_STATUS_LABEL[d.status]} tone={DOC_STATUS_TONE[d.status]} />}
+                          {primary && <div className="hidden sm:block">{primary}</div>}
+                          {hrView && (
+                            <DropdownMenu>
+                              <DropdownMenuTrigger asChild>
+                                <Button variant="ghost" size="icon" className="h-9 w-9" aria-label={`More actions for ${d.name}`}><MoreHorizontal aria-hidden className="h-4 w-4" /></Button>
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-60">
+                                {d.status === "requested" && (
+                                  <DropdownMenuItem className="gap-2" onSelect={() => { requestDoc(emp.id, d.id, viewerName); refresh(); onNotice(`${d.name} asked for again from ${emp.name.split(" ")[0]}.`); }}>
+                                    <Bell aria-hidden className="h-4 w-4" /> Ask again
+                                  </DropdownMenuItem>
+                                )}
+                                {!d.attachment && (
+                                  <DropdownMenuItem className="gap-2" onSelect={() => { attachTarget.current = d; attachInput.current?.click(); }}>
+                                    <Upload aria-hidden className="h-4 w-4" /> Attach a file and mark received
+                                  </DropdownMenuItem>
+                                )}
+                                {d.status === "received" && <DropdownMenuItem className="gap-2" onSelect={() => setPending({ kind: "reset", doc: d })}><RotateCcw aria-hidden className="h-4 w-4" /> Mark as not received</DropdownMenuItem>}
+                                {d.attachment && <DropdownMenuItem className="gap-2" onSelect={() => setPending({ kind: "detach", doc: d })}><Paperclip aria-hidden className="h-4 w-4" /> Remove the attached file</DropdownMenuItem>}
+                                <DropdownMenuSeparator />
+                                <DropdownMenuItem className="gap-2 text-danger-700 focus:text-danger-700 dark:text-rose-300" onSelect={() => setPending({ kind: "delete", doc: d })}>
+                                  <Trash2 aria-hidden className="h-4 w-4" /> Delete from the checklist
+                                </DropdownMenuItem>
+                              </DropdownMenuContent>
+                            </DropdownMenu>
+                          )}
+                        </div>
+                      </div>
+                      {primary && <div className="mt-2 sm:hidden">{primary}</div>}
+                    </>
+                  );
+                })()}
 
                 {isId && (front || back) && (
                   <div className="mt-3 grid max-w-md grid-cols-2 gap-3">
@@ -210,6 +228,10 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerName, refre
       {!hrView && notAskedYet > 0 && <p className="mt-3 text-xs text-muted">{notAskedYet} more document{notAskedYet === 1 ? "" : "s"} HR may ask you for later. Nothing to do until they do.</p>}
       {hrView && <p className="mt-3 text-xs text-muted">Files: PDF or image, up to {MAX_MB} MB each. Stored in this browser only.</p>}
 
+      {hrView && (
+        <input ref={attachInput} type="file" accept={ACCEPT} className="sr-only" tabIndex={-1} aria-hidden
+          onChange={e => { const f = e.target.files?.[0]; const d = attachTarget.current; e.target.value = ""; if (f && d) readFile(d, f, a => { attachDocFile(emp.id, d.id, a); onNotice(`${d.name} attached and marked received.`); }); }} />
+      )}
       <Lightbox preview={preview} onClose={() => setPreview(null)} />
       <AddDocumentDialog open={adding} onOpenChange={setAdding} employeeId={emp.id} onAdded={refresh} />
       <ReceiveDocumentDialog doc={receiving} employee={emp} viewerName={viewerName} onOpenChange={o => { if (!o) setReceiving(null); }} onDone={() => { refresh(); if (receiving) onNotice(`${receiving.name} marked as received.`); }} />

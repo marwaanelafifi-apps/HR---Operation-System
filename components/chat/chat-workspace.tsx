@@ -66,7 +66,6 @@ export function ChatWorkspace() {
     if (msgs.some(m => m.senderId !== myId && !m.readBy.includes(myId))) markConversationRead(openId, myId);
   }
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => { if (identity.employeeId) refresh(); return onChatChanged(refresh); }, [identity.employeeId]);
   // Opening a conversation (click, link or browser back) loads it and marks it read.
   // eslint-disable-next-line react-hooks/exhaustive-deps
