@@ -65,3 +65,11 @@ export function describeIssue(issue: PasswordIssue): string {
     case "common":     return "Not a commonly-used password";
   }
 }
+
+/** The policy as a live checklist: every requirement, met or not (the change / welcome forms). */
+export const PASSWORD_RULES: PasswordIssue[] = ["length", "uppercase", "lowercase", "digit", "whitespace", "common"];
+
+export function passwordChecklist(pw: string): { key: PasswordIssue; label: string; met: boolean }[] {
+  const { issues } = scorePassword(pw);
+  return PASSWORD_RULES.map(key => ({ key, label: describeIssue(key), met: pw.length > 0 && !issues.includes(key) }));
+}
