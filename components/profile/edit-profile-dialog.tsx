@@ -118,7 +118,8 @@ export function EditProfileDialog({ emp, open, onOpenChange, onSaved }: {
             <FormField label="Probation ends" help="Leave empty when there is no probation.">
               <DatePicker value={form.probationEndDate} onChange={v => set({ probationEndDate: v })} ariaLabel="Probation end date" />
             </FormField>
-            <FormField label="Monthly salary (EGP)" htmlFor="ep-salary" error={errors.salary}>
+            <FormField label="Monthly salary (EGP)" htmlFor="ep-salary" error={errors.salary}
+              help={`Finance pays from this and sees it in Finance › Salaries. Every change is recorded (old → new)${emp.salary !== undefined ? `; now ${emp.salary.toLocaleString("en")} EGP` : ""}.`}>
               <Input id="ep-salary" inputMode="numeric" value={form.salary} onChange={e => set({ salary: e.target.value })} className="tabular-nums" />
             </FormField>
             <label className="flex items-center justify-between gap-3 rounded-md border border-border p-3 text-sm sm:col-span-2">

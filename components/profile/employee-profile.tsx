@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { LOGIN_MANAGER_ROLES, docProgress, parseProfileTab, profileTabQuery, profileTabs, type ProfileTab } from "@/lib/employee-profile";
 import { profileAccess } from "@/lib/profile-access";
 import { canAccessRoute } from "@/lib/access";
@@ -53,10 +54,13 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
   const hrView = !!access?.hrTools;
 
   if (emp === undefined) return <div className="space-y-3" aria-busy="true" aria-label="Loading profile"><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></div>;
+  // Back to wherever the person came from; a profile opened from a shared link or a new tab has no
+  // history inside the app, so it goes Home instead of leaving the app.
+  const goBack = () => { if (window.history.length > 1) router.back(); else router.push("/"); };
   // Both dead ends keep the page's one h1 and offer a way back (Phase 6e A4).
   const wayBack = (
     <div className="flex flex-col gap-2 sm:flex-row">
-      <Button variant="outline" onClick={() => router.back()}><ArrowLeft className="h-4 w-4" aria-hidden />Go back</Button>
+      <Button variant="outline" onClick={goBack}><ArrowLeft className="h-4 w-4" aria-hidden />Go back</Button>
       <Button asChild variant="ghost"><Link href="/profile">Open my profile</Link></Button>
     </div>
   );
@@ -90,6 +94,13 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
 
   return (
     <div className="space-y-4">
+      {workOnly && (
+        // A Sales Manager reaches a team profile from Team Performance, Leads or search; there is no
+        // HR list to return to, so give a plain way back.
+        <Button variant="ghost" size="sm" className="-ml-2 h-11 text-secondary sm:h-9" onClick={goBack}>
+          <ArrowLeft className="h-4 w-4" aria-hidden /> Back
+        </Button>
+      )}
       <ProfileHeader emp={emp} hrView={hrView} isSelf={isSelf} canManageLogins={LOGIN_MANAGER_ROLES.includes(identity.employeeRole)}
         showCode={access.personal} backToEmployees={!isSelf && canAccessRoute("/hr", identity.employeeRole)}
         pendingDocs={progress.toRequest} onEdit={() => setEditing(true)} refresh={refresh}
@@ -102,7 +113,23 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
         <OverviewTab emp={emp} hrView={hrView} access={access} viewerName={identity.employeeName} />
       ) : (
       <Tabs value={tab} onValueChange={v => setTab(v as ProfileTab)} className="space-y-4">
-        <div className="-mx-1 overflow-x-auto px-1">
+        {/* Below 768 px six tabs do not fit: a labelled Select, as HR and Settings do. */}
+        <div className="md:hidden">
+          <label htmlFor="profile-section" className="sr-only">Profile section</label>
+          <Select value={tab} onValueChange={v => setTab(v as ProfileTab)}>
+            <SelectTrigger id="profile-section" className="h-11 w-full">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {tabs.map(t => (
+                <SelectItem key={t.key} value={t.key}>
+                  {t.label}{count(t.key) > 0 ? (t.key === "probation" ? " · due" : ` · ${count(t.key)} ${t.key === "documents" ? (hrView ? "to review" : "requested") : ""}`.trimEnd()) : ""}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="-mx-1 hidden overflow-x-auto px-1 md:block">
           <TabsList aria-label="Profile sections" className="min-w-max">
             {tabs.map(t => (
               <TabsTrigger key={t.key} value={t.key} className="gap-1.5">

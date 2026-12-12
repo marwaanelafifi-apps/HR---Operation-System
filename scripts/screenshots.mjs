@@ -837,23 +837,30 @@ async function runHRScreenshots(browser) {
 }
 
 /** Phase 6c: Employee Profile, HR view (every tab, dialogs) and own view. */
+/** Profile sections: tabs from 768 px, a Select below (Phase 6e). */
+async function pickProfileTab(page, kind, label) {
+  if (kind === "desktop") { await page.getByRole("tab", { name: new RegExp(`^${label}`) }).click(); return; }
+  await page.locator("#profile-section").click(); await page.waitForTimeout(200);
+  await page.getByRole("option", { name: new RegExp(`^${label}`) }).click(); await page.waitForTimeout(200);
+}
+
 async function runProfileScreenshots(browser) {
   for (const [kind, opts] of VIEWPORTS_6C) {
     const { ctx, page } = await newPage6c(browser, opts, kind, "karim-mansour");
     await nav(page, `${BASE}/profile?employeeId=ahmed-khalil`);
     console.log(`  ${kind} HR view breadcrumb: ${(await page.locator('nav[aria-label="Breadcrumb"]').innerText()).replace(/\s+/g, " ")}`);
     for (const t of ["Overview", "Documents", "Attendance", "Requests", "Probation", "Activity"]) {
-      await page.getByRole("tab", { name: new RegExp(`^${t}`) }).click(); await page.waitForTimeout(300);
+      await pickProfileTab(page, kind, t); await page.waitForTimeout(300);
       await captureBoth(page, kind, `profile-hr-${t.toLowerCase()}`);
     }
-    await page.getByRole("tab", { name: /^Documents/ }).click();
+    await pickProfileTab(page, kind, "Documents");
     const docMenu = page.getByRole("button", { name: /^More actions for / }).first();
     await dialogShot(page, kind, "profile-delete-document", async () => { await docMenu.click(); await page.getByRole("menuitem", { name: /Delete from the checklist/ }).click(); });
     await dialogShot(page, kind, "profile-add-document", () => page.getByRole("button", { name: "Add document" }).click());
     await dialogShot(page, kind, "profile-edit", () => page.getByRole("button", { name: "Edit", exact: true }).click());
     const edit = page.getByRole("button", { name: "Edit", exact: true });
     await checkFocusReturn(page, `${kind} profile edit`, edit, () => edit.click());
-    await page.getByRole("tab", { name: /^Overview/ }).click();
+    await pickProfileTab(page, kind, "Overview");
     await dialogShot(page, kind, "profile-assign-equipment", () => page.getByRole("button", { name: "Assign item" }).click());
     await ctx.close();
 
@@ -861,10 +868,10 @@ async function runProfileScreenshots(browser) {
     await nav(own.page, `${BASE}/profile`);
     await captureBoth(own.page, kind, "profile-own-overview");
     for (const t of ["Documents", "Attendance", "Requests"]) {
-      await own.page.getByRole("tab", { name: new RegExp(`^${t}`) }).click(); await own.page.waitForTimeout(300);
+      await pickProfileTab(own.page, kind, t); await own.page.waitForTimeout(300);
       await captureBoth(own.page, kind, `profile-own-${t.toLowerCase()}`);
     }
-    console.log(`  ${kind} own view hides HR tabs: ${await own.page.getByRole("tab", { name: /^(Probation|Activity)/ }).count() === 0 ? "yes" : "NO"}`);
+    console.log(`  ${kind} own view hides HR tabs: ${await own.page.getByRole(kind === "desktop" ? "tab" : "option", { name: /^(Probation|Activity)/ }).count() === 0 ? "yes" : "NO"}`);
     await own.ctx.close();
 
     // Phase 6e A4: a Sales Manager opens a team member (work information only) and someone outside the team.
@@ -953,6 +960,12 @@ async function runAttendanceScreenshots(browser) {
       await checkFocusReturn(page, `${kind} attendance day sheet`, lateDay, () => lateDay.click());
     }
     console.log(`  ${kind} /attendance h1 count: ${await page.locator("h1").count()}`);
+    // Phase 6e: the own profile shows the same month figures as Attendance (critique PF-F1).
+    const firstDeduction = async () => ((await page.locator("main").innerText()).match(/−[\d.]+d/) ?? ["none"])[0];
+    const onAttendance = await firstDeduction();
+    await nav(page, `${BASE}/profile?tab=attendance`);
+    const onProfile = await firstDeduction();
+    console.log(`  ${kind} deductions: Attendance ${onAttendance}, profile ${onProfile}${onAttendance === onProfile ? "" : "  <-- MISMATCH"}`);
     await ctx.close();
 
     // Late arrival: a fixed clock on a working Thursday at 11:47, no excuse that day.

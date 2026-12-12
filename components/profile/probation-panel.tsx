@@ -11,7 +11,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Textarea } from "@/components/ui/textarea";
 import { Fact, FactGrid, Panel } from "@/components/recruitment/ui";
 import { logAuditEvent } from "@/lib/audit-log";
-import { addMonthsISO, fmtDateGB, todayISO } from "@/lib/format";
+import { addDaysISO, addMonthsISO, fmtDateGB, todayISO } from "@/lib/format";
 import { probationDecisionError, type ProbationDecision } from "@/lib/employee-profile";
 import { probationLabel, probationState } from "@/lib/hr-employees";
 import { updateEmployee, type Employee } from "@/lib/employees-store";
@@ -101,7 +101,7 @@ export function ProbationPanel({ emp, refresh }: { emp: Employee; refresh: () =>
               </DialogHeader>
               {decision === "Extended" && (
                 <FormField label="New end date" required error={error}>
-                  <DatePicker value={newEnd} onChange={setNewEnd} min={todayISO()} ariaLabel="New probation end date" />
+                  <DatePicker value={newEnd} onChange={setNewEnd} min={addDaysISO(1)} ariaLabel="New probation end date" />
                 </FormField>
               )}
               <FormField label="Notes (optional)" htmlFor="prob-notes" help="HR only; the employee does not see them.">

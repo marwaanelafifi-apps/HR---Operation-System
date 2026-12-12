@@ -139,7 +139,7 @@ export function ProfileHeader({ emp, hrView, isSelf, canManageLogins, showCode, 
       )}
       {hrView && !emp.phone && <p className="mt-3 text-sm text-secondary">No phone number yet: add one with Edit to send WhatsApp links.</p>}
       {noPhone && <p role="alert" className="mt-2 text-sm font-medium text-warning-700 dark:text-amber-300">This employee has no usable phone number. Add one with Edit first.</p>}
-      {hrView && (liveLink || (hasLogin && canManageLogins)) && <div className="mt-2"><PrototypeLinkNote /></div>}
+      {hrView && wa && (liveLink || (hasLogin && canManageLogins)) && <div className="mt-2"><PrototypeLinkNote /></div>}
 
       <Lightbox preview={photo} onClose={() => setPhoto(null)} />
       <ConfirmDialog open={reissue} onOpenChange={setReissue} variant="default"

@@ -14,12 +14,18 @@ import { accountStatus, monthAdjustments, profileActivity } from "@/lib/employee
 import type { ProfileAccess } from "@/lib/profile-access";
 import { joinedLabel, probationLabel } from "@/lib/hr-employees";
 import { hasLoginCredential, isWelcomeTokenExpired, type Employee } from "@/lib/employees-store";
-import { deductionsForEmployeeInMonth } from "@/lib/crm-store";
-import { getRemainingExcuseHours, loadRequests, onRequestsChanged } from "@/lib/requests-store";
+import { deductionsForEmployeeInMonth, onCRMChanged } from "@/lib/crm-store";
+import { excuseMinutesLeftFor, loadRequests, onRequestsChanged } from "@/lib/requests-store";
 import { isOwnRecord } from "@/lib/request-owner-migration";
 import { annualLeaveEntitlement, annualLeaveUsed, loadHRRequests, onHRRequestsChanged } from "@/lib/hr-requests-store";
-import { calcDelayMinutes, loadWorkSchedule } from "@/lib/work-schedule";
-import { loadOwnMonth } from "@/lib/attendance-store";
+import { loadWorkSchedule } from "@/lib/work-schedule";
+import { workingDaysSoFar } from "@/lib/attendance-view";
+import { EXCUSE_ALLOWANCE_MIN, minutesLabel } from "@/lib/excuse-payroll";
+import { canAccessRoute } from "@/lib/access";
+import { hasPermission } from "@/lib/permissions-store";
+import { useIdentity } from "@/components/identity-context";
+import { MonthSummary } from "@/components/attendance/month-summary";
+import { useOwnMonthPay } from "@/components/attendance/use-own-month-pay";
 import { loadAuditLog } from "@/lib/audit-log";
 import { loadEquipment } from "@/lib/equipment-store";
 import type { EmployeeDocument } from "@/lib/employee-documents-store";
@@ -61,52 +67,78 @@ export function OverviewTab({ emp, hrView, access, viewerName }: { emp: Employee
 
 const days = (n: number) => `${n % 1 === 0 ? n : n.toFixed(2).replace(/0$/, "")} day${n === 1 ? "" : "s"}`;
 
-/**
- * What is recorded per employee this month: deductions and bonuses, excuse hours and leave.
- * Check-in times are kept on each person's own device in this prototype, so they are shown only
- * on the signed-in person's own profile.
- */
-export function AttendanceTab({ emp, isSelf, hrView }: { emp: Employee; isSelf: boolean; hrView: boolean }) {
-  const [summary, setSummary] = useState<{ deduction: number; bonus: number; excuseLeft: number; excuseTotal: number; leaveUsed: number; leaveTotal: number; daysIn: number; late: number } | null>(null);
+/** Excuse time left this month and annual leave used: the same figures as My requests. */
+function BalanceTiles({ emp }: { emp: Employee }) {
+  const [b, setB] = useState<{ excuseLeft: number; leaveUsed: number; leaveTotal: number } | null>(null);
   useEffect(() => {
-    const now = new Date();
-    const adj = monthAdjustments(deductionsForEmployeeInMonth(emp.id, now.getFullYear(), now.getMonth()));
-    const excuseLeft = getRemainingExcuseHours({ employeeId: emp.id, employeeName: emp.name });
-    let daysIn = 0, late = 0;
-    if (isSelf) {
-      const schedule = loadWorkSchedule();
-      for (const rec of Object.values(loadOwnMonth(emp.id, now.getFullYear(), now.getMonth()))) {
-        if (!rec.checkIn) continue;
-        daysIn += 1;
-        if (!rec.checkIn.waived && calcDelayMinutes(rec.checkIn.at, schedule) > 0) late += 1;
-      }
-    }
-    setSummary({
-      ...adj, excuseLeft, excuseTotal: 4,
-      leaveUsed: annualLeaveUsed(emp.id, now.getFullYear()), leaveTotal: annualLeaveEntitlement(emp.joined ?? "", emp.birthDate), daysIn, late,
+    const load = () => setB({
+      excuseLeft: excuseMinutesLeftFor({ employeeId: emp.id, employeeName: emp.name }, todayISO().slice(0, 7)),
+      leaveUsed: annualLeaveUsed(emp.id, new Date().getFullYear()),
+      leaveTotal: annualLeaveEntitlement(emp.joined ?? "", emp.birthDate),
     });
-  }, [emp, isSelf]);
+    load();
+    const offs = [onRequestsChanged(load), onHRRequestsChanged(load)];
+    return () => offs.forEach(f => f());
+  }, [emp]);
+  if (!b) return null;
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <StatTile label="Excuse time left this month" value={`${minutesLabel(b.excuseLeft)} of ${minutesLabel(EXCUSE_ALLOWANCE_MIN)}`} />
+      <StatTile label={`Annual leave used · ${new Date().getFullYear()}`} value={`${b.leaveUsed} of ${b.leaveTotal} days`} />
+    </div>
+  );
+}
 
-  if (!summary) return null;
+/**
+ * Attendance on a profile. Your own profile shows the month exactly as Attendance computes it
+ * (shared `useOwnMonthPay` → `monthStats` / `payrollTotals`), so the two never disagree. Another
+ * person's check-ins live on their device in this prototype, so HR sees only what managers entered,
+ * labelled as such, with Finance's per-person view linked for those who can open it.
+ */
+export function AttendanceTab({ emp, isSelf }: { emp: Employee; isSelf: boolean; hrView: boolean }) {
+  return isSelf ? <OwnAttendance emp={emp} /> : <OthersAttendance emp={emp} />;
+}
+
+function OwnAttendance({ emp }: { emp: Employee }) {
+  const now = new Date();
+  const [schedule] = useState(() => loadWorkSchedule());
+  const { stats, pay, offDays, noRecords } = useOwnMonthPay(emp.id, emp.name, now.getFullYear(), now.getMonth(), schedule);
   const month = fmtMonth(todayISO().slice(0, 7));
   return (
     <div className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label={`Deductions · ${month}`} value={days(summary.deduction)} />
-        <StatTile label={`Bonuses · ${month}`} value={days(summary.bonus)} />
-        <StatTile label="Excuse hours left this month" value={`${summary.excuseLeft} of ${summary.excuseTotal}`} />
-        <StatTile label={`Annual leave used · ${new Date().getFullYear()}`} value={`${summary.leaveUsed} of ${summary.leaveTotal} days`} />
-      </div>
-      {isSelf ? (
-        <Panel id="checkins-heading" title={`Check-ins · ${month}`} actions={<Button asChild variant="outline" size="sm"><Link href="/attendance">Open Attendance <ArrowRight aria-hidden className="h-4 w-4" /></Link></Button>}>
-          <p className="text-sm text-secondary"><span className="font-semibold tabular-nums text-primary">{summary.daysIn}</span> day{summary.daysIn === 1 ? "" : "s"} checked in, <span className="font-semibold tabular-nums text-primary">{summary.late}</span> late.</p>
-        </Panel>
-      ) : (
-        <p className="max-w-[72ch] text-sm text-secondary">
-          Check-in times are kept on each person&apos;s own device in this prototype, so they are not shown here.
-          {hrView && <> Finance › Employees Attendance shows the demo records.</>}
-        </p>
+      <Panel id="month-heading" title={`This month · ${month}`} description="The same figures as your Attendance page."
+        actions={<Button asChild variant="outline" size="sm"><Link href="/attendance?tab=month">Open Attendance <ArrowRight aria-hidden className="h-4 w-4" /></Link></Button>}>
+        {stats && pay && <MonthSummary stats={stats} pay={pay} workingDaysSoFar={workingDaysSoFar(now.getFullYear(), now.getMonth(), offDays)} absenceKnown={!noRecords} />}
+      </Panel>
+      <BalanceTiles emp={emp} />
+    </div>
+  );
+}
+
+function OthersAttendance({ emp }: { emp: Employee }) {
+  const identity = useIdentity();
+  const [adj, setAdj] = useState<{ deduction: number; bonus: number } | null>(null);
+  useEffect(() => {
+    const load = () => { const n = new Date(); setAdj(monthAdjustments(deductionsForEmployeeInMonth(emp.id, n.getFullYear(), n.getMonth()))); };
+    load();
+    return onCRMChanged(load);
+  }, [emp]);
+  const month = fmtMonth(todayISO().slice(0, 7));
+  const financeHref = `/finance?tab=attendance&employee=${encodeURIComponent(emp.id)}`;
+  const canOpenFinance = canAccessRoute("/finance", identity.employeeRole) && hasPermission(identity.employeeRole, "view_team_attendance");
+  return (
+    <div className="space-y-4">
+      {adj && (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <StatTile label={`Manager deductions · ${month}`} value={days(adj.deduction)} sub="Late-arrival deductions are not included" />
+          <StatTile label={`Manager bonuses · ${month}`} value={days(adj.bonus)} />
+        </div>
       )}
+      <BalanceTiles emp={emp} />
+      <p className="max-w-[72ch] text-sm text-secondary">
+        Check-ins, late arrivals and their deductions are kept on each person&apos;s own device in this prototype, so they are not shown here.
+        {canOpenFinance && <> <Link href={financeHref} className="font-medium text-link underline-offset-2 hover:text-link-hover hover:underline">See {emp.name.split(" ")[0]}&apos;s month in Finance</Link>.</>}
+      </p>
     </div>
   );
 }

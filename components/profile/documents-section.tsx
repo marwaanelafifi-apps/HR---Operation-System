@@ -127,7 +127,8 @@ export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
             return (
               <li key={d.id} className="py-3">
                 <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
-                  <div className="min-w-0 flex-1">
+                  {/* Phones: the text takes the full width and the actions wrap under it. */}
+                  <div className="min-w-0 flex-1 basis-full sm:basis-0">
                     <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                       <span className="font-medium text-primary">{d.name}</span>
                       {d.required && <Badge tone="brand" className="py-0.5">Required</Badge>}
