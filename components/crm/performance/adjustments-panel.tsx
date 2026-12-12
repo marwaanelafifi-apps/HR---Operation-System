@@ -1,11 +1,12 @@
 "use client";
 
 import { useState } from "react";
-import { Minus, Plus, Scale, Trash2 } from "lucide-react";
+import { Lock, Minus, Plus, Scale, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { adjustmentTotals, deleteAdjustment, type CRMAdjustment } from "@/lib/crm-store";
 import { fmtDateGB, fmtWeekdayDate } from "@/lib/format";
+import { closedReason } from "@/lib/payroll-store";
 import { fmtD, fmtDays, netTone, netLabel } from "./helpers";
 
 export function AdjustmentsPanel({
@@ -18,6 +19,8 @@ export function AdjustmentsPanel({
 }) {
   const totals = adjustmentTotals(items);
   const [toDelete, setToDelete] = useState<CRMAdjustment | null>(null);
+  // A closed payroll month refuses the delete (Phase 6e rule 8): say so instead of failing silently.
+  const [refused, setRefused] = useState("");
 
   return (
     <div className="rounded-2xl border border-border bg-surface-card">
@@ -64,6 +67,11 @@ export function AdjustmentsPanel({
                   <p className="mt-0.5 text-sm leading-6 text-primary" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}>{a.note}</p>
                   <p className="mt-0.5 text-xs text-muted">By {a.createdBy} · {fmtDateGB(a.createdAt)}</p>
                 </div>
+                {closedReason(a.date) ? (
+                  <span className="mt-0.5 inline-flex items-center gap-1 text-xs text-muted" title={closedReason(a.date) ?? undefined}>
+                    <Lock className="h-3.5 w-3.5" aria-hidden /> Payroll closed
+                  </span>
+                ) : (
                 <button
                   onClick={() => setToDelete(a)}
                   aria-label={`Delete ${isBonus ? "bonus" : "deduction"} for ${a.employeeName}, ${fmtWeekdayDate(a.date)}`}
@@ -71,18 +79,23 @@ export function AdjustmentsPanel({
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>
+                )}
               </div>
             );
           })}
         </div>
       )}
+      {refused && <p role="status" className="border-t border-border px-5 py-3 text-sm text-danger-700 dark:text-rose-300">{refused}</p>}
       <ConfirmDialog
         open={toDelete !== null}
         onOpenChange={(open) => { if (!open) setToDelete(null); }}
         title={toDelete?.kind === "bonus" ? "Delete this bonus?" : "Delete this deduction?"}
         description={toDelete ? `${toDelete.employeeName} · ${fmtDays(toDelete.days)} · ${fmtWeekdayDate(toDelete.date)}. It stops counting in Attendance, Finance and Daily Tasks. This cannot be undone.` : undefined}
         confirmLabel="Delete"
-        onConfirm={() => { if (toDelete) deleteAdjustment(toDelete.id); }}
+        onConfirm={() => {
+          if (!toDelete) return;
+          setRefused(deleteAdjustment(toDelete.id) ? "" : closedReason(toDelete.date) ?? "This entry could not be deleted.");
+        }}
       />
     </div>
   );
