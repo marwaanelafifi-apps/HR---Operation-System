@@ -148,7 +148,7 @@ export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
                     {hrView && d.status === "employee_submitted" && (
                       <Button size="sm" onClick={() => setReceiving(d)}><Check aria-hidden className="h-4 w-4" /> Mark received</Button>
                     )}
-                    {hrView && !d.attachment && <FileButton doc={d} label="Attach" onFile={f => readFile(d, f, a => attachDocFile(emp.id, d.id, a))} />}
+                    {hrView && !d.attachment && <FileButton doc={d} label="Attach and mark received" onFile={f => readFile(d, f, a => attachDocFile(emp.id, d.id, a))} />}
                     {!hrView && d.status === "requested" && (
                       <FileButton doc={d} label="Attach and submit" primary onFile={f => readFile(d, f, a => employeeSubmitWithAttachment(emp.id, d.id, a))} />
                     )}
@@ -199,11 +199,11 @@ export function DocumentsSection({ emp, docs, hrView, viewerName, refresh }: {
       <ConfirmDialog
         open={pending !== null}
         onOpenChange={o => { if (!o) setPending(null); }}
-        variant={pending?.kind === "reset" ? "default" : "danger"}
+        variant={pending?.kind === "reset" && !pending.doc.attachment ? "default" : "danger"}
         title={!pending ? "" : pending.kind === "delete" ? `Delete ${pending.doc.name} from the checklist?` : pending.kind === "detach" ? `Remove the file attached to ${pending.doc.name}?` : `Mark ${pending.doc.name} as not received?`}
         description={!pending ? "" : pending.kind === "delete" ? "The document, its status and any attached file are removed from this employee's checklist. This cannot be undone."
           : pending.kind === "detach" ? `${pending.doc.attachment?.fileName ?? "The file"} is deleted from this browser. The document keeps its status.`
-          : "It goes back to Not requested, so it can be requested again."}
+          : `It goes back to Not requested, so it can be requested again.${pending.doc.attachment ? ` The attached file, ${pending.doc.attachment.fileName}, is deleted too.` : ""}`}
         confirmLabel={!pending ? "" : pending.kind === "delete" ? "Delete document" : pending.kind === "detach" ? "Remove file" : "Mark not received"}
         onConfirm={() => {
           if (!pending) return;

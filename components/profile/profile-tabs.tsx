@@ -65,7 +65,6 @@ export function OverviewTab({ emp, hrView, access, viewerName }: { emp: Employee
   );
 }
 
-const days = (n: number) => `${n % 1 === 0 ? n : n.toFixed(2).replace(/0$/, "")} day${n === 1 ? "" : "s"}`;
 
 /** Excuse time left this month and annual leave used: the same figures as My requests. */
 function BalanceTiles({ emp }: { emp: Employee }) {
@@ -130,8 +129,9 @@ function OthersAttendance({ emp }: { emp: Employee }) {
     <div className="space-y-4">
       {adj && (
         <div className="grid gap-3 sm:grid-cols-2">
-          <StatTile label={`Manager deductions · ${month}`} value={days(adj.deduction)} sub="Late-arrival deductions are not included" />
-          <StatTile label={`Manager bonuses · ${month}`} value={days(adj.bonus)} />
+          <StatTile label={`Manager deductions · ${month}`} tone={adj.deduction > 0 ? "danger" : "default"} value={adj.deduction > 0 ? `−${adj.deduction}d` : "0"}
+            sub="Entered by managers. Late arrivals are counted from check-ins (not on this device)." />
+          <StatTile label={`Manager bonuses · ${month}`} tone={adj.bonus > 0 ? "success" : "default"} value={adj.bonus > 0 ? `+${adj.bonus}d` : "0"} sub="Entered by managers" />
         </div>
       )}
       <BalanceTiles emp={emp} />

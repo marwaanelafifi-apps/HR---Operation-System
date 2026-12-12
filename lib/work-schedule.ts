@@ -350,3 +350,13 @@ export function offDaysInMonth(year: number, month: number, schedule: WorkSchedu
   }
   return result;
 }
+
+/** The deduction table in one line, from the saved rules: "15 min late → ¼ day · 30 min → ½ day · more than 30 min → 1 day". */
+export function deductionTableText(rules: DeductionRule[]): string {
+  const sorted = [...rules].sort((a, b) => a.minutesLate - b.minutesLate);
+  return sorted.map((r, i) => {
+    const prev = sorted[i - 1];
+    const when = prev && r.minutesLate === prev.minutesLate + 1 ? `more than ${prev.minutesLate} min` : `${r.minutesLate} min${i === 0 ? " late" : ""}`;
+    return `${when} → ${deductionLabel(r.deductFraction)}`;
+  }).join(" · ");
+}

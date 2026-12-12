@@ -63,3 +63,10 @@ describe("migrateDeductionTable", () => {
     expect(st.m.has(KEY)).toBe(false);
   });
 });
+
+describe("deductionTableText", () => {
+  it("describes the company table in one line", async () => {
+    const { deductionTableText, DEFAULT_SCHEDULE } = await import("./work-schedule");
+    expect(deductionTableText(DEFAULT_SCHEDULE.deductionRules)).toBe("15 min late → ¼ day · 30 min → ½ day · more than 30 min → 1 day");
+  });
+});

@@ -141,7 +141,7 @@ describe("navigation context", () => {
     expect(navContextPath("/profile", "karim", "karim")).toBe("/profile");
     expect(navContextPath("/profile", null, "karim")).toBe("/profile");
     expect(contextBreadcrumbs("/profile", "mona", "karim")).toEqual(["People & Operations", "HR", "Employee profile"]);
-    expect(contextBreadcrumbs("/profile", null, "karim")).toEqual(["My Work", "My Profile"]);
+    expect(contextBreadcrumbs("/profile", null, "karim")).toEqual(["My Work", "My profile"]);
   });
 });
 

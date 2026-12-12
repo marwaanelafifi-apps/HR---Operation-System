@@ -34,7 +34,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
       { href: "/requests",         label: "My Requests",     icon: "requests" },
       { href: "/chat",             label: "Chats",           icon: "chat" },
       { href: "/office-supplies",  label: "Office Supplies", icon: "supplies" },
-      { href: "/profile",          label: "My Profile",      icon: "profile" },
+      { href: "/profile",          label: "My profile",      icon: "profile" },
     ],
   },
   {

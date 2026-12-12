@@ -864,7 +864,9 @@ async function runProfileScreenshots(browser) {
     await dialogShot(page, kind, "profile-assign-equipment", () => page.getByRole("button", { name: "Assign item" }).click());
     await ctx.close();
 
+    // Check-ins on this device, so the own Attendance tab can be compared with the Attendance page.
     const own = await newPage6c(browser, opts, kind, "ahmed-khalil");
+    await own.page.evaluate(fx => { for (const [k, v] of Object.entries(fx)) localStorage.setItem(k, v); }, attendanceFixture("ahmed-khalil"));
     await nav(own.page, `${BASE}/profile`);
     await captureBoth(own.page, kind, "profile-own-overview");
     for (const t of ["Documents", "Attendance", "Requests"]) {

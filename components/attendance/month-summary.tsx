@@ -2,6 +2,7 @@
 
 import { StatTile } from "@/components/ui/stat-tile";
 import { netDaysLabel, type MonthStats, type PayrollTotals } from "@/lib/attendance-view";
+import { deductionTableText, loadWorkSchedule } from "@/lib/work-schedule";
 
 const days = (n: number) => `${n} working day${n === 1 ? "" : "s"}`;
 
@@ -20,13 +21,14 @@ export function MonthSummary({ stats, pay, workingDaysSoFar, absenceKnown = true
           sub={pay.net > 0 ? "Days taken off pay" : pay.net < 0 ? "Days added to pay" : pay.deduction > 0 ? "Bonuses cancel the deductions" : "No adjustments"} />
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <StatTile label="Present" value={stats.present - stats.presentOnDaysOff}
-          sub={`of ${days(workingDaysSoFar)} so far${stats.presentOnDaysOff > 0 ? ` · +${stats.presentOnDaysOff} on a day off` : ""}`} />
-        <StatTile label="Late" value={stats.late} sub={stats.late > 0 ? `${Math.round(stats.lateMinTotal / stats.late)} min on average` : "No late arrivals"} />
+        {/* With no check-in on this device the counts below prove nothing: "—", not 0. */}
+        <StatTile label="Present" value={absenceKnown ? stats.present - stats.presentOnDaysOff : "—"}
+          sub={absenceKnown ? `of ${days(workingDaysSoFar)} so far${stats.presentOnDaysOff > 0 ? ` · +${stats.presentOnDaysOff} on a day off` : ""}` : "No check-ins on this device"} />
+        <StatTile label="Late" value={absenceKnown ? stats.late : "—"} sub={!absenceKnown ? "No check-ins on this device" : stats.late > 0 ? `${Math.round(stats.lateMinTotal / stats.late)} min on average` : "No late arrivals"} />
         <StatTile label="Absent" value={absenceKnown ? stats.absent : "—"} sub={absenceKnown ? "Past working days with no check-in" : "No check-ins on this device to compare"} />
-        <StatTile label="Hours" value={stats.hoursTotal.toFixed(1)} sub="Between check-in and check-out" />
+        <StatTile label="Hours" value={absenceKnown ? stats.hoursTotal.toFixed(1) : "—"} sub={absenceKnown ? "Between check-in and check-out" : "No check-ins on this device"} />
       </div>
-      <p className="text-xs text-muted">1 d is one day&apos;s pay. Late-arrival deductions follow the rules in HR › Office &amp; Schedule.</p>
+      <p className="text-xs text-muted">1 d is one day&apos;s pay. Late arrival or early leave that no excuse covers: {deductionTableText(loadWorkSchedule().deductionRules)}.</p>
     </div>
   );
 }
