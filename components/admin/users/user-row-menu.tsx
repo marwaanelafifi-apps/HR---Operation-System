@@ -8,9 +8,11 @@ import { hasLoginCredential, type Employee } from "@/lib/employees-store";
 export type UserAction = "edit" | "reset" | "toggle-status" | "delete";
 
 /** Edit button plus a labelled menu for the rarer actions. */
-export function UserRowActions({ emp, onAction, blocked }: {
+export function UserRowActions({ emp, onAction, blocked, canManageSignIns }: {
   emp: Employee;
   onAction: (a: UserAction, emp: Employee) => void;
+  /** `users_manage`: reset / welcome links (Phase 7 A3). */
+  canManageSignIns: boolean;
   /** Why delete / deactivate is not allowed for this row (yourself, the last CEO / Owner), or null. */
   blocked: { delete: string | null; deactivate: string | null };
 }) {
@@ -27,9 +29,11 @@ export function UserRowActions({ emp, onAction, blocked }: {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-56">
-          <DropdownMenuItem onSelect={() => onAction("reset", emp)}>
-            <KeyRound className="mr-2 h-4 w-4" aria-hidden /> {hasLoginCredential(emp) ? "Send password reset link" : "Send welcome link"}
-          </DropdownMenuItem>
+          {canManageSignIns && (
+            <DropdownMenuItem onSelect={() => onAction("reset", emp)}>
+              <KeyRound className="mr-2 h-4 w-4" aria-hidden /> {hasLoginCredential(emp) ? "Send password reset link" : "Send welcome link"}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem onSelect={() => onAction("toggle-status", emp)} disabled={!inactive && !!blocked.deactivate} className="items-start">
             {inactive ? <UserCheck className="mr-2 mt-0.5 h-4 w-4" aria-hidden /> : <UserX className="mr-2 mt-0.5 h-4 w-4" aria-hidden />}
             <MenuLabel text={inactive ? "Activate" : "Deactivate"} reason={inactive ? null : blocked.deactivate} />

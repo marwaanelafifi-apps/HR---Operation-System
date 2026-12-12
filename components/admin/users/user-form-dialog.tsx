@@ -22,8 +22,10 @@ import { saveUserAccount, type UserForm } from "./save-user";
 export type UserFormTarget = { mode: "add"; link?: Employee } | { mode: "edit"; emp: Employee };
 
 /** Add or edit a user's sign-in: email, optional first password (hash only), role, status, groups. */
-export function UserFormDialog({ target, emps, depts, onSaved, onDone, onClose }: {
+export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved, onDone, onClose }: {
   target: UserFormTarget;
+  /** `users_manage` (Phase 7 A3): without it there is no first-password field. */
+  canManageSignIns: boolean;
   emps: Employee[];
   depts: Department[];
   onSaved: () => void;
@@ -125,7 +127,7 @@ export function UserFormDialog({ target, emps, depts, onSaved, onDone, onClose }
             <Input id="user-email" type="email" autoComplete="off" value={form.email} onChange={e => setForm(p => ({ ...p, email: e.target.value }))} placeholder="name@company.com" className="text-base sm:text-sm" />
           </FormField>
 
-          <PasswordField value={form.password} onChange={password => setForm(p => ({ ...p, password }))} showPw={showPw} onToggleShow={() => setShowPw(v => !v)} />
+          {canManageSignIns && <PasswordField value={form.password} onChange={password => setForm(p => ({ ...p, password }))} showPw={showPw} onToggleShow={() => setShowPw(v => !v)} />}
 
           <div className="grid gap-4 sm:grid-cols-2">
             <FormField label="Role" help={isCustomRole(form.role) ? "Roles added in Settings › Roles open no pages until the backend phase." : undefined}>

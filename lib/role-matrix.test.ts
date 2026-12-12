@@ -40,3 +40,17 @@ describe("role matrix", () => {
     expect(changedSwitches(saved, { Broker: { submit_leave: false, manage_zones: true } })).toBe(2);
   });
 });
+
+describe("users_manage (Phase 7 A3)", () => {
+  it("is on for CEO / Owner and Operations Admin only, replacing the role-name list", async () => {
+    const { DEFAULT_PERMISSIONS, hasPermission } = await import("./permissions-store");
+    const on = Object.entries(DEFAULT_PERMISSIONS).filter(([, p]) => p.users_manage).map(([r]) => r).sort();
+    expect(on).toEqual(["CEO / Owner", "Operations Admin"]);
+    expect(hasPermission("Sales Manager", "users_manage")).toBe(false);
+    expect(hasPermission("Finance", "users_manage")).toBe(false);
+    expect(hasPermission("A custom role", "users_manage")).toBe(false);
+  });
+  it("sits in the Sign-ins group of the matrix", () => {
+    expect(PERMISSION_GROUPS.find(g => g.keys.includes("users_manage"))?.label).toBe("Sign-ins");
+  });
+});

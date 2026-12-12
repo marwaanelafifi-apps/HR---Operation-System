@@ -112,5 +112,3 @@ export function profileActivity(emp: Employee, docs: EmployeeDocument[], equipme
   return out.filter(x => !Number.isNaN(new Date(x.at).getTime())).sort((a, b) => b.at.localeCompare(a.at));
 }
 
-/** Who may create sign-in accounts and reissue welcome links from a profile (unchanged rule, moved here). */
-export const LOGIN_MANAGER_ROLES: readonly string[] = ["CEO / Owner", "Sales Manager", "Operations Admin", "Finance"];

@@ -10,6 +10,7 @@ export const PERMISSION_GROUPS: { label: string; keys: PermissionKey[] }[] = [
   { label: "Approvals", keys: ["approve_outside_meeting"] },
   { label: "HR and payroll", keys: ["hr_manage", "salary_view", "payroll_manage", "payroll_close", "payroll_reopen"] },
   { label: "Attendance and zones", keys: ["view_team_attendance", "manage_zones", "unlock_attendance"] },
+  { label: "Sign-ins", keys: ["users_manage"] },
   { label: "Leads", keys: ["manage_all_leads", "view_lead_timeline", "view_lead_rating"] },
   { label: "Office Supplies", keys: ["supplies_view_all", "supplies_manage", "supplies_view_cost"] },
 ];

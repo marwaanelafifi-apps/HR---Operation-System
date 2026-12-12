@@ -11,7 +11,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { LOGIN_MANAGER_ROLES, docProgress, parseProfileTab, profileTabQuery, profileTabs, type ProfileTab } from "@/lib/employee-profile";
+import { hasPermission } from "@/lib/permissions-store";
+import { docProgress, parseProfileTab, profileTabQuery, profileTabs, type ProfileTab } from "@/lib/employee-profile";
 import { profileAccess } from "@/lib/profile-access";
 import { canAccessRoute } from "@/lib/access";
 import { probationState } from "@/lib/hr-employees";
@@ -104,7 +105,7 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
           <ArrowLeft className="h-4 w-4" aria-hidden /> Back
         </Button>
       )}
-      <ProfileHeader emp={emp} hrView={hrView} isSelf={isSelf} canManageLogins={LOGIN_MANAGER_ROLES.includes(identity.employeeRole)}
+      <ProfileHeader emp={emp} hrView={hrView} isSelf={isSelf} canManageLogins={hasPermission(identity.employeeRole, "users_manage")}
         showCode={access.personal} backToEmployees={!isSelf && canAccessRoute("/hr", identity.employeeRole)}
         pendingDocs={progress.toRequest} onEdit={() => setEditing(true)} refresh={refresh}
         onRequestAll={() => { const open = docs.filter(d => d.status === "pending"); open.forEach(d => requestDoc(emp.id, d.id, identity.employeeName)); refresh(); setNotice(`${open.length} document${open.length === 1 ? "" : "s"} requested from ${emp.name.split(" ")[0]}.`); }} />

@@ -17,7 +17,7 @@ import { rolePillClass } from "@/lib/category-palette";
 import { loadDepartments, onDepartmentsChanged, type Department } from "@/lib/departments-store";
 import { deleteEmployee, hasLoginCredential, loadEmployees, STATUS_LIST, updateEmployee, type Employee } from "@/lib/employees-store";
 import { fmtDateGB, lastSeenAgo, nameInitials } from "@/lib/format";
-import { loadRoles } from "@/lib/permissions-store";
+import { loadRoles, hasPermission } from "@/lib/permissions-store";
 import { ANY, filterUsers, userChangeBlocked, type UserFilter } from "@/lib/user-admin";
 import { cn } from "@/lib/utils";
 import { UserFormDialog, type UserFormTarget } from "./user-form-dialog";
@@ -27,6 +27,7 @@ type Pending = { kind: "delete" | "deactivate"; emp: Employee };
 
 export function UsersTab() {
   const identity = useIdentity();
+  const canManageSignIns = hasPermission(identity.employeeRole, "users_manage");
   const [emps, setEmps] = useState<Employee[] | null>(null);
   const [depts, setDepts] = useState<Department[]>([]);
   const [filter, setFilter] = useState<UserFilter>({ q: "", role: ANY, status: ANY });
@@ -64,7 +65,7 @@ export function UsersTab() {
   function act(action: UserAction, emp: Employee) {
     setNotice(null);
     if (action === "edit") return setForm({ mode: "edit", emp });
-    if (action === "reset") return setResetEmp(emp);
+    if (action === "reset") return canManageSignIns ? setResetEmp(emp) : undefined;
     if (action === "toggle-status" && emp.status === "Inactive") return setStatus(emp, "Active");
     const kind = action === "delete" ? "delete" : "deactivate";
     const blocked = userChangeBlocked(emp, kind === "delete" ? { kind } : { kind: "update", role: emp.role, status: "Inactive" }, identity.employeeId, emps ?? []);
@@ -149,7 +150,7 @@ export function UsersTab() {
                     <TableCell className="text-secondary">{hasLoginCredential(emp) ? "Has a login" : "No login yet"}</TableCell>
                     <TableCell className="whitespace-nowrap text-secondary">{lastSeenAgo(emp.lastSeen)}</TableCell>
                     {showCreated && <TableCell className="whitespace-nowrap text-secondary">{fmtDateGB(emp.createdAt)}</TableCell>}
-                    <TableCell><UserRowActions emp={emp} onAction={act} blocked={blockedFor(emp)} /></TableCell>
+                    <TableCell><UserRowActions emp={emp} onAction={act} blocked={blockedFor(emp)} canManageSignIns={canManageSignIns} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -161,7 +162,7 @@ export function UsersTab() {
               <li key={emp.id} className="px-4 py-3">
                 <div className="flex items-start justify-between gap-2">
                   <Person emp={emp} self={emp.id === identity.employeeId} />
-                  <UserRowActions emp={emp} onAction={act} blocked={blockedFor(emp)} />
+                  <UserRowActions emp={emp} onAction={act} blocked={blockedFor(emp)} canManageSignIns={canManageSignIns} />
                 </div>
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <RolePill role={emp.role} />
@@ -178,7 +179,7 @@ export function UsersTab() {
         </>
       )}
 
-      {form && <UserFormDialog target={form} emps={emps} depts={depts} onSaved={refresh} onDone={text => setNotice({ tone: "ok", text })} onClose={() => setForm(null)} />}
+      {form && <UserFormDialog target={form} emps={emps} depts={depts} canManageSignIns={canManageSignIns} onSaved={refresh} onDone={text => setNotice({ tone: "ok", text })} onClose={() => setForm(null)} />}
       {resetEmp && <ResetLinkDialog employee={resetEmp} onClose={() => setResetEmp(null)} />}
       <ConfirmDialog
         open={pending?.kind === "delete"}
