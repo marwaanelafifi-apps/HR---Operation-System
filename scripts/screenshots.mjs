@@ -1006,6 +1006,72 @@ async function runFinanceScreenshots(browser) {
   }
 }
 
+/** Phase 6e: synthetic supply requests (urgent, in progress, done with cost, cancelled) from two people. */
+function suppliesFixture(now = new Date()) {
+  const at = (daysAgo, h) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - daysAgo, h, 15).toISOString();
+  const req = (id, who, name, role, items, urgency, status, daysAgo, extra = {}) => ({
+    id, employeeId: who, employeeName: name, employeeRole: role, items, urgency, status, adminNote: "",
+    updatedById: "", updatedByName: "", createdAt: at(daysAgo, 10), updatedAt: at(daysAgo, 12), ...extra,
+  });
+  return { opshub_office_supplies_v1: JSON.stringify([
+    req("supply-fx-1", "ahmed-khalil", "Ahmed Khalil", "Broker", [{ name: "Blue pens", quantity: "10", notes: "Pilot G2 if possible" }, { name: "A4 paper", quantity: "2 reams", notes: "" }], "Urgent", "New", 0),
+    req("supply-fx-2", "nour-adel", "Nour Adel", "Broker", [{ name: "Phone charger", quantity: "1", notes: "USB-C, 25 W" }], "Normal", "In Progress", 2, { updatedByName: "Youssef Tarek" }),
+    req("supply-fx-3", "ahmed-khalil", "Ahmed Khalil", "Broker", [{ name: "Stapler", quantity: "1", notes: "" }, { name: "Staples", quantity: "3 boxes", notes: "" }, { name: "Sticky notes", quantity: "5", notes: "yellow" }], "Normal", "Done", 6, { cost: 350, updatedByName: "Youssef Tarek" }),
+    req("supply-fx-4", "nour-adel", "Nour Adel", "Broker", [{ name: "Desk lamp", quantity: "1", notes: "" }], "Normal", "Cancelled", 9, { adminNote: "We have spare lamps in the store room.", updatedByName: "Youssef Tarek" }),
+  ]) };
+}
+
+/** Phase 6e: Office Supplies for the office team (manage + cost) and for a requester. */
+async function runSuppliesScreenshots(browser) {
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const ctx = await browser.newContext(opts);
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+    page.on("console", m => { if (m.type() === "error") console.log(`  ${kind} console error: ${m.text().slice(0, 200)}`); });
+    await signInAs(page, "youssef-tarek", suppliesFixture());
+    await nav(page, `${BASE}/office-supplies`);
+    await captureBoth(page, kind, "supplies-manager");
+    console.log(`  ${kind} /office-supplies h1 count: ${await page.locator("h1").count()}`);
+    await dialogShot(page, kind, "supplies-form-errors", async () => {
+      await page.getByRole("button", { name: "New request" }).first().click(); await page.waitForTimeout(300);
+      await page.locator("#supply-item-0-qty").fill("");
+      await page.getByRole("button", { name: "Add another item" }).click();
+      await page.locator("#supply-item-1-notes").fill("blue");
+      await page.getByRole("button", { name: "Send request" }).click();
+    });
+    const open = kind === "desktop" ? page.getByRole("button", { name: /^Details of Nour Adel/ }).first() : page.locator("ul li button").nth(1);
+    await dialogShot(page, kind, "supplies-details", () => open.click());
+    await checkFocusReturn(page, `${kind} supplies details`, open, () => open.click());
+    await page.getByRole("tab", { name: /^In progress/ }).click(); await page.waitForTimeout(400);
+    console.log(`  ${kind} tab in URL: ${new URL(page.url()).searchParams.get("tab") === "in-progress" ? "yes" : "NO"}`);
+    if (kind === "desktop") {
+      await page.getByRole("combobox", { name: /^Status of Nour Adel/ }).click(); await page.waitForTimeout(200);
+      await page.getByRole("option", { name: "Done" }).click(); await page.waitForTimeout(300);
+      await page.locator("#supply-cost").fill("-5");
+      await page.getByRole("button", { name: "Mark done" }).click();
+      await captureBoth(page, kind, "supplies-cost-error", false);
+      await page.locator("#supply-cost").fill("420");
+      await page.getByRole("button", { name: "Mark done" }).click(); await page.waitForTimeout(400);
+      console.log(`  ${kind} after Done: ${(await page.getByRole("status").first().innerText().catch(() => "")).trim()}`);
+    }
+    await page.getByRole("tab", { name: /^Cancelled/ }).click(); await page.waitForTimeout(300);
+    await page.getByRole("tab", { name: /^New/ }).click(); await page.waitForTimeout(300);
+    await page.locator('input[type="search"]').first().fill("nothing-matches");
+    await captureBoth(page, kind, "supplies-no-match", false);
+    await ctx.close();
+
+    const own = await newPage6c(browser, opts, kind, "ahmed-khalil");
+    await own.page.evaluate(v => localStorage.setItem("opshub_office_supplies_v1", v), suppliesFixture().opshub_office_supplies_v1);
+    await nav(own.page, `${BASE}/office-supplies`);
+    await captureBoth(own.page, kind, "supplies-requester");
+    console.log(`  ${kind} requester sees others: ${await own.page.getByText("Nour Adel").count() ? "YES <-- check" : "no"}; status selects: ${await own.page.getByRole("combobox", { name: /^Status of/ }).count()}`);
+    await own.page.evaluate(() => localStorage.setItem("opshub_office_supplies_v1", "[]"));
+    await nav(own.page, `${BASE}/office-supplies`);
+    await captureBoth(own.page, kind, "supplies-empty", false);
+    await own.ctx.close();
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -1030,6 +1096,7 @@ async function run() {
     if (PAGES === null || PAGES.has("shell")) await runShellChatScreenshots(browser);
     if (PAGES === null || PAGES.has("attendance")) await runAttendanceScreenshots(browser);
     if (PAGES === null || PAGES.has("finance")) await runFinanceScreenshots(browser);
+    if (PAGES === null || PAGES.has("supplies")) await runSuppliesScreenshots(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6`);
     process.exit(1);
