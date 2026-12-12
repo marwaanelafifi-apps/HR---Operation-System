@@ -7,7 +7,7 @@ import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { DAY_NAMES_FULL, formatDayHours, type DaySchedule, type DeductionRule, type SaturdayOffRule } from "@/lib/work-schedule";
+import { DAY_NAMES_FULL, deductionLabel, formatDayHours, type DaySchedule, type DeductionRule, type SaturdayOffRule } from "@/lib/work-schedule";
 import { lateLabel, type ScheduleEdits } from "@/lib/office-schedule-form";
 import { cn } from "@/lib/utils";
 
@@ -28,12 +28,9 @@ const SAT_RULES: { value: SaturdayOffRule; label: string }[] = [
 const FRACTIONS = [{ v: 0.25, l: "¼ day" }, { v: 0.5, l: "½ day" }, { v: 0.75, l: "¾ day" }, { v: 1, l: "1 day" }];
 const fractionLabel = (f: number) => FRACTIONS.find(x => x.v === f)?.l ?? `${f} day`;
 
-/** Same label the old form stored with each rule (it assumes an 11:00 start; kept unchanged for consumers). */
+/** Stored label of a rule: minutes late and the exact fraction (no assumed shift start). */
 function ruleLabel(r: Omit<DeductionRule, "label">): string {
-  const h = Math.floor(11 + r.minutesLate / 60);
-  const m = (11 * 60 + r.minutesLate) % 60;
-  const ampm = h < 12 ? "AM" : "PM"; const h12 = h % 12 === 0 ? 12 : h % 12;
-  return `${h12}:${pad(m)} ${ampm} — ${r.deductFraction >= 1 ? "1 day" : r.deductFraction >= 0.5 ? "½ day" : "¼ day"}`;
+  return `${r.minutesLate} min — ${deductionLabel(r.deductFraction)}`;
 }
 
 function Card({ id, title, description, children }: { id: string; title: string; description: string; children: React.ReactNode }) {

@@ -83,18 +83,58 @@ export const DEFAULT_SCHEDULE: WorkSchedule = {
     6: { startHour: 11, startMinute: 0, endHour: 19, endMinute: 0, isOff: false }, // Saturday — per rule
   },
   saturdayOffRule: "2nd_4th", // 2nd and 4th Saturdays of each month are off
+  // Company rule (Phase 6e, approved 2026-12-12): 15 min → ¼ day, 30 min → ½ day, more than 30 min → 1 day.
+  // "At least N minutes" each, so the 1-day rule sits at 31. This table is the only source of every
+  // late / early deduction (deductionForDelay); HR edits it in HR › Office & Schedule.
   deductionRules: [
-    { minutesLate: 15, deductFraction: 0.25, label: "11:15 AM — ¼ day" },
-    { minutesLate: 30, deductFraction: 0.50, label: "11:30 AM — ½ day" },
-    { minutesLate: 60, deductFraction: 1.00, label: "12:00 PM — 1 day" },
+    { minutesLate: 15, deductFraction: 0.25, label: "15 min — ¼ day" },
+    { minutesLate: 30, deductFraction: 0.50, label: "30 min — ½ day" },
+    { minutesLate: 31, deductFraction: 1.00, label: "31 min — 1 day" },
   ],
   holidays: EGYPT_HOLIDAYS_DEFAULT,
 };
 
 const SCHEDULE_KEY = "opshub-demo-work-schedule-v1";
 
+/** The table every browser had before Phase 6e (15 / 30 / 60 minutes). */
+export const OLD_DEFAULT_DEDUCTION_RULES: readonly Pick<DeductionRule, "minutesLate" | "deductFraction">[] = [
+  { minutesLate: 15, deductFraction: 0.25 },
+  { minutesLate: 30, deductFraction: 0.5 },
+  { minutesLate: 60, deductFraction: 1 },
+];
+export const DEDUCTION_TABLE_FLAG = "opshub_deduction_table_v2";
+
+/** True when a stored table is still the old default (same thresholds and fractions, any order or labels). */
+export function isOldDefaultTable(rules: readonly Pick<DeductionRule, "minutesLate" | "deductFraction">[]): boolean {
+  if (rules.length !== OLD_DEFAULT_DEDUCTION_RULES.length) return false;
+  const sorted = [...rules].sort((a, b) => a.minutesLate - b.minutesLate);
+  return sorted.every((r, i) => r.minutesLate === OLD_DEFAULT_DEDUCTION_RULES[i].minutesLate && r.deductFraction === OLD_DEFAULT_DEDUCTION_RULES[i].deductFraction);
+}
+
+/**
+ * One-time (flag `opshub_deduction_table_v2`): a saved schedule whose table is still the old default
+ * gets the new company table; a table HR edited by hand is left as it is.
+ */
+export function migrateDeductionTable(storage: Pick<Storage, "getItem" | "setItem">): "replaced" | "kept" | "skipped" {
+  if (storage.getItem(DEDUCTION_TABLE_FLAG)) return "skipped";
+  let result: "replaced" | "kept" = "kept";
+  const raw = storage.getItem(SCHEDULE_KEY);
+  if (raw) {
+    try {
+      const parsed = JSON.parse(raw) as Partial<WorkSchedule>;
+      if (parsed.deductionRules && isOldDefaultTable(parsed.deductionRules)) {
+        storage.setItem(SCHEDULE_KEY, JSON.stringify({ ...parsed, deductionRules: DEFAULT_SCHEDULE.deductionRules }));
+        result = "replaced";
+      }
+    } catch { return "kept"; }
+  }
+  storage.setItem(DEDUCTION_TABLE_FLAG, new Date().toISOString());
+  return result;
+}
+
 export function loadWorkSchedule(): WorkSchedule {
   try {
+    migrateDeductionTable(window.localStorage);
     const raw = window.localStorage.getItem(SCHEDULE_KEY);
     if (!raw) return DEFAULT_SCHEDULE;
     const parsed = JSON.parse(raw) as Partial<WorkSchedule>;
@@ -197,12 +237,16 @@ export function deductionForDelay(delayMinutes: number, schedule: WorkSchedule):
   return 0;
 }
 
-/** Human-readable label for a deduction fraction. */
+const FRACTION_WORDS: Record<string, string> = { "0.25": "¼", "0.5": "½", "0.75": "¾" };
+
+/** "¼ day", "½ day", "¾ day", "1 day", "1¼ days": the table's exact value, never rounded to a neighbour. */
 export function deductionLabel(fraction: number): string {
-  if (fraction === 0) return "";
-  if (fraction <= 0.25) return "¼ day";
-  if (fraction <= 0.5) return "½ day";
-  return "1 day";
+  if (!fraction) return "";
+  const whole = Math.floor(fraction + 1e-9);
+  const part = +(fraction - whole).toFixed(2);
+  const partWord = FRACTION_WORDS[String(part)] ?? (part ? String(part).replace(/^0/, "") : "");
+  if (!whole) return `${partWord || fraction} day`;
+  return `${whole}${partWord} day${whole === 1 && !partWord ? "" : "s"}`;
 }
 
 /** Format a DaySchedule start/end as "11:00 AM – 7:00 PM". */

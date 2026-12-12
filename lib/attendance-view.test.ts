@@ -8,7 +8,7 @@ import {
 } from "./attendance-view";
 import { DEFAULT_SCHEDULE, offDaysInMonth } from "./work-schedule";
 
-const S = DEFAULT_SCHEDULE; // shift 11:00, Friday off, 2nd and 4th Saturday off; ¼ day at 15 min, ½ at 30, 1 at 60
+const S = DEFAULT_SCHEDULE; // shift 11:00, Friday off, 2nd and 4th Saturday off; ¼ day at 15 min, ½ at 30, 1 day above 30 (Phase 6e table)
 const at = (day: number, h: number, m = 0) => new Date(2026, 11, day, h, m).toISOString(); // December 2026
 const stamp = (iso: string) => ({ at: iso, distance: 20, waived: false });
 const rec = (day: number, inH: number, inM = 0, outH?: number): DayRecord => ({
@@ -144,7 +144,7 @@ describe("calendarDay", () => {
 
   it("carries the delay deduction and the day's adjustments", () => {
     const c = cell(2, rec(2, 11, 35, 19), null, [adj("2026-12-02", 0.5), adj("2026-12-02", 1, "bonus"), adj("2026-12-03", 2)]);
-    expect(c).toMatchObject({ delay: 35, delayDeduct: 0.5, deductionDays: 0.5, bonusDays: 1 });
+    expect(c).toMatchObject({ delay: 35, delayDeduct: 1, deductionDays: 0.5, bonusDays: 1 });
     expect(c.hours).toBeCloseTo(7 + 25 / 60, 5);
   });
 });
@@ -228,7 +228,7 @@ describe("all-employees summary", () => {
   const rowB = summaryRow({ id: "b", name: "Badr", role: "Finance" }, {}, [], 2026, 11, off, S, NOW);
 
   it("builds a row from the person's records and adjustments", () => {
-    expect(rowA).toMatchObject({ present: 1, late: 1, deduction: 1.5, bonus: 0.25, net: 1.25 });
+    expect(rowA).toMatchObject({ present: 1, late: 1, deduction: 2, bonus: 0.25, net: 1.75 });
     expect(rowB).toMatchObject({ present: 0, late: 0, absent: null, deduction: 0, net: 0 }); // no records at all → absences unknown, nothing invented
   });
 
@@ -236,7 +236,7 @@ describe("all-employees summary", () => {
     expect(sortSummary([rowB, rowA], { key: "name", dir: "asc" }).map(r => r.id)).toEqual(["a", "b"]);
     expect(sortSummary([rowA, rowB], { key: "net", dir: "asc" }).map(r => r.id)).toEqual(["b", "a"]);
     expect(sortSummary([rowA, rowB], { key: "net", dir: "desc" }).map(r => r.id)).toEqual(["a", "b"]);
-    expect(summaryTotals([rowA, rowB])).toMatchObject({ present: 1, late: 1, deduction: 1.5, bonus: 0.25, net: 1.25 });
+    expect(summaryTotals([rowA, rowB])).toMatchObject({ present: 1, late: 1, deduction: 2, bonus: 0.25, net: 1.75 });
   });
 });
 
