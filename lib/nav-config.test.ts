@@ -148,7 +148,9 @@ describe("navigation context", () => {
 describe("profile context without HR access (Phase 6d A2)", () => {
   it("a Sales Manager on a team member's profile gets no HR breadcrumb or active HR item", async () => {
     const { contextBreadcrumbs, navContextPath } = await import("./nav-config");
-    expect(navContextPath("/profile", "ahmed", "omar", false)).toBe("/profile");
+    expect(navContextPath("/profile", "ahmed", "omar", false)).toBe(""); // Phase 6e: no item marked, not "My Profile"
+    const { activeNavItem } = await import("./nav-config");
+    expect(activeNavItem("")).toBeUndefined();
     expect(contextBreadcrumbs("/profile", "ahmed", "omar", false)).toEqual(["Employee profile"]);
     expect(navContextPath("/profile", "ahmed", "karim", true)).toBe("/hr");
   });

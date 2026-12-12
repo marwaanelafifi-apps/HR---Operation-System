@@ -130,8 +130,14 @@ export function bottomNavItems(role: string): NavItem[] {
  * The page a route belongs to in the sidebar and breadcrumbs. HR opening someone else's
  * profile (`/profile?employeeId=<other>`) is HR work, not "My Profile".
  */
+/**
+ * Which sidebar item is "current": HR on someone else's profile; nothing at all when the viewer cannot
+ * open HR (a Sales Manager on a team member's profile is not on "My Profile", Phase 6e A4).
+ */
 export function navContextPath(pathname: string, viewedEmployeeId: string | null, selfId: string, canOpenHR = true): string {
-  return pathname === "/profile" && viewedEmployeeId && viewedEmployeeId !== selfId && canOpenHR ? "/hr" : pathname;
+  const other = pathname === "/profile" && !!viewedEmployeeId && viewedEmployeeId !== selfId;
+  if (!other) return pathname;
+  return canOpenHR ? "/hr" : "";
 }
 
 /** Breadcrumbs, with "Employee profile" added when HR is on someone else's profile. */

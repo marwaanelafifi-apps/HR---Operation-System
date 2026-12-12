@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { Lock, UserX } from "lucide-react";
+import { ArrowLeft, Lock, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useIdentity } from "@/components/identity-context";
 import { EmptyState } from "@/components/ui/empty-state";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { LOGIN_MANAGER_ROLES, docProgress, parseProfileTab, profileTabQuery, profileTabs, type ProfileTab } from "@/lib/employee-profile";
@@ -52,14 +53,30 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
   const hrView = !!access?.hrTools;
 
   if (emp === undefined) return <div className="space-y-3" aria-busy="true" aria-label="Loading profile"><Skeleton className="h-40 w-full" /><Skeleton className="h-64 w-full" /></div>;
+  // Both dead ends keep the page's one h1 and offer a way back (Phase 6e A4).
+  const wayBack = (
+    <div className="flex flex-col gap-2 sm:flex-row">
+      <Button variant="outline" onClick={() => router.back()}><ArrowLeft className="h-4 w-4" aria-hidden />Go back</Button>
+      <Button asChild variant="ghost"><Link href="/profile">Open my profile</Link></Button>
+    </div>
+  );
   if (emp === null) {
-    return <EmptyState className="rounded-lg border border-border bg-surface-card" icon={<UserX className="h-8 w-8" aria-hidden />}
-      title="Employee not found" description="They may have been removed. Open HR › Employees to find someone else." />;
+    return (
+      <div className="space-y-4">
+        {!isSelf && <PageHeader title="Employee profile" />}
+        <EmptyState className="rounded-lg border border-border bg-surface-card" icon={<UserX className="h-8 w-8" aria-hidden />}
+          title="Employee not found" description="They may have been removed, or the link is out of date." action={wayBack} />
+      </div>
+    );
   }
   if (!access?.canOpen) {
-    return <EmptyState className="rounded-lg border border-border bg-surface-card" icon={<Lock className="h-8 w-8" aria-hidden />}
-      title="You can't open this profile" description="Profiles are open to the person, HR, and a Sales Manager for their own team."
-      action={<Button asChild variant="outline"><Link href="/profile">Open my profile</Link></Button>} />;
+    return (
+      <div className="space-y-4">
+        {!isSelf && <PageHeader title="Employee profile" />}
+        <EmptyState className="rounded-lg border border-border bg-surface-card" icon={<Lock className="h-8 w-8" aria-hidden />}
+          title="You can't open this profile" description="Profiles are open to the person, to HR, and to a Sales Manager for their own team." action={wayBack} />
+      </div>
+    );
   }
 
   const progress = docProgress(docs);
@@ -80,6 +97,10 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
 
       {/* HR view: the name is the h1, so section headings are h2 (own view: h1 page, h2 name, h3 sections). */}
       <PanelLevelContext.Provider value={isSelf ? 3 : 2}>
+      {tabs.length === 1 ? (
+        // One section only (a Sales Manager's team view): no lonely tab strip, just the summary.
+        <OverviewTab emp={emp} hrView={hrView} access={access} viewerName={identity.employeeName} />
+      ) : (
       <Tabs value={tab} onValueChange={v => setTab(v as ProfileTab)} className="space-y-4">
         <div className="-mx-1 overflow-x-auto px-1">
           <TabsList aria-label="Profile sections" className="min-w-max">
@@ -100,6 +121,7 @@ export function EmployeeProfile({ employeeId }: { employeeId: string }) {
         {hrView && <TabsContent value="probation" className="mt-0"><ProbationPanel emp={emp} refresh={refresh} /></TabsContent>}
         {hrView && <TabsContent value="activity" className="mt-0"><ActivityTab emp={emp} docs={docs} /></TabsContent>}
       </Tabs>
+      )}
       </PanelLevelContext.Provider>
 
       {hrView && <EditProfileDialog emp={emp} open={editing} onOpenChange={setEditing} onSaved={refresh} />}
