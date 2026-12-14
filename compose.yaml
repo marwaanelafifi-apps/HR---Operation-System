@@ -3,9 +3,21 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
+      # Inlined into the browser bundle at build time: change them, then `docker compose build web`.
+      args:
+        NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-OpsHub}
+        NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-}
+        NEXT_PUBLIC_DEMO_MODE: ${NEXT_PUBLIC_DEMO_MODE:-false}
+        NEXT_PUBLIC_SUPPORT_PHONE: ${NEXT_PUBLIC_SUPPORT_PHONE:-}
+        NEXT_PUBLIC_SUPPORT_EMAIL: ${NEXT_PUBLIC_SUPPORT_EMAIL:-}
     environment:
-      NODE_ENV: development
-      NEXT_PUBLIC_APP_NAME: ${NEXT_PUBLIC_APP_NAME:-OpsHub}
+      # Read at run time by the server (route handlers); a restart is enough to change them.
+      NEXT_PUBLIC_SUPPORT_PHONE: ${NEXT_PUBLIC_SUPPORT_PHONE:-}
+      NEXT_PUBLIC_SUPPORT_EMAIL: ${NEXT_PUBLIC_SUPPORT_EMAIL:-}
+      OPSHUB_SETTINGS_KEY: ${OPSHUB_SETTINGS_KEY:-}
+      OPSHUB_DATA_DIR: /app/data
+    volumes:
+      - opshub_data:/app/data
     ports:
       - "3000:3000"
 
@@ -56,5 +68,6 @@ services:
       retries: 10
 
 volumes:
+  opshub_data:
   postgres_data:
   redis_data:

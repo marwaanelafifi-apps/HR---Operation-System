@@ -9,9 +9,20 @@ import { readSettingsFile, settingsKeyConfigured, settingsKeyMatches, writeSetti
 
 export const dynamic = "force-dynamic";
 
-const ENV = { phone: process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? "", email: process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? "" };
+// Fallback contact: the server's run-time env first (a computed key, so Next.js does not inline it and
+// a container restart is enough), then the value baked in at build time.
+function runtimeEnv(name: string): string {
+  return (process.env[name] ?? "").trim();
+}
+function envContact() {
+  return {
+    phone: runtimeEnv(["NEXT_PUBLIC", "SUPPORT_PHONE"].join("_")) || (process.env.NEXT_PUBLIC_SUPPORT_PHONE ?? ""),
+    email: runtimeEnv(["NEXT_PUBLIC", "SUPPORT_EMAIL"].join("_")) || (process.env.NEXT_PUBLIC_SUPPORT_EMAIL ?? ""),
+  };
+}
 
 export async function GET() {
+  const ENV = envContact();
   const file = await readSettingsFile();
   const saved = file.company ?? null;
   return NextResponse.json({
@@ -34,6 +45,7 @@ export async function POST(req: NextRequest) {
   const checked = validateCompanySettings(body);
   if (!checked.ok) return NextResponse.json({ error: "Check the highlighted fields.", errors: checked.errors }, { status: 422 });
 
+  const ENV = envContact();
   const file = await readSettingsFile();
   const before = file.company ?? { supportPhone: "", supportEmail: "" };
   const next: CompanySettings = {

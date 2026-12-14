@@ -360,11 +360,17 @@ Get-NetTCPConnection -LocalPort 3000,3001 -State Listen -ErrorAction SilentlyCon
 
 **Screenshots**: use `npm run dev` for speed; `npm run build` once at the end as the final gate. Only one script: `scripts/screenshots.mjs` — pass `--phase 5a|5b|6|7` (7 keys: `shell`, `chat`, `supplies`, `profile` for Step A; `public` for Step B; output `docs/screenshots/phase-7/`) and optionally `--pages key1,key2` (6 keys: `lifecycle`, `targets`, `client-requests` reusing the 5b suites; `admin`; `recruitment`; `shell` (chat placement); `hr`, `profile`, `requests` (My Requests); `attendance`, `finance` (6d: fixture check-ins, geolocation, fixed-clock late dialog; overflow also checks the shell's inner scroll container); focus-return checks via `checkFocusReturn`; output `docs/screenshots/phase-6/`) (5b keys: `perf`, `meetings`, `approvals`, `lifecycle`, `targets`, `requests`; the meetings/approvals/lifecycle/targets/requests suites also log any sideways overflow, and lifecycle/targets/requests log console errors). Never create one-off screenshot scripts.
 
-To run the currently built UI in Docker:
+### Docker (Phase 8 B3)
+
+`NEXT_PUBLIC_*` values are inlined into the bundle **at build time**, so they are build args: `Dockerfile` declares `NEXT_PUBLIC_APP_NAME`, `NEXT_PUBLIC_APP_URL`, `NEXT_PUBLIC_DEMO_MODE`, `NEXT_PUBLIC_SUPPORT_PHONE`, `NEXT_PUBLIC_SUPPORT_EMAIL` and `compose.yaml` passes them from `.env` (`build.args`). Change one → `docker compose build web`. Run-time env (restart is enough): `OPSHUB_SETTINGS_KEY`, `OPSHUB_DATA_DIR` (`/app/data` in the image) and the support fallbacks, which the settings route reads at run time. Server-stored settings live in the named volume `opshub_data` mounted at `/app/data`; `data/` is in `.dockerignore`, so no local settings are baked into an image. The runner runs as `node`.
+
+**Prebuilt method** (fast, no image build; uses the standalone output of a local `npm run build`, which inlined the `NEXT_PUBLIC_*` values from `.env.local` / the shell at that time):
 
 ```powershell
-docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=production -e PORT=3000 -e HOSTNAME=0.0.0.0 -v "${PWD}\.next\standalone:/app" -v "${PWD}\.next\static:/app/.next/static" -v "${PWD}\public:/app/public" node:24-alpine node server.js
+docker run -d --name opshub-web-local -w /app -p 3000:3000 -e NODE_ENV=production -e PORT=3000 -e HOSTNAME=0.0.0.0 -e OPSHUB_DATA_DIR=/app/data -e OPSHUB_SETTINGS_KEY=<12+ characters> -v opshub_data:/app/data -v "${PWD}\.next\standalone:/app" -v "${PWD}\.next\static:/app/.next/static" -v "${PWD}\public:/app/public" node:24-alpine node server.js
 ```
+
+Mount `opshub_data` (or a host folder) on `/app/data` in every method, or Settings › Company changes are lost with the container.
 
 ## Meetings behaviour (additional)
 
@@ -736,7 +742,7 @@ Phase 5b (Sales surfaces) is closed: checklist, behaviour changes, per-role manu
 5. **Backend phase** — Ads post-date server verification, real auth, RBAC, persistent storage. Live-location relay: swap in-memory store for Redis (already in Compose).
 6. **Recruitment — remaining gaps**: exam result WA to candidate after grading; pre-onboarding HR checklist (laptop/access card/email/desk) in Comms tab; Day 1 orientation task list for the new hire.
 7. ~~**Broker "Submit deal"**~~ — **CLOSED.** Built in Phase 5a (`e27be4f` submit + approve/return flow, `3b87581` post-review fixes): Broker submits without commissions → "Pending approval" deal → Sales Manager completes the split and approves.
-8. **Known issues** — `docker-compose.yml` / `Dockerfile` do not pass `NEXT_PUBLIC_*` build args, so demo mode cannot be enabled in the container build yet. Every delete on a redesigned page asks first through `ConfirmDialog` (Phase 6c closed the holiday remove and the profile attachment remove).
+8. **Known issues** — (Docker build args: fixed in Phase 8 B3.) Every delete on a redesigned page asks first through `ConfirmDialog` (Phase 6c closed the holiday remove and the profile attachment remove).
 
 ## Installed project skills
 
