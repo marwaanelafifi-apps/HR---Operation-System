@@ -46,9 +46,9 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
                   <div key={stage} className="relative flex flex-col items-center gap-1.5" style={{ flex: 1, maxWidth: "25%" }}>
                     <div className={cn("relative z-10 flex h-7 w-7 items-center justify-center rounded-full border-2",
                       done ? "border-brand-700 bg-brand-700" : "border-border bg-surface-card")}>
-                      {done && <span className="text-[10px] font-bold text-white">{idx + 1}</span>}
+                      {done && <span className="text-xs font-bold text-white">{idx + 1}</span>}
                     </div>
-                    <span className={cn("text-center text-[9px] font-medium leading-tight",
+                    <span className={cn("text-center text-xs font-medium leading-tight",
                       current ? "text-brand-700 dark:text-brand-300" : done ? "text-secondary" : "text-muted")}>
                       {stage}
                     </span>
@@ -64,7 +64,7 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
           <div className="mb-4 rounded-xl border border-amber-200 bg-warning-50 p-4 dark:border-amber-700/40 dark:bg-amber-500/5">
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-warning-700 dark:text-warning-500">Manager Note</p>
             <p className="text-sm text-warning-700 dark:text-amber-400">{deal.returnNote}</p>
-            {rawDeal.returnedAt && <p className="mt-1.5 text-[10px] text-amber-700/60">{fmtDateGB(rawDeal.returnedAt?.slice(0, 10))} by {rawDeal.returnedByName}</p>}
+            {rawDeal.returnedAt && <p className="mt-1.5 text-xs text-warning-700 dark:text-amber-300">{fmtDateGB(rawDeal.returnedAt?.slice(0, 10))} by {rawDeal.returnedByName}</p>}
           </div>
         )}
 
@@ -76,7 +76,7 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
               {rawDeal.returnHistory.map((h, i) => (
                 <div key={i} className="rounded-lg bg-surface-raised p-3">
                   <p className="text-xs text-secondary"><bdi>{h.note}</bdi></p>
-                  <p className="mt-1 text-[10px] text-muted">{fmtDateGB(h.returnedAt?.slice(0, 10))} by {h.returnedByName}</p>
+                  <p className="mt-1 text-xs text-muted">{fmtDateGB(h.returnedAt?.slice(0, 10))} by {h.returnedByName}</p>
                 </div>
               ))}
             </div>
@@ -97,14 +97,14 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
               ...(deal.contractDate ? [["Contract", fmtDateGB(deal.contractDate)]] : []),
             ].map(([label, value]) => (
               <div key={label}>
-                <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">{label}</dt>
+                <dt className="text-xs font-semibold uppercase tracking-wide text-muted">{label}</dt>
                 <dd className="mt-0.5 font-medium text-primary tabular-nums">{value}</dd>
               </div>
             ))}
           </dl>
           {deal.notes && (
             <div className="mt-4 border-t border-border pt-3">
-              <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Notes</dt>
+              <dt className="text-xs font-semibold uppercase tracking-wide text-muted">Notes</dt>
               <dd className="mt-0.5 text-sm text-secondary"><bdi>{deal.notes}</bdi></dd>
             </div>
           )}

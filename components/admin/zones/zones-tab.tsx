@@ -33,7 +33,7 @@ export function ZonesTab() {
   return (
     <Section title="Meeting zones" description={`${zones.filter(z => z.active).length} of ${zones.length} zones offered`}>
       <p className="mb-4 flex gap-2 text-sm text-info-700 dark:text-blue-300"><Info className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
-        <span>Preview only: changes here reset when you reload, and the meeting forms keep using the default list. Zones can't be saved yet in this version.</span>
+        <span>Preview only: changes here reset when you reload, and the meeting forms keep using the default list. Zones can&apos;t be saved yet in this version.</span>
       </p>
 
       <form onSubmit={add} className="mb-4 flex flex-col gap-2 sm:flex-row sm:items-start">
