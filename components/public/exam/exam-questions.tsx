@@ -1,20 +1,20 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight, Check, CheckCheck, Loader2, Maximize, Send, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CheckCheck, Loader2, Maximize, Send, ShieldCheck, Timer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";
 import { fmtTimeShort } from "@/lib/format";
-import { answeredCount, listQuestions, unansweredNumbers } from "@/lib/exam-view";
+import { TIME_WARNING_SECONDS, answeredCount, countdownSpoken, fmtCountdown, listQuestions, unansweredNumbers } from "@/lib/exam-view";
 import type { Exam } from "@/lib/job-applications-store";
 
 export type SaveState = { state: "idle" | "saving" | "saved"; at?: string };
 
 /** The running exam: one question at a time, a numbered navigator, progress, save state, confirmed submit. */
 export function ExamQuestions({
-  exam, candidate, answers, onAnswer, save, lockOn, remaining, canFullscreen, isFullscreen, onFullscreen, onSubmit, submitting,
+  exam, candidate, answers, onAnswer, save, lockOn, remaining, secondsLeft = null, canFullscreen, isFullscreen, onFullscreen, onSubmit, submitting,
 }: {
   exam: Exam;
   candidate?: string;
@@ -23,6 +23,8 @@ export function ExamQuestions({
   save: SaveState;
   lockOn: boolean;
   remaining: number;
+  /** Seconds before the answers are sent automatically; null when the exam has no time limit. */
+  secondsLeft?: number | null;
   canFullscreen: boolean;
   isFullscreen: boolean;
   onFullscreen: () => void;
@@ -36,6 +38,7 @@ export function ExamQuestions({
   const done = answeredCount(answers);
   const missing = unansweredNumbers(answers, total);
   const lastWarning = lockOn && remaining === 0;
+  const timeLow = secondsLeft !== null && secondsLeft <= TIME_WARNING_SECONDS;
 
   useEffect(() => { areaRef.current?.focus(); }, [current]);
 
@@ -54,6 +57,17 @@ export function ExamQuestions({
               : "Leaving this page is recorded"}
           </span>
           <span className="flex items-center gap-3">
+            {secondsLeft !== null && (
+              <span className={cn(
+                "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-semibold tabular-nums",
+                timeLow && !lastWarning && "bg-warning-50 text-warning-700 dark:bg-amber-950 dark:text-amber-100",
+              )}>
+                <Timer className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className="sr-only">Time left: </span>
+                <span aria-hidden="true">{fmtCountdown(secondsLeft)}</span>
+                <span className="sr-only">{countdownSpoken(secondsLeft)}</span>
+              </span>
+            )}
             <span aria-live="polite" className="flex items-center gap-1">
               {save.state === "saving"
                 ? <><Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> Saving…</>
@@ -68,6 +82,15 @@ export function ExamQuestions({
             )}
           </span>
         </div>
+      </div>
+
+      {/* Announced once, when the clock reaches the warning; the countdown itself is not a live region. */}
+      <div role="alert" className="empty:hidden">
+        {timeLow && (
+          <p className="mb-4 rounded-md border border-amber-300 bg-warning-50 px-3 py-2.5 text-[14px] text-warning-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-100">
+            <b>5 minutes or less left.</b> When the time runs out, the answers you have written are sent automatically.
+          </p>
+        )}
       </div>
 
       <section className="rounded-lg border bg-surface-card p-5 shadow-sm sm:p-8">

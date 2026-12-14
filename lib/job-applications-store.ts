@@ -81,6 +81,9 @@ export type Exam = {
   violations?: ExamViolation[];
   lockedAt?: string;         // set when the exam auto-locked; answers so far are submitted
   unlockedAt?: string;       // manager unlock; only exits after this count toward the next lock
+  // Phase 8 A3: optional limit in whole minutes from Start; the answers so far are submitted at zero.
+  timeLimitMinutes?: number;
+  timedOutAt?: string;       // set when the time ran out and the answers were submitted
 };
 
 export type ExamViolationType = "left_page" | "window_blur" | "fullscreen_exit" | "reload";
@@ -626,6 +629,20 @@ export function submitExamAnswers(token: string, answers: string[]) {
         : ex
     ),
   })));
+}
+
+/** Time ran out: the answers so far are submitted (once; a submitted or locked exam is left as it is). */
+export function submitExamOnTimeout(token: string, answers: string[]): Exam | null {
+  return updateExamByToken(token, ex => {
+    if (ex.candidateSubmittedAt) return ex;
+    const now = new Date().toISOString();
+    return {
+      ...ex,
+      questions: ex.questions.map((q, i) => ({ ...q, answer: answers[i] ?? q.answer ?? "" })),
+      candidateSubmittedAt: now,
+      timedOutAt: now,
+    };
+  });
 }
 
 // ── Exam proctoring ─────────────────────────────────────────────────────────

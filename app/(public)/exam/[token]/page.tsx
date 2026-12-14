@@ -7,11 +7,12 @@ import { ExamEndState, ExamRules, ExamVerify } from "@/components/public/exam/ex
 import { ExamQuestions, type SaveState } from "@/components/public/exam/exam-questions";
 import {
   getExamByToken, verifyExamCandidate, startExam, submitExamAnswers,
-  recordExamViolation, saveExamDraft, activeViolationCount, examAllowedExits, examLockEnabled,
+  recordExamViolation, saveExamDraft, submitExamOnTimeout, activeViolationCount, examAllowedExits, examLockEnabled,
   type Exam, type ExamViolationType, type JobApplication,
 } from "@/lib/job-applications-store";
+import { secondsLeft } from "@/lib/exam-view";
 
-type Stage = "loading" | "invalid" | "verify" | "rules" | "exam" | "submitted" | "already" | "locked";
+type Stage = "loading" | "invalid" | "verify" | "rules" | "exam" | "submitted" | "already" | "locked" | "timeup";
 
 function enterFullscreen() {
   document.documentElement.requestFullscreen?.().catch(() => {});
@@ -37,6 +38,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
   const [canFullscreen, setCanFullscreen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [save, setSave] = useState<SaveState>({ state: "idle" });
+  const [now, setNow] = useState(() => Date.now());
 
   const answersRef = useRef<string[]>([]);
   const lastViolationRef = useRef(0);
@@ -69,6 +71,13 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
     if (result.exam.lockedAt) { setStage("locked"); return; }
     if (result.exam.candidateSubmittedAt) { setStage("already"); return; }
     if (result.exam.candidateStartedAt) {
+      // The time limit ran out while the page was closed: send what was saved (Phase 8 A3).
+      if (secondsLeft(result.exam) === 0) {
+        const saved = result.exam.questions.map(q => q.answer ?? "");
+        setExam(submitExamOnTimeout(token, saved) ?? result.exam);
+        setStage("timeup");
+        return;
+      }
       setAnswers(result.exam.questions.map(q => q.answer ?? ""));
       answersRef.current = result.exam.questions.map(q => q.answer ?? "");
       setStage("exam");
@@ -128,6 +137,22 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
     };
   }, [stage, report]);
 
+  // Time limit: tick once a second while a timed exam is on screen; at zero the answers so far are sent.
+  const left = exam && stage === "exam" ? secondsLeft(exam, now) : null;
+  useEffect(() => {
+    if (stage !== "exam" || !exam || secondsLeft(exam) === null) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [stage, exam]);
+  useEffect(() => {
+    if (left !== 0) return;
+    const updated = submitExamOnTimeout(token, answersRef.current);
+    if (updated) setExam(updated);
+    exitFullscreen();
+    setWarningOpen(false);
+    setStage("timeup");
+  }, [left, token]);
+
   // Autosave answers so a lock or reload never loses work.
   useEffect(() => {
     if (stage !== "exam") return;
@@ -186,7 +211,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
     return <div className={center}><p role="status" className="text-sm text-muted">Opening your exam…</p></div>;
   }
 
-  if (stage === "invalid" || stage === "already" || stage === "submitted" || stage === "locked") {
+  if (stage === "invalid" || stage === "already" || stage === "submitted" || stage === "locked" || stage === "timeup") {
     return <div className={center} role={stage === "submitted" ? "status" : undefined}><ExamEndState stage={stage} allowed={allowed} exam={exam} /></div>;
   }
 
@@ -213,6 +238,7 @@ export default function ExamPage({ params }: { params: Promise<{ token: string }
             save={save}
             lockOn={lockOn}
             remaining={remaining}
+            secondsLeft={left}
             canFullscreen={canFullscreen}
             isFullscreen={isFullscreen}
             onFullscreen={enterFullscreen}

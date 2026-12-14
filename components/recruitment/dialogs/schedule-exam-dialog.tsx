@@ -14,6 +14,7 @@ import { WAIcon } from "@/components/ui/wa-icon";
 import { logAuditEvent } from "@/lib/audit-log";
 import { addDaysISO, todayISO } from "@/lib/format";
 import { isFutureSlot } from "@/lib/recruitment";
+import { parseTimeLimit, TIME_LIMIT_MAX, TIME_LIMIT_MIN } from "@/lib/exam-view";
 import { examLinkLogLabel } from "@/lib/recruitment-messages";
 import { addExam, logCandidateComm, type JobApplication } from "@/lib/job-applications-store";
 import { WA_BUTTON, examInviteUrl, openWhatsApp } from "../shared";
@@ -29,21 +30,23 @@ export function ScheduleExamDialog({ app, open, onOpenChange }: { app: JobApplic
   const [questions, setQuestions] = useState<string[]>([""]);
   const [lockEnabled, setLockEnabled] = useState(true);
   const [allowedExits, setAllowedExits] = useState(1);
+  const [timeLimit, setTimeLimit] = useState("");
   const [tried, setTried] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setTitle(""); setInstructions(""); setDate(addDaysISO(1)); setTime("10:00");
-    setQuestions([""]); setLockEnabled(true); setAllowedExits(1); setTried(false);
+    setQuestions([""]); setLockEnabled(true); setAllowedExits(1); setTimeLimit(""); setTried(false);
   }, [open]);
 
   const hasQuestion = questions.some(q => q.trim());
   const future = isFutureSlot(date, time);
-  const missing = [!title.trim() && "a title", !hasQuestion && "at least one question", !future && "a time that has not passed"].filter(Boolean) as string[];
+  const limit = parseTimeLimit(timeLimit);
+  const missing = [!title.trim() && "a title", !hasQuestion && "at least one question", !future && "a time that has not passed", !limit.ok && "a valid time limit"].filter(Boolean) as string[];
 
   function schedule(sendOnWhatsApp: boolean) {
     setTried(true);
-    if (missing.length) return;
+    if (missing.length || !limit.ok) return;
     const exam = addExam(app.id, {
       title: title.trim(),
       instructions: instructions.trim(),
@@ -52,8 +55,9 @@ export function ScheduleExamDialog({ app, open, onOpenChange }: { app: JobApplic
       notes: "",
       lockEnabled,
       allowedExits,
+      ...(limit.minutes ? { timeLimitMinutes: limit.minutes } : {}),
     }, identity.employeeName);
-    logAuditEvent({ category: "recruitment", action: "exam_scheduled", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: `Exam scheduled: ${title.trim()}`, details: `${app.fullName} · ${app.jobTitle} — ${date} ${time}` });
+    logAuditEvent({ category: "recruitment", action: "exam_scheduled", actorId: identity.employeeId, actorName: identity.employeeName, subjectName: app.fullName, description: `Exam scheduled: ${title.trim()}`, details: `${app.fullName} · ${app.jobTitle} — ${date} ${time} · ${limit.minutes ? `${limit.minutes} min` : "no time limit"}` });
     if (sendOnWhatsApp && app.phone) {
       openWhatsApp(examInviteUrl(app, exam));
       logCandidateComm(app.id, { type: "exam_link", label: examLinkLogLabel(title.trim(), date), sentAt: new Date().toISOString(), sentByName: identity.employeeName });
@@ -76,6 +80,12 @@ export function ScheduleExamDialog({ app, open, onOpenChange }: { app: JobApplic
             <FormField label="Date" required><DatePicker value={date} onChange={setDate} min={todayISO()} ariaLabel="Exam date" /></FormField>
             <FormField label="Time" htmlFor="ex-time" required error={tried && !future ? "Pick a time that has not passed yet." : undefined}><Input id="ex-time" type="time" value={time} onChange={e => setTime(e.target.value)} /></FormField>
           </div>
+          <FormField label="Time limit in minutes (optional)" htmlFor="ex-limit"
+            error={tried && !limit.ok ? limit.error : undefined}
+            help={`Leave empty for no time limit. ${TIME_LIMIT_MIN}–${TIME_LIMIT_MAX} minutes, counted from Start; at zero the answers so far are sent.`}>
+            <Input id="ex-limit" inputMode="numeric" value={timeLimit} onChange={e => setTimeLimit(e.target.value)} placeholder="No time limit" className="sm:w-48"
+              aria-invalid={tried && !limit.ok} aria-describedby={tried && !limit.ok ? "ex-limit-error" : "ex-limit-help"} />
+          </FormField>
           <FormField label="Instructions" htmlFor="ex-instr">
             <Textarea id="ex-instr" rows={3} value={instructions} onChange={e => setInstructions(e.target.value)} placeholder="What the candidate should know before starting" />
           </FormField>

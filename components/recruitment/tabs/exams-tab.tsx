@@ -10,6 +10,7 @@ import { WAIcon } from "@/components/ui/wa-icon";
 import { fmtWeekdayDateYear, timeLabel } from "@/lib/format";
 import { examState, type ExamState } from "@/lib/recruitment";
 import { cn } from "@/lib/utils";
+import { timeLimitLabel } from "@/lib/exam-view";
 import { EXAM_VIOLATION_LABELS, examAllowedExits, examLockEnabled, unlockExam, type Exam, type JobApplication } from "@/lib/job-applications-store";
 import { WA_BUTTON, examInviteUrl, fmtStamp, openWhatsApp, useCopy } from "../shared";
 import { ExamSettingsDialog, RecordScoreDialog } from "../dialogs/exam-dialogs";
@@ -63,7 +64,7 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
                 </div>
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-secondary">
                   <Clock aria-hidden className="h-4 w-4 text-muted" />
-                  {fmtWeekdayDateYear(ex.scheduledAt.slice(0, 10))} at {timeLabel(ex.scheduledAt.slice(11, 16))}
+                  {fmtWeekdayDateYear(ex.scheduledAt.slice(0, 10))} at {timeLabel(ex.scheduledAt.slice(11, 16))} · {timeLimitLabel(ex)}
                 </p>
                 {ex.instructions && <p className="mt-2 text-sm text-secondary">{ex.instructions}</p>}
               </div>
@@ -89,7 +90,7 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
               <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs">
                 {ex.candidateVerifiedAt && <div className="flex gap-1"><dt className="text-muted">Verified</dt><dd className="text-secondary">{fmtStamp(ex.candidateVerifiedAt)}</dd></div>}
                 {ex.candidateStartedAt && <div className="flex gap-1"><dt className="text-muted">Started</dt><dd className="text-secondary">{fmtStamp(ex.candidateStartedAt)}</dd></div>}
-                {ex.candidateSubmittedAt && <div className="flex gap-1"><dt className="text-muted">Submitted</dt><dd className="font-medium text-success-700 dark:text-emerald-300">{fmtStamp(ex.candidateSubmittedAt)}</dd></div>}
+                {ex.candidateSubmittedAt && <div className="flex gap-1"><dt className="text-muted">Submitted</dt><dd className="font-medium text-success-700 dark:text-emerald-300">{fmtStamp(ex.candidateSubmittedAt)}{ex.timedOutAt ? " (time ran out, answers so far sent)" : ""}</dd></div>}
               </dl>
             )}
 

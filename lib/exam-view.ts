@@ -17,3 +17,69 @@ export function listQuestions(nums: number[]): string {
   if (nums.length === 1) return `Question ${nums[0]}`;
   return `Questions ${nums.slice(0, -1).join(", ")} and ${nums[nums.length - 1]}`;
 }
+
+// ── Time limit (Phase 8 A3) ──────────────────────────────────────────────────
+// HR may set a limit in whole minutes. The clock runs from `candidateStartedAt` (Start exam);
+// when it reaches zero the answers so far are submitted. No limit = no clock. Proctoring is separate.
+
+export const TIME_LIMIT_MIN = 5;
+export const TIME_LIMIT_MAX = 240;
+/** The countdown turns into a warning when this much time is left. */
+export const TIME_WARNING_SECONDS = 5 * 60;
+
+/** HR's input → minutes (null = no limit), or an error. Empty means no limit. */
+export function parseTimeLimit(input: string): { ok: true; minutes: number | null } | { ok: false; error: string } {
+  const v = input.trim();
+  if (!v) return { ok: true, minutes: null };
+  if (!/^\d+$/.test(v)) return { ok: false, error: "Enter whole minutes, for example 45, or leave it empty for no time limit." };
+  const n = Number(v);
+  if (n < TIME_LIMIT_MIN || n > TIME_LIMIT_MAX) return { ok: false, error: `Use ${TIME_LIMIT_MIN} to ${TIME_LIMIT_MAX} minutes, or leave it empty for no time limit.` };
+  return { ok: true, minutes: n };
+}
+
+/** A usable limit in minutes, or null. Older exams have none. */
+export function examTimeLimit(exam: { timeLimitMinutes?: number }): number | null {
+  const m = exam.timeLimitMinutes;
+  return typeof m === "number" && Number.isFinite(m) && m > 0 ? m : null;
+}
+
+/** "45 min" / "1 h 30 min" / "2 h". */
+export function minutesText(m: number): string {
+  const h = Math.floor(m / 60), r = m % 60;
+  if (!h) return `${r} min`;
+  return r ? `${h} h ${r} min` : `${h} h`;
+}
+
+/** Pre-exam and HR wording: "Time limit: 45 min" / "No time limit". */
+export function timeLimitLabel(exam: { timeLimitMinutes?: number }): string {
+  const m = examTimeLimit(exam);
+  return m ? `Time limit: ${minutesText(m)}` : "No time limit";
+}
+
+/** When the time runs out (ms since epoch), or null without a limit or before Start. */
+export function examDeadline(exam: { timeLimitMinutes?: number; candidateStartedAt?: string }): number | null {
+  const m = examTimeLimit(exam);
+  if (!m || !exam.candidateStartedAt) return null;
+  const start = new Date(exam.candidateStartedAt).getTime();
+  return Number.isNaN(start) ? null : start + m * 60_000;
+}
+
+/** Whole seconds left (never below 0), or null without a deadline. */
+export function secondsLeft(exam: { timeLimitMinutes?: number; candidateStartedAt?: string }, now = Date.now()): number | null {
+  const d = examDeadline(exam);
+  return d === null ? null : Math.max(0, Math.ceil((d - now) / 1000));
+}
+
+/** Countdown text: "44:59", "1:05:00", "0:09". */
+export function fmtCountdown(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), r = s % 60;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return h ? `${h}:${pad(m)}:${pad(r)}` : `${m}:${pad(r)}`;
+}
+
+/** Screen-reader wording for the countdown, announced only at the warning: "5 minutes left". */
+export function countdownSpoken(seconds: number): string {
+  const m = Math.ceil(seconds / 60);
+  return m <= 1 ? "Less than a minute left" : `${m} minutes left`;
+}
