@@ -19,6 +19,7 @@ import { FormAlert, Spinner, StatePanel, Steps } from "@/components/public/publi
 import { EducationFields, ExperienceFields, PersonalFields } from "@/components/public/apply/apply-steps";
 import { ApplyReview, ApplySuccess } from "@/components/public/apply/apply-review";
 import { CV_ACCEPT, FileUpload, IMAGE_ACCEPT, ImageUpload, fileToBase64, resizeImage } from "@/components/public/apply/uploads";
+import { HRContactLinks } from "@/components/public/support-contact";
 
 const STEP_TITLES = APPLY_STEPS.map(s => s.title);
 const STEP_INTRO: Record<string, string> = {
@@ -195,7 +196,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
       <div className={center}>
         <StatePanel tone="warning" title="This application link isn't open">
           <p className="text-pretty">{validity.reason ?? "This link is not valid."} Links are made for one job opening and close when it is filled or the date passes.</p>
-          <p className="text-[14px] text-muted">Still interested? Ask HR for a new link.</p>
+          <p className="text-[14px] text-muted">Still interested? Ask HR for a new link<HRContactLinks prefix=": " />.</p>
         </StatePanel>
       </div>
     );

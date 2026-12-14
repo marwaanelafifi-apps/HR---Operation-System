@@ -16,6 +16,7 @@ import { WELCOME_STEPS, welcomeLinkState } from "@/lib/welcome-link";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
+import { HRContactLinks } from "@/components/public/support-contact";
 import {
   FormAlert, PasswordChecklist, PasswordInput, PublicCard, PUBLIC_INPUT, Spinner, StatePanel, Steps,
 } from "@/components/public/public-ui";
@@ -167,7 +168,7 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
 
   const center = "flex flex-1 items-start justify-center sm:items-center";
   const signIn = <Button className="h-11 w-full sm:w-auto" onClick={goToSignIn}>Go to sign in</Button>;
-  const contact = <p className="text-[14px] text-muted">Need a new link? Ask HR to send you one.</p>;
+  const contact = <p className="text-[14px] text-muted">Need a new link? Ask HR to send you one<HRContactLinks prefix=": " />.</p>;
 
   if (stage === "loading") {
     return <div className={center}><p role="status" className="text-sm text-muted">Checking your link…</p></div>;
@@ -197,7 +198,7 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
       <div className={center}>
         <StatePanel tone="neutral" title="Your password is already set" actions={signIn}>
           <p>This link was used to set up your account{emp?.welcomeTokenUsedAt ? ` on ${fmtDateGB(emp.welcomeTokenUsedAt)}` : ""}. Each link works once, so sign in with the password you chose.</p>
-          <p className="text-[14px] text-muted">Forgot it, or wasn&apos;t it you? Tell HR.</p>
+          <p className="text-[14px] text-muted">Forgot it, or wasn&apos;t it you? Tell HR<HRContactLinks prefix=": " />.</p>
         </StatePanel>
       </div>
     );

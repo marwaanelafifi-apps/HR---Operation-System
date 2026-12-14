@@ -10,3 +10,6 @@ api/node_modules
 .codex/
 .gemini/
 skills-lock.json
+
+# Server-stored settings (Phase 8 A1); mounted as a Docker volume
+data/

@@ -7,6 +7,7 @@ import { StatePanel } from "@/components/public/public-ui";
 import { fmtDateGB } from "@/lib/format";
 import type { WorkExperience } from "@/lib/job-applications-store";
 import { experienceLabel, type ApplyForm, type ApplyStepKey } from "@/lib/apply-form";
+import { HRContactLinks } from "@/components/public/support-contact";
 
 type Row = [string, string];
 
@@ -86,7 +87,7 @@ export function ApplySuccess({ reference, firstName, jobTitle }: { reference: st
             <li key={t} className="flex gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" aria-hidden="true" />{t}</li>
           ))}
         </ol>
-        <p className="pt-2 text-[14px] text-muted">Questions? Quote your reference number when you contact HR.</p>
+        <p className="pt-2 text-[14px] text-muted">Questions? Quote your reference number when you contact HR<HRContactLinks prefix=": " />.</p>
       </StatePanel>
     </div>
   );

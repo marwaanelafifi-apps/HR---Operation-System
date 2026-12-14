@@ -3,7 +3,7 @@
 
 export type AdminTab =
   | "users" | "permissions" | "departments" | "audit"
-  | "zones" | "locks" | "projects" | "task-rules";
+  | "zones" | "locks" | "projects" | "task-rules" | "company";
 
 export type AdminTabDef = { key: AdminTab; label: string; description: string };
 
@@ -17,11 +17,15 @@ export const ADMIN_TABS: readonly AdminTabDef[] = [
   { key: "locks",       label: "Locks",              description: "Attendance location bypasses and locked assessments." },
   { key: "projects",    label: "Projects in Market", description: "Every Projects in Market assessment the team submitted." },
   { key: "task-rules",  label: "CRM Task Rules",     description: "Daily targets, assessment fields and custom tasks." },
+  { key: "company",     label: "Company",            description: "The contact candidates and new employees see on the public pages." },
 ];
 
-/** Tabs this viewer may open. Zones follow the Admin › Roles switch "Manage zones". */
-export function visibleAdminTabs(canManageZones: boolean): AdminTabDef[] {
-  return ADMIN_TABS.filter(t => t.key !== "zones" || canManageZones);
+/**
+ * Tabs this viewer may open. Zones follow the Roles switch "Manage zones"; Company (Phase 8 A1)
+ * follows "Manage sign-ins" (`users_manage`: CEO / Owner and Operations Admin by default).
+ */
+export function visibleAdminTabs(canManageZones: boolean, canManageCompany = false): AdminTabDef[] {
+  return ADMIN_TABS.filter(t => (t.key !== "zones" || canManageZones) && (t.key !== "company" || canManageCompany));
 }
 
 /** `?tab=` value → a tab the viewer may open; unknown or hidden falls back to the first visible tab. */

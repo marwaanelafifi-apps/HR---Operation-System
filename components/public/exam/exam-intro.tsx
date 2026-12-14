@@ -10,6 +10,7 @@ import { PublicCard, PUBLIC_INPUT, StatePanel } from "@/components/public/public
 import { fmtDateGB, fmtTimeShort } from "@/lib/format";
 import type { Exam } from "@/lib/job-applications-store";
 import { examTimeLimit, minutesText, timeLimitLabel } from "@/lib/exam-view";
+import { HRContactLinks } from "@/components/public/support-contact";
 
 const when = (iso?: string) => (iso ? `${fmtDateGB(iso)}, ${fmtTimeShort(iso)}` : "");
 
@@ -149,7 +150,7 @@ export function ExamRules({ exam, candidate, lockOn, allowed, onStart }: {
 
 /** Invalid link, already submitted, just submitted, locked. */
 export function ExamEndState({ stage, allowed, exam }: { stage: "invalid" | "already" | "submitted" | "locked" | "timeup"; allowed: number; exam: Exam | null }) {
-  const help = <p className="text-[14px] text-muted">Questions about your exam? Contact the hiring team.</p>;
+  const help = <p className="text-[14px] text-muted">Questions about your exam? Contact the hiring team<HRContactLinks prefix=": " />.</p>;
   if (stage === "invalid") {
     return (
       <StatePanel tone="warning" title="This exam link doesn't work">

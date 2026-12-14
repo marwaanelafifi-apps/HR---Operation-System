@@ -12,6 +12,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { FormAlert, PasswordInput, PublicCard, PUBLIC_INPUT, Spinner } from "@/components/public/public-ui";
+import { HRContactLinks } from "@/components/public/support-contact";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -89,7 +90,7 @@ export default function LoginPage() {
     <div className="flex flex-1 items-start justify-center sm:items-center">
       <PublicCard title="Sign in" description="Use the work email and password you set up from your welcome link.">
         <form onSubmit={handleSubmit} noValidate className="space-y-4" aria-describedby={error ? "login-error" : undefined}>
-          {notice && !error && <FormAlert tone="info">{notice}</FormAlert>}
+          {notice && !error && <FormAlert tone="info">{notice.replace(/\.$/, "")}<HRContactLinks prefix=": " />.</FormAlert>}
           {error && <FormAlert id="login-error">{error}</FormAlert>}
 
           <FormField label="Work email" htmlFor="login-email" error={fieldErrors.email}>

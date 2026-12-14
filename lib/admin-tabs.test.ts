@@ -2,9 +2,10 @@ import { describe, expect, it } from "vitest";
 import { ADMIN_TABS, adminTabQuery, parseAdminTab, visibleAdminTabs } from "./admin-tabs";
 
 describe("admin tabs", () => {
-  it("lists eight tabs with unique keys, CRM Task Rules included", () => {
+  it("lists nine tabs with unique keys, CRM Task Rules and Company included", () => {
     const keys = ADMIN_TABS.map(t => t.key);
-    expect(new Set(keys).size).toBe(8);
+    expect(new Set(keys).size).toBe(9);
+    expect(keys).toContain("company");
     expect(keys).toContain("task-rules");
     expect(keys[0]).toBe("users");
   });
@@ -12,6 +13,10 @@ describe("admin tabs", () => {
   it("hides Zones without the manage_zones switch", () => {
     expect(visibleAdminTabs(true).map(t => t.key)).toContain("zones");
     expect(visibleAdminTabs(false).map(t => t.key)).not.toContain("zones");
+    // Phase 8 A1: Company only with users_manage.
+    expect(visibleAdminTabs(true).map(t => t.key)).not.toContain("company");
+    expect(visibleAdminTabs(true, true).map(t => t.key)).toContain("company");
+    expect(parseAdminTab("company", visibleAdminTabs(true, false))).toBe("users");
   });
 
   it("parses ?tab= against the visible tabs, falling back to the first", () => {

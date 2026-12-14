@@ -39,7 +39,7 @@ export function PublicFooter() {
   return (
     <footer className="border-t border-muted bg-surface-page">
       <div className="mx-auto grid w-full max-w-5xl gap-2 px-4 py-5 text-[13px] leading-5 text-secondary sm:grid-cols-2 sm:gap-6 sm:px-6">
-        <p><SupportContact /></p>
+        <SupportContact />
         <p className="text-muted sm:text-right">
           Your details are used only by {PRODUCT_NAME.replace(/ OpsHub$/, "")} for sign-in and hiring. Prototype: they are kept in this browser.
         </p>

@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { PublicCard, PUBLIC_INPUT, StatePanel } from "@/components/public/public-ui";
+import { HRContactLinks } from "@/components/public/support-contact";
 
 // Self-service reset is intentionally not available: this page is public, so it must not
 // reveal whether an account exists and must never put a reset link on screen.
@@ -36,7 +37,7 @@ export default function ForgotPasswordPage() {
       {submitted ? (
         <div role="status" className="w-full">
           <StatePanel tone="neutral" title="Ask HR for a reset link" actions={back}>
-            <p>If this email is registered, contact HR to reset your password. HR will send you a personal reset link on WhatsApp.</p>
+            <p>If this email is registered, contact HR to reset your password<HRContactLinks prefix=": " />. HR will send you a personal reset link on WhatsApp.</p>
             <p className="text-[13px] text-muted">For your security, this page never shows whether an account exists.</p>
           </StatePanel>
         </div>

@@ -18,6 +18,7 @@ import { PermissionsTab } from "@/components/admin/roles/roles-tab";
 import { TaskRulesTab } from "@/components/admin/task-rules/task-rules-tab";
 import { UsersTab } from "@/components/admin/users/users-tab";
 import { ZonesTab } from "@/components/admin/zones/zones-tab";
+import { CompanyTab } from "@/components/admin/company/company-tab";
 
 const PANELS: Record<AdminTab, () => ReactNode> = {
   users: () => <UsersTab />,
@@ -28,6 +29,7 @@ const PANELS: Record<AdminTab, () => ReactNode> = {
   locks: () => <LocksTab />,
   projects: () => <KnowledgeSubmissionsTab />,
   "task-rules": () => <TaskRulesTab />,
+  company: () => <CompanyTab />,
 };
 
 /**
@@ -41,7 +43,8 @@ export function AdminPanel() {
   const searchParams = useSearchParams();
   const { employeeRole } = useIdentity();
   const canManageZones = hasPermission(employeeRole, "manage_zones");
-  const tabs = useMemo(() => visibleAdminTabs(canManageZones), [canManageZones]);
+  const canManageCompany = hasPermission(employeeRole, "users_manage");
+  const tabs = useMemo(() => visibleAdminTabs(canManageZones, canManageCompany), [canManageZones, canManageCompany]);
   const [tab, setTab] = useState<AdminTab>(() => parseAdminTab(searchParams.get("tab"), tabs));
 
   // Follow the URL when it changes underneath us (Back / Forward, notifications, redirects).
