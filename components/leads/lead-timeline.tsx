@@ -103,14 +103,14 @@ export function LeadTimeline({ lead, identity, actions, notes, stageChanges, onA
       {/* Next action highlight */}
       {nextAction && (
         <div className={cn("flex items-center gap-3 rounded-2xl border px-5 py-3.5",
-          isOverdue ? "border-danger-500/30 bg-danger-50 dark:border-danger-500/20 dark:bg-danger-500/5"
-                    : "border-warning-200 bg-warning-50 dark:border-warning-700/40 dark:bg-warning-500/5")}>
+          isOverdue ? "border-rose-500/30 bg-danger-50 dark:border-rose-500/20 dark:bg-rose-500/5"
+                    : "border-amber-200 bg-warning-50 dark:border-amber-700/40 dark:bg-amber-500/5")}>
           <Clock className={cn("h-4 w-4 shrink-0", isOverdue ? "text-danger-500" : "text-warning-700 dark:text-warning-500")} />
           <div className="flex-1">
-            <p className={cn("text-xs font-semibold", isOverdue ? "text-danger-700 dark:text-danger-400" : "text-warning-700 dark:text-warning-500")}>
+            <p className={cn("text-xs font-semibold", isOverdue ? "text-danger-700 dark:text-rose-400" : "text-warning-700 dark:text-warning-500")}>
               {isOverdue ? "Overdue" : "Next action"}
             </p>
-            <p className={cn("text-sm font-medium", isOverdue ? "text-danger-700 dark:text-danger-400" : "text-warning-700 dark:text-warning-500")}>
+            <p className={cn("text-sm font-medium", isOverdue ? "text-danger-700 dark:text-rose-400" : "text-warning-700 dark:text-warning-500")}>
               {fmtDateGB(lead.nextActionDate || "")}
             </p>
           </div>
@@ -178,7 +178,7 @@ export function LeadTimeline({ lead, identity, actions, notes, stageChanges, onA
                         </div>
                         <span className="text-sm font-medium text-primary">{a.createdByName}</span>
                         <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", ACTION_COLORS[a.actionType])}>{a.actionType}</span>
-                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", a.answered ? "bg-success-50 text-success-700 dark:bg-success-500/10 dark:text-success-500" : "bg-danger-50 text-danger-700 dark:bg-danger-500/10 dark:text-danger-400")}>
+                        <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", a.answered ? "bg-success-50 text-success-700 dark:bg-green-500/10 dark:text-success-500" : "bg-danger-50 text-danger-700 dark:bg-rose-500/10 dark:text-rose-400")}>
                           {a.answered ? "✓ Answered" : "No Response"}
                         </span>
                         <span className="ml-auto text-[10px] text-muted">{fmtDateTime(a.createdAt)}</span>

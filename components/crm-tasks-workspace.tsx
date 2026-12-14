@@ -158,9 +158,9 @@ export function CRMTasksWorkspace() {
   const MOTIV_ICONS = { neutral: Flame, warn: Target, good: TrendingUp, great: CheckCircle2 } as const;
   const MOTIV_COLORS = {
     neutral: "bg-surface-raised border-border text-secondary",
-    warn:    "bg-warning-50 border-warning-200 text-warning-700 dark:bg-warning-950/30 dark:border-warning-800 dark:text-warning-400",
+    warn:    "bg-warning-50 border-amber-200 text-warning-700 dark:bg-amber-950/30 dark:border-amber-800 dark:text-amber-400",
     good:    "bg-brand-25 border-brand-200 text-brand-700 dark:bg-brand-950/30 dark:border-brand-800 dark:text-brand-400",
-    great:   "bg-success-50 border-success-200 text-success-700 dark:bg-success-950/30 dark:border-success-800 dark:text-success-400",
+    great:   "bg-success-50 border-green-200 text-success-700 dark:bg-green-950/30 dark:border-green-800 dark:text-green-400",
   } as const;
 
   return (
@@ -205,20 +205,20 @@ export function CRMTasksWorkspace() {
                 ? (() => { const d = callsTask.data as CallsTaskData; return d.freshCalls + d.oldCalls + d.delayCalls; })()
                 : 0;
               return (
-                <div key={task.key} className={`flex flex-col rounded-2xl border p-4 ${task.done ? "border-success-200 bg-success-50/60 dark:border-success-900 dark:bg-success-950/20" : task.priority ? "border-warning-300 bg-warning-50 dark:border-warning-800 dark:bg-warning-950/20" : "border-border bg-surface-card"}`}>
+                <div key={task.key} className={`flex flex-col rounded-2xl border p-4 ${task.done ? "border-green-200 bg-green-50/60 dark:border-green-900 dark:bg-green-950/20" : task.priority ? "border-amber-300 bg-warning-50 dark:border-amber-800 dark:bg-amber-950/20" : "border-border bg-surface-card"}`}>
                   {/* header row */}
                   <div className="mb-2 flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <div className="relative shrink-0">
-                        <div className={`grid h-9 w-9 place-items-center rounded-xl ${task.done ? "bg-success-100 text-success-600 dark:bg-success-900/60 dark:text-success-400" : task.priority ? "bg-warning-100 text-warning-700 dark:bg-warning-950 dark:text-warning-300" : "bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-300"}`}>
+                        <div className={`grid h-9 w-9 place-items-center rounded-xl ${task.done ? "bg-green-100 text-green-600 dark:bg-green-900/60 dark:text-green-400" : task.priority ? "bg-amber-100 text-warning-700 dark:bg-amber-950 dark:text-amber-300" : "bg-brand-50 text-brand-700 dark:bg-brand-900 dark:text-brand-300"}`}>
                           {task.done ? <Check className="h-4 w-4" /> : <TaskIcon className="h-4 w-4" />}
                         </div>
                         <span className={`absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold ${task.done ? "bg-success-500 text-white" : task.priority ? "bg-warning-500 text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>{task.num}</span>
                       </div>
                       <div className="min-w-0">
                         <p className={`text-sm font-semibold leading-tight ${task.done ? "text-muted line-through" : "text-primary"}`}><bdi>{task.title}</bdi></p>
-                        {task.priority && !task.done && <span className="text-[10px] font-bold uppercase tracking-wide text-warning-600 dark:text-warning-400">Priority</span>}
-                        {task.dueTime && !task.done && <span className="text-[10px] font-medium text-danger-500 dark:text-danger-400"> · Due {task.dueTime}</span>}
+                        {task.priority && !task.done && <span className="text-[10px] font-bold uppercase tracking-wide text-warning-700 dark:text-amber-400">Priority</span>}
+                        {task.dueTime && !task.done && <span className="text-[10px] font-medium text-danger-500 dark:text-rose-400"> · Due {task.dueTime}</span>}
                       </div>
                     </div>
                     <Badge tone={task.done ? "success" : task.priority ? "warning" : "default"} className="shrink-0">
@@ -230,7 +230,7 @@ export function CRMTasksWorkspace() {
                     <div className="mb-2 mt-1">
                       <div className="mb-1 flex items-center justify-between text-xs">
                         <span className="text-muted">{knowledgeCount} / {cfg.knowledgeTarget} assessments</span>
-                        <span className={`font-semibold ${knowledgeDone ? "text-success-600 dark:text-success-400" : "text-warning-600 dark:text-warning-400"}`}>{Math.round(kPct)}%</span>
+                        <span className={`font-semibold ${knowledgeDone ? "text-success-700 dark:text-green-400" : "text-warning-700 dark:text-amber-400"}`}>{Math.round(kPct)}%</span>
                       </div>
                       <div className="h-1.5 overflow-hidden rounded-full bg-brand-50 dark:bg-slate-800">
                         <div className={`h-full rounded-full transition-all duration-700 ${knowledgeDone ? "bg-success-500" : "bg-brand-700"}`} style={{ width: `${kPct}%` }} />
@@ -239,10 +239,10 @@ export function CRMTasksWorkspace() {
                   )}
                   {/* count chips */}
                   {task.key === "calls" && callTotal > 0 && (
-                    <span className="mb-2 self-start rounded-full bg-success-100 px-2.5 py-0.5 text-xs font-semibold text-success-700 dark:bg-success-950 dark:text-success-300">{callTotal} call{callTotal !== 1 ? "s" : ""} logged</span>
+                    <span className="mb-2 self-start rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-semibold text-success-700 dark:bg-green-950 dark:text-green-300">{callTotal} call{callTotal !== 1 ? "s" : ""} logged</span>
                   )}
                   {task.key === "ads" && adsTask && (
-                    <span className="mb-2 self-start rounded-full bg-info-50 px-2.5 py-0.5 text-xs font-semibold text-info-700 dark:bg-info-950 dark:text-info-300">Submitted · pending verification</span>
+                    <span className="mb-2 self-start rounded-full bg-info-50 px-2.5 py-0.5 text-xs font-semibold text-info-700 dark:bg-blue-950 dark:text-blue-300">Submitted · pending verification</span>
                   )}
                   {/* description */}
                   <p className="flex-1 text-xs text-muted">
@@ -284,11 +284,11 @@ export function CRMTasksWorkspace() {
                 {adjustments.map(a => {
                   const isBonus = a.kind === "bonus";
                   return (
-                    <div key={a.id} className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-xs ${isBonus ? "bg-success-50 dark:bg-success-950/30" : "bg-danger-50 dark:bg-danger-950/40"}`}>
-                      <span className={`shrink-0 text-sm font-black leading-none ${isBonus ? "text-success-500" : "text-danger-400"}`}>{isBonus ? "★" : "▼"}</span>
-                      <span className="font-medium text-primary" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}><bdi>{a.note}</bdi></span>
-                      <span className="shrink-0 text-[10px] text-muted">{fmtTimeShort(a.createdAt)}</span>
-                      <span className={`ml-1 shrink-0 rounded-full px-2 py-0.5 font-semibold ${isBonus ? "bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300" : "bg-danger-100 text-danger-600 dark:bg-danger-900 dark:text-danger-300"}`}>
+                    <div key={a.id} className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-xs ${isBonus ? "bg-success-50 dark:bg-green-950" : "bg-danger-50 dark:bg-rose-950"}`}>
+                      <span className={`shrink-0 text-sm font-black leading-none ${isBonus ? "text-success-500" : "text-rose-500"}`}>{isBonus ? "★" : "▼"}</span>
+                      <span dir="auto" className="text-start font-medium text-primary">{a.note}</span>
+                      <span className="shrink-0 text-xs text-secondary">{fmtTimeShort(a.createdAt)}</span>
+                      <span className={`ml-1 shrink-0 rounded-full px-2 py-0.5 font-semibold ${isBonus ? "bg-green-100 text-success-700 dark:bg-green-900 dark:text-green-200" : "bg-rose-100 text-danger-700 dark:bg-rose-900 dark:text-rose-200"}`}>
                         {isBonus ? "+" : "−"}{a.days}d
                       </span>
                     </div>
@@ -334,7 +334,7 @@ export function CRMTasksWorkspace() {
                             <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-muted"><Clock className="h-2.5 w-2.5" />{fmtTimeShort(req.submittedAt)}</div>
                           </div>
                         </div>
-                        <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-info-50 px-2 py-0.5 text-[10px] font-medium text-info-700 dark:bg-info-950 dark:text-info-300"><Tag className="h-2.5 w-2.5" />{req.leadSource}</div>
+                        <div className="mt-2 inline-flex items-center gap-1 rounded-full bg-info-50 px-2 py-0.5 text-[10px] font-medium text-info-700 dark:bg-blue-950 dark:text-blue-300"><Tag className="h-2.5 w-2.5" />{req.leadSource}</div>
                         {req.feedback && <p className="mt-2 line-clamp-2 border-t border-border pt-2 text-xs italic text-muted">&ldquo;{req.feedback}&rdquo;</p>}
                       </div>
                     </div>
@@ -361,12 +361,12 @@ export function CRMTasksWorkspace() {
               <div className="grid gap-3 px-4 pb-4 sm:grid-cols-2">
                 {todayVisits.map((v, idx) => (
                   <Link key={v.id} href="/meetings" className="group relative overflow-hidden rounded-xl border border-border bg-surface-card p-4 shadow-sm transition hover:border-brand-700 hover:shadow-md">
-                    <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-info-500 to-info-300" />
+                    <span className="absolute left-0 top-0 h-full w-1 bg-gradient-to-b from-info-500 to-blue-300" />
                     <div className="flex items-start gap-3 pl-1">
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-info-600 to-info-700 text-xs font-bold text-white shadow-sm">{nameInitials(v.clientName)}</div>
+                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-info-700 text-xs font-bold text-white shadow-sm">{nameInitials(v.clientName)}</div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className="rounded-full bg-info-50 px-1.5 py-0.5 text-[10px] font-semibold text-info-700 dark:bg-info-950 dark:text-info-300">#{idx + 1}</span>
+                          <span className="rounded-full bg-info-50 px-1.5 py-0.5 text-[10px] font-semibold text-info-700 dark:bg-blue-950 dark:text-blue-300">#{idx + 1}</span>
                           <p className="truncate font-semibold text-primary"><bdi>{v.clientName}</bdi></p>
                         </div>
                         <p className="mt-0.5 text-xs text-secondary"><bdi>{v.projectName}</bdi></p>

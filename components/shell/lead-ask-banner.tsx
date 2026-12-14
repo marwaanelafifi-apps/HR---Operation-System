@@ -72,7 +72,7 @@ export function LeadAskBanner({ hideBanner = false }: { hideBanner?: boolean }) 
   return (
     <>
       {dismissedFor !== dismissKey && !showAssign && !hideBanner && (
-        <div role="status" className="flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 rounded-xl border border-success-500/40 bg-success-50 py-3 pl-4 pr-3 shadow-lg dark:border-emerald-700/60 dark:bg-emerald-950">
+        <div role="status" className="flex w-[min(24rem,calc(100vw-2rem))] items-center gap-3 rounded-xl border border-green-500/40 bg-success-50 py-3 pl-4 pr-3 shadow-lg dark:border-emerald-700/60 dark:bg-emerald-950">
           <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-success-700 text-white">
             <Megaphone aria-hidden className="h-4 w-4" />
           </span>
@@ -108,7 +108,7 @@ export function LeadAskBanner({ hideBanner = false }: { hideBanner?: boolean }) 
                     onClick={() => { setAgent(r); setSelected(new Set()); }}
                     className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition-colors duration-fast",
                       on ? "border-success-700 bg-success-700 text-white"
-                         : "border-success-500/40 bg-success-50 text-success-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300")}>
+                         : "border-green-500/40 bg-success-50 text-success-700 hover:bg-emerald-100 dark:border-emerald-700 dark:bg-emerald-950 dark:text-emerald-300")}>
                     <Check aria-hidden className={cn("h-3 w-3", on ? "opacity-100" : "opacity-0")} />
                     {r.employeeName}
                   </button>

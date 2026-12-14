@@ -61,10 +61,10 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
 
         {/* Return note */}
         {deal.returnNote && (
-          <div className="mb-4 rounded-xl border border-warning-200 bg-warning-50 p-4 dark:border-warning-700/40 dark:bg-warning-500/5">
+          <div className="mb-4 rounded-xl border border-amber-200 bg-warning-50 p-4 dark:border-amber-700/40 dark:bg-amber-500/5">
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-warning-700 dark:text-warning-500">Manager Note</p>
-            <p className="text-sm text-warning-700 dark:text-warning-400">{deal.returnNote}</p>
-            {rawDeal.returnedAt && <p className="mt-1.5 text-[10px] text-warning-700/60">{fmtDateGB(rawDeal.returnedAt?.slice(0, 10))} by {rawDeal.returnedByName}</p>}
+            <p className="text-sm text-warning-700 dark:text-amber-400">{deal.returnNote}</p>
+            {rawDeal.returnedAt && <p className="mt-1.5 text-[10px] text-amber-700/60">{fmtDateGB(rawDeal.returnedAt?.slice(0, 10))} by {rawDeal.returnedByName}</p>}
           </div>
         )}
 
@@ -139,9 +139,9 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
             )}
 
             {deal.companyNet !== null && (
-              <div className={cn("flex items-center justify-between rounded-lg border px-4 py-2.5", deal.companyNet >= 0 ? "border-success-200 bg-success-50 dark:border-success-700/30 dark:bg-success-500/5" : "border-danger-200 bg-danger-50 dark:border-danger-700/30 dark:bg-danger-500/5")}>
-                <span className={cn("text-sm font-semibold", deal.companyNet >= 0 ? "text-success-700 dark:text-success-500" : "text-danger-700 dark:text-danger-400")}>Company Net</span>
-                <span className={cn("text-sm font-bold tabular-nums", deal.companyNet >= 0 ? "text-success-700 dark:text-success-500" : "text-danger-700 dark:text-danger-400")}>{fmtEGP(deal.companyNet)}</span>
+              <div className={cn("flex items-center justify-between rounded-lg border px-4 py-2.5", deal.companyNet >= 0 ? "border-green-200 bg-success-50 dark:border-green-700/30 dark:bg-green-500/5" : "border-rose-200 bg-danger-50 dark:border-rose-700/30 dark:bg-rose-500/5")}>
+                <span className={cn("text-sm font-semibold", deal.companyNet >= 0 ? "text-success-700 dark:text-success-500" : "text-danger-700 dark:text-rose-400")}>Company Net</span>
+                <span className={cn("text-sm font-bold tabular-nums", deal.companyNet >= 0 ? "text-success-700 dark:text-success-500" : "text-danger-700 dark:text-rose-400")}>{fmtEGP(deal.companyNet)}</span>
               </div>
             )}
 

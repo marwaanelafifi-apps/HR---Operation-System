@@ -316,11 +316,11 @@ export function LeadsWorkspace() {
 
       {/* New assignment banner */}
       {identity.isSales && newlyAssignedLeads.length > 0 && (
-        <div className="mb-5 flex items-center gap-3 rounded-xl border border-warning-500/30 bg-warning-50 px-5 py-3.5 dark:border-warning-500/20 dark:bg-warning-500/5">
+        <div className="mb-5 flex items-center gap-3 rounded-xl border border-amber-500/30 bg-warning-50 px-5 py-3.5 dark:border-amber-500/20 dark:bg-amber-500/5">
           <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-warning-500"><UserPlus className="h-4 w-4 text-white" /></div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-warning-700 dark:text-warning-500">{newlyAssignedLeads.length} new lead{newlyAssignedLeads.length !== 1 ? "s" : ""} urgently assigned to you</p>
-            <p className="text-xs text-warning-700/70 dark:text-warning-500/70">By {[...new Set(newlyAssignedLeads.map(l => l.assignedByName).filter(Boolean))].join(", ") || "manager"} — highlighted below.</p>
+            <p className="text-xs text-amber-700/70 dark:text-amber-500/70">By {[...new Set(newlyAssignedLeads.map(l => l.assignedByName).filter(Boolean))].join(", ") || "manager"} — highlighted below.</p>
           </div>
         </div>
       )}
@@ -346,7 +346,7 @@ export function LeadsWorkspace() {
                 className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition",
                   quickFilter === key ? "border-brand-700 bg-brand-700 text-white" : count > 0 ? "border-border bg-surface-card text-secondary hover:border-brand-700 hover:text-brand-700" : "border-border bg-surface-card text-muted cursor-default")} disabled={count === 0 && quickFilter !== key} aria-pressed={quickFilter === key}>
                 {label}
-                {count > 0 && <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] leading-none", quickFilter === key ? "bg-white/20 text-white" : key === "overdue" ? "bg-danger-100 text-danger-700 dark:bg-danger-500/10 dark:text-danger-400" : "bg-surface-raised text-secondary")}>{count}</span>}
+                {count > 0 && <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] leading-none", quickFilter === key ? "bg-white/20 text-white" : key === "overdue" ? "bg-rose-100 text-danger-700 dark:bg-rose-500/10 dark:text-rose-400" : "bg-surface-raised text-secondary")}>{count}</span>}
                 {quickFilter === key && <X className="h-3 w-3" />}
               </button>
             ))}
@@ -415,7 +415,7 @@ export function LeadsWorkspace() {
                           onClick={isLocked ? undefined : () => openDetail(lead)}
                           title={isLocked ? "Open your urgently assigned lead first" : undefined}
                           className={cn(isLocked ? "cursor-not-allowed opacity-40 select-none" : "cursor-pointer",
-                            isSelected ? "bg-brand-25 dark:bg-brand-950/30" : isNew ? "bg-warning-50/60 dark:bg-warning-500/5" : over && !isLocked ? "bg-danger-50/20 dark:bg-danger-500/5" : "",
+                            isSelected ? "bg-brand-25 dark:bg-brand-950/30" : isNew ? "bg-amber-50/60 dark:bg-amber-500/5" : over && !isLocked ? "bg-rose-50/20 dark:bg-rose-500/5" : "",
                             i === visible.length - 1 ? "border-0" : "")}>
                           {canManageLeads && <TableCell className="pl-4 w-10" onClick={e => e.stopPropagation()}>
                             <input type="checkbox" checked={isSelected}
@@ -431,7 +431,7 @@ export function LeadsWorkspace() {
                               <div className="mt-0.5 flex items-center gap-1" onClick={e => e.stopPropagation()}>
                                 <span className="text-xs text-muted">{lead.clientNumber}</span>
                                 <a href={`tel:${lead.clientNumber}`} aria-label="Call" className="grid h-5 w-5 place-items-center rounded-full bg-brand-50 text-brand-700 transition hover:bg-brand-100 dark:bg-brand-950/30 dark:text-brand-300"><Phone className="h-2.5 w-2.5" /></a>
-                                <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-5 w-5 place-items-center rounded-full bg-success-50 text-success-700 hover:bg-success-100 dark:bg-success-500/10 dark:text-success-500"><WAIcon /></a>
+                                <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-5 w-5 place-items-center rounded-full bg-success-50 text-success-700 hover:bg-green-100 dark:bg-green-500/10 dark:text-success-500"><WAIcon /></a>
                               </div>
                             )}
                           </TableCell>
@@ -491,7 +491,7 @@ export function LeadsWorkspace() {
                   return (
                     <div key={lead.id} onClick={isLocked ? undefined : () => openDetail(lead)}
                       className={cn("rounded-2xl border bg-surface-card p-4 transition", isLocked ? "cursor-not-allowed opacity-40" : "cursor-pointer active:scale-[0.99]",
-                        isNew ? "border-warning-500/40 bg-warning-50/50 dark:bg-warning-500/5" : isOverdue(lead) && !isLocked ? "border-danger-500/20 bg-danger-50/20 dark:bg-danger-500/5" : "border-border hover:border-brand-300")}>
+                        isNew ? "border-amber-500/40 bg-amber-50/50 dark:bg-amber-500/5" : isOverdue(lead) && !isLocked ? "border-rose-500/20 bg-rose-50/20 dark:bg-rose-500/5" : "border-border hover:border-brand-300")}>
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-1.5 flex-wrap">
@@ -505,7 +505,7 @@ export function LeadsWorkspace() {
                       <div className="mt-2 flex items-center gap-2" onClick={e => e.stopPropagation()}>
                         <span className="text-xs text-muted flex-1 truncate">{lead.clientNumber}</span>
                         <a href={`tel:${lead.clientNumber}`} aria-label="Call" className="grid h-7 w-7 place-items-center rounded-full bg-brand-50 text-brand-700 hover:bg-brand-100 dark:bg-brand-950/30 dark:text-brand-300"><Phone className="h-3.5 w-3.5" /></a>
-                        <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-7 w-7 place-items-center rounded-full bg-success-50 text-success-700 hover:bg-success-100 dark:bg-success-500/10 dark:text-success-500"><WAIcon /></a>
+                        <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-7 w-7 place-items-center rounded-full bg-success-50 text-success-700 hover:bg-green-100 dark:bg-green-500/10 dark:text-success-500"><WAIcon /></a>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
                         {lead.assignedToName && <span className="flex items-center gap-1"><Users className="h-3 w-3" /><bdi>{lead.assignedToName}</bdi></span>}

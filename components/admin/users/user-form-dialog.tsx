@@ -165,7 +165,7 @@ export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved,
             </fieldset>
           )}
 
-          {error && <p role="alert" className="rounded-md border border-danger-500/30 bg-danger-50 px-3 py-2 text-sm text-danger-700 dark:bg-rose-950 dark:text-rose-200">{error}</p>}
+          {error && <p role="alert" className="rounded-md border border-rose-500/30 bg-danger-50 px-3 py-2 text-sm text-danger-700 dark:bg-rose-950 dark:text-rose-200">{error}</p>}
         </div>
 
         <DialogFooter className="gap-2">

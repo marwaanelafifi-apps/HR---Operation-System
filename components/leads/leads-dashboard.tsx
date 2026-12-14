@@ -57,18 +57,18 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
     <div className="flex flex-col gap-6">
       {/* Activity + The Best */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-2 rounded-2xl border border-border bg-surface-card p-5">
+        <div className="min-w-0 rounded-2xl border border-border bg-surface-card p-5 lg:col-span-2">
           <h3 className="mb-3 text-sm font-semibold text-primary">Activity</h3>
           <div className="mb-3 flex gap-2 overflow-x-auto border-b border-border pb-3 [scrollbar-width:none]">
-            <button onClick={() => setActivityDate("")}
+            <button type="button" aria-pressed={activityDate === ""} onClick={() => setActivityDate("")}
               className={cn("shrink-0 rounded-full px-3 py-1 text-xs font-medium transition", activityDate === "" ? "bg-brand-700 text-white" : "text-muted hover:text-primary")}>
-              Fresh Leads <span className="ml-1 opacity-70">{stats.fresh}</span>
+              Fresh leads <span className="ml-1 opacity-70">{stats.fresh}</span>
             </button>
             {activityDates.map(d => {
               const count   = allActions.filter(a => a.createdAt.slice(0, 10) === d).length;
               const isToday = d === todayStr;
               return (
-                <button key={d} onClick={() => setActivityDate(d)}
+                <button key={d} type="button" aria-pressed={activityDate === d} onClick={() => setActivityDate(d)}
                   className={cn("shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-xs font-medium transition", activityDate === d ? "bg-brand-700 text-white" : isToday ? "font-semibold text-brand-700 dark:text-brand-300" : "text-muted hover:text-primary")}>
                   {new Date(d + "T12:00").toLocaleDateString("en-GB", { weekday: "short", month: "short", day: "numeric" })}
                   {" "}<span className={cn("ml-0.5 rounded-full px-1.5 py-0.5 text-[10px]", activityDate === d ? "bg-white/20" : "bg-surface-raised")}>{count}</span>
@@ -89,7 +89,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
               {(actMap[activityActionTab] || []).length === 0 ? (
                 <p className="py-4 text-center text-sm text-muted">No {activityActionTab.toLowerCase()} actions on this date.</p>
               ) : (
-                <table className="w-full text-sm">
+                <div className="overflow-x-auto"><table className="w-full text-sm">
                   <thead><tr className="text-xs text-muted">
                     <th className="pb-2 text-left font-medium">Lead Name</th>
                     <th className="pb-2 text-left font-medium">Mobile</th>
@@ -111,14 +111,14 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
                       );
                     })}
                   </tbody>
-                </table>
+                </table></div>
               )}
             </>
           ) : (
             stats.fresh === 0 ? (
               <p className="py-6 text-center text-sm text-muted">No fresh leads.</p>
             ) : (
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto"><table className="w-full text-sm">
                 <thead><tr className="text-xs text-muted">
                   <th className="pb-2 text-left font-medium">Lead Name</th>
                   <th className="pb-2 text-left font-medium">Mobile</th>
@@ -139,7 +139,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
                     </tr>
                   ))}
                 </tbody>
-              </table>
+              </table></div>
             )
           )}
         </div>
@@ -156,7 +156,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
           {leaderboard.length === 0 ? <p className="py-6 text-center text-sm text-muted">No actions logged yet.</p> : (
             <div className="flex flex-col gap-2">
               {leaderboard.map((entry, i) => (
-                <div key={i} className={cn("flex items-center gap-3 rounded-lg px-3 py-2", i === 0 && "bg-warning-50 dark:bg-warning-500/10")}>
+                <div key={i} className={cn("flex items-center gap-3 rounded-lg px-3 py-2", i === 0 && "bg-warning-50 dark:bg-amber-500/10")}>
                   <span className={cn("w-5 text-center text-sm font-bold", i === 0 ? "text-warning-700 dark:text-warning-500" : "text-muted")}>{i + 1}</span>
                   <div className={cn("flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-bold text-white", avatarColor(entry.name))}>{nameInitials(entry.name)}</div>
                   <span className="flex-1 text-sm font-medium text-primary"><bdi>{entry.name}</bdi></span>
@@ -184,7 +184,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
           {(delayMap[delayTab] || []).length === 0 ? (
             <p className="py-6 text-center text-sm text-muted">No overdue leads in this category.</p>
           ) : (
-            <table className="w-full text-sm">
+            <div className="overflow-x-auto"><table className="w-full text-sm">
               <thead><tr className="text-xs text-muted">
                 <th className="pb-2 text-left font-medium">Lead Name</th>
                 <th className="pb-2 text-left font-medium">Mobile</th>
@@ -206,7 +206,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
                   );
                 })}
               </tbody>
-            </table>
+            </table></div>
           )}
         </div>
 
@@ -226,11 +226,11 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
                         <p className="text-sm font-medium text-primary">{a.createdByName}</p>
                         <p className="text-xs font-medium text-brand-700 dark:text-brand-300">{lead?.clientName || "Unknown"}</p>
                         <p className="mt-0.5 text-xs text-secondary">
-                          <span className={cn("font-medium", a.answered ? "text-success-700 dark:text-success-500" : "text-danger-500")}>{a.answered ? "Answered" : "No Answer"}</span>
+                          <span className={cn("font-medium", a.answered ? "text-success-700 dark:text-success-500" : "text-danger-700 dark:text-rose-300")}>{a.answered ? "Answered" : "No Answer"}</span>
                           {" "}{a.comment.slice(0, 60)}{a.comment.length > 60 ? "…" : ""}
                         </p>
                         <div className="mt-1 flex flex-wrap items-center gap-1.5">
-                          {lead?.project && <span className="rounded-full bg-info-50 px-2 py-0.5 text-[10px] font-medium text-info-700 dark:bg-info-500/10 dark:text-info-500">{lead.project}</span>}
+                          {lead?.project && <span className="rounded-full bg-info-50 px-2 py-0.5 text-[10px] font-medium text-info-700 dark:bg-blue-950 dark:text-blue-300">{lead.project}</span>}
                           <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", ACTION_COLORS[a.actionType as LeadActionType])}>{a.actionType}</span>
                         </div>
                         <p className="mt-1 text-[10px] text-muted">{fmtDateTime(a.createdAt)}</p>

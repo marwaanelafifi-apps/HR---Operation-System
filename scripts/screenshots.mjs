@@ -228,10 +228,22 @@ async function checkOverflow(page, label) {
       doc: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       main: main ? main.scrollWidth - main.clientWidth : 0,
       inner: inner ? inner.scrollWidth - inner.clientWidth : 0,
+      // The outermost element that sticks out past the inner container, so a failure names its cause.
+      culprit: (() => {
+        if (!inner || inner.scrollWidth <= inner.clientWidth) return "";
+        const edge = inner.getBoundingClientRect().right;
+        const clipped = el => { for (let p = el.parentElement; p && p !== inner; p = p.parentElement) { if (getComputedStyle(p).overflowX !== "visible") return true; } return false; };
+        for (const el of inner.querySelectorAll("*")) {
+          if (clipped(el)) continue;
+          const r = el.getBoundingClientRect();
+          if (r.right > edge + 1 && r.width > 0) return `${el.tagName.toLowerCase()}.${String(el.className).split(" ").slice(0, 4).join(".")} (${Math.round(r.right - edge)}px)`;
+        }
+        return "";
+      })(),
     };
   });
   const bad = o.doc > 0 || o.main > 0 || o.inner > 0;
-  console.log(`  overflow ${label}: page ${o.doc}px, main ${o.main}px, inner ${o.inner}px${bad ? "  <-- SIDEWAYS SCROLL" : ""}`);
+  console.log(`  overflow ${label}: page ${o.doc}px, main ${o.main}px, inner ${o.inner}px${bad ? `  <-- SIDEWAYS SCROLL${o.culprit ? ` from ${o.culprit}` : ""}` : ""}`);
 }
 
 /**
@@ -1452,7 +1464,7 @@ async function runA11yAudit(browser) {
       await page.keyboard.press("Tab");
       const f = await page.evaluate(() => {
         const a = document.activeElement;
-        if (!a || a === document.body) return null;
+        if (!a || a === document.body || a.tagName === "NEXTJS-PORTAL") return null; // the dev overlay is not part of the app
         const cs = getComputedStyle(a);
         const ring = (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) || (cs.boxShadow && cs.boxShadow !== "none");
         const rect = a.getBoundingClientRect();

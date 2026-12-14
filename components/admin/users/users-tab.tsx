@@ -115,7 +115,7 @@ export function UsersTab() {
 
       {notice && (
         <p role={notice.tone === "error" ? "alert" : "status"} className={cn("mb-4 rounded-md border px-3 py-2 text-sm",
-          notice.tone === "error" ? "border-danger-500/30 bg-danger-50 text-danger-700 dark:bg-rose-950 dark:text-rose-200" : "border-success-500/30 bg-success-50 text-success-700 dark:bg-emerald-950 dark:text-emerald-200")}>
+          notice.tone === "error" ? "border-rose-500/30 bg-danger-50 text-danger-700 dark:bg-rose-950 dark:text-rose-200" : "border-green-500/30 bg-success-50 text-success-700 dark:bg-emerald-950 dark:text-emerald-200")}>
           {notice.text}
         </p>
       )}

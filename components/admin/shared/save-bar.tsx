@@ -23,7 +23,7 @@ export function SaveBar({ dirty, saved, error, onSave, onDiscard, saveLabel = "S
       <div
         className={cn(
           "flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border px-4 py-3 shadow-md",
-          error ? "border-danger-500/30 bg-danger-50 dark:bg-rose-950" : "border-border bg-surface-card",
+          error ? "border-rose-500/30 bg-danger-50 dark:bg-rose-950" : "border-border bg-surface-card",
         )}
       >
         <span role="status" className="sr-only">{error ? error : dirty ? "Unsaved changes" : "Saved"}</span>

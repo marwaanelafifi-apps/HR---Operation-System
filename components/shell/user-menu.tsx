@@ -32,19 +32,19 @@ export function UserMenu({ collapsed, onSignOut }: { collapsed: boolean; onSignO
 
   const trigger = (
     <DropdownMenuTrigger
-      aria-label={collapsed ? `Account menu for ${identity.employeeName}` : `${identity.employeeName} ${identity.employeeRole}, account menu`}
+      aria-label={collapsed ? `Account menu for ${identity.employeeName}` : undefined}
       className={cn(
         "flex w-full items-center gap-3 rounded-lg text-left transition-colors duration-fast hover:bg-white/[0.07]",
         "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-300",
         collapsed ? "justify-center p-1.5" : "p-2",
       )}
     >
-      <Avatar name={identity.employeeName || "?"} className="h-8 w-8 ring-1 ring-white/20" />
+      <span aria-hidden={!collapsed || undefined} className="contents"><Avatar name={identity.employeeName || "?"} className="h-8 w-8 ring-1 ring-white/20" /></span>
       {!collapsed && (
         <>
           <span className="min-w-0 flex-1 leading-tight">
             <span className="block truncate text-sm font-semibold text-white"><bdi>{identity.employeeName}</bdi></span>
-            <span className="block truncate text-xs text-brand-300">{identity.employeeRole}</span>
+            <span className="block truncate text-xs text-brand-300">{identity.employeeRole}<span className="sr-only">, account menu</span></span>
           </span>
           <ChevronsUpDown aria-hidden className="h-4 w-4 shrink-0 text-brand-300" />
         </>

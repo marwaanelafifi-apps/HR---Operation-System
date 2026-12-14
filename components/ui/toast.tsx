@@ -29,9 +29,9 @@ const toastVariants = cva(
     variants: {
       variant: {
         default:     "border-border bg-surface-card text-primary",
-        success:     "border-success-500/30 bg-success-50 text-success-700 dark:bg-emerald-950 dark:text-emerald-200",
-        warning:     "border-warning-500/30 bg-warning-50 text-warning-700 dark:bg-amber-950 dark:text-amber-200",
-        destructive: "border-danger-500/30 bg-danger-50 text-danger-700 dark:bg-rose-950 dark:text-rose-200",
+        success:     "border-green-500/30 bg-success-50 text-success-700 dark:bg-emerald-950 dark:text-emerald-200",
+        warning:     "border-amber-500/30 bg-warning-50 text-warning-700 dark:bg-amber-950 dark:text-amber-200",
+        destructive: "border-rose-500/30 bg-danger-50 text-danger-700 dark:bg-rose-950 dark:text-rose-200",
       },
     },
     defaultVariants: { variant: "default" },
@@ -57,7 +57,7 @@ export const ToastAction = forwardRef<
       "hover:bg-brand-50",
       "focus:outline-none focus:ring-2 focus:ring-brand-600 focus:ring-offset-2",
       "disabled:pointer-events-none disabled:opacity-50",
-      "group-[.destructive]:border-danger-500/30 group-[.destructive]:hover:border-danger-700/30 group-[.destructive]:hover:bg-danger-50 group-[.destructive]:focus:ring-danger-500",
+      "group-[.destructive]:border-rose-500/30 group-[.destructive]:hover:border-rose-700/30 group-[.destructive]:hover:bg-danger-50 group-[.destructive]:focus:ring-danger-500",
       className,
     )}
     {...props}

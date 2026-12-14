@@ -251,7 +251,7 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
                   <div className="grid divide-x divide-border" style={{ gridTemplateColumns: `repeat(${overAllocated ? 2 : 3}, 1fr)` }}>
                     <div className="px-4 py-3">
                       <p className="text-[10px] font-semibold uppercase tracking-wide text-muted">Allocated</p>
-                      <p className={cn("text-sm font-bold", overAllocated ? "text-danger-600" : "text-primary")}>{totalPct.toFixed(1)}%</p>
+                      <p className={cn("text-sm font-bold", overAllocated ? "text-danger-700 dark:text-rose-300" : "text-primary")}>{totalPct.toFixed(1)}%</p>
                     </div>
                     {!overAllocated && (
                       <div className="px-4 py-3">
@@ -265,7 +265,7 @@ export function DealForm({ prefill, editDeal, defaultSales, creator, onSave, onC
                     </div>
                   </div>
                   {overAllocated && (
-                    <p className="border-t border-danger-100 px-4 py-2 text-xs font-semibold text-danger-600 dark:border-danger-900/30">
+                    <p className="border-t border-rose-100 px-4 py-2 text-xs font-semibold text-danger-700 dark:border-rose-900/30 dark:text-rose-300">
                       Total split exceeds 100% — please reduce percentages before saving.
                     </p>
                   )}
