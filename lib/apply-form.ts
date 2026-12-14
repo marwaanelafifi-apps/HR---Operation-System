@@ -29,7 +29,7 @@ export type ApplyForm = {
   email: string;
   phone: string;
   birthDate: string;
-  gender: "Male" | "Female";
+  gender: "Male" | "Female" | "";
   maritalStatus: MaritalStatus | "";
   militaryStatus: MilitaryStatus | "";
   address: string;
@@ -45,7 +45,7 @@ export type ApplyForm = {
 
 export const EMPTY_APPLY_FORM: ApplyForm = {
   fullName: "", email: "", phone: "", birthDate: "",
-  gender: "Male", maritalStatus: "", militaryStatus: "", address: "", jobTitle: "",
+  gender: "", maritalStatus: "", militaryStatus: "", address: "", jobTitle: "",
   yearsOfExperience: "", isFreelance: false, qualification: "",
   university: "", gpa: "", certificates: "", howDidYouHear: "",
 };
@@ -110,6 +110,7 @@ export function validateApplyStep(step: ApplyStepKey, d: ApplyDraft): ApplyError
     if (!f.phone.trim()) e.phone = "Enter your phone number.";
     else if (f.phone.replace(/\D/g, "").length < 8) e.phone = "Enter a phone number with at least 8 digits.";
     need("birthDate", "Enter your date of birth.");
+    need("gender", "Choose your gender.");
     need("maritalStatus", "Choose your marital status.");
     if (f.gender === "Male") need("militaryStatus", "Choose your military service status.");
     need("address", "Enter your address.");
@@ -176,4 +177,19 @@ export function fmtFileSize(bytes: number): string {
 /** The candidate's reference number: the last 8 characters of the application id. */
 export function applicationReference(id: string): string {
   return id.slice(-8).toUpperCase();
+}
+
+/** Day / month / year pickers → YYYY-MM-DD, or "" while incomplete or not a real date (31 Feb). */
+export function birthDateISO(day: string, month: string, year: string): string {
+  const d = Number(day), m = Number(month), y = Number(year);
+  if (!d || !m || !y) return "";
+  const date = new Date(y, m - 1, d);
+  if (date.getFullYear() !== y || date.getMonth() !== m - 1 || date.getDate() !== d) return "";
+  return `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+
+/** Years a candidate can be born in: 16 to 70 years before this year, newest first. */
+export function birthYears(now = new Date()): number[] {
+  const y = now.getFullYear();
+  return Array.from({ length: 55 }, (_, i) => y - 16 - i);
 }

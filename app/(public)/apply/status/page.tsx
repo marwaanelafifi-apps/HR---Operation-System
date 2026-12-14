@@ -1,110 +1,17 @@
 "use client";
 
-import { useState, useEffect, useRef, Suspense } from "react";
-import Image from "next/image";
-import Link from "next/link";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  ArrowLeft, Search, CheckCircle2, Clock, Calendar,
-  ClipboardList, Award, XCircle, Loader2,
-} from "lucide-react";
-import { loadApplications, type ApplicationStatus } from "@/lib/job-applications-store";
-
-// Candidate-safe status descriptions — no internal notes, interviewer names, or rejection reasons
-const STATUS_INFO: Record<ApplicationStatus, {
-  label: string;
-  desc: string;
-  icon: React.ElementType;
-  color: string;
-  bg: string;
-  border: string;
-  step: number;
-}> = {
-  "New": {
-    label: "Application received",
-    desc: "Your application has been received. Our team will review it shortly.",
-    icon: CheckCircle2,
-    color: "text-blue-700",
-    bg: "bg-blue-50",
-    border: "border-blue-100",
-    step: 1,
-  },
-  "Under Review": {
-    label: "Under review",
-    desc: "Our team is reviewing your application. We'll be in touch soon.",
-    icon: Clock,
-    color: "text-amber-700",
-    bg: "bg-amber-50",
-    border: "border-amber-100",
-    step: 2,
-  },
-  "Interview Scheduled": {
-    label: "Interview arranged",
-    desc: "An interview has been scheduled. Please check your messages for details and confirmation.",
-    icon: Calendar,
-    color: "text-teal-700",
-    bg: "bg-teal-50",
-    border: "border-teal-100",
-    step: 3,
-  },
-  "Interview Done": {
-    label: "Interview completed",
-    desc: "Your interview is complete. We are in the process of making a decision.",
-    icon: ClipboardList,
-    color: "text-brand-700",
-    bg: "bg-brand-50",
-    border: "border-brand-100",
-    step: 4,
-  },
-  "Second Interview": {
-    label: "Additional interview arranged",
-    desc: "You've been selected for a follow-up interview. Please check your messages for scheduling details.",
-    icon: Calendar,
-    color: "text-teal-700",
-    bg: "bg-teal-50",
-    border: "border-teal-100",
-    step: 3,
-  },
-  "Exam Scheduled": {
-    label: "Assessment scheduled",
-    desc: "An online assessment has been arranged for you. Please check your messages for the link and instructions.",
-    icon: ClipboardList,
-    color: "text-brand-700",
-    bg: "bg-brand-50",
-    border: "border-brand-100",
-    step: 3,
-  },
-  "Accepted": {
-    label: "Offer extended — congratulations!",
-    desc: "We are pleased to offer you a position. Our team will be in touch with the full details.",
-    icon: Award,
-    color: "text-emerald-700",
-    bg: "bg-emerald-50",
-    border: "border-emerald-100",
-    step: 5,
-  },
-  "Rejected": {
-    label: "Application not progressing",
-    desc: "Thank you for your interest in our company. After careful consideration, we have decided to move forward with other candidates at this time.",
-    icon: XCircle,
-    color: "text-slate-600",
-    bg: "bg-slate-50",
-    border: "border-slate-200",
-    step: 5,
-  },
-};
-
-const STEPS = [
-  { step: 1, label: "Received" },
-  { step: 2, label: "Under review" },
-  { step: 3, label: "Interview / Assessment" },
-  { step: 4, label: "Decision pending" },
-  { step: 5, label: "Final decision" },
-];
-
-function refFromId(id: string): string {
-  return id.slice(-8).toUpperCase();
-}
+import { Check } from "lucide-react";
+import { loadApplications } from "@/lib/job-applications-store";
+import { CANDIDATE_STATUS, CANDIDATE_STEPS, findApplication, stepStates, type CandidateView } from "@/lib/application-status";
+import { fmtDateGB } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { FormField } from "@/components/ui/form-field";
+import { Input } from "@/components/ui/input";
+import { FormAlert, PublicCard, PUBLIC_INPUT, Spinner } from "@/components/public/public-ui";
+import { SupportContact } from "@/components/public/support-contact";
 
 export default function ApplicationStatusPage() {
   return <Suspense><StatusPageInner /></Suspense>;
@@ -114,158 +21,98 @@ function StatusPageInner() {
   const searchParams = useSearchParams();
   const autoRef = searchParams.get("ref") ?? "";
   const [query, setQuery] = useState(autoRef);
-  const [searched, setSearched] = useState(false);
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
-  const [match, setMatch] = useState<{ name: string; jobTitle: string; ref: string; status: ApplicationStatus; submittedAt?: string } | null | "not_found">(null);
+  const [match, setMatch] = useState<CandidateView | "not_found" | null>(null);
   const didAutoSearch = useRef(false);
+  const resultRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  function runSearch(q: string) {
+    if (!q.trim()) { setError("Enter your reference number or the email you applied with."); inputRef.current?.focus(); return; }
+    setError("");
+    setLoading(true);
+    // A short pause so the result reads as a fresh answer, not a flicker.
+    setTimeout(() => {
+      try { setMatch(findApplication(loadApplications(), q) ?? "not_found"); }
+      catch { setMatch("not_found"); }
+      setLoading(false);
+      setTimeout(() => resultRef.current?.focus(), 0);
+    }, 300);
+  }
 
   useEffect(() => {
     if (autoRef && !didAutoSearch.current) {
       didAutoSearch.current = true;
       runSearch(autoRef);
     }
+    // Runs once for the ?ref= link.
   }, [autoRef]);
 
-  function runSearch(q: string) {
-    if (!q.trim()) return;
-    setLoading(true);
-    setSearched(true);
-    setTimeout(() => {
-      try {
-        const apps = loadApplications();
-        const qLower = q.trim().toLowerCase();
-        const found = apps.find(a =>
-          refFromId(a.id) === q.trim().toUpperCase() ||
-          a.id === q.trim() ||
-          a.email?.toLowerCase() === qLower
-        );
-        setMatch(found
-          ? { name: found.fullName, jobTitle: found.jobTitle, ref: refFromId(found.id), status: found.status, submittedAt: found.submittedAt }
-          : "not_found"
-        );
-      } catch { setMatch("not_found"); }
-      setLoading(false);
-    }, 400);
-  }
-
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault();
-    runSearch(query);
-  }
-
-  const info = match && match !== "not_found" ? STATUS_INFO[match.status] : null;
-  const StatusIcon = info?.icon ?? Clock;
+  const info = match && match !== "not_found" ? CANDIDATE_STATUS[match.status] : null;
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center bg-brand-25 px-4 py-12">
-      <div className="w-full max-w-md">
-        {/* Card */}
-        <div className="rounded-3xl bg-white shadow-2xl shadow-slate-200 overflow-hidden">
-          {/* Header */}
-          <div className="bg-brand-700 px-8 py-8 flex flex-col items-center gap-4">
-            <Image src="/Logo.png" alt="OpsHub" width={48} height={48} className="rounded-2xl" />
-            <div className="text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.18em] text-brand-300">OpsHub</p>
-              <h1 className="mt-0.5 text-lg font-bold text-white">Check application status</h1>
-              <p className="mt-1 text-xs text-brand-300">Enter your reference number or email address</p>
-            </div>
-          </div>
+    <div className="flex flex-1 items-start justify-center">
+      <div className="w-full max-w-[560px] space-y-4">
+        <PublicCard width="md" title="Check your application" description="Use the reference number from the confirmation screen, or the email you applied with.">
+          <form onSubmit={e => { e.preventDefault(); runSearch(query); }} noValidate className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <FormField label="Reference number or email" htmlFor="status-query" error={error} className="flex-1">
+              <Input ref={inputRef} id="status-query" value={query} autoCapitalize="characters" autoComplete="off" spellCheck={false}
+                onChange={e => { setQuery(e.target.value); setError(""); }} placeholder="e.g. RA7Q2K1M"
+                aria-invalid={!!error} aria-describedby={error ? "status-query-error" : undefined} className={PUBLIC_INPUT} />
+            </FormField>
+            <Button type="submit" className="h-11 sm:h-10" disabled={loading} aria-busy={loading}>
+              {loading && <Spinner />} Check status
+            </Button>
+          </form>
+        </PublicCard>
 
-          <div className="px-8 py-8">
-            {/* Search form */}
-            <form onSubmit={handleSearch} className="flex gap-2">
-              <input
-                type="text"
-                value={query}
-                onChange={e => setQuery(e.target.value)}
-                placeholder="Reference (e.g. A1B2C3D4) or email"
-                className="flex-1 rounded-xl border border-brand-100 px-3.5 py-2.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-300 focus:border-brand-700 focus:ring-2 focus:ring-brand-700/20"
-              />
-              <button
-                type="submit"
-                disabled={!query.trim() || loading}
-                className="flex items-center justify-center gap-1.5 rounded-xl bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-800 disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-              </button>
-            </form>
+        <div ref={resultRef} tabIndex={-1} className="outline-none" aria-live="polite">
+          {match === "not_found" && !loading && (
+            <FormAlert>
+              <p className="font-medium">We couldn&apos;t find that application.</p>
+              <p className="mt-0.5">Check the reference number (8 letters and digits) or try the email you applied with.</p>
+            </FormAlert>
+          )}
 
-            {/* Result */}
-            {searched && !loading && (
-              <div className="mt-6">
-                {match === "not_found" && (
-                  <div className="rounded-xl bg-rose-50 border border-rose-100 p-4 text-center">
-                    <p className="text-sm font-semibold text-rose-700">Application not found</p>
-                    <p className="mt-1 text-xs text-rose-600">
-                      No application matched that reference or email. Please double-check and try again.
-                    </p>
-                  </div>
-                )}
+          {match && match !== "not_found" && info && !loading && (
+            <section className="rounded-lg border bg-surface-card p-5 shadow-sm sm:p-8" aria-labelledby="status-title">
+              <p className="text-sm text-secondary">{match.name} · {match.jobTitle}</p>
+              <p className="mt-0.5 text-[13px] text-muted">
+                Reference <span className="font-mono font-medium text-secondary">{match.reference}</span>
+                {match.submittedAt ? ` · Applied ${fmtDateGB(match.submittedAt)}` : ""}
+              </p>
+              <h2 id="status-title" className="mt-4 text-xl font-semibold tracking-tight text-primary">{info.label}</h2>
+              <p className="mt-1.5 text-[15px] leading-6 text-secondary">{info.desc}</p>
 
-                {match && match !== "not_found" && info && (
-                  <div className="space-y-5">
-                    {/* Applicant info */}
-                    <div className="rounded-xl border border-slate-100 bg-slate-50 px-4 py-3">
-                      <p className="text-sm font-semibold text-slate-900">{match.name}</p>
-                      <p className="text-xs text-slate-500">{match.jobTitle}</p>
-                      <p className="mt-1 text-[11px] text-slate-400">Ref: {match.ref}{match.submittedAt ? ` · Applied ${new Date(match.submittedAt).toLocaleDateString("en", { month: "short", day: "numeric", year: "numeric" })}` : ""}</p>
-                    </div>
-
-                    {/* Progress steps */}
-                    <div className="flex items-center gap-0">
-                      {STEPS.map((s, i) => {
-                        const done = info.step > s.step;
-                        const active = info.step === s.step;
-                        const isLast = s.step === 5;
-                        const isRejected = match.status === "Rejected";
-                        return (
-                          <div key={s.step} className="flex items-center flex-1">
-                            <div className="flex flex-col items-center gap-1 flex-1">
-                              <div className={`h-6 w-6 rounded-full flex items-center justify-center text-[10px] font-bold transition-colors ${
-                                isLast && isRejected && active ? "bg-slate-200 text-slate-500" :
-                                active ? "bg-brand-700 text-white" :
-                                done ? "bg-emerald-500 text-white" :
-                                "bg-slate-100 text-slate-400"
-                              }`}>
-                                {done ? "✓" : s.step}
-                              </div>
-                              <span className="text-[9px] text-slate-400 text-center leading-tight w-10">{s.label}</span>
-                            </div>
-                            {i < STEPS.length - 1 && (
-                              <div className={`h-0.5 flex-1 -mt-4 mx-0.5 ${done ? "bg-emerald-400" : "bg-slate-100"}`} />
-                            )}
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Status card */}
-                    <div className={`rounded-xl border p-4 ${info.bg} ${info.border}`}>
-                      <div className="flex items-start gap-3">
-                        <StatusIcon className={`mt-0.5 h-5 w-5 shrink-0 ${info.color}`} />
-                        <div>
-                          <p className={`text-sm font-semibold ${info.color}`}>{info.label}</p>
-                          <p className="mt-1 text-xs text-slate-600">{info.desc}</p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Footer note */}
-            <p className="mt-6 text-center text-[11px] text-slate-400">
-              Your reference number was shown when you submitted your application.
-              {" "}If you need help, contact our HR team directly.
-            </p>
-          </div>
-        </div>
-
-        <div className="mt-4 text-center">
-          <Link href="/apply" className="inline-flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-700 transition">
-            <ArrowLeft className="h-3.5 w-3.5" /> Apply for a position
-          </Link>
+              <ol className="mt-6 space-y-0" aria-label="Application progress">
+                {CANDIDATE_STEPS.map((label, i) => {
+                  const state = stepStates(match.status)[i];
+                  const shown = i === 4 ? (match.status === "Accepted" ? "Offer made" : match.status === "Rejected" ? "Decision made" : label) : label;
+                  return (
+                    <li key={label} className="relative flex gap-3 pb-4 last:pb-0" aria-current={state === "current" ? "step" : undefined}>
+                      {i < CANDIDATE_STEPS.length - 1 && (
+                        <span aria-hidden="true" className={cn("absolute left-[11px] top-6 h-[calc(100%-1.5rem)] w-0.5", state === "done" ? "bg-brand-700 dark:bg-brand-500" : "bg-slate-200 dark:bg-slate-700")} />
+                      )}
+                      <span aria-hidden="true" className={cn(
+                        "relative z-[1] grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs font-semibold",
+                        state === "done" && "bg-brand-700 text-white dark:bg-brand-500 dark:text-brand-950",
+                        state === "current" && "border-2 border-brand-700 bg-surface-card text-brand-700 dark:border-brand-400 dark:text-brand-200",
+                        state === "upcoming" && "border border-control-off bg-surface-card text-muted",
+                      )}>
+                        {state === "done" ? <Check className="h-3.5 w-3.5" strokeWidth={3} /> : i + 1}
+                      </span>
+                      <span className={cn("pt-0.5 text-[15px]", state === "upcoming" ? "text-muted" : "font-medium text-primary")}>
+                        {shown}
+                        <span className="sr-only">{state === "done" ? " (done)" : state === "current" ? " (current step)" : " (not yet)"}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ol>
+              <p className="mt-6 border-t border-muted pt-4 text-[14px] text-muted"><SupportContact lead="Questions? Quote your reference number." /></p>
+            </section>
+          )}
         </div>
       </div>
     </div>

@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  APPLY_STEPS, EMPTY_APPLY_FORM, EMPTY_WORK, applicationReference, experienceValue, fileSizeError,
+  APPLY_STEPS, EMPTY_APPLY_FORM, birthDateISO, birthYears, EMPTY_WORK, applicationReference, experienceValue, fileSizeError,
   firstInvalidStep, fmtFileSize, orderedErrors, validateApplyStep, type ApplyDraft,
 } from "./apply-form";
 import { CANDIDATE_STATUS, findApplication, stepStates } from "./application-status";
 import { passwordChecklist } from "./password-policy";
 import { welcomeLinkState } from "./welcome-link";
-import { trackingView } from "./tracking-view";
+import { accuracyText, canViewTracking, trackingView } from "./tracking-view";
 import { answeredCount, listQuestions, unansweredNumbers } from "./exam-view";
 import type { JobApplication } from "./job-applications-store";
 
@@ -59,6 +59,20 @@ describe("apply form steps", () => {
     expect(e.email).toMatch(/name@example.com/);
     expect(e.phone).toMatch(/8 digits/);
     expect(orderedErrors("personal", e).map(([k]) => k)).toEqual(["email", "phone"]);
+  });
+
+  it("gender is chosen on purpose (no Male default)", () => {
+    expect(EMPTY_APPLY_FORM.gender).toBe("");
+    const d = { ...complete, form: { ...complete.form, gender: "" as const } };
+    expect(validateApplyStep("personal", d).gender).toMatch(/gender/);
+    expect(validateApplyStep("personal", d).militaryStatus).toBeUndefined();
+  });
+
+  it("birth date from day / month / year", () => {
+    expect(birthDateISO("5", "3", "1998")).toBe("1998-03-05");
+    expect(birthDateISO("31", "2", "1998")).toBe("");
+    expect(birthDateISO("", "2", "1998")).toBe("");
+    expect(birthYears(new Date(2026, 11, 12))[0]).toBe(2010);
   });
 
   it("experience values, file sizes and the reference number", () => {
@@ -131,6 +145,24 @@ describe("tracking view", () => {
     for (const v of [stale, trackingView({ found: true, started: true, closed: false, updatedAt: ago(5), now })]) {
       expect(`${v.label} ${v.detail}`).not.toMatch(/at the meeting|arrived|is at/i);
     }
+  });
+});
+
+describe("tracking access and accuracy", () => {
+  const visit = { employeeId: "ahmed-khalil", employeeName: "Ahmed Khalil" };
+  it("managers, approvers and the agent only; never signed out", () => {
+    expect(canViewTracking({ employeeId: "k", employeeName: "Karim", role: "CEO / Owner" }, visit)).toBe(true);
+    expect(canViewTracking({ employeeId: "o", employeeName: "Omar", role: "Sales Manager" }, visit)).toBe(true);
+    expect(canViewTracking({ employeeId: "ahmed-khalil", employeeName: "Ahmed Khalil", role: "Broker" }, visit)).toBe(true);
+    expect(canViewTracking({ employeeId: "nour-adel", employeeName: "Nour Adel", role: "Broker" }, visit)).toBe(false);
+    expect(canViewTracking({ employeeId: "layla", employeeName: "Layla", role: "Finance" }, visit)).toBe(false);
+    expect(canViewTracking({ employeeId: "", employeeName: "", role: "" }, visit)).toBe(false);
+  });
+  it("accuracy in words", () => {
+    expect(accuracyText(18)).toBe("within about 20 m");
+    expect(accuracyText(2)).toBe("within about 5 m");
+    expect(accuracyText(260)).toBe("within about 250 m");
+    expect(accuracyText(undefined)).toBe("accuracy unknown");
   });
 });
 
