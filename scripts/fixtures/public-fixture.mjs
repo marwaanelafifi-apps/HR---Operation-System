@@ -24,6 +24,8 @@ export function publicFixture(seedEmployees, recruitment, now = new Date()) {
     if (e.id === welcome.expired.id) return { ...e, welcomeToken: welcome.expired.token, welcomeTokenCreatedAt: ago(10 * day) };
     if (e.id === welcome.used.id) return { ...e, welcomeToken: welcome.used.token, welcomeTokenCreatedAt: ago(2 * day), welcomeTokenUsedAt: ago(day) };
     if (e.id === mustChange) return { ...e, mustChangePassword: true };
+    // Tracking viewers (a manager; a marketeer who may not see it) are signed in normally.
+    if (e.id === "karim-mansour" || e.id === "adam-wael") return { ...e, mustChangePassword: false };
     return e;
   });
 

@@ -1281,17 +1281,54 @@ async function runPublicScreenshots(browser) {
       await captureBoth(page, kind, "welcome-invalid");
     });
 
-    // ── Apply ──
+    // ── Apply ── (every step, errors, a fresh graduate without jobs, review, success)
     await step(`${kind} apply`, async () => {
       await fresh(page);
       await nav(page, `${BASE}/apply/${fx.applyLinks.open}`);
       await captureBoth(page, kind, "apply");
-      const next = page.getByRole("button", { name: /^(next|continue)/i });
-      if (await next.count()) {
-        await next.first().click();
-        await page.waitForTimeout(500);
-        await captureBoth(page, kind, "apply-step1-errors");
-      }
+      const next = () => page.getByRole("button", { name: /^next/i }).click();
+      const pick = async (id, option) => {
+        await page.locator(`#${id}`).click();
+        await page.getByRole("option", { name: option, exact: true }).click();
+        await page.waitForTimeout(150);
+      };
+      const png = { name: "photo.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAeUlEQVR4nO3PwQkAIBDAsNvUcXy6skP4CEKhA6Szzv664YIGtKABLWhACxrQgga0oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALGtCCBrSgAS1oQAsa0IIGtKABLWhACxrQgga0oAEtaEALHrumOFFaqCgy4gAAAABJRU5ErkJggg==", "base64") };
+      if (!(await page.getByRole("button", { name: /^next/i }).count())) return; // old single-page form
+      await next(); await page.waitForTimeout(500);
+      await captureBoth(page, kind, "apply-step1-errors");
+      await page.locator("#ap-photo").setInputFiles(png);
+      await page.locator("#ap-name").fill("Mariam Hassan Ali");
+      await page.locator("#ap-email").fill(`mariam.${kind}@example.com`);
+      await page.locator("#ap-phone").fill("01055554444");
+      await pick("ap-dob-day", "14"); await pick("ap-dob-month", "March"); await pick("ap-dob-year", "2001");
+      await pick("ap-gender", "Female"); await pick("ap-marital", "Single");
+      await page.locator("#ap-address").fill("Sheikh Zayed, Giza");
+      await page.waitForTimeout(400);
+      await captureBoth(page, kind, "apply-step1-filled");
+      await next(); await page.waitForTimeout(500);
+      await pick("ap-years", "Fresh graduate");
+      await captureBoth(page, kind, "apply-step2-fresh");
+      await next(); await page.waitForTimeout(500);
+      await pick("ap-qual", "Bachelor");
+      await page.locator("#ap-uni").fill("Cairo University");
+      await page.locator("#ap-gpa").fill("Very good");
+      await pick("ap-heard", "LinkedIn");
+      await page.locator("#ap-certs").fill("None");
+      await page.locator("#ap-hobby").fill("Swimming"); await page.keyboard.press("Enter");
+      await captureBoth(page, kind, "apply-step3");
+      await next(); await page.waitForTimeout(500);
+      await page.locator("#ap-id-front").setInputFiles(png);
+      await page.locator("#ap-id-back").setInputFiles(png);
+      await page.locator("#ap-cv").setInputFiles({ name: "Mariam_Hassan_CV.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.4\n%%EOF") });
+      await page.waitForTimeout(600);
+      await captureBoth(page, kind, "apply-step4");
+      await next(); await page.waitForTimeout(500);
+      await captureBoth(page, kind, "apply-review");
+      await page.getByRole("button", { name: /send application/i }).click();
+      await page.waitForTimeout(800);
+      await captureBoth(page, kind, "apply-success");
+    });
+    await step(`${kind} apply closed`, async () => {
       await nav(page, `${BASE}/apply/${fx.applyLinks.expired}`);
       await captureBoth(page, kind, "apply-expired");
       await nav(page, `${BASE}/apply/app_no_such_link`);
@@ -1327,6 +1364,12 @@ async function runPublicScreenshots(browser) {
       const area = page.locator("textarea:visible");
       if (await area.count()) { await area.first().fill("I explain what the payment plan includes before talking about price."); await page.waitForTimeout(1200); }
       await captureBoth(page, kind, "exam-question", false);
+      const early = page.getByRole("button", { name: /^submit exam$/i }).last();
+      if (await early.count()) {
+        await early.click(); await page.waitForTimeout(500);
+        await captureBoth(page, kind, "exam-submit-confirm", false);
+        await page.keyboard.press("Escape"); await page.waitForTimeout(300);
+      }
       for (const state of ["locked", "submitted"]) {
         await fresh(page);
         await nav(page, `${BASE}/exam/${fx.exams[state]}`);
@@ -1338,8 +1381,23 @@ async function runPublicScreenshots(browser) {
 
     // ── Live tracking ──
     await step(`${kind} tracking`, async () => {
+      const sessionFor = who => ({ opshub_session: JSON.stringify({ employeeId: who, expiresAt: new Date(Date.now() + 3600e3).toISOString() }) });
       await fresh(page);
+      await nav(page, `${BASE}/tracking/${fx.visits.live}`);
+      await captureBoth(page, kind, "tracking-signed-out", false);
+      await fresh(page, sessionFor("adam-wael"));
+      await nav(page, `${BASE}/tracking/${fx.visits.live}`);
+      await captureBoth(page, kind, "tracking-denied", false);
+      await fresh(page, sessionFor("karim-mansour"));
       for (const state of ["live", "stale", "none"]) {
+        // The live reading must be seconds old when the page opens (the suite runs for minutes).
+        if (state === "live") await page.evaluate(id => {
+          const k = "opshub-demo-requests-v1";
+          const st = JSON.parse(localStorage.getItem(k));
+          const v = st.visits.find(x => x.id === id);
+          v.liveLocation.updatedAt = new Date(Date.now() - 15e3).toISOString();
+          localStorage.setItem(k, JSON.stringify(st));
+        }, fx.visits.live);
         await nav(page, `${BASE}/tracking/${fx.visits[state]}`);
         await page.waitForTimeout(2500);
         await captureBoth(page, kind, `tracking-${state}`, false);
