@@ -54,8 +54,8 @@ export function ApplyReview({ form, work, hobbies, photo, idFront, idBack, cvNam
         ...(jobs.length === 0 ? [["Jobs", "None added"] as Row] : []),
       ]} />
       <Section title="Education" step="education" onEdit={onEdit} rows={[
-        ["Qualification", form.qualification], ["University", form.university], ["Grade or GPA", form.gpa],
-        ["Certificates", form.certificates], ["Hobbies", hobbies.join(", ")], ["Heard about us from", form.howDidYouHear],
+        ["Qualification", form.qualification], ["University", form.university], ["Grade or GPA", form.gpa.trim() || "Not given"],
+        ["Certificates", form.certificates], ["Hobbies", hobbies.join(", ") || "Not given"], ["Heard about us from", form.howDidYouHear],
       ]} />
       <Section title="Documents" step="documents" onEdit={onEdit} rows={[
         ["National ID", idFront && idBack ? "Front and back added" : ""], ["CV", cvName],

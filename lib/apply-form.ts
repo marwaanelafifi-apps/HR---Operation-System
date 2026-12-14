@@ -6,6 +6,8 @@ import type { MaritalStatus, MilitaryStatus, WorkExperience } from "@/lib/job-ap
 export const MAX_FILE_SIZE = 5 * 1024 * 1024;   // CV
 export const MAX_PHOTO_SIZE = 2 * 1024 * 1024;  // personal photo, ID front / back
 export const MAX_WORK_ENTRIES = 3;
+/** Fields the candidate may leave empty (Phase 8 A2: Grade / GPA and hobbies became optional). */
+export const OPTIONAL_APPLY_FIELDS: readonly ApplyFieldKey[] = ["gpa", "hobbies"];
 
 export const QUALIFICATIONS = ["Diploma", "Bachelor", "Master", "PhD", "Other"];
 export const HOW_HEARD = ["LinkedIn", "Facebook", "Instagram", "Website", "Friend / Referral", "Other"];
@@ -125,9 +127,7 @@ export function validateApplyStep(step: ApplyStepKey, d: ApplyDraft): ApplyError
   if (step === "education") {
     need("qualification", "Choose your highest qualification.");
     need("university", "Enter your university or institute.");
-    need("gpa", "Enter your grade or GPA.");
     need("certificates", "List your certificates or courses, or write \"None\".");
-    if (d.hobbies.length === 0) e.hobbies = "Add at least one hobby.";
     need("howDidYouHear", "Tell us how you heard about this job.");
   }
   if (step === "documents") {

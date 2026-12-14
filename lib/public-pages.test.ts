@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   APPLY_STEPS, EMPTY_APPLY_FORM, birthDateISO, birthYears, EMPTY_WORK, applicationReference, experienceValue, fileSizeError,
-  firstInvalidStep, fmtFileSize, orderedErrors, validateApplyStep, type ApplyDraft,
+  firstInvalidStep, fmtFileSize, OPTIONAL_APPLY_FIELDS, orderedErrors, validateApplyStep, type ApplyDraft,
 } from "./apply-form";
 import { CANDIDATE_STATUS, findApplication, stepStates } from "./application-status";
 import { passwordChecklist } from "./password-policy";
@@ -33,6 +33,15 @@ describe("apply form steps", () => {
     expect(Object.keys(validateApplyStep("documents", d))).toEqual(["cv"]);
     expect(validateApplyStep("education", d)).toEqual({});
     expect(firstInvalidStep(d)).toBe("personal");
+  });
+
+  it("grade / GPA and hobbies are optional (Phase 8 A2)", () => {
+    const d = { ...complete, form: { ...complete.form, gpa: "" }, hobbies: [] };
+    expect(validateApplyStep("education", d)).toEqual({});
+    expect(firstInvalidStep(d)).toBeNull();
+    expect(OPTIONAL_APPLY_FIELDS).toEqual(["gpa", "hobbies"]);
+    const noUni = { ...d, form: { ...d.form, university: "" } };
+    expect(Object.keys(validateApplyStep("education", noUni))).toEqual(["university"]);
   });
 
   it("military status is asked of men only", () => {

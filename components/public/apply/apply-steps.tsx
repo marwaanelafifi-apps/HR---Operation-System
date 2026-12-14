@@ -178,7 +178,7 @@ export function EducationFields({ form, set, errors, hobbies, setHobbies }: Step
       <FormField label="University or institute" htmlFor="ap-uni" error={errors.university}>
         <Input id="ap-uni" value={form.university} onChange={e => set("university", e.target.value)} className={PUBLIC_INPUT} {...fieldAria("ap-uni", errors.university)} />
       </FormField>
-      <FormField label="Grade or GPA" htmlFor="ap-gpa" error={errors.gpa} help="For example 3.2 / 4 or Very good.">
+      <FormField label="Grade or GPA (optional)" htmlFor="ap-gpa" error={errors.gpa} help="For example 3.2 / 4 or Very good.">
         <Input id="ap-gpa" value={form.gpa} onChange={e => set("gpa", e.target.value)} className={PUBLIC_INPUT} {...fieldAria("ap-gpa", errors.gpa)} />
       </FormField>
       <FormField label="How did you hear about this job?" htmlFor="ap-heard" error={errors.howDidYouHear}>
@@ -188,7 +188,7 @@ export function EducationFields({ form, set, errors, hobbies, setHobbies }: Step
         <Textarea id="ap-certs" rows={3} value={form.certificates} onChange={e => set("certificates", e.target.value)} className="text-base sm:text-sm" {...fieldAria("ap-certs", errors.certificates)} />
       </FormField>
       <div className="sm:col-span-2">
-        <label htmlFor="ap-hobby" className="text-sm font-medium text-primary">Hobbies</label>
+        <label htmlFor="ap-hobby" className="text-sm font-medium text-primary">Hobbies (optional)</label>
         {hobbies.length > 0 && (
           <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Your hobbies">
             {hobbies.map(h => (
