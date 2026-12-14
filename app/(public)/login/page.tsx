@@ -126,7 +126,7 @@ export default function LoginPage() {
             <Checkbox id="login-remember" checked={rememberMe} onCheckedChange={v => setRememberMe(v === true)} className="mt-0.5" aria-describedby="login-remember-help" />
             <div>
               <label htmlFor="login-remember" className="text-sm text-primary">Keep me signed in on this device</label>
-              <p id="login-remember-help" className="text-[13px] text-muted">30 days instead of 8 hours. Leave it off on a shared device.</p>
+              <p id="login-remember-help" className="text-pretty text-[13px] text-muted">30 days instead of 8 hours. Leave it off on a shared device.</p>
             </div>
           </div>
 

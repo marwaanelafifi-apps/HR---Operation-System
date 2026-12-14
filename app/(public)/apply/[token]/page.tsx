@@ -153,7 +153,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
     return (
       <div className={center}>
         <StatePanel tone="warning" title="This application link isn't open">
-          <p>{validity.reason ?? "This link is not valid."} Links are made for one job opening and close when it is filled or the date passes.</p>
+          <p className="text-pretty">{validity.reason ?? "This link is not valid."} Links are made for one job opening and close when it is filled or the date passes.</p>
           <p className="text-[14px] text-muted"><SupportContact lead="Still interested?" /></p>
         </StatePanel>
       </div>
