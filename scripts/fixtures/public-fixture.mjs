@@ -48,7 +48,14 @@ export function publicFixture(seedEmployees, recruitment, now = new Date()) {
     candidateStartedAt: ago(3600e3), lockedAt: ago(3000e3),
     violations: [{ at: ago(3300e3), type: "tab_hidden" }, { at: ago(3200e3), type: "window_blur" }, { at: ago(3000e3), type: "fullscreen_exit" }],
   };
-  const appsOut = apps.map((a, i) => (i === 0 ? { ...a, exams: [...a.exams, freshExam, lockedExam] } : a));
+  // Phase 8 A3: timed exams: not started (45 min), started with under 5 minutes left, and past its time.
+  const timed = (id, over) => ({ ...freshExam, id: `exam_fx_${id}`, token: `exam_fixture_${id}`, lockEnabled: false, timeLimitMinutes: 45, ...over });
+  const timedExams = [
+    timed("timed", {}),
+    timed("warning", { candidateStartedAt: ago(41 * 60e3), questions: freshExam.questions.map((q, i) => ({ ...q, answer: i === 0 ? "I ask what they are comparing it with, then show the payment plan." : "" })) }),
+    timed("timeup", { candidateStartedAt: ago(50 * 60e3), questions: freshExam.questions.map((q, i) => ({ ...q, answer: i === 0 ? "I ask what they are comparing it with." : "" })) }),
+  ];
+  const appsOut = apps.map((a, i) => (i === 0 ? { ...a, exams: [...a.exams, freshExam, lockedExam, ...timedExams] } : a));
 
   const localDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
   // Live tracking: a started meeting with a reading 20 s old, one 12 minutes old, one with none.
@@ -82,7 +89,7 @@ export function publicFixture(seedEmployees, recruitment, now = new Date()) {
     welcomeEmail: employees.find(e => e.id === welcome.valid.id)?.email ?? "",
     mustChange,
     candidateEmail: base.email,
-    exams: { fresh: freshExam.token, locked: lockedExam.token, submitted: base.exams[0]?.token },
+    exams: { fresh: freshExam.token, locked: lockedExam.token, submitted: base.exams[0]?.token, timed: "exam_fixture_timed", warning: "exam_fixture_warning", timeup: "exam_fixture_timeup" },
     refs: { interview: base.id.slice(-8).toUpperCase(), accepted: apps[1].id.slice(-8).toUpperCase() },
     applyLinks: { open: "app_fixture_sales_open", expired: "app_fixture_ops_expired" },
     visits: { live: "omr_fixture_live", stale: "omr_fixture_stale", none: "omr_fixture_none" },

@@ -1432,6 +1432,124 @@ const APP_ROUTES = [
 ];
 
 /**
+ * Phase 8: every changed page, desktop + 390 px, light + dark, overflow logged by captureBoth.
+ * Keys: exam (A3 time limit), apply (A4 draft + A5 month/year selects), contact (A1 footer + Settings › Company),
+ * arabic (A6 typed Arabic in chat and a lead note), pages (Deals, Notifications, Leads, Settings › Users after B1/B2).
+ * The contact step POSTs to the running server with SETTINGS_KEY (default "phase8-screenshot-key").
+ */
+async function runPhase8Screenshots(browser) {
+  const { recruitmentFixture } = await import(new URL("scripts/fixtures/recruitment-fixture.mjs", rootUrl).href);
+  const { publicFixture } = await import(new URL("scripts/fixtures/public-fixture.mjs", rootUrl).href);
+  const fx = publicFixture(SEED_EMPLOYEES, recruitmentFixture());
+  const step = async (label, fn) => {
+    try { await fn(); } catch (e) { console.log(`  ${label}: FAILED ${String(e.message).split("\n")[0].slice(0, 200)}`); }
+  };
+  const seed = async (page, extra = {}) => {
+    await nav(page, `${BASE}/login`);
+    await page.evaluate(({ storage, extra }) => {
+      localStorage.clear(); sessionStorage.clear();
+      for (const [k, v] of Object.entries({ ...storage, ...extra })) localStorage.setItem(k, v);
+    }, { storage: fx.storage, extra });
+  };
+
+  if (want("contact")) {
+    const key = process.env.SETTINGS_KEY ?? "phase8-screenshot-key";
+    const res = await fetch(`${BASE}/api/settings/company`, {
+      method: "POST", headers: { "content-type": "application/json", "x-opshub-settings-key": key },
+      body: JSON.stringify({ supportPhone: "01000000000", supportEmail: "hr@example.com", updatedBy: "Screenshots" }),
+    }).catch(e => ({ ok: false, status: String(e.message) }));
+    console.log(`  contact: POST ${res.ok ? "saved" : `refused (${res.status})`}`);
+  }
+
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    const ctx = await browser.newContext(opts);
+    const page = await ctx.newPage();
+    page.on("pageerror", e => console.log(`  ${kind} pageerror: ${String(e.message).slice(0, 240)}`));
+
+    if (want("exam")) {
+      await step(`${kind} exam rules`, async () => {
+        await seed(page);
+        await nav(page, `${BASE}/exam/${fx.exams.timed}`);
+        await page.locator("input").first().fill(fx.candidateEmail);
+        await page.locator("form button[type=submit], button:has-text('Continue')").first().click();
+        await page.waitForTimeout(1200);
+        await captureBoth(page, kind, "p8-exam-rules-time-limit");
+      });
+      await step(`${kind} exam countdown`, async () => {
+        await seed(page);
+        await nav(page, `${BASE}/exam/${fx.exams.warning}`);
+        await captureBoth(page, kind, "p8-exam-countdown-warning", false);
+      });
+      await step(`${kind} exam time up`, async () => {
+        await seed(page);
+        await nav(page, `${BASE}/exam/${fx.exams.timeup}`);
+        await captureBoth(page, kind, "p8-exam-time-up");
+      });
+    }
+
+    if (want("apply")) {
+      await step(`${kind} apply draft`, async () => {
+        const savedAt = new Date().toISOString();
+        const form = { fullName: "Mariam Adel", email: "mariam@example.com", phone: "01012345678", birthDate: "1998-04-12",
+          gender: "Female", maritalStatus: "Single", militaryStatus: "", address: "١٢ شارع التسعين، القاهرة الجديدة",
+          jobTitle: "Sales Executive", yearsOfExperience: "2", isFreelance: false, qualification: "", university: "", gpa: "", certificates: "", howDidYouHear: "" };
+        const draft = { savedAt, step: 1, form, hobbies: [], work: [{ companyName: "Nile Homes", jobTitle: "Sales agent", from: "2023-02", to: "2022-06", responsibilities: "" }] };
+        await seed(page, { [`opshub_apply_draft:${fx.applyLinks.open}`]: JSON.stringify(draft) });
+        await nav(page, `${BASE}/apply/${fx.applyLinks.open}`);
+        await captureBoth(page, kind, "p8-apply-draft-restored");
+        await page.getByRole("button", { name: /^(next|continue)/i }).first().click().catch(() => {});
+        await page.waitForTimeout(800);
+        await captureBoth(page, kind, "p8-apply-month-year-error");
+      });
+    }
+
+    if (want("contact")) {
+      await step(`${kind} footer contact`, async () => {
+        await seed(page);
+        await nav(page, `${BASE}/apply/status`);
+        await captureBoth(page, kind, "p8-footer-contact");
+      });
+    }
+    await ctx.close();
+  }
+
+  // Signed-in pages
+  for (const [kind, opts] of VIEWPORTS_6C) {
+    if (want("contact")) {
+      await step(`${kind} settings company`, async () => {
+        const { ctx, page } = await newPage6c(browser, opts, kind, "karim-mansour");
+        await nav(page, `${BASE}/admin?tab=company`);
+        await captureBoth(page, kind, "p8-settings-company");
+        await ctx.close();
+      });
+    }
+    if (want("pages")) {
+      const { ctx, page } = await newPage6c(browser, opts, kind, "karim-mansour");
+      for (const [name, url] of [["deals", "/client-lifecycle?tab=deals"], ["notifications", "/notifications"], ["leads", "/leads"], ["settings-users", "/admin?tab=users"], ["settings-roles", "/admin?tab=permissions"]]) {
+        await step(`${kind} ${name}`, async () => { await nav(page, `${BASE}${url}`); await captureBoth(page, kind, `p8-${name}`, false); });
+      }
+      await ctx.close();
+    }
+    if (want("arabic")) {
+      await step(`${kind} arabic chat`, async () => {
+        const ctx = await browser.newContext(opts);
+        const page = await ctx.newPage();
+        await signInAs(page, "karim-mansour", chatFixture());
+        await nav(page, `${BASE}/chat`);
+        await page.getByRole("button", { name: /Ahmed Khalil/ }).first().click();
+        await page.waitForTimeout(800);
+        const box = page.locator("textarea").first();
+        await box.fill("صباح الخير يا عمر، الاجتماع مع العميل الساعة ٣ في التجمع. Please confirm.");
+        await box.press("Enter");
+        await page.waitForTimeout(800);
+        await captureBoth(page, kind, "p8-chat-arabic", false);
+        await ctx.close();
+      });
+    }
+  }
+}
+
+/**
  * Phase 8 B1: accessibility audit of every page (axe-core WCAG 2.1 A/AA in light and dark, one h1,
  * keyboard focus visible on the first 30 Tab stops, reduced motion, sideways overflow at 390 px).
  * Writes docs/screenshots/phase-8/a11y-report.json and prints a summary per rule.
@@ -1578,6 +1696,8 @@ async function run() {
     if (PAGES === null || PAGES.has("profile")) await runProfileScreenshots(browser);
     if (PAGES === null || PAGES.has("public")) await runPublicScreenshots(browser);
   } else if (PHASE === "8") {
+    if (PAGES === null || PAGES.has("public")) await runPublicScreenshots(browser);
+    if (PAGES === null || ["exam", "apply", "contact", "pages", "arabic"].some(k => PAGES.has(k))) await runPhase8Screenshots(browser);
     if (PAGES === null || PAGES.has("a11y")) await runA11yAudit(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6, 7, 8`);
