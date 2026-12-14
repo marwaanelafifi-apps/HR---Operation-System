@@ -1408,6 +1408,130 @@ async function runPublicScreenshots(browser) {
   }
 }
 
+
+// ── Phase 8 ──────────────────────────────────────────────────────────────────
+
+const AXE_PATH = join(ROOT, "node_modules", "axe-core", "axe.min.js");
+const APP_ROUTES = [
+  "/", "/attendance", "/requests", "/meetings", "/crm/tasks", "/crm/requests", "/crm/performance", "/leads", "/deals",
+  "/sales-target", "/client-lifecycle", "/approvals", "/hr", "/hr?tab=recruitment", "/hr?tab=approvals", "/finance",
+  "/office-supplies", "/chat", "/announcements", "/notifications", "/profile", "/admin", "/admin?tab=permissions",
+  "/admin?tab=company", "/admin?tab=task-rules",
+];
+
+/**
+ * Phase 8 B1: accessibility audit of every page (axe-core WCAG 2.1 A/AA in light and dark, one h1,
+ * keyboard focus visible on the first 30 Tab stops, reduced motion, sideways overflow at 390 px).
+ * Writes docs/screenshots/phase-8/a11y-report.json and prints a summary per rule.
+ */
+async function runA11yAudit(browser) {
+  const { readFileSync, writeFileSync } = await import("fs");
+  const axeSource = readFileSync(AXE_PATH, "utf8");
+  const { recruitmentFixture } = await import(new URL("scripts/fixtures/recruitment-fixture.mjs", rootUrl).href);
+  const { publicFixture } = await import(new URL("scripts/fixtures/public-fixture.mjs", rootUrl).href);
+  const fx = publicFixture(SEED_EMPLOYEES, recruitmentFixture());
+  const report = [];
+  const audit = async (page, label) => {
+    const r = await page.evaluate(async src => {
+      if (!window.axe) { const s = document.createElement("script"); s.textContent = src; document.head.appendChild(s); }
+      const res = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] });
+      return {
+        h1: document.querySelectorAll("h1").length,
+        violations: res.violations.map(v => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.slice(0, 5).map(n => n.target.join(" ")), html: v.nodes.slice(0, 3).map(n => `${n.html.slice(0, 200)} :: ${(n.any[0]?.message ?? n.all[0]?.message ?? "").slice(0, 120)}`), count: v.nodes.length })),
+      };
+    }, axeSource);
+    report.push({ label, ...r });
+    const v = r.violations.map(x => `${x.id}(${x.count})`).join(", ");
+    console.log(`  a11y ${label}: h1=${r.h1}${r.h1 !== 1 ? "  <-- H1" : ""}  ${v ? `axe: ${v}  <-- AXE` : "axe: clean"}`);
+  };
+  const keyboard = async (page, label) => {
+    await page.evaluate(() => { (document.activeElement)?.blur?.(); window.scrollTo(0, 0); document.body.focus(); });
+    const missing = [];
+    let stops = 0;
+    for (let i = 0; i < 30; i++) {
+      await page.keyboard.press("Tab");
+      const f = await page.evaluate(() => {
+        const a = document.activeElement;
+        if (!a || a === document.body) return null;
+        const cs = getComputedStyle(a);
+        const ring = (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) || (cs.boxShadow && cs.boxShadow !== "none");
+        const rect = a.getBoundingClientRect();
+        return { ring, hidden: rect.width === 0 || rect.height === 0, name: `${a.tagName.toLowerCase()} "${(a.getAttribute("aria-label") || a.textContent || a.getAttribute("placeholder") || "").trim().slice(0, 30)}"` };
+      });
+      if (!f) continue;
+      stops++;
+      if (!f.ring || f.hidden) missing.push(`${f.name}${f.hidden ? " (invisible)" : ""}`);
+    }
+    report.push({ label: `${label} keyboard`, stops, missing });
+    console.log(`  keyboard ${label}: ${stops} stops${missing.length ? `, no visible focus on: ${[...new Set(missing)].slice(0, 6).join("; ")}  <-- FOCUS` : ", focus visible on all"}`);
+  };
+  const motion = async (page, label) => {
+    const n = await page.evaluate(() => [...document.querySelectorAll("*")].filter(el => {
+      const cs = getComputedStyle(el);
+      const anim = cs.animationName !== "none" && parseFloat(cs.animationDuration) > 0.01 && cs.animationIterationCount !== "0";
+      return anim;
+    }).map(el => el.className?.toString().slice(0, 60)));
+    if (n.length) console.log(`  motion ${label}: ${n.length} animated element(s) with reduced motion: ${n.slice(0, 3).join(" | ")}  <-- MOTION`);
+    report.push({ label: `${label} motion`, animated: n.length });
+  };
+
+  // Signed-in pages: CEO / Owner sees nearly everything; the broker adds the CRM task pages.
+  for (const who of ["karim-mansour", "ahmed-khalil"]) {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await signInAs(page, who);
+    const only = process.env.A11Y_ROUTES ? process.env.A11Y_ROUTES.split(",") : null; // narrow a re-run
+    const routes = (who === "karim-mansour" ? APP_ROUTES : ["/", "/crm/tasks", "/leads", "/meetings", "/attendance", "/profile"]).filter(r => !only || only.includes(r));
+    for (const r of routes) {
+      try {
+        await nav(page, `${BASE}${r}`);
+        for (const mode of ["light", "dark"]) {
+          await page.evaluate(m => document.documentElement.classList.toggle("dark", m === "dark"), mode);
+          await page.waitForTimeout(300);
+          await audit(page, `${who} ${r} ${mode}`);
+        }
+        await page.evaluate(() => document.documentElement.classList.remove("dark"));
+        await keyboard(page, `${who} ${r}`);
+        await motion(page, `${who} ${r}`);
+      } catch (e) { console.log(`  a11y ${who} ${r}: FAILED ${String(e.message).split("\n")[0].slice(0, 160)}`); }
+    }
+    await ctx.close();
+    // Phones: sideways overflow on every page.
+    const m = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
+    const mp = await m.newPage();
+    await signInAs(mp, who);
+    for (const r of routes) { try { await nav(mp, `${BASE}${r}`); await checkOverflow(mp, `${who} ${r} 390`); } catch { /* reported above */ } }
+    await m.close();
+  }
+
+  // Public pages (no session).
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: "reduce" });
+  const page = await ctx.newPage();
+  await nav(page, `${BASE}/login`);
+  await page.evaluate(storage => { localStorage.clear(); for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v); }, fx.storage);
+  const pub = ["/login", "/forgot-password", `/apply/${fx.applyLinks.open}`, "/apply/status", `/exam/${fx.exams.fresh}`, `/welcome/${fx.welcome.valid.token}`, `/apply/${fx.applyLinks.expired}`];
+  for (const r of pub.filter(() => !process.env.A11Y_ROUTES || process.env.A11Y_ROUTES.includes("public"))) {
+    try {
+      await nav(page, `${BASE}${r}`);
+      for (const mode of ["light", "dark"]) {
+        await page.emulateMedia({ colorScheme: mode });
+        await page.waitForTimeout(300);
+        await audit(page, `public ${r} ${mode}`);
+      }
+      await page.emulateMedia({ colorScheme: "light" });
+      await keyboard(page, `public ${r}`);
+    } catch (e) { console.log(`  a11y public ${r}: FAILED ${String(e.message).split("\n")[0].slice(0, 160)}`); }
+  }
+  await ctx.close();
+
+  writeFileSync(join(OUT, "a11y-report.json"), JSON.stringify(report, null, 2));
+  const byRule = {};
+  for (const r of report) for (const v of r.violations ?? []) (byRule[v.id] ??= { impact: v.impact, help: v.help, pages: [] }).pages.push(r.label);
+  console.log("\n  axe summary by rule:");
+  for (const [id, v] of Object.entries(byRule)) console.log(`   ${id} [${v.impact}] ${v.help} — ${v.pages.length} page-mode(s): ${v.pages.slice(0, 4).join(" | ")}`);
+  console.log(`  pages with h1 != 1: ${report.filter(r => r.h1 !== undefined && r.h1 !== 1).map(r => `${r.label} (${r.h1})`).join(" | ") || "none"}`);
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -1441,8 +1565,10 @@ async function run() {
     if (PAGES === null || PAGES.has("supplies")) await runSuppliesScreenshots(browser);
     if (PAGES === null || PAGES.has("profile")) await runProfileScreenshots(browser);
     if (PAGES === null || PAGES.has("public")) await runPublicScreenshots(browser);
+  } else if (PHASE === "8") {
+    if (PAGES === null || PAGES.has("a11y")) await runA11yAudit(browser);
   } else {
-    console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6, 7`);
+    console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6, 7, 8`);
     process.exit(1);
   }
 

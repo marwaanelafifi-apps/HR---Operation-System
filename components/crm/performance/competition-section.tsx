@@ -48,7 +48,7 @@ function BestBoard({
               </button>
             ) : (
               <>
-                <select value={String(draftDuration)}
+                <select aria-label="How long the card shows" value={String(draftDuration)}
                   onChange={e => setDraftDuration(e.target.value === "forever" ? "forever" : (parseInt(e.target.value, 10) as 7 | 14 | 30))}
                   className="rounded-lg border border-border bg-surface-card px-1.5 py-1 text-[10px] font-semibold text-primary">
                   {DURATION_OPTIONS.map(o => (

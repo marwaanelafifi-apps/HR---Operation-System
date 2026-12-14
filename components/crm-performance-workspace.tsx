@@ -74,6 +74,7 @@ export function CRMPerformanceWorkspace() {
         <div className="flex items-center gap-2">
           <Users className="h-4 w-4 text-muted" />
           <select
+            aria-label="Employee"
             value={selectedEmpId}
             onChange={e => setSelectedEmpId(e.target.value)}
             className="rounded-xl border border-border bg-surface-card px-4 py-2 text-sm font-medium text-primary focus:border-brand-700 focus:outline-none focus:ring-2 focus:ring-brand-700/20"

@@ -65,8 +65,8 @@ export function Topbar({ crumbs, collapsed, onToggleCollapsed, onOpenMenu, onOpe
         className="flex h-9 items-center gap-2 rounded-lg text-sm text-muted transition-colors duration-fast hover:text-primary sm:w-60 sm:border sm:bg-surface-page sm:px-3 sm:hover:border-brand-200 dark:sm:hover:border-slate-500 max-sm:w-9 max-sm:justify-center max-sm:hover:bg-brand-50 dark:max-sm:hover:bg-white/[0.07]"
       >
         <Search aria-hidden className="h-4 w-4 shrink-0" />
-        <span className="hidden flex-1 text-left sm:block">Search…</span>
-        <kbd className="hidden rounded border bg-surface-card px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted sm:block">{shortcut}</kbd>
+        <span className="hidden flex-1 text-left sm:block">Search</span>
+        <kbd aria-hidden className="hidden rounded border bg-surface-card px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted sm:block">{shortcut}</kbd>
       </button>
 
       <ChatLauncher open={chatOpen} onToggle={onToggleChat} className={ICON_BUTTON} />

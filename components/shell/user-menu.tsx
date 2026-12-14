@@ -32,7 +32,7 @@ export function UserMenu({ collapsed, onSignOut }: { collapsed: boolean; onSignO
 
   const trigger = (
     <DropdownMenuTrigger
-      aria-label={`Account menu for ${identity.employeeName}`}
+      aria-label={collapsed ? `Account menu for ${identity.employeeName}` : `${identity.employeeName} ${identity.employeeRole}, account menu`}
       className={cn(
         "flex w-full items-center gap-3 rounded-lg text-left transition-colors duration-fast hover:bg-white/[0.07]",
         "focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-brand-300",

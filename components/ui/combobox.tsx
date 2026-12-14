@@ -45,7 +45,7 @@ export function Combobox({
         {children ?? (
           <button
             type="button"
-            role="combobox"
+            aria-haspopup="listbox"
             aria-expanded={open}
             className={cn(
               "flex h-10 w-full items-center justify-between rounded-md border border-border bg-surface-card px-3 py-2 text-sm",

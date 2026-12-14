@@ -54,7 +54,7 @@ export function NotificationBell() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={unreadCount > 0 ? `Notifications, ${unreadCount} unread` : "Notifications"}
+        aria-label={unreadCount > 0 ? `Notifications, ${badgeText(unreadCount)} unread` : "Notifications"}
         className="relative grid h-9 w-9 place-items-center rounded-lg text-secondary transition-colors duration-fast hover:bg-brand-50 hover:text-brand-700 data-[state=open]:bg-brand-50 data-[state=open]:text-brand-700 dark:hover:bg-white/[0.07] dark:hover:text-white dark:data-[state=open]:bg-white/[0.07]"
       >
         <Bell aria-hidden className="h-[18px] w-[18px]" />

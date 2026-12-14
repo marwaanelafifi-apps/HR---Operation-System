@@ -1,19 +1,21 @@
 "use client";
 
 import { type ReactNode, useEffect, useState } from "react";
-import { AlertCircle, ArrowDown, ArrowUp, ArrowUpDown, CheckCircle2, Plus, RotateCcw } from "lucide-react";
+import { AlertCircle, CheckCircle2, Eye, Plus, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/ui/page-header";
 import { StatTile } from "@/components/ui/stat-tile";
 import { Toolbar, ToolbarSearch, ToolbarFilter } from "@/components/ui/toolbar";
 import { SalespersonFilter } from "@/components/crm/salesperson-filter";
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from "@/components/ui/table";
+import { SortableHead } from "@/components/ui/sortable-head";
+import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { cn } from "@/lib/utils";
 import {
-  deleteDeal, loadDeals, dealStats, sortDeals, dealInPeriod,
+  deleteDeal, loadDeals, onDealsChanged, dealStats, sortDeals, dealInPeriod,
   type Deal, type DealStatus, type DealSortKey, type DealPeriodFilter,
 } from "@/lib/deals-store";
 import { loadLeads } from "@/lib/leads-store";
@@ -32,6 +34,7 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
   const identity = useIdentity();
   const access   = dealsAccessFor(identity.employeeRole);
   const [deals, setDeals]               = useState<Deal[]>([]);
+  const [ready, setReady]               = useState(false);
   const [showForm, setShowForm]         = useState(false);
   const [editDeal, setEditDeal]         = useState<Deal | null>(null);
   const [approveDealObj, setApproveDealObj] = useState<Deal | null>(null);
@@ -46,7 +49,8 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
   const [sortKey, setSortKey]           = useState<DealSortKey>("reservationDate");
   const [sortDir, setSortDir]           = useState<"asc" | "desc">("desc");
 
-  useEffect(() => { refresh(); }, []);
+  // Load once, then follow changes from other screens (no "No deals found" flash before the first load).
+  useEffect(() => { refresh(); setReady(true); return onDealsChanged(refresh); }, []);
   function refresh() { setDeals(loadDeals()); }
 
   function toggleSort(key: DealSortKey) {
@@ -112,15 +116,9 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
 
   const pendingCount = myDeals.filter(d => d.dealStatus === "Pending approval").length;
 
-  function SortIcon({ col }: { col: DealSortKey }) {
-    const cls = "ml-1 inline h-3.5 w-3.5 align-[-2px]";
-    if (sortKey !== col) return <ArrowUpDown className={cn(cls, "opacity-40")} aria-hidden />;
-    return sortDir === "asc" ? <ArrowUp className={cls} aria-hidden /> : <ArrowDown className={cls} aria-hidden />;
-  }
-
   const newDealButton = access.canManage ? (
     <Button onClick={() => setShowForm(true)} className="whitespace-nowrap">
-      <Plus className="h-4 w-4" /> New Deal
+      <Plus className="h-4 w-4" aria-hidden /> New deal
     </Button>
   ) : undefined;
 
@@ -144,10 +142,10 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
       {/* Quick filter: Pending approval */}
       {access.canApproveDeal && pendingCount > 0 && (
         <div className="mb-4 flex flex-wrap gap-2">
-          <button onClick={() => setQuickPending(v => !v)}
+          <button type="button" aria-pressed={quickPending} onClick={() => setQuickPending(v => !v)}
             className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition",
               quickPending ? "border-orange-500 bg-orange-500 text-white" : "border-orange-300 bg-orange-50 text-orange-700 hover:bg-orange-100 dark:border-orange-700/50 dark:bg-orange-500/10 dark:text-orange-400")}>
-            <AlertCircle className="h-3.5 w-3.5" />
+            <AlertCircle className="h-3.5 w-3.5" aria-hidden />
             Pending approval
             <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] leading-none", quickPending ? "bg-white/20" : "bg-orange-200 dark:bg-orange-500/20")}>{pendingCount}</span>
           </button>
@@ -156,33 +154,35 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
 
       <Toolbar className="mb-5">
         <ToolbarSearch value={searchQ} onChange={setSearchQ} placeholder="Search client, project, developer…" className="flex-1 max-w-xs" />
-        <ToolbarFilter value={filterStatus} onChange={v => setFilterStatus(v as typeof filterStatus)} options={statusOptions} />
+        <ToolbarFilter ariaLabel="Deal status" value={filterStatus} onChange={v => setFilterStatus(v as typeof filterStatus)} options={statusOptions} />
         <SalespersonFilter value={filterEmp} onChange={setFilterEmp} people={dealPeople} />
-        <ToolbarFilter value={filterPeriod} onChange={v => setFilterPeriod(v as DealPeriodFilter)} options={periodOptions} />
+        <ToolbarFilter ariaLabel="Period" value={filterPeriod} onChange={v => setFilterPeriod(v as DealPeriodFilter)} options={periodOptions} />
         <span className="ml-auto text-sm text-muted">{filtered.length} deal{filtered.length !== 1 && "s"}</span>
       </Toolbar>
 
-      {filtered.length === 0 ? (
+      {!ready ? (
+        <div className="space-y-3" aria-busy="true" aria-label="Loading deals"><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /><Skeleton className="h-14 w-full" /></div>
+      ) : filtered.length === 0 ? (
         <EmptyState
           title={quickPending ? "No pending deals" : "No deals found"}
           description={access.canManage ? "Create one from a won lead or use the button above." : "Deals you are part of will appear here."}
-          action={access.canManage ? <Button size="sm" onClick={() => setShowForm(true)}>New Deal</Button> : undefined}
+          action={access.canManage ? <Button size="sm" onClick={() => setShowForm(true)}>New deal</Button> : undefined}
         />
       ) : (
         <>
           {/* Desktop table */}
-          <div className="mb-4 hidden lg:block rounded-2xl border border-border bg-surface-card overflow-hidden">
+          <div className="mb-4 hidden lg:block rounded-xl border border-border bg-surface-card overflow-hidden">
             <Table>
               <TableHeader>
                 <TableRow className="hover:bg-transparent">
-                  <TableHead className="cursor-pointer select-none" onClick={() => toggleSort("clientName")}>Client <SortIcon col="clientName" /></TableHead>
-                  <TableHead className="cursor-pointer select-none" onClick={() => toggleSort("projectName")}>Project <SortIcon col="projectName" /></TableHead>
-                  <TableHead className="cursor-pointer select-none" onClick={() => toggleSort("dealStatus")}>Status <SortIcon col="dealStatus" /></TableHead>
-                  <TableHead className="cursor-pointer select-none" onClick={() => toggleSort("unitPrice")}>Price <SortIcon col="unitPrice" /></TableHead>
-                  {access.commissions === "full" && <TableHead>Dev. Commission</TableHead>}
-                  {access.commissions === "full" && <TableHead>Company Net</TableHead>}
-                  {access.commissions === "own-line" && <TableHead>My Commission</TableHead>}
-                  <TableHead className="cursor-pointer select-none" onClick={() => toggleSort("reservationDate")}>Date <SortIcon col="reservationDate" /></TableHead>
+                  <SortableHead label="Client" col="clientName" sort={{ key: sortKey, dir: sortDir }} onSort={toggleSort} />
+                  <SortableHead label="Project" col="projectName" sort={{ key: sortKey, dir: sortDir }} onSort={toggleSort} />
+                  <SortableHead label="Status" col="dealStatus" sort={{ key: sortKey, dir: sortDir }} onSort={toggleSort} />
+                  <SortableHead label="Price" col="unitPrice" sort={{ key: sortKey, dir: sortDir }} onSort={toggleSort} />
+                  {access.commissions === "full" && <TableHead>Developer commission</TableHead>}
+                  {access.commissions === "full" && <TableHead>Company net</TableHead>}
+                  {access.commissions === "own-line" && <TableHead>My commission</TableHead>}
+                  <SortableHead label="Date" col="reservationDate" sort={{ key: sortKey, dir: sortDir }} onSort={toggleSort} />
                   <TableHead className="text-right">Actions</TableHead>
                 </TableRow>
               </TableHeader>
@@ -203,26 +203,31 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
                       <TableCell><StatusPill status={deal.dealStatus} /></TableCell>
                       <TableCell className="tabular-nums text-sm font-medium text-primary">{fmtEGP(deal.unitPrice)}</TableCell>
                       {access.commissions === "full" && <TableCell className="tabular-nums text-sm text-brand-700 dark:text-brand-300">{deal.developerCommissionAmount !== null ? fmtEGP(deal.developerCommissionAmount) : "—"}</TableCell>}
-                      {access.commissions === "full" && <TableCell className={cn("tabular-nums text-sm font-semibold", (deal.companyNet ?? 0) >= 0 ? "text-success-700 dark:text-success-500" : "text-danger-500")}>{deal.companyNet !== null ? fmtEGP(deal.companyNet) : "—"}</TableCell>}
+                      {access.commissions === "full" && <TableCell className={cn("tabular-nums text-sm font-semibold", (deal.companyNet ?? 0) >= 0 ? "text-success-700 dark:text-emerald-300" : "text-danger-700 dark:text-rose-300")}>{deal.companyNet !== null ? fmtEGP(deal.companyNet) : "—"}</TableCell>}
                       {access.commissions === "own-line" && <TableCell className="tabular-nums text-sm text-brand-700 dark:text-brand-300">{deal.myCommission !== null ? fmtEGP(deal.myCommission) : "—"}</TableCell>}
                       <TableCell className="text-xs text-muted">{fmtDateGB(deal.contractDate || deal.reservationDate || "")}</TableCell>
                       <TableCell className="text-right" onClick={e => e.stopPropagation()}>
                         <div className="flex items-center justify-end gap-1">
+                          {rawDeal && (
+                            <Button size="sm" variant="outline" onClick={e => { e.stopPropagation(); setDetailDeal({ view: deal, raw: rawDeal }); }} aria-label={`Details: ${deal.clientName}, ${deal.projectName}`}>
+                              <Eye className="h-3.5 w-3.5" aria-hidden /> Details
+                            </Button>
+                          )}
                           {deal.dealStatus === "Pending approval" && access.canApproveDeal && rawDeal && (
                             <>
-                              <button onClick={e => { e.stopPropagation(); setReturnDealObj(rawDeal); }} className="rounded-lg border border-amber-300 bg-white px-2 py-1 text-xs font-medium text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-300">
-                                <RotateCcw className="inline h-3 w-3" /> Return
-                              </button>
-                              <button onClick={e => { e.stopPropagation(); setApproveDealObj(rawDeal); }} className="rounded-lg border border-emerald-300 bg-white px-2 py-1 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-300">
-                                <CheckCircle2 className="inline h-3 w-3" /> Approve
-                              </button>
+                              <Button size="sm" variant="outline" onClick={e => { e.stopPropagation(); setReturnDealObj(rawDeal); }}>
+                                <RotateCcw className="h-3.5 w-3.5" aria-hidden /> Return
+                              </Button>
+                              <Button size="sm" onClick={e => { e.stopPropagation(); setApproveDealObj(rawDeal); }}>
+                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Approve
+                              </Button>
                             </>
                           )}
                           {access.canManage && deal.dealStatus !== "Pending approval" && rawDeal && (
-                            <button onClick={e => { e.stopPropagation(); setEditDeal(rawDeal); }} className="rounded-lg border border-border px-2 py-1 text-xs text-muted hover:border-brand-700 hover:text-brand-700">Edit</button>
+                            <Button size="sm" variant="ghost" onClick={e => { e.stopPropagation(); setEditDeal(rawDeal); }} aria-label={`Edit deal: ${deal.clientName}, ${deal.projectName}`}>Edit</Button>
                           )}
                           {access.canManage && rawDeal && (
-                            <button onClick={e => { e.stopPropagation(); setDeleteTarget(deal); }} aria-label={`Delete deal: ${deal.clientName}, ${deal.projectName}`} className="rounded-lg border border-border px-2 py-1 text-xs text-muted hover:border-danger-500 hover:text-danger-500">Del</button>
+                            <Button size="sm" variant="ghost" className="text-danger-700 hover:bg-danger-50 dark:text-rose-300 dark:hover:bg-rose-950" onClick={e => { e.stopPropagation(); setDeleteTarget(deal); }} aria-label={`Delete deal: ${deal.clientName}, ${deal.projectName}`}>Delete</Button>
                           )}
                         </div>
                       </TableCell>
@@ -239,19 +244,20 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
               const rawDeal = deals.find(d => d.id === deal.id);
               return (
                 <div key={deal.id}>
-                  <DealCard deal={deal}
+                  <DealCard deal={deal} attached={deal.dealStatus === "Pending approval" && (!!deal.returnNote || (access.canApproveDeal && !!rawDeal))}
+                    onOpen={rawDeal ? () => setDetailDeal({ view: deal, raw: rawDeal }) : undefined}
                     onEdit={access.canManage && deal.dealStatus !== "Pending approval" ? () => setEditDeal(rawDeal ?? null) : undefined}
                     onDelete={access.canManage ? () => setDeleteTarget(deal) : undefined} />
                   {deal.dealStatus === "Pending approval" && access.canApproveDeal && rawDeal && (
-                    <div className="mt-1 flex items-center gap-2 rounded-b-2xl border border-t-0 border-orange-200 bg-orange-50 px-5 py-3 dark:border-orange-800 dark:bg-orange-950/30">
-                      <AlertCircle className="h-4 w-4 shrink-0 text-orange-500" />
+                    <div className="flex flex-wrap items-center gap-2 rounded-b-xl border border-t-0 border-orange-200 bg-orange-50 px-5 py-3 dark:border-orange-800 dark:bg-orange-950/30">
+                      <AlertCircle className="h-4 w-4 shrink-0 text-orange-700 dark:text-orange-300" aria-hidden />
                       <span className="flex-1 text-sm text-orange-700 dark:text-orange-300">Submitted by {rawDeal.createdByName}</span>
-                      <button onClick={() => setReturnDealObj(rawDeal)} className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-700 hover:bg-amber-50 dark:border-amber-700 dark:bg-slate-900 dark:text-amber-300"><RotateCcw className="inline h-3.5 w-3.5" /> Return</button>
-                      <button onClick={() => setApproveDealObj(rawDeal)} className="rounded-lg border border-emerald-300 bg-white px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700 dark:bg-slate-900 dark:text-emerald-300"><CheckCircle2 className="inline h-3.5 w-3.5" /> Approve</button>
+                      <Button size="sm" variant="outline" onClick={() => setReturnDealObj(rawDeal)}><RotateCcw className="h-3.5 w-3.5" aria-hidden /> Return</Button>
+                      <Button size="sm" onClick={() => setApproveDealObj(rawDeal)}><CheckCircle2 className="h-3.5 w-3.5" aria-hidden /> Approve</Button>
                     </div>
                   )}
                   {deal.dealStatus === "Pending approval" && deal.returnNote && (
-                    <div className="mt-1 rounded-b-2xl border border-t-0 border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+                    <div className="rounded-b-xl border border-t-0 border-amber-200 bg-amber-50 px-5 py-3 text-sm text-amber-800 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
                       <span className="font-medium">Manager note: </span>{deal.returnNote}
                     </div>
                   )}

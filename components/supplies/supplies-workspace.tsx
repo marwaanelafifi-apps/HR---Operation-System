@@ -101,7 +101,7 @@ export function SuppliesWorkspace() {
       <Tabs value={filters.tab} onValueChange={v => setTab(v as SupplyTab)}>
         <TabsList aria-label="Requests by status" className="mb-4 grid h-auto w-full grid-cols-3 gap-1 sm:inline-flex sm:w-auto">
           {SUPPLY_TABS.map(t => (
-            <TabsTrigger key={t.key} value={t.key} className="min-h-11 gap-1.5 px-3">
+            <TabsTrigger key={t.key} value={t.key} aria-controls="supplies-results" className="min-h-11 gap-1.5 px-3">
               {t.label}
               <span className="rounded-full bg-surface-card px-1.5 text-xs tabular-nums text-secondary dark:bg-slate-700" aria-label={`${counts[t.key]} requests`}>{counts[t.key]}</span>
             </TabsTrigger>
@@ -128,6 +128,7 @@ export function SuppliesWorkspace() {
         )}
       </Toolbar>
 
+      <section id="supplies-results" aria-label="Requests">
       {!ready || all === null ? (
         <SuppliesSkeleton />
       ) : rows.length === 0 ? (
@@ -158,6 +159,7 @@ export function SuppliesWorkspace() {
           )}
         </>
       )}
+      </section>
 
       <RequestFormDialog open={formOpen} onOpenChange={setFormOpen} onSubmitted={s => setStatus(`Request sent: ${s}.`)} />
       <RequestDetailsSheet req={open} onOpenChange={o => { if (!o) setOpenId(null); }}

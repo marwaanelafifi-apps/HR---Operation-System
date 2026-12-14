@@ -46,8 +46,8 @@ import { LeadsDashboard } from "./leads-dashboard";
 function nextActionLabel(d: string | undefined): { text: string; cls: string } | null {
   if (!d) return null;
   const diff = Math.round((new Date(d).getTime() - Date.now()) / 86400000);
-  if (diff < -1)  return { text: `${Math.abs(diff)}d overdue`, cls: "text-danger-500 dark:text-danger-400" };
-  if (diff === -1) return { text: "Yesterday",  cls: "text-danger-500 dark:text-danger-400" };
+  if (diff < -1)  return { text: `${Math.abs(diff)}d overdue`, cls: "text-danger-700 dark:text-rose-300" };
+  if (diff === -1) return { text: "Yesterday",  cls: "text-danger-700 dark:text-rose-300" };
   if (diff === 0)  return { text: "Today",      cls: "text-warning-700 dark:text-warning-500" };
   if (diff === 1)  return { text: "Tomorrow",   cls: "text-success-700 dark:text-success-500" };
   return { text: new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short" }), cls: "text-muted" };
@@ -270,7 +270,7 @@ export function LeadsWorkspace() {
           <button onClick={() => { setQaMode("reassign"); setShowQuickAssign(true); }}
             className="flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm font-medium text-primary transition hover:border-brand-700 hover:text-brand-700">
             <ArrowLeftRight className="h-4 w-4 shrink-0 text-muted" />
-            {(() => { const n = leads.filter(l => !!l.assignedToId).length; return n > 0 ? <span className="flex items-center gap-1.5">Reassign <span className="rounded-full bg-info-500 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">{n}</span></span> : "Reassign"; })()}
+            {(() => { const n = leads.filter(l => !!l.assignedToId).length; return n > 0 ? <span className="flex items-center gap-1.5">Reassign <span className="rounded-full bg-info-700 px-1.5 py-0.5 text-[10px] font-bold text-white leading-none">{n}</span></span> : "Reassign"; })()}
           </button>
           <button onClick={() => activeAsk ? setShowAskResponses(true) : setShowAskDialog(true)}
             className="flex items-center gap-2 rounded-lg border border-border bg-surface-card px-3 py-2 text-sm font-medium text-primary transition hover:border-brand-700 hover:text-brand-700">
@@ -344,7 +344,7 @@ export function LeadsWorkspace() {
             {([ ["overdue", "My Overdue", qfCounts.overdue] as const, ...(!identity.isSales ? [["unassigned", "Unassigned", qfCounts.unassigned] as const] : []), ...(identity.isSales || identity.isManager || identity.isFullAccess ? [["urgent", "Urgent", qfCounts.urgent] as const] : []), ["today", "Today's Follow-ups", qfCounts.today] as const ]).map(([key, label, count]) => (
               <button key={key} onClick={() => setQuickFilter(quickFilter === key ? null : key)}
                 className={cn("flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium transition",
-                  quickFilter === key ? "border-brand-700 bg-brand-700 text-white" : count > 0 ? "border-border bg-surface-card text-secondary hover:border-brand-700 hover:text-brand-700" : "border-border bg-surface-card text-muted opacity-60 cursor-default")}>
+                  quickFilter === key ? "border-brand-700 bg-brand-700 text-white" : count > 0 ? "border-border bg-surface-card text-secondary hover:border-brand-700 hover:text-brand-700" : "border-border bg-surface-card text-muted cursor-default")} disabled={count === 0 && quickFilter !== key} aria-pressed={quickFilter === key}>
                 {label}
                 {count > 0 && <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] leading-none", quickFilter === key ? "bg-white/20 text-white" : key === "overdue" ? "bg-danger-100 text-danger-700 dark:bg-danger-500/10 dark:text-danger-400" : "bg-surface-raised text-secondary")}>{count}</span>}
                 {quickFilter === key && <X className="h-3 w-3" />}
@@ -356,10 +356,10 @@ export function LeadsWorkspace() {
           <Toolbar className="mb-4">
             <ToolbarSearch value={searchQ} onChange={setSearchQ} placeholder="Search by name or number…" className="flex-1 max-w-xs" />
             {identity.isFullAccess && (
-              <ToolbarFilter value={filterTeam} onChange={v => setFilterTeam(v as typeof filterTeam)}
+              <ToolbarFilter ariaLabel="Team" value={filterTeam} onChange={v => setFilterTeam(v as typeof filterTeam)}
                 options={[{ value: "All", label: "All teams" }, { value: "Marketing Organic", label: "Marketing Organic" }, { value: "Marketing Campaigns", label: "Marketing Campaigns" }]} />
             )}
-            <ToolbarFilter value={filterStatus} onChange={v => setFilterStatus(v as typeof filterStatus)}
+            <ToolbarFilter ariaLabel="Status" value={filterStatus} onChange={v => setFilterStatus(v as typeof filterStatus)}
               options={[{ value: "All", label: "All statuses" }, ...LEAD_STATUSES.map(s => ({ value: s, label: s }))]} />
             <span className="ml-auto text-sm text-muted">{visible.length} lead{visible.length !== 1 && "s"}</span>
             {selectedIds.size > 0 && canManageLeads && (

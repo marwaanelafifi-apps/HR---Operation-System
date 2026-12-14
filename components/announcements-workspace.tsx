@@ -58,13 +58,14 @@ export function AnnouncementsWorkspace({ embedded = false }: { embedded?: boolea
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs value={view} onValueChange={v => setView(v as "mine" | "all")}>
           <TabsList aria-label="Which announcements">
-            <TabsTrigger value="mine" className="gap-1.5">For me <span className="tabular-nums text-muted">{mine.length}</span></TabsTrigger>
-            <TabsTrigger value="all" className="gap-1.5">All <span className="tabular-nums text-muted">{all.length}</span></TabsTrigger>
+            <TabsTrigger value="mine" aria-controls="announcements-results" className="gap-1.5">For me <span className="tabular-nums text-muted">{mine.length}</span></TabsTrigger>
+            <TabsTrigger value="all" aria-controls="announcements-results" className="gap-1.5">All <span className="tabular-nums text-muted">{all.length}</span></TabsTrigger>
           </TabsList>
         </Tabs>
         {embedded && newButton}
       </div>
 
+      <section id="announcements-results" aria-label="Announcements">
       {!loaded ? (
         <div className="space-y-3" aria-busy="true" aria-label="Loading announcements"><Skeleton className="h-28 w-full" /><Skeleton className="h-28 w-full" /></div>
       ) : shown.length === 0 ? (
@@ -80,6 +81,7 @@ export function AnnouncementsWorkspace({ embedded = false }: { embedded?: boolea
           ))}
         </div>
       )}
+      </section>
 
       <ComposeDialog open={composing} onOpenChange={setComposing} depts={depts} people={people} postedBy={employeeName} postedById={employeeId} />
       <ConfirmDialog

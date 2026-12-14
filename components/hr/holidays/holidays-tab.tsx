@@ -133,7 +133,7 @@ export function HolidaysTab() {
           <Tabs value={activeYear} onValueChange={setYear}>
             <TabsList aria-label="Year">
               {years.map(y => (
-                <TabsTrigger key={y} value={y} className="gap-1.5">{y}<span className="tabular-nums text-muted">{holidays.filter(h => h.date.startsWith(y)).length}</span></TabsTrigger>
+                <TabsTrigger key={y} value={y} aria-controls="holidays-results" className="gap-1.5">{y}<span className="tabular-nums text-muted">{holidays.filter(h => h.date.startsWith(y)).length}</span></TabsTrigger>
               ))}
             </TabsList>
           </Tabs>
@@ -154,6 +154,7 @@ export function HolidaysTab() {
         </div>
       </details>
 
+      <section id="holidays-results" aria-label="Holidays">
       {rows.length === 0 ? (
         <EmptyState className="rounded-lg border border-border bg-surface-card" icon={<CalendarPlus className="h-8 w-8" aria-hidden />}
           title={years.length ? `No holidays in ${activeYear}` : "No holidays yet"} description="Add one, or reset to the default Egyptian holidays."
@@ -200,6 +201,7 @@ export function HolidaysTab() {
           </ul>
         </>
       )}
+      </section>
 
       <AddHolidayDialog open={adding} onOpenChange={setAdding} existing={holidays}
         onAdd={h => { addHoliday(h); setYear(h.date.slice(0, 4)); refresh(); }} />

@@ -156,7 +156,7 @@ export function Composer({ placeholder, recipient, onSend, hideHint = false }: {
         {recording ? (
           <div role="status" className="flex min-h-10 flex-1 items-center gap-2 rounded-md border border-rose-200 bg-danger-50 px-3 text-sm font-medium text-danger-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-300">
             <span aria-hidden className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-danger-500 motion-reduce:animate-none" />
-            Recording <span className="tabular-nums">{fmtDur(recSeconds)}</span>
+            Recording <span aria-hidden className="tabular-nums">{fmtDur(recSeconds)}</span>
           </div>
         ) : (
           <textarea ref={inputRef} value={draft} rows={1} placeholder={placeholder}

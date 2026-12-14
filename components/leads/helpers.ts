@@ -43,7 +43,8 @@ export function parseCsv(text: string): Record<string, string>[] {
 }
 
 export function avatarColor(name: string) {
-  const palette = ["bg-teal-600","bg-sky-600","bg-brand-600","bg-amber-600","bg-rose-600","bg-emerald-600","bg-cyan-600","bg-blue-600"];
+  // 700 shades: white initials stay ≥ 4.5:1 (Phase 8 B1; the 600s failed for sky, emerald, amber, cyan).
+  const palette = ["bg-teal-700","bg-sky-700","bg-brand-700","bg-amber-700","bg-rose-700","bg-emerald-700","bg-cyan-700","bg-blue-700"];
   return palette[(name.charCodeAt(0) + (name.charCodeAt(1) || 0)) % palette.length];
 }
 

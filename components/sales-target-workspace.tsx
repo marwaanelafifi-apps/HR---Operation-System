@@ -103,7 +103,7 @@ export function SalesTargetWorkspace({ embedded = false }: { embedded?: boolean 
       <div className="flex flex-wrap items-center gap-2">
         <FilterButtons label="Period" options={TARGET_PERIODS} value={period} onChange={setPeriod} />
         {period === "month" && (
-          <ToolbarFilter value={String(month)} onChange={v => setMonth(Number(v))}
+          <ToolbarFilter ariaLabel="Month" value={String(month)} onChange={v => setMonth(Number(v))}
             options={MONTH_NAMES.map((m, i) => ({ value: String(i), label: m }))} />
         )}
         <div className="flex items-center rounded-md border border-border bg-surface-card" role="group" aria-label="Year">

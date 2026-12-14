@@ -106,7 +106,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
                           <td className="py-2 text-muted">{(lead?.clientNumber || "").replace(/(\d{4})(\d+)/, "$1****")}</td>
                           <td className="py-2 text-muted">{fmtDateGB(a.stageDate)}</td>
                           <td className="py-2 text-muted max-w-[200px] truncate">{a.actionType} {a.comment.slice(0, 30)}…</td>
-                          <td className="py-2">{lead && <button onClick={() => onOpenDetail(lead)} className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition">Preview</button>}</td>
+                          <td className="py-2">{lead && <button onClick={() => onOpenDetail(lead)} className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition dark:border-brand-400 dark:text-brand-300 dark:hover:bg-brand-400 dark:hover:text-brand-950">Preview</button>}</td>
                         </tr>
                       );
                     })}
@@ -135,7 +135,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
                       <td className="py-2 text-muted">{l.interestType}</td>
                       <td className="py-2"><span className="rounded-full bg-surface-raised px-2 py-0.5 text-[10px] text-secondary">{l.source || "—"}</span></td>
                       <td className="py-2 text-muted">{fmtDateGB(l.leadDate)}</td>
-                      <td className="py-2"><button onClick={() => onOpenDetail(l)} className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition">Contact</button></td>
+                      <td className="py-2"><button onClick={() => onOpenDetail(l)} className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition dark:border-brand-400 dark:text-brand-300 dark:hover:bg-brand-400 dark:hover:text-brand-950">Contact</button></td>
                     </tr>
                   ))}
                 </tbody>
@@ -148,7 +148,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
         <div className="rounded-2xl border border-border bg-surface-card p-5">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="text-sm font-semibold text-primary">The Best</h3>
-            <select value={bestPeriod} onChange={e => setBestPeriod(e.target.value as typeof bestPeriod)} className="rounded-lg border border-border bg-surface-card px-2 py-1 text-xs text-secondary focus:outline-none">
+            <select aria-label="Best performers period" value={bestPeriod} onChange={e => setBestPeriod(e.target.value as typeof bestPeriod)} className="rounded-lg border border-border bg-surface-card px-2 py-1 text-xs text-secondary focus:outline-none">
               <option value="All">All</option><option value="Today">Today</option>
               <option value="Weekly">Weekly</option><option value="Monthly">Monthly</option>
             </select>
@@ -201,7 +201,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
                       <td className="py-2 text-muted">{l.clientNumber.replace(/(\d{4})(\d+)/, "$1****")}</td>
                       <td className="py-2 text-muted">{fmtDateGB(l.nextActionDate || "")}</td>
                       <td className="py-2 text-muted max-w-[200px] truncate">{lastAct ? `${lastAct.actionType} ${lastAct.comment.slice(0, 30)}…` : "—"}</td>
-                      <td className="py-2"><button onClick={() => onOpenDetail(l)} className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition">Preview</button></td>
+                      <td className="py-2"><button onClick={() => onOpenDetail(l)} className="rounded-lg border border-brand-700 px-2.5 py-0.5 text-xs font-medium text-brand-700 hover:bg-brand-700 hover:text-white transition dark:border-brand-400 dark:text-brand-300 dark:hover:bg-brand-400 dark:hover:text-brand-950">Preview</button></td>
                     </tr>
                   );
                 })}
