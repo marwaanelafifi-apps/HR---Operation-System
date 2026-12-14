@@ -1,7 +1,7 @@
 "use client";
 
 import { use, useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, ArrowRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, RotateCcw } from "lucide-react";
 import {
   getLinkByToken, isLinkValid, checkDuplicateApplication, submitApplication,
   type MaritalStatus, type MilitaryStatus, type ApplicationLink, type WorkExperience,
@@ -12,6 +12,9 @@ import {
   type ApplyDraft, type ApplyErrors, type ApplyFieldKey, type ApplyForm,
 } from "@/lib/apply-form";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { clearApplyDraft, draftExpiresAt, draftIsEmpty, loadApplyDraft, saveApplyDraft } from "@/lib/apply-draft";
+import { fmtDateGB } from "@/lib/format";
 import { FormAlert, Spinner, StatePanel, Steps } from "@/components/public/public-ui";
 import { SupportContact } from "@/components/public/support-contact";
 import { EducationFields, ExperienceFields, PersonalFields } from "@/components/public/apply/apply-steps";
@@ -53,6 +56,11 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [submitted, setSubmitted] = useState<{ id: string; fullName: string; jobTitle: string } | null>(null);
+  // Phase 8 A4: typed fields are kept on this device for 7 days; uploads never are.
+  const [draftReady, setDraftReady] = useState(false);
+  const [restoredAt, setRestoredAt] = useState<string | null>(null);
+  const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [startOverOpen, setStartOverOpen] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const firstRender = useRef(true);
 
@@ -60,8 +68,19 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
     const l = getLinkByToken(token);
     setLink(l ?? null);
     if (l) {
-      setValidity(isLinkValid(l));
+      const v = isLinkValid(l);
+      setValidity(v);
       setForm(f => ({ ...f, jobTitle: l.jobTitle }));
+      const d = v.valid ? loadApplyDraft(token) : null;
+      if (d && !draftIsEmpty(d, l.jobTitle)) {
+        setForm(d.form);
+        setWork(d.work.length ? d.work : [{ ...EMPTY_WORK }]);
+        setHobbies(d.hobbies);
+        setStep(Math.min(d.step, APPLY_STEPS.length - 1));
+        setRestoredAt(d.savedAt);
+        setSavedAt(d.savedAt);
+      }
+      setDraftReady(true);
     } else {
       setValidity({ valid: false, reason: "Invalid application link." });
     }
@@ -73,6 +92,28 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
     window.scrollTo({ top: 0 });
     headingRef.current?.focus();
   }, [step]);
+
+  // Keep what was typed (never the uploads), half a second after the last change.
+  useEffect(() => {
+    if (!draftReady || submitted || !link) return;
+    const t = setTimeout(() => {
+      if (draftIsEmpty({ form, work, hobbies }, link.jobTitle)) return;
+      if (saveApplyDraft(token, { step, form, work, hobbies })) setSavedAt(new Date().toISOString());
+    }, 500);
+    return () => clearTimeout(t);
+  }, [draftReady, submitted, link, token, step, form, work, hobbies]);
+
+  function startOver() {
+    clearApplyDraft(token);
+    setForm({ ...EMPTY_APPLY_FORM, jobTitle: link?.jobTitle ?? "" });
+    setWork([{ ...EMPTY_WORK }]);
+    setHobbies([]);
+    setPhoto(null); setIdFront(null); setIdBack(null); setCv(null); setCvName(""); setCvSize(null);
+    setErrors({}); setSubmitError("");
+    setRestoredAt(null); setSavedAt(null);
+    setStep(0);
+    setTimeout(() => headingRef.current?.focus(), 0);
+  }
 
   const set = useCallback(<K extends keyof ApplyForm>(key: K, val: ApplyForm[K]) => {
     setForm(f => ({ ...f, [key]: val }));
@@ -138,6 +179,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
         approvedBy: undefined,
         approvedAt: undefined,
       });
+      clearApplyDraft(token);
       setSubmitted({ id: app.id, fullName: app.fullName, jobTitle: app.jobTitle });
       window.scrollTo({ top: 0 });
     } catch {
@@ -170,6 +212,23 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
     <div className="mx-auto w-full max-w-[640px]">
       <p className="text-sm text-secondary">Job application · <span className="font-medium text-primary">{link?.jobTitle}</span></p>
       <Steps steps={STEP_TITLES} current={step} className="mt-3" />
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[13px] text-muted">
+        <p>
+          Your progress is saved on this device{savedAt ? ` until ${fmtDateGB(draftExpiresAt(savedAt).toISOString())}` : " for 7 days"}. Photos and files are not saved.
+        </p>
+        <button type="button" onClick={() => setStartOverOpen(true)}
+          className="inline-flex items-center gap-1 rounded font-medium text-link underline-offset-4 hover:text-link-hover hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
+          <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" /> Start over
+        </button>
+      </div>
+      {restoredAt && (!photo || !idFront || !idBack || !cv) && (
+        <div className="mt-3">
+          <FormAlert tone="info" onDismiss={() => setRestoredAt(null)}>
+            <p><b>We brought back what you typed on {fmtDateGB(restoredAt)}.</b> Files are not kept on the device, so please add them again:{" "}
+              {[!photo && "your photo (About you)", (!idFront || !idBack) && "both sides of your national ID (Documents)", !cv && "your CV (Documents)"].filter(Boolean).join(", ")}.</p>
+          </FormAlert>
+        </div>
+      )}
 
       <section className="mt-4 rounded-lg border bg-surface-card p-5 shadow-sm sm:p-8">
         <h1 ref={headingRef} tabIndex={-1} className="text-xl font-semibold tracking-tight text-primary outline-none sm:text-2xl">{APPLY_STEPS[step].title}</h1>
@@ -228,6 +287,16 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
           </div>
         </form>
       </section>
+
+      <ConfirmDialog
+        open={startOverOpen}
+        onOpenChange={setStartOverOpen}
+        title="Start over?"
+        description="Everything you typed and added in this application is removed from this device, and the form starts again at step 1."
+        confirmLabel="Start over"
+        variant="danger"
+        onConfirm={() => { setStartOverOpen(false); startOver(); }}
+      />
     </div>
   );
 }
