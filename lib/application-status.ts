@@ -10,7 +10,7 @@ export const CANDIDATE_STEPS = [
   "Received",
   "Under review",
   "Interview or assessment",
-  "Decision pending",
+  "Final review",
   "Decision",
 ] as const;
 

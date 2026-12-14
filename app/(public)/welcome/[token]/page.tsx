@@ -11,6 +11,7 @@ import {
 import { scorePassword } from "@/lib/password-policy";
 import { logAuthEvent } from "@/lib/auth-audit";
 import { fmtDateGB, fmtTimeShort } from "@/lib/format";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { WELCOME_STEPS, welcomeLinkState } from "@/lib/welcome-link";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
@@ -268,7 +269,7 @@ export default function WelcomePage({ params }: { params: Promise<{ token: strin
           )}
 
           {stage === "details" && (
-            <PublicCard title={`Your login details, ${firstName}`} description="This is what you'll use to sign in to OpsHub.">
+            <PublicCard title={`Your login details, ${firstName}`} description={`This is what you'll use to sign in to ${PRODUCT_NAME}.`}>
               <dl className="divide-y divide-[var(--border-muted)] rounded-md border border-muted">
                 <Detail label="Sign-in email" value={emp.email} />
                 <Detail label="Name" value={emp.name} />

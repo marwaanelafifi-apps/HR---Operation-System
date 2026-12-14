@@ -26,7 +26,7 @@ export function ExamVerify({ exam, value, error, onChange, onSubmit }: {
       )}
       <form onSubmit={e => { e.preventDefault(); onSubmit(); }} noValidate className="space-y-4">
         <FormField label="Email or phone number" htmlFor="verify-input" error={error}>
-          <Input id="verify-input" inputMode="email" autoComplete="email" autoCapitalize="none" spellCheck={false}
+          <Input id="verify-input" inputMode="text" autoComplete="email" autoCapitalize="none" spellCheck={false}
             value={value} onChange={e => onChange(e.target.value)} placeholder="name@example.com or 01xxxxxxxxx"
             aria-invalid={!!error} aria-describedby={error ? "verify-input-error" : undefined} className={PUBLIC_INPUT} />
         </FormField>

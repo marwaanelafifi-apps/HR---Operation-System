@@ -9,6 +9,7 @@ import {
 import { verifyPassword } from "@/lib/password";
 import { scorePassword } from "@/lib/password-policy";
 import { logAuthEvent } from "@/lib/auth-audit";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { FormAlert, PasswordChecklist, PasswordInput, PublicCard, Spinner, StatePanel } from "@/components/public/public-ui";
@@ -87,7 +88,7 @@ export default function ChangePasswordPage() {
   if (done) {
     return (
       <div className="flex flex-1 items-start justify-center sm:items-center" role="status">
-        <StatePanel tone="success" title="Password updated" actions={<Button className="h-11 w-full" onClick={() => router.replace("/")}>Continue to OpsHub</Button>}>
+        <StatePanel tone="success" title="Password updated" actions={<Button className="h-11 w-full" onClick={() => router.replace("/")}>Continue to {PRODUCT_NAME}</Button>}>
           <p>Use your new password every time you sign in from now on.</p>
         </StatePanel>
       </div>

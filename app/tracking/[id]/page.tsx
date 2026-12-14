@@ -259,9 +259,10 @@ export default function TrackingPage({ params }: { params: Promise<{ id: string 
         <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1">
             <p className="text-[15px] font-semibold text-primary">{view.label}</p>
-            <p className="text-sm text-secondary">
-              {view.detail}{loc && view.state !== "not_found" ? ` · ${accuracyText(loc.accuracy)}` : ""}
-            </p>
+            <p className="text-sm text-secondary">{view.detail}</p>
+            {loc && view.state !== "not_found" && (
+              <p className="text-sm text-secondary">Accuracy: {accuracyText(loc.accuracy)}</p>
+            )}
             <p className="mt-1 text-[13px] text-muted">A reading shows where the agent&apos;s phone was at that moment. It doesn&apos;t prove they are at the meeting.</p>
           </div>
           {loc && (
