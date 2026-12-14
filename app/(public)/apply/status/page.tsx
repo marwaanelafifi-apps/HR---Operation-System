@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { FormAlert, PublicCard, PUBLIC_INPUT, Spinner } from "@/components/public/public-ui";
-import { SupportContact } from "@/components/public/support-contact";
 
 export default function ApplicationStatusPage() {
   return <Suspense><StatusPageInner /></Suspense>;
@@ -110,7 +109,7 @@ function StatusPageInner() {
                   );
                 })}
               </ol>
-              <p className="mt-6 border-t border-muted pt-4 text-[14px] text-muted"><SupportContact lead="Questions? Quote your reference number." /></p>
+              <p className="mt-6 border-t border-muted pt-4 text-[14px] text-muted">Questions? Quote your reference number when you contact HR.</p>
             </section>
           )}
         </div>

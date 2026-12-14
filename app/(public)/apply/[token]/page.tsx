@@ -16,7 +16,6 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { clearApplyDraft, draftExpiresAt, draftIsEmpty, loadApplyDraft, saveApplyDraft } from "@/lib/apply-draft";
 import { fmtDateGB } from "@/lib/format";
 import { FormAlert, Spinner, StatePanel, Steps } from "@/components/public/public-ui";
-import { SupportContact } from "@/components/public/support-contact";
 import { EducationFields, ExperienceFields, PersonalFields } from "@/components/public/apply/apply-steps";
 import { ApplyReview, ApplySuccess } from "@/components/public/apply/apply-review";
 import { CV_ACCEPT, FileUpload, IMAGE_ACCEPT, ImageUpload, fileToBase64, resizeImage } from "@/components/public/apply/uploads";
@@ -196,7 +195,7 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
       <div className={center}>
         <StatePanel tone="warning" title="This application link isn't open">
           <p className="text-pretty">{validity.reason ?? "This link is not valid."} Links are made for one job opening and close when it is filled or the date passes.</p>
-          <p className="text-[14px] text-muted"><SupportContact lead="Still interested?" /></p>
+          <p className="text-[14px] text-muted">Still interested? Ask HR for a new link.</p>
         </StatePanel>
       </div>
     );
@@ -236,7 +235,19 @@ export default function ApplyPage({ params }: { params: Promise<{ token: string 
 
         {errorList.length > 1 && (
           <div className="mt-4">
-            <FormAlert>{errorList.length} things need your attention before you continue. Each one is marked below.</FormAlert>
+            <FormAlert>
+              <p className="font-medium">{errorList.length} things need your attention before you continue:</p>
+              <ul className="mt-1.5 list-disc space-y-1 pl-5">
+                {errorList.map(([key, msg]) => (
+                  <li key={key}>
+                    <a href={`#${FOCUS_ID[key] ?? ""}`} className="underline underline-offset-4 hover:no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600"
+                      onClick={e => { e.preventDefault(); const el = document.getElementById(FOCUS_ID[key] ?? ""); el?.scrollIntoView({ block: "center" }); el?.focus(); }}>
+                      {msg}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </FormAlert>
           </div>
         )}
 

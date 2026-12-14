@@ -7,7 +7,6 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { FormField } from "@/components/ui/form-field";
 import { Input } from "@/components/ui/input";
 import { PublicCard, PUBLIC_INPUT, StatePanel } from "@/components/public/public-ui";
-import { SupportContact } from "@/components/public/support-contact";
 import { fmtDateGB, fmtTimeShort } from "@/lib/format";
 import type { Exam } from "@/lib/job-applications-store";
 import { examTimeLimit, minutesText, timeLimitLabel } from "@/lib/exam-view";
@@ -20,7 +19,7 @@ export function ExamVerify({ exam, value, error, onChange, onSubmit }: {
   return (
     <PublicCard title="Confirm it's you" description="Enter the email or phone number you used in your job application.">
       {exam && (
-        <div className="mb-5 rounded-md border border-muted bg-surface-page px-3 py-2.5">
+        <div className="mb-5 rounded-md border border-muted bg-surface-inset px-3 py-2.5">
           <p className="text-sm font-semibold text-primary">{exam.title}</p>
           {exam.scheduledAt && <p className="mt-0.5 text-[13px] text-muted">Scheduled for {when(exam.scheduledAt)}</p>}
         </div>
@@ -89,7 +88,7 @@ export function ExamRules({ exam, candidate, lockOn, allowed, onStart }: {
           <p className="mt-4 flex items-center gap-1.5 text-[13px] text-muted"><Clock className="h-3.5 w-3.5" aria-hidden="true" /> Scheduled for {when(exam.scheduledAt)}</p>
         )}
         {exam.instructions && (
-          <div className="mt-5 rounded-md border border-muted bg-surface-page p-3">
+          <div className="mt-5 rounded-md border border-muted bg-surface-inset p-3">
             <p className="text-sm font-semibold text-primary">Instructions from the hiring team</p>
             <p className="mt-1 whitespace-pre-wrap text-[15px] leading-6 text-secondary">{exam.instructions}</p>
           </div>
@@ -150,7 +149,7 @@ export function ExamRules({ exam, candidate, lockOn, allowed, onStart }: {
 
 /** Invalid link, already submitted, just submitted, locked. */
 export function ExamEndState({ stage, allowed, exam }: { stage: "invalid" | "already" | "submitted" | "locked" | "timeup"; allowed: number; exam: Exam | null }) {
-  const help = <p className="text-[14px] text-muted"><SupportContact lead="Questions about your exam?" /></p>;
+  const help = <p className="text-[14px] text-muted">Questions about your exam? Contact the hiring team.</p>;
   if (stage === "invalid") {
     return (
       <StatePanel tone="warning" title="This exam link doesn't work">

@@ -26,7 +26,7 @@ export function PublicFrame({ children }: { children: ReactNode }) {
 
 export function PublicHeader({ className = "" }: { className?: string }) {
   return (
-    <header className={`border-b border-muted bg-surface-card ${className}`}>
+    <header className={`border-b border-muted bg-surface-page ${className}`}>
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2.5 px-4 sm:px-6">
         <Image src={mark} alt="" width={28} height={28} priority className="h-7 w-7" />
         <span className="text-[15px] font-semibold tracking-tight text-primary">{PRODUCT_NAME}</span>
@@ -37,7 +37,7 @@ export function PublicHeader({ className = "" }: { className?: string }) {
 
 export function PublicFooter() {
   return (
-    <footer className="border-t border-muted bg-surface-card">
+    <footer className="border-t border-muted bg-surface-page">
       <div className="mx-auto grid w-full max-w-5xl gap-2 px-4 py-5 text-[13px] leading-5 text-secondary sm:grid-cols-2 sm:gap-6 sm:px-6">
         <p><SupportContact /></p>
         <p className="text-muted sm:text-right">

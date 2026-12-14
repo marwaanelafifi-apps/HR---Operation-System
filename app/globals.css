@@ -45,6 +45,8 @@
     --surface-page:    var(--brand-25);
     --surface-card:    #FFFFFF;
     --surface-raised:  #FFFFFF;
+    /* A well inside a card (summary box, checklist, preview). Same family as the card in both themes. */
+    --surface-inset:   var(--brand-25);
     --surface-sidebar: var(--brand-900);
     --surface-overlay: rgba(0, 0, 0, 0.4);
 
@@ -89,6 +91,7 @@
     --surface-page:    var(--brand-950);
     --surface-card:    #1E293B;
     --surface-raised:  #1E293B;
+    --surface-inset:   #172033;
     /* One step lighter than the page so the active nav tab (page colour) still reads as a tab. */
     --surface-sidebar: var(--brand-900);
     --surface-overlay: rgba(0, 0, 0, 0.6);

@@ -71,5 +71,10 @@ export const PASSWORD_RULES: PasswordIssue[] = ["length", "uppercase", "lowercas
 
 export function passwordChecklist(pw: string): { key: PasswordIssue; label: string; met: boolean }[] {
   const { issues } = scorePassword(pw);
-  return PASSWORD_RULES.map(key => ({ key, label: describeIssue(key), met: pw.length > 0 && !issues.includes(key) }));
+  // Nothing ticks before there is input. "Not common" is judged only on a full-length password:
+  // "a" is not a password anyone can call uncommon (Phase 8 A5).
+  return PASSWORD_RULES.map(key => {
+    const judged = key === "common" ? pw.length >= MIN_LENGTH : pw.length > 0;
+    return { key, label: describeIssue(key), met: judged && !issues.includes(key) };
+  });
 }

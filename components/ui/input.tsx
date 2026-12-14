@@ -13,6 +13,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
         "placeholder:text-muted",
         "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-1",
         "disabled:cursor-not-allowed disabled:opacity-50",
+        "aria-[invalid=true]:border-danger-500",
         "transition-colors duration-fast",
         className,
       )}

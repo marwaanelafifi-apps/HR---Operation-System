@@ -12,7 +12,7 @@ import { PUBLIC_INPUT } from "@/components/public/public-ui";
 import type { WorkExperience } from "@/lib/job-applications-store";
 import {
   EXPERIENCE_OPTIONS, HOW_HEARD, MARITAL_OPTIONS, MAX_WORK_ENTRIES, MILITARY_OPTIONS, QUALIFICATIONS,
-  birthDateISO, birthYears, type ApplyErrors, type ApplyForm,
+  birthDateISO, birthYears, monthValue, workYears, type ApplyErrors, type ApplyForm,
 } from "@/lib/apply-form";
 
 export type StepProps = {
@@ -28,20 +28,45 @@ export function fieldAria(id: string, error?: string) {
   return { "aria-invalid": !!error, "aria-describedby": error ? `${id}-error` : undefined };
 }
 
-function Choice({ id, value, onChange, options, placeholder = "Choose…", error }: {
+function Choice({ id, value, onChange, options, placeholder = "Choose…", error, ariaLabel, errorId }: {
   id: string; value: string; onChange: (v: string) => void;
-  options: { value: string; label: string }[] | string[]; placeholder?: string; error?: string;
+  options: { value: string; label: string }[] | string[]; placeholder?: string; error?: string; ariaLabel?: string; errorId?: string;
 }) {
   const list = options.map(o => (typeof o === "string" ? { value: o, label: o } : o));
   return (
     <Select value={value || undefined} onValueChange={onChange}>
-      <SelectTrigger id={id} className={PUBLIC_INPUT} {...fieldAria(id, error)}>
+      <SelectTrigger id={id} className={PUBLIC_INPUT} aria-label={ariaLabel} aria-invalid={!!error} aria-describedby={error ? (errorId ?? `${id}-error`) : undefined}>
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>
       <SelectContent>
         {list.map(o => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
       </SelectContent>
     </Select>
+  );
+}
+
+/**
+ * Month + Year as two Selects ("YYYY-MM"): the browser's month input shows dashes on Android and
+ * does not exist on desktop Safari / Firefox (Phase 8 A5). Keeps a half-chosen pair locally.
+ */
+function MonthYear({ id, label, value, onChange, disabled }: { id: string; label: string; value: string; onChange: (v: string) => void; disabled?: boolean }) {
+  const [y0, m0] = /^\d{4}-\d{2}$/.test(value) ? value.split("-") : ["", ""];
+  const [part, setPart] = useState({ month: m0 ? String(Number(m0)) : "", year: y0 });
+  const pick = (key: "month" | "year", v: string) => {
+    const next = { ...part, [key]: v };
+    setPart(next);
+    onChange(monthValue(next.month, next.year));
+  };
+  return (
+    <fieldset disabled={disabled} className="min-w-0 disabled:opacity-50">
+      <legend className="text-sm font-medium text-primary">{label}</legend>
+      <div className="mt-1.5 grid grid-cols-[1fr_6.5rem] gap-2">
+        <Choice id={`${id}-month`} value={disabled ? "" : part.month} onChange={v => pick("month", v)} placeholder="Month" ariaLabel={`${label}: month`}
+          options={MONTHS.map((m, i) => ({ value: String(i + 1), label: m }))} />
+        <Choice id={`${id}-year`} value={disabled ? "" : part.year} onChange={v => pick("year", v)} placeholder="Year" ariaLabel={`${label}: year`}
+          options={workYears().map(String)} />
+      </div>
+    </fieldset>
   );
 }
 
@@ -70,9 +95,9 @@ export function PersonalFields({ form, set, errors }: StepProps) {
       <fieldset className="sm:col-span-2" aria-describedby={errors.birthDate || dobInvalid ? "ap-dob-error" : undefined}>
         <legend className="text-sm font-medium text-primary">Date of birth</legend>
         <div className="mt-1.5 grid grid-cols-[5rem_1fr_6rem] gap-2">
-          <Choice id="ap-dob-day" value={dob.day} onChange={v => setPart("day", v)} placeholder="Day" options={Array.from({ length: 31 }, (_, i) => String(i + 1))} />
-          <Choice id="ap-dob-month" value={dob.month} onChange={v => setPart("month", v)} placeholder="Month" options={MONTHS.map((m, i) => ({ value: String(i + 1), label: m }))} />
-          <Choice id="ap-dob-year" value={dob.year} onChange={v => setPart("year", v)} placeholder="Year" options={birthYears().map(String)} />
+          <Choice id="ap-dob-day" value={dob.day} onChange={v => setPart("day", v)} placeholder="Day" ariaLabel="Date of birth: day" error={dobInvalid ?? errors.birthDate} errorId="ap-dob-error" options={Array.from({ length: 31 }, (_, i) => String(i + 1))} />
+          <Choice id="ap-dob-month" value={dob.month} onChange={v => setPart("month", v)} placeholder="Month" ariaLabel="Date of birth: month" error={dobInvalid ?? errors.birthDate} errorId="ap-dob-error" options={MONTHS.map((m, i) => ({ value: String(i + 1), label: m }))} />
+          <Choice id="ap-dob-year" value={dob.year} onChange={v => setPart("year", v)} placeholder="Year" ariaLabel="Date of birth: year" error={dobInvalid ?? errors.birthDate} errorId="ap-dob-error" options={birthYears().map(String)} />
         </div>
         {(dobInvalid || errors.birthDate) && <p id="ap-dob-error" className="mt-1.5 text-xs text-danger-700 dark:text-rose-300">{dobInvalid ?? errors.birthDate}</p>}
       </fieldset>
@@ -135,12 +160,8 @@ export function ExperienceFields({ form, set, errors, work, setWork }: StepProps
                   <FormField label="Your role" htmlFor={`${p}-role`}>
                     <Input id={`${p}-role`} autoComplete="organization-title" value={w.jobTitle} onChange={e => update(i, { jobTitle: e.target.value })} className={PUBLIC_INPUT} />
                   </FormField>
-                  <FormField label="From (month and year)" htmlFor={`${p}-from`}>
-                    <Input id={`${p}-from`} type="month" value={w.from} onChange={e => update(i, { from: e.target.value })} className={PUBLIC_INPUT} />
-                  </FormField>
-                  <FormField label="To (month and year)" htmlFor={`${p}-to`}>
-                    <Input id={`${p}-to`} type="month" value={current ? "" : w.to} disabled={current} onChange={e => update(i, { to: e.target.value })} className={PUBLIC_INPUT} />
-                  </FormField>
+                  <MonthYear id={`${p}-from`} label="From" value={w.from} onChange={v => update(i, { from: v })} />
+                  <MonthYear id={`${p}-to`} label="To" value={current ? "" : w.to} disabled={current} onChange={v => update(i, { to: v })} />
                   <div className="flex items-center gap-2 sm:col-span-2">
                     <Checkbox id={`${p}-current`} checked={current} onCheckedChange={v => update(i, { to: v === true ? "Present" : "" })} />
                     <label htmlFor={`${p}-current`} className="text-sm text-primary">I work here now</label>

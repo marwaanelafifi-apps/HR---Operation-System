@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   APPLY_STEPS, EMPTY_APPLY_FORM, birthDateISO, birthYears, EMPTY_WORK, applicationReference, experienceValue, fileSizeError,
-  firstInvalidStep, fmtFileSize, OPTIONAL_APPLY_FIELDS, orderedErrors, validateApplyStep, type ApplyDraft,
+  firstInvalidStep, fmtFileSize, monthValue, OPTIONAL_APPLY_FIELDS, orderedErrors, workDatesInOrder, workYears, validateApplyStep, type ApplyDraft,
 } from "./apply-form";
 import { CANDIDATE_STATUS, findApplication, stepStates } from "./application-status";
 import { passwordChecklist } from "./password-policy";
@@ -60,6 +60,18 @@ describe("apply form steps", () => {
   it("a started job must be complete, also for fresh graduates", () => {
     const half = { ...complete, form: { ...complete.form, yearsOfExperience: "0" }, work: [{ ...EMPTY_WORK, companyName: "Acme" }] };
     expect(validateApplyStep("experience", half).work).toMatch(/every field/);
+  });
+
+  it("job months come from Month + Year pickers and must be in order (Phase 8 A5)", () => {
+    expect(monthValue("3", "2024")).toBe("2024-03");
+    expect(monthValue("", "2024")).toBe("");
+    expect(monthValue("13", "2024")).toBe("");
+    expect(workYears(new Date(2026, 11, 14))[0]).toBe(2026);
+    expect(workYears(new Date(2026, 11, 14))).toHaveLength(51);
+    expect(workDatesInOrder({ from: "2024-03", to: "2023-12" })).toBe(false);
+    expect(workDatesInOrder({ from: "2024-03", to: "Present" })).toBe(true);
+    const backwards = { ...complete, work: [{ ...complete.work[0], from: "2025-02", to: "2024-01" }] };
+    expect(validateApplyStep("experience", backwards).work).toMatch(/end month/);
   });
 
   it("explains email and phone problems", () => {
@@ -126,6 +138,11 @@ describe("password checklist", () => {
     expect(passwordChecklist("Strong-Pass9").every(r => r.met)).toBe(true);
     expect(passwordChecklist("Sunrise7x").find(r => r.key === "common")?.met).toBe(true);
     expect(passwordChecklist("password1").find(r => r.key === "common")?.met).toBe(false);
+    // Phase 8 A5: one character ticks "No spaces" but not "Not common".
+    const one = passwordChecklist("a");
+    expect(one.find(r => r.key === "whitespace")?.met).toBe(true);
+    expect(one.find(r => r.key === "common")?.met).toBe(false);
+    expect(passwordChecklist("a b").find(r => r.key === "whitespace")?.met).toBe(false);
   });
 });
 

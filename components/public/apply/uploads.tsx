@@ -83,7 +83,7 @@ export function ImageUpload(props: UploadProps & { preview: string | null; shape
         error ? "border-danger-500" : preview ? "border-muted" : "border-dashed",
       )}>
         <div className={cn(
-          "grid shrink-0 place-items-center overflow-hidden rounded-md bg-surface-page text-muted",
+          "grid shrink-0 place-items-center overflow-hidden rounded-md bg-surface-inset text-muted",
           shape === "portrait" ? "h-20 w-20" : "h-16 w-24",
         )}>
           {preview

@@ -49,6 +49,7 @@ const config: Config = {
           page:    "var(--surface-page)",
           card:    "var(--surface-card)",
           raised:  "var(--surface-raised)",
+          inset:   "var(--surface-inset)",
           sidebar: "var(--surface-sidebar)",
           overlay: "var(--surface-overlay)",
         },

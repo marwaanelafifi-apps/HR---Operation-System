@@ -134,3 +134,15 @@ describe("contrast: checkbox and switch states ≥ 3:1 (UI component)", () => {
     });
   }
 });
+
+describe("contrast: error border and the inset surface (Phase 8 A5)", () => {
+  const danger500 = "#F43F5E";
+  for (const bg of ["#FFFFFF", "#1E293B", "#172033"]) {
+    it(`danger-500 border on ${bg} ≥ 3:1`, () => {
+      expect(contrastRatio(danger500, bg)).toBeGreaterThanOrEqual(3);
+    });
+  }
+  it("text-muted stays AA on the dark inset (#172033)", () => {
+    expect(contrastRatio("#94A3B8", "#172033")).toBeGreaterThanOrEqual(4.5);
+  });
+});

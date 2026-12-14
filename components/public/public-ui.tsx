@@ -117,7 +117,7 @@ export function PasswordChecklist({ id, password, confirm }: { id: string; passw
   const items = confirm === undefined ? rules : [...rules, { key: "match", label: "Both entries match", met: password.length > 0 && password === confirm }];
   const met = items.filter(r => r.met).length;
   return (
-    <div id={id} className="rounded-md border border-muted bg-surface-page p-3">
+    <div id={id} className="rounded-md border border-muted bg-surface-inset p-3">
       <p className="text-xs font-semibold text-secondary">
         Your password needs <span className="sr-only">({met} of {items.length} done)</span>
       </p>

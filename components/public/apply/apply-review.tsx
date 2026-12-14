@@ -4,7 +4,6 @@ import Link from "next/link";
 import { Check, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { StatePanel } from "@/components/public/public-ui";
-import { SupportContact } from "@/components/public/support-contact";
 import { fmtDateGB } from "@/lib/format";
 import type { WorkExperience } from "@/lib/job-applications-store";
 import { experienceLabel, type ApplyForm, type ApplyStepKey } from "@/lib/apply-form";
@@ -71,7 +70,7 @@ export function ApplySuccess({ reference, firstName, jobTitle }: { reference: st
         <Button asChild className="h-11 w-full sm:w-auto"><Link href={`/apply/status?ref=${reference}`}>Track your application</Link></Button>
       }>
         <p>We received your application for <span className="font-medium text-primary">{jobTitle}</span>. HR will contact you on WhatsApp or by phone.</p>
-        <div className="my-3 rounded-md border border-muted bg-surface-page px-4 py-3">
+        <div className="my-3 rounded-md border border-muted bg-surface-inset px-4 py-3">
           <p className="text-[13px] text-muted">Your reference number</p>
           <p className="mt-0.5 font-mono text-2xl font-semibold tracking-[0.12em] text-primary">{reference}</p>
           <p className="mt-1 text-[13px] text-muted">Take a screenshot or write it down: you need it to check your status.</p>
@@ -87,7 +86,7 @@ export function ApplySuccess({ reference, firstName, jobTitle }: { reference: st
             <li key={t} className="flex gap-2"><Check className="mt-1 h-4 w-4 shrink-0 text-brand-700 dark:text-brand-300" aria-hidden="true" />{t}</li>
           ))}
         </ol>
-        <p className="pt-2 text-[14px] text-muted"><SupportContact lead="Questions? Quote your reference number." /></p>
+        <p className="pt-2 text-[14px] text-muted">Questions? Quote your reference number when you contact HR.</p>
       </StatePanel>
     </div>
   );

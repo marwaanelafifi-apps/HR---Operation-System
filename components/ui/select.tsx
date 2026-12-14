@@ -20,6 +20,7 @@ export const SelectTrigger = forwardRef<
       "placeholder:text-muted",
       "focus:outline-none focus:ring-2 focus:ring-brand-600 focus:ring-offset-1",
       "disabled:cursor-not-allowed disabled:opacity-50",
+        "aria-[invalid=true]:border-danger-500",
       "[&>span]:line-clamp-1",
       className,
     )}

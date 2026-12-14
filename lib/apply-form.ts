@@ -100,6 +100,25 @@ export function workEntryComplete(w: WorkExperience): boolean {
   return Boolean(w.companyName.trim() && w.jobTitle.trim() && w.from && w.to && w.responsibilities.trim());
 }
 
+/** Years offered for a job's start / end month: this year back 50 years, newest first. */
+export function workYears(now = new Date()): number[] {
+  const y = now.getFullYear();
+  return Array.from({ length: 51 }, (_, i) => y - i);
+}
+
+/** Month + year pickers → "YYYY-MM", or "" until both are chosen. */
+export function monthValue(month: string, year: string): string {
+  const m = Number(month), y = Number(year);
+  if (!m || !y || m < 1 || m > 12) return "";
+  return `${y}-${String(m).padStart(2, "0")}`;
+}
+
+/** A finished job must not end before it starts ("YYYY-MM" compares as text). */
+export function workDatesInOrder(w: Pick<WorkExperience, "from" | "to">): boolean {
+  if (!w.from || !w.to || w.to === "Present") return true;
+  return w.to >= w.from;
+}
+
 export function validateApplyStep(step: ApplyStepKey, d: ApplyDraft): ApplyErrors {
   const f = d.form;
   const e: ApplyErrors = {};
@@ -122,6 +141,7 @@ export function validateApplyStep(step: ApplyStepKey, d: ApplyDraft): ApplyError
     need("yearsOfExperience", "Choose your years of experience.");
     const started = d.work.filter(workEntryStarted);
     if (started.some(w => !workEntryComplete(w))) e.work = "Fill in every field of each job you added, or remove it.";
+    else if (started.some(w => !workDatesInOrder(w))) e.work = "A job's end month can't be before its start month.";
     else if (!isFreshGraduate(f) && started.length === 0) e.work = "Add at least one job. Fresh graduates can skip this.";
   }
   if (step === "education") {
