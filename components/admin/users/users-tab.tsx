@@ -148,7 +148,7 @@ export function UsersTab() {
                     <TableCell className="text-secondary">{emp.department || "—"}</TableCell>
                     <TableCell><UserStatus status={emp.status} /></TableCell>
                     <TableCell className="text-secondary">{hasLoginCredential(emp) ? "Has a login" : "No login yet"}</TableCell>
-                    <TableCell className="whitespace-nowrap text-secondary">{lastSeenAgo(emp.lastSeen)}</TableCell>
+                    <TableCell className="whitespace-nowrap text-secondary">{emp.lastSeen ? lastSeenAgo(emp.lastSeen) : "Not seen on this device"}</TableCell>
                     {showCreated && <TableCell className="whitespace-nowrap text-secondary">{fmtDateGB(emp.createdAt)}</TableCell>}
                     <TableCell><UserRowActions emp={emp} onAction={act} blocked={blockedFor(emp)} canManageSignIns={canManageSignIns} /></TableCell>
                   </TableRow>
@@ -171,7 +171,7 @@ export function UsersTab() {
                 <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1 text-xs">
                   <dt className="text-muted">Department</dt><dd className="text-secondary">{emp.department || "—"}</dd>
                   <dt className="text-muted">Sign-in</dt><dd className="text-secondary">{hasLoginCredential(emp) ? "Has a login" : "No login yet"}</dd>
-                  <dt className="text-muted">Last seen</dt><dd className="text-secondary">{lastSeenAgo(emp.lastSeen)}</dd>
+                  <dt className="text-muted">Last seen</dt><dd className="text-secondary">{emp.lastSeen ? lastSeenAgo(emp.lastSeen) : "Not seen on this device"}</dd>
                 </dl>
               </li>
             ))}

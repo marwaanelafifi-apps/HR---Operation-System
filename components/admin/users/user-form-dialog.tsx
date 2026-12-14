@@ -47,6 +47,8 @@ export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved,
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [confirmDeactivate, setConfirmDeactivate] = useState(false);
+  /** Group ticks wait for Save, like every other field (department id → member). */
+  const [groupEdits, setGroupEdits] = useState<Record<string, boolean>>({});
 
   const roles = roleOptions(loadRoles(), form.role);
   const pickable = emps.filter(e => !hasLoginCredential(e));
@@ -71,6 +73,13 @@ export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved,
     setError(""); setSaving(true);
     try {
       await saveUserAccount({ form, editing, linkedEmpId: linkedId, emps, actor: { id: identity.employeeId, name: identity.employeeName } });
+      if (groupEmp) {
+        for (const d of depts) {
+          const want = groupEdits[d.id];
+          if (want === undefined || want === d.memberIds.includes(groupEmp.id)) continue;
+          saveDepartment({ ...d, memberIds: want ? [...d.memberIds, groupEmp.id] : d.memberIds.filter(id => id !== groupEmp.id) });
+        }
+      }
       const changes = editing ? userChanges(editing, form) : `${form.role} · ${form.status}`;
       logAuditEvent({
         category: "admin", action: editing ? "user_updated" : "user_added",
@@ -90,9 +99,7 @@ export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved,
   }
 
   function toggleGroup(dept: Department, member: boolean) {
-    if (!groupEmp) return;
-    saveDepartment({ ...dept, memberIds: member ? [...dept.memberIds, groupEmp.id] : dept.memberIds.filter(id => id !== groupEmp.id) });
-    onSaved(); // the parent reloads departments
+    setGroupEdits(p => ({ ...p, [dept.id]: member }));
   }
 
   return (
@@ -130,7 +137,7 @@ export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved,
           {canManageSignIns && <PasswordField value={form.password} onChange={password => setForm(p => ({ ...p, password }))} showPw={showPw} onToggleShow={() => setShowPw(v => !v)} />}
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Role" help={isCustomRole(form.role) ? "Roles added in Settings › Roles open no pages until the backend phase." : undefined}>
+            <FormField label="Role" help={isCustomRole(form.role) ? "Roles added in Settings › Roles can't open any page yet in this version." : undefined}>
               <Select value={form.role} onValueChange={role => setForm(p => ({ ...p, role }))}>
                 <SelectTrigger aria-label="Role" className="text-base sm:text-sm"><SelectValue /></SelectTrigger>
                 <SelectContent>{roles.map(r => <SelectItem key={r} value={r}>{r}</SelectItem>)}</SelectContent>
@@ -147,11 +154,11 @@ export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved,
           {depts.length > 0 && groupEmp && (
             <fieldset>
               <legend className="text-sm font-medium text-primary">Groups</legend>
-              <p className="text-xs text-muted">Saved as you tick, even if you cancel. The group named after their department is automatic.</p>
+              <p className="text-xs text-muted">Saved with the rest of the form. The group named after their department is automatic.</p>
               <div className="mt-2 grid gap-2 sm:grid-cols-2">
                 {depts.map(d => {
                   const auto = !!groupEmp && d.name.toLowerCase() === (groupEmp.department || "").toLowerCase();
-                  const member = !!groupEmp && d.memberIds.includes(groupEmp.id);
+                  const member = !!groupEmp && (groupEdits[d.id] ?? d.memberIds.includes(groupEmp.id));
                   const id = `grp-${d.id}`;
                   return (
                     <label key={d.id} htmlFor={id} className="flex items-center gap-2.5 rounded-md border border-border px-3 py-2 text-sm text-primary has-[:disabled]:text-muted">

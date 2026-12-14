@@ -116,7 +116,7 @@ export function PermissionsTab() {
 
   return (
     <div className="space-y-6">
-      <Section title="Permissions" description="Tick what each role may do. Built-in roles can't be renamed or deleted; their pages are fixed until the backend phase.">
+      <Section title="Permissions" description="Tick what each role may do. Built-in roles can't be renamed or deleted, and the pages each one opens are fixed in this version.">
         <div className="hidden md:block">
           <PermissionMatrixTable roles={roles} perms={perms} saved={saved} holders={holders} onToggle={toggle}
             onRename={r => setRenaming({ from: r, to: r, error: "" })} onDelete={setDeleting} />
@@ -135,7 +135,7 @@ export function PermissionsTab() {
         </div>
       </Section>
 
-      <Section title="Add a role" description="A new role starts with every switch off. Roles added here open no pages until the backend phase.">
+      <Section title="Add a role" description="A new role starts with every switch off. Roles added here can't open any page yet in this version.">
         <form className="flex flex-col gap-2 sm:flex-row sm:items-start" onSubmit={e => { e.preventDefault(); addRole(); }}>
           <div className="w-full sm:max-w-xs">
             <Input value={newRole} maxLength={ROLE_NAME_MAX + 10} onChange={e => { setNewRole(e.target.value); setNewRoleError(""); }}

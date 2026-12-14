@@ -10,7 +10,7 @@ export function PrototypeLinkNote({ className }: { className?: string }) {
   return (
     <p className={cn("flex items-start gap-1.5 text-xs leading-5 text-amber-800 dark:text-amber-300", className)}>
       <Info className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span>Prototype: this link only opens on this device until the backend phase.</span>
+      <span>Prototype: in this version the link only opens on this device.</span>
     </p>
   );
 }
