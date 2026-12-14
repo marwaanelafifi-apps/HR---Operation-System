@@ -59,7 +59,7 @@ export function TaskResources({ task, onItemOpened }: { task: CustomTask; onItem
               className={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-sm transition ${done ? "border-emerald-200 bg-emerald-50 dark:border-emerald-900 dark:bg-emerald-950/40" : "border-brand-100 bg-white hover:border-brand-700 dark:border-slate-700 dark:bg-slate-900"}`}
             >
               {done ? <Check className="h-4 w-4 shrink-0 text-emerald-500" /> : <Paperclip className="h-4 w-4 shrink-0 text-slate-400" />}
-              <span className="flex-1 truncate text-slate-700 dark:text-slate-200">{att.name}</span>
+              <span className="flex-1 truncate text-slate-700 dark:text-slate-200"><bdi>{att.name}</bdi></span>
               <span className="text-xs text-slate-400">
                 {att.sizeBytes < 1024 ? `${att.sizeBytes} B` : att.sizeBytes < 1048576 ? `${(att.sizeBytes / 1024).toFixed(0)} KB` : `${(att.sizeBytes / 1048576).toFixed(1)} MB`}
               </span>
@@ -97,7 +97,7 @@ export function CustomTaskAckModal({ task, date, onDone }: { task: CustomTask; d
   if (mode === null) {
     return (
       <div className="space-y-4">
-        {task.description && <p className="text-sm text-slate-500 dark:text-slate-400">{task.description}</p>}
+        {task.description && <p className="text-sm text-slate-500 dark:text-slate-400"><bdi>{task.description}</bdi></p>}
         <TaskResources task={task} onItemOpened={() => setOpenedCount(c => c + 1)} />
         {!allItemsOpened && <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Open all reference materials above before continuing.</p>}
         <p className="text-sm text-slate-500 dark:text-slate-400">How would you like to complete this task?</p>
@@ -121,7 +121,7 @@ export function CustomTaskAckModal({ task, date, onDone }: { task: CustomTask; d
   if (mode === "voice") {
     return (
       <div className="space-y-4">
-        {task.description && <p className="text-sm text-slate-500 dark:text-slate-400">{task.description}</p>}
+        {task.description && <p className="text-sm text-slate-500 dark:text-slate-400"><bdi>{task.description}</bdi></p>}
         <TaskResources task={task} onItemOpened={() => setOpenedCount(c => c + 1)} />
         {!allItemsOpened && <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">Open all reference materials above before submitting.</p>}
         <VoiceRecorderPanel onTranscript={handleVoiceSubmit} canSave={allItemsOpened} onCancel={() => setMode(null)} />
@@ -131,7 +131,7 @@ export function CustomTaskAckModal({ task, date, onDone }: { task: CustomTask; d
 
   return (
     <div className="space-y-4">
-      {task.description && <p className="text-sm text-slate-500 dark:text-slate-400">{task.description}</p>}
+      {task.description && <p className="text-sm text-slate-500 dark:text-slate-400"><bdi>{task.description}</bdi></p>}
       <TaskResources task={task} onItemOpened={() => setOpenedCount(c => c + 1)} />
       {task.allowVoice && (
         <button onClick={() => setMode(null)} className="flex items-center gap-1 text-xs font-semibold text-slate-400 hover:text-brand-700 dark:hover:text-brand-300">← Change method</button>
@@ -225,7 +225,7 @@ export function PriorityAssessmentModal({ task, date, onDone }: { task: CustomTa
           {task.description && (
             <div className="mb-4 rounded-2xl border border-brand-100 bg-brand-25 px-5 py-4 dark:border-slate-700 dark:bg-slate-900">
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">Instructions</p>
-              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{task.description}</p>
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400"><bdi>{task.description}</bdi></p>
             </div>
           )}
 

@@ -91,7 +91,7 @@ export function ApplicationsList({ apps, onOpen, sort, onSort }: {
               <CandidatePhoto app={app} />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="truncate font-semibold text-primary">{app.fullName}</span>
+                  <span className="truncate font-semibold text-primary"><bdi>{app.fullName}</bdi></span>
                   <AppStatusPill status={app.status} />
                   <DueChipPill app={app} />
                 </span>

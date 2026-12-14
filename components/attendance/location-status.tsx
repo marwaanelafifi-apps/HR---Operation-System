@@ -45,7 +45,7 @@ export function LocationStatus({ permission, busy, failure, reading }: {
     <div role="status" className="flex items-start gap-3 text-sm">
       {busy ? <LoaderCircle className={cn("mt-0.5 h-4 w-4 shrink-0 animate-spin", tone)} aria-hidden /> : <Icon className={cn("mt-0.5 h-4 w-4 shrink-0", tone)} aria-hidden />}
       <div className="min-w-0">
-        <p className={cn("font-semibold", tone)}>{view.title}</p>
+        <p className={cn("font-semibold", tone)}><bdi>{view.title}</bdi></p>
         <p className="mt-0.5 text-pretty text-secondary">{view.detail}</p>
       </div>
     </div>

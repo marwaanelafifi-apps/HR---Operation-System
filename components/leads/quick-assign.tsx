@@ -74,7 +74,7 @@ export function QuickAssignModal({ mode, leads, identity, activeAsk, onDone, onC
                         : "border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-brand-700"
                   )}>
                   {agentId === e.id ? <Check className="h-3.5 w-3.5 shrink-0" /> : readyAgentIds.has(e.id) ? <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" /> : null}
-                  <span className="truncate font-medium">{e.name}</span>
+                  <span className="truncate font-medium"><bdi>{e.name}</bdi></span>
                   {readyAgentIds.has(e.id) && agentId !== e.id && <span className="ml-auto shrink-0 text-[10px] font-bold text-emerald-600">READY</span>}
                 </button>
               ))}
@@ -122,7 +122,7 @@ export function QuickAssignModal({ mode, leads, identity, activeAsk, onDone, onC
                         })}
                         className="accent-brand-700" />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{l.clientName}</p>
+                        <p className="truncate text-sm font-medium text-slate-900 dark:text-white"><bdi>{l.clientName}</bdi></p>
                         <p className="truncate text-xs text-slate-400">
                           {l.status} · {l.interestType}
                           {isReassign && l.assignedToName && <span className="ml-1 text-amber-500">· {l.assignedToName}</span>}

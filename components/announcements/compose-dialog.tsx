@@ -123,7 +123,7 @@ export function ComposeDialog({ open, onOpenChange, depts, people, postedBy, pos
                     <li key={p.id}>
                       <label className="flex cursor-pointer items-center gap-2.5 rounded px-1.5 py-1.5 text-sm hover:bg-brand-25 dark:hover:bg-slate-800">
                         <Checkbox checked={form.targetIds.includes(p.id)} onCheckedChange={() => toggle(p.id)} aria-label={p.name} />
-                        <span className="font-medium text-primary">{p.name}</span>
+                        <span className="font-medium text-primary"><bdi>{p.name}</bdi></span>
                         <span className="truncate text-xs text-muted">{p.role}{p.department ? ` · ${p.department}` : ""}</span>
                       </label>
                     </li>

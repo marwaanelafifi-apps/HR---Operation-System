@@ -27,7 +27,7 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
         {/* Header */}
         <div className="mb-5 pr-6">
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-lg font-bold text-primary">{deal.projectName}</h2>
+            <h2 className="text-lg font-bold text-primary"><bdi>{deal.projectName}</bdi></h2>
             <StatusPill status={deal.dealStatus} />
           </div>
           <p className="mt-1 text-sm text-secondary">{deal.developerName}{deal.unitNumber ? ` · Unit ${deal.unitNumber}` : ""}{deal.area ? ` · ${deal.area} m²` : ""}</p>
@@ -75,7 +75,7 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
             <div className="space-y-2">
               {rawDeal.returnHistory.map((h, i) => (
                 <div key={i} className="rounded-lg bg-surface-raised p-3">
-                  <p className="text-xs text-secondary">{h.note}</p>
+                  <p className="text-xs text-secondary"><bdi>{h.note}</bdi></p>
                   <p className="mt-1 text-[10px] text-muted">{fmtDateGB(h.returnedAt?.slice(0, 10))} by {h.returnedByName}</p>
                 </div>
               ))}
@@ -105,7 +105,7 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
           {deal.notes && (
             <div className="mt-4 border-t border-border pt-3">
               <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Notes</dt>
-              <dd className="mt-0.5 text-sm text-secondary">{deal.notes}</dd>
+              <dd className="mt-0.5 text-sm text-secondary"><bdi>{deal.notes}</bdi></dd>
             </div>
           )}
         </div>
@@ -126,7 +126,7 @@ export function DealDetailSheet({ deal, rawDeal, open, onClose }: DealDetailShee
                   <div key={p.role} className={cn("flex items-center justify-between rounded-lg px-4 py-2.5", ROLE_COLORS[p.role])}>
                     <div>
                       <span className="text-xs font-semibold">{ROLE_LABELS[p.role]}</span>
-                      <span className="ml-2 text-xs opacity-70">{p.employeeName}</span>
+                      <span className="ml-2 text-xs opacity-70"><bdi>{p.employeeName}</bdi></span>
                     </div>
                     {p.pct !== null && p.amount !== null ? (
                       <span className="text-xs font-semibold tabular-nums">{p.pct}% = {fmtEGP(p.amount)}</span>

@@ -73,7 +73,7 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
         </Button>
         {conv.kind === "group" ? <GroupAvatar size="md" /> : <MiniAvatar name={name} size="md" />}
         <div className="min-w-0 flex-1">
-          <h2 id="thread-title" className="truncate text-base font-semibold text-primary">{name}</h2>
+          <h2 id="thread-title" dir="auto" className="truncate text-left text-base font-semibold text-primary">{name}</h2>
           {subtitle && <p className="truncate text-xs text-secondary">{subtitle}</p>}
         </div>
         {headerActions ?? (conv.kind === "group" ? (
@@ -113,7 +113,7 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
               <div key={run.messages[0].id} className={cn("flex items-end gap-2", run.mine ? "justify-end" : "justify-start")}>
                 {!run.mine && <MiniAvatar name={run.senderName} size="xs" className="mb-5" />}
                 <div className={cn("flex max-w-[85%] flex-col gap-0.5 sm:max-w-[70%]", run.mine ? "items-end" : "items-start")}>
-                  {!run.mine && conv.kind === "group" && <span className="px-1 text-xs font-medium text-secondary">{run.senderName}</span>}
+                  {!run.mine && conv.kind === "group" && <span dir="auto" className="px-1 text-xs font-medium text-secondary"><bdi>{run.senderName}</bdi></span>}
                   {run.messages.map((msg, i) => {
                     const first = i === 0;
                     const last = i === run.messages.length - 1;
@@ -123,7 +123,7 @@ export function MessageThread({ conv, messages, myId, subtitle, onBack, onInfo, 
                           className={cn("min-w-0 rounded-xl px-3 py-2 text-sm leading-relaxed",
                             run.mine ? "bg-brand-700 text-white" : "border border-border bg-surface-card text-primary",
                             run.mine ? (first ? "" : "rounded-tr-sm") + (last ? "" : " rounded-br-sm") : (first ? "" : "rounded-tl-sm") + (last ? "" : " rounded-bl-sm"))}>
-                          {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
+                          {msg.text && <p dir="auto" className="whitespace-pre-wrap break-words text-start">{msg.text}</p>}
                           {msg.attachment && <AttachmentBubble att={msg.attachment} mine={run.mine} onOpenImage={openImage} />}
                         </div>
                         {onDeleteMessage && (

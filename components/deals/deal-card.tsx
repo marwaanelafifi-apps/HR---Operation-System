@@ -16,7 +16,7 @@ export function DealCard({ deal, onEdit, onDelete }: { deal: DealView; onEdit?: 
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-base font-semibold text-primary">{deal.projectName}</h3>
+            <h3 className="text-base font-semibold text-primary"><bdi>{deal.projectName}</bdi></h3>
             <StatusPill status={deal.dealStatus} />
           </div>
           <p className="mt-0.5 text-sm text-secondary">{deal.developerName}{deal.unitNumber ? ` · Unit ${deal.unitNumber}` : ""}{deal.area ? ` · ${deal.area} m²` : ""}</p>

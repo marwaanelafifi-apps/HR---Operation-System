@@ -34,7 +34,7 @@ export function BlockedMessage({ blocked }: { blocked: Blocked }) {
   return (
     <div role="alert" className="flex items-start gap-3 rounded-md border border-rose-200 bg-danger-50 p-4 text-danger-700 dark:border-rose-900 dark:bg-rose-950 dark:text-rose-200">
       <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden />
-      <div className="min-w-0"><p className="text-sm font-semibold">{copy.title}</p><p className="mt-1 text-pretty text-sm">{copy.body}</p></div>
+      <div className="min-w-0"><p className="text-sm font-semibold"><bdi>{copy.title}</bdi></p><p className="mt-1 text-pretty text-sm">{copy.body}</p></div>
     </div>
   );
 }

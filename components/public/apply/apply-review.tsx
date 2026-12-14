@@ -23,7 +23,7 @@ function Section({ title, step, rows, onEdit }: { title: string; step: ApplyStep
         {rows.filter(([, v]) => v).map(([k, v]) => (
           <div key={k} className="grid gap-0.5 px-3 py-2 sm:grid-cols-[11rem_1fr] sm:gap-4">
             <dt className="text-[13px] text-muted">{k}</dt>
-            <dd className="whitespace-pre-line break-words text-sm text-primary">{v}</dd>
+            <dd dir="auto" className="whitespace-pre-line break-words text-sm text-primary text-start">{v}</dd>
           </div>
         ))}
       </dl>

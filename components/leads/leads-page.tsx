@@ -508,7 +508,7 @@ export function LeadsWorkspace() {
                         <a href={`https://wa.me/${toWhatsAppNumber(lead.clientNumber) ?? ""}`} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="grid h-7 w-7 place-items-center rounded-full bg-success-50 text-success-700 hover:bg-success-100 dark:bg-success-500/10 dark:text-success-500"><WAIcon /></a>
                       </div>
                       <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-muted">
-                        {lead.assignedToName && <span className="flex items-center gap-1"><Users className="h-3 w-3" />{lead.assignedToName}</span>}
+                        {lead.assignedToName && <span className="flex items-center gap-1"><Users className="h-3 w-3" /><bdi>{lead.assignedToName}</bdi></span>}
                         {lead.lastActionType && <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-medium", ACTION_COLORS[lead.lastActionType])}>{lead.lastActionType}</span>}
                       </div>
                     </div>

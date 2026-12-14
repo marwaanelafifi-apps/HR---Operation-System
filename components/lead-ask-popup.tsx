@@ -89,7 +89,7 @@ export function LeadAskPopup() {
             </div>
 
             <div className="p-6">
-              <p className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 text-center whitespace-pre-wrap">
+              <p dir="auto" className="text-sm leading-relaxed text-slate-700 dark:text-slate-300 text-center whitespace-pre-wrap">
                 {ask!.message}
               </p>
               <p className="mt-2 text-xs text-center text-slate-400">

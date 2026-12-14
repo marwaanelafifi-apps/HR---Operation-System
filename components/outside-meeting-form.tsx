@@ -152,7 +152,7 @@ export function OutsideMeetingForm({ onDone }: { onDone?: () => void } = {}) {
             <Select value={form.zone} onValueChange={v => set("zone", v)}>
               <SelectTrigger id={fieldId("zone")} className={input} aria-invalid={!!errors.zone}><SelectValue placeholder="Choose a zone" /></SelectTrigger>
               <SelectContent>
-                {zones.filter(z => z.active).map(z => <SelectItem key={z.name} value={z.name}>{z.name}</SelectItem>)}
+                {zones.filter(z => z.active).map(z => <SelectItem key={z.name} value={z.name}><bdi>{z.name}</bdi></SelectItem>)}
               </SelectContent>
             </Select>
           </FormField>

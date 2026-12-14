@@ -100,7 +100,7 @@ export function InterviewsTab({ app, onSchedule, onNotify }: { app: JobApplicati
                 {iv.feedback && (
                   <div className="mt-3 rounded-md bg-brand-25 p-3 dark:bg-slate-900">
                     <p className="text-xs font-medium text-muted">Interview notes</p>
-                    <p className="mt-1 whitespace-pre-wrap text-sm text-primary">{iv.feedback}</p>
+                    <p dir="auto" className="mt-1 whitespace-pre-wrap text-sm text-primary text-start">{iv.feedback}</p>
                   </div>
                 )}
                 {iv.cancelled && iv.cancelledBy && <p className="mt-2 text-xs text-muted">Cancelled by {iv.cancelledBy}</p>}

@@ -118,7 +118,7 @@ export function HolidaysTab() {
             {due.map(h => (
               <li key={h.date} className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-amber-200 bg-surface-card px-3 py-2.5 dark:border-amber-900">
                 <span>
-                  <span className="block font-semibold text-primary">{h.name}</span>
+                  <span className="block font-semibold text-primary"><bdi>{h.name}</bdi></span>
                   <span className="block text-sm text-secondary">{fmtWeekdayDateYear(h.date)} · {whenLabel(h.date)}</span>
                 </span>
                 <Button size="sm" onClick={() => setNotifying(h)}><Bell aria-hidden className="h-4 w-4" /> Send notice</Button>

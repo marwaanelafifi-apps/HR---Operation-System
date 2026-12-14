@@ -24,7 +24,7 @@ export function RequestCard({
     <article className="rounded-xl border border-border bg-surface-card p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-base font-semibold text-primary">{req.clientName}</h3>
+          <h3 className="truncate text-base font-semibold text-primary"><bdi>{req.clientName}</bdi></h3>
           {meta && <p className="text-sm text-secondary">{meta}</p>}
           <p className="text-sm text-muted">
             {/* Each part stays on one line ("2M EGP", "9:21 PM"); the parts wrap between them. */}

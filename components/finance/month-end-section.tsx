@@ -162,7 +162,7 @@ export function MonthEndSection({ readOnly = false }: { readOnly?: boolean }) {
                 <TableBody>
                   {rows.map(r => (
                     <TableRow key={r.id}>
-                      <TableCell><span className="font-medium text-primary">{r.name}</span><span className="block text-xs text-muted">{r.role}</span></TableCell>
+                      <TableCell><span className="font-medium text-primary"><bdi>{r.name}</bdi></span><span className="block text-xs text-muted">{r.role}</span></TableCell>
                       {!readOnly && <TableCell>{salaryCell(r)}</TableCell>}
                       <TableCell className="text-right tabular-nums">{minutesLabel(r.plan.minutesLeft)}</TableCell>
                       <TableCell className="text-right tabular-nums">{r.plan.deductedMinutes ? minutesLabel(r.plan.deductedMinutes) : "—"}</TableCell>
@@ -178,7 +178,7 @@ export function MonthEndSection({ readOnly = false }: { readOnly?: boolean }) {
               {rows.map(r => (
                 <li key={r.id} className="rounded-lg border bg-surface-card p-4">
                   <div className="flex items-start justify-between gap-3">
-                    <p className="min-w-0"><span className="block font-medium text-primary">{r.name}</span><span className="block text-xs text-muted">{r.role}</span></p>
+                    <p className="min-w-0"><span className="block font-medium text-primary"><bdi>{r.name}</bdi></span><span className="block text-xs text-muted">{r.role}</span></p>
                     {!readOnly && <div className="shrink-0">{salaryCell(r)}</div>}
                   </div>
                   <dl className="mt-3 grid grid-cols-2 gap-2 text-sm">

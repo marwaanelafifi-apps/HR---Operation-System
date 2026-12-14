@@ -86,7 +86,7 @@ export function AskSalesDialog({ identity, onSent, onClose }: AskSalesDialogProp
                         return next;
                       })}
                       className="accent-brand-700" />
-                    <span className="text-sm text-slate-700 dark:text-slate-200">{e.name}</span>
+                    <span className="text-sm text-slate-700 dark:text-slate-200"><bdi>{e.name}</bdi></span>
                     <span className="ml-auto text-xs text-slate-400">{e.role}</span>
                   </label>
                 ))}

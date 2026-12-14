@@ -110,7 +110,7 @@ export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved,
             <div className="flex items-center gap-3 rounded-md border border-border bg-surface-page px-3 py-2.5">
               <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-700 text-xs font-bold text-white" aria-hidden>{nameInitials(editing.name)}</span>
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-primary">{editing.name}</p>
+                <p className="truncate text-sm font-semibold text-primary"><bdi>{editing.name}</bdi></p>
                 <p className="truncate text-xs text-muted">{editing.employeeCode || editing.id}</p>
               </div>
             </div>
@@ -156,7 +156,7 @@ export function UserFormDialog({ target, emps, depts, canManageSignIns, onSaved,
                   return (
                     <label key={d.id} htmlFor={id} className="flex items-center gap-2.5 rounded-md border border-border px-3 py-2 text-sm text-primary has-[:disabled]:text-muted">
                       <Checkbox id={id} checked={member} disabled={auto || !groupEmp} onCheckedChange={v => toggleGroup(d, v === true)} />
-                      <span className="min-w-0 flex-1 truncate">{d.name}</span>
+                      <span className="min-w-0 flex-1 truncate"><bdi>{d.name}</bdi></span>
                       {auto && <span className="text-xs text-muted">Automatic</span>}
                     </label>
                   );

@@ -59,7 +59,7 @@ export function TaskAttachments({ taskName, attachments, onAdd, onRemove }: {
       {attachments.map(a => (
         <div key={a.id} className="flex items-center gap-3 rounded-md border border-border px-3 py-2">
           <Paperclip className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-sm text-primary">{a.name}</span>
+          <span className="min-w-0 flex-1 truncate text-sm text-primary"><bdi>{a.name}</bdi></span>
           <span className="shrink-0 text-xs tabular-nums text-muted">{formatBytes(a.sizeBytes)}</span>
           <Button variant="ghost" size="icon" className="h-8 w-8 shrink-0" onClick={() => onRemove(a.id)} aria-label={`Remove ${a.name}`}>
             <X className="h-4 w-4" aria-hidden />

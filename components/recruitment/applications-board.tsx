@@ -34,7 +34,7 @@ export function ApplicationsBoard({ apps, onOpen }: { apps: JobApplication[]; on
                     <button type="button" onClick={() => onOpen(app)} className="flex w-full items-start gap-2 rounded p-2 text-left hover:bg-brand-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:hover:bg-slate-800">
                       <CandidatePhoto app={app} size="sm" />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm font-semibold text-primary">{app.fullName}</span>
+                        <span className="block truncate text-sm font-semibold text-primary"><bdi>{app.fullName}</bdi></span>
                         <span className="block truncate text-xs text-secondary">{app.jobTitle}</span>
                         <span className="block text-xs text-muted">{yearsLabel(app.yearsOfExperience)} · {friendlyDate(localDayOf(app.submittedAt))}</span>
                         <DueChipPill app={app} className="mt-1" />

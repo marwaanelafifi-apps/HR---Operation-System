@@ -66,7 +66,7 @@ export function NotificationsWorkspace() {
               <div key={n.id} className="flex gap-3 border-t border-slate-100 py-4 first:border-0 dark:border-slate-800">
                 <span className={`mt-1.5 h-2 w-2 flex-shrink-0 rounded-full ${isUnread ? dot : "bg-slate-200 dark:bg-slate-700"}`} />
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-slate-900 dark:text-white">{n.title}</p>
+                  <p className="text-sm font-semibold text-slate-900 dark:text-white"><bdi>{n.title}</bdi></p>
                   <p className="text-xs text-slate-500 mt-0.5">{n.desc}</p>
                 </div>
                 <span className="text-xs text-slate-400 flex-shrink-0">{n.time}</span>

@@ -95,7 +95,7 @@ export function ExamQuestions({
 
       <section className="rounded-lg border bg-surface-card p-5 shadow-sm sm:p-8">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <p className="text-sm font-medium text-primary">{exam.title}</p>
+          <p className="text-sm font-medium text-primary"><bdi>{exam.title}</bdi></p>
           <p className="text-[13px] text-muted">{candidate}</p>
         </div>
         <div className="mt-3" aria-hidden="true">

@@ -164,7 +164,7 @@ export function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; dat
               {completion && (
                 <div className="space-y-1">
                   {completion.wasBlocked && <p className="font-semibold text-rose-500">⚠ Assessment was locked</p>}
-                  {completion.note && <p className="text-primary">{completion.note}</p>}
+                  {completion.note && <p className="text-primary"><bdi>{completion.note}</bdi></p>}
                 </div>
               )}
             </TaskRow>
@@ -176,7 +176,7 @@ export function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; dat
             <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-amber-500">Extra Tasks</p>
             {extraTasks.map(et => (
               <div key={et.id} className="mb-2 rounded-lg border border-amber-100 bg-amber-50 px-3 py-2 text-xs dark:border-amber-900 dark:bg-amber-950">
-                <p className="font-semibold text-amber-700 dark:text-amber-300">{et.note}</p>
+                <p className="font-semibold text-amber-700 dark:text-amber-300"><bdi>{et.note}</bdi></p>
               </div>
             ))}
           </div>

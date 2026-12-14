@@ -94,7 +94,7 @@ export function EmployeesList({ list, sort, onSort }: { list: Employee[]; sort: 
               className="flex min-w-0 items-start gap-3 rounded-lg border border-border bg-surface-card p-3 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600">
               <EmployeeAvatar emp={emp} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate font-semibold text-primary">{emp.name}</span>
+                <span className="block truncate font-semibold text-primary"><bdi>{emp.name}</bdi></span>
                 <span className="mt-0.5 block truncate text-sm text-secondary">{emp.title || emp.department || emp.email}</span>
                 <span className="mt-2 flex flex-wrap items-center gap-1.5">
                   <RolePill role={emp.role} />

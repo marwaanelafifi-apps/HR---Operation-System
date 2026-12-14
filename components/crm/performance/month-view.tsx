@@ -42,7 +42,7 @@ function ExtraTasksList({ emp, monthPrefix }: { emp: Employee; monthPrefix?: str
                 {et.deductionDays > 0 && <Badge tone="danger">{et.deductionDays}d deduction</Badge>}
                 {et.acknowledged && <Badge tone="success">Acknowledged</Badge>}
               </div>
-              <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-300">{et.note}</p>
+              <p className="mt-0.5 text-sm text-amber-700 dark:text-amber-300"><bdi>{et.note}</bdi></p>
               <p className="mt-0.5 text-xs text-amber-500">By {et.createdBy} · {fmtDateGB(et.createdAt)}</p>
             </div>
             <button onClick={() => setToDelete(et)} aria-label={`Delete extra task, ${fmtWeekdayDate(et.assignedDate)}`} className="mt-0.5 text-amber-400 transition hover:text-rose-500">

@@ -20,7 +20,7 @@ export function ExamVerify({ exam, value, error, onChange, onSubmit }: {
     <PublicCard title="Confirm it's you" description="Enter the email or phone number you used in your job application.">
       {exam && (
         <div className="mb-5 rounded-md border border-muted bg-surface-inset px-3 py-2.5">
-          <p className="text-sm font-semibold text-primary">{exam.title}</p>
+          <p className="text-sm font-semibold text-primary"><bdi>{exam.title}</bdi></p>
           {exam.scheduledAt && <p className="mt-0.5 text-[13px] text-muted">Scheduled for {when(exam.scheduledAt)}</p>}
         </div>
       )}
@@ -76,7 +76,7 @@ export function ExamRules({ exam, candidate, lockOn, allowed, onStart }: {
     <div className="mx-auto w-full max-w-[720px] space-y-4">
       <section className="rounded-lg border bg-surface-card p-5 shadow-sm sm:p-8">
         {candidate && <p className="text-sm text-secondary">For {candidate}</p>}
-        <h1 className="mt-0.5 text-balance text-xl font-semibold tracking-tight text-primary sm:text-2xl">{exam.title}</h1>
+        <h1 className="mt-0.5 text-balance text-xl font-semibold tracking-tight text-primary sm:text-2xl"><bdi>{exam.title}</bdi></h1>
         <p className="mt-1.5 text-[15px] text-secondary">Read this page before you begin. The exam starts only when you press Start.</p>
         <dl className="mt-6 grid grid-cols-2 gap-4 border-t border-muted pt-5 sm:grid-cols-4">
           <Fact icon={<FileText className="h-4 w-4" />} label="Questions" value={String(exam.questions.length)} />
@@ -90,7 +90,7 @@ export function ExamRules({ exam, candidate, lockOn, allowed, onStart }: {
         {exam.instructions && (
           <div className="mt-5 rounded-md border border-muted bg-surface-inset p-3">
             <p className="text-sm font-semibold text-primary">Instructions from the hiring team</p>
-            <p className="mt-1 whitespace-pre-wrap text-[15px] leading-6 text-secondary">{exam.instructions}</p>
+            <p dir="auto" className="mt-1 whitespace-pre-wrap text-[15px] leading-6 text-secondary text-start">{exam.instructions}</p>
           </div>
         )}
       </section>

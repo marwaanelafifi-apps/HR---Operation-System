@@ -57,7 +57,7 @@ export function ProfileTab({ app }: { app: JobApplication }) {
           <Timeline className="ml-2">
             {app.workExperience.map((w, i) => (
               <TimelineItem key={i} title={`${w.jobTitle || "—"} · ${w.companyName || "—"}`} time={`${fmtMonth(w.from) || "?"} – ${fmtMonth(w.to) || "Present"}`}>
-                {w.responsibilities ? <p className="whitespace-pre-wrap leading-6">{w.responsibilities}</p> : <p className="text-muted">—</p>}
+                {w.responsibilities ? <p dir="auto" className="whitespace-pre-wrap leading-6 text-start">{w.responsibilities}</p> : <p className="text-muted">—</p>}
               </TimelineItem>
             ))}
           </Timeline>

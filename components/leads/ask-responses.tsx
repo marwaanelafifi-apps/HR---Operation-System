@@ -48,7 +48,7 @@ export function AskResponsesPanel({ activeAsk, leads, identity, onDone, onClose 
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-xs font-semibold uppercase tracking-widest text-brand-300">Lead Ask · Responses</p>
-            <p className="mt-0.5 text-sm text-white/80 truncate">{activeAsk.message}</p>
+            <p className="mt-0.5 text-sm text-white/80 truncate"><bdi>{activeAsk.message}</bdi></p>
           </div>
           <button onClick={onClose} className="text-white/60 hover:text-white shrink-0">
             <X className="h-5 w-5" />
@@ -72,7 +72,7 @@ export function AskResponsesPanel({ activeAsk, leads, identity, onDone, onClose 
                      : <Loader2 className="h-4 w-4 animate-spin" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{e.name}</p>
+                    <p className="text-sm font-semibold text-slate-900 dark:text-white truncate"><bdi>{e.name}</bdi></p>
                     <p className={cn("text-xs font-medium",
                       isReady    ? "text-emerald-600 dark:text-emerald-400"
                       : isNotReady ? "text-slate-400"
@@ -108,7 +108,7 @@ export function AskResponsesPanel({ activeAsk, leads, identity, onDone, onClose 
           <div className="border-t border-brand-100 dark:border-slate-800 bg-brand-25 dark:bg-slate-950 p-5">
             <div className="mb-3 flex items-center justify-between">
               <p className="text-sm font-semibold text-slate-900 dark:text-white">
-                Assign leads → <span className="text-brand-700 dark:text-brand-300">{assignAgent.name}</span>
+                Assign leads → <span className="text-brand-700 dark:text-brand-300"><bdi>{assignAgent.name}</bdi></span>
               </p>
               <button onClick={() => { setAssignAgent(null); setAssignLeadIds(new Set()); setLeadSearch(""); }}
                 className="text-slate-400 hover:text-slate-600"><X className="h-4 w-4" /></button>
@@ -151,7 +151,7 @@ export function AskResponsesPanel({ activeAsk, leads, identity, onDone, onClose 
                       })}
                       className="accent-brand-700" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium text-slate-900 dark:text-white">{l.clientName}</p>
+                      <p className="truncate text-sm font-medium text-slate-900 dark:text-white"><bdi>{l.clientName}</bdi></p>
                       <p className="truncate text-xs text-slate-400">
                         {l.status} · {l.interestType}
                         {l.assignedToName

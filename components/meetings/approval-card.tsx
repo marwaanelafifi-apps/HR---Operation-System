@@ -95,7 +95,7 @@ export function ApprovalCard({ req }: { req: VisitRequest }) {
           {nameInitials(req.employeeName)}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-primary">{req.employeeName}</p>
+          <p className="truncate text-sm font-semibold text-primary"><bdi>{req.employeeName}</bdi></p>
           <p className="truncate text-xs text-muted">{req.employeeRole}</p>
         </div>
         <StatusPill status={pill.label} tone={pill.tone} className="shrink-0" />
@@ -103,7 +103,7 @@ export function ApprovalCard({ req }: { req: VisitRequest }) {
 
       <div className="mt-3 space-y-1">
         <KindTag kind={requestKind(req)} />
-        <h3 id={`req-${req.id}`} className="text-base font-semibold text-primary">{req.projectName}</h3>
+        <h3 id={`req-${req.id}`} className="text-base font-semibold text-primary"><bdi>{req.projectName}</bdi></h3>
       </div>
 
       <div className="mt-3 flex-1 space-y-3">

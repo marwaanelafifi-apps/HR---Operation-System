@@ -34,7 +34,7 @@ export function CheckoutBlockers({ pendingTasks, openVisits }: { pendingTasks: D
           <div className="min-w-0">
             <p className="text-sm font-semibold">{openVisits.length === 1 ? "1 meeting still needs" : `${openVisits.length} meetings still need`} outcome notes before check-out</p>
             <ul className="mt-1 list-disc pl-5 text-sm">
-              {openVisits.map(v => <li key={v.id}><span className="font-medium">{v.projectName}</span> · {v.clientName} · {fmtDateGB(v.date)}</li>)}
+              {openVisits.map(v => <li key={v.id}><span className="font-medium"><bdi>{v.projectName}</bdi></span> · {v.clientName} · {fmtDateGB(v.date)}</li>)}
             </ul>
             <Link href="/meetings" className={LINK}>Close them in Meetings</Link>
           </div>

@@ -2,6 +2,7 @@
 
 import { type InputHTMLAttributes, forwardRef } from "react";
 import { cn } from "@/lib/utils";
+import { autoDirType } from "@/lib/text-direction";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
   ({ className, type, ...props }, ref) => (
@@ -18,6 +19,8 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
         className,
       )}
       ref={ref}
+      // Free text (names, addresses) follows the typed script; emails, phones and numbers stay LTR.
+      dir={autoDirType(type) ? "auto" : undefined}
       {...props}
     />
   ),

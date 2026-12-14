@@ -197,7 +197,7 @@ export function PerfSalesTargets({
         {visible.map(v => (
           <button key={v.id} onClick={() => onSelectEmp(v.id)}
             className={`rounded-xl border p-3 text-left transition hover:border-brand-700 ${v.id === selectedEmpId ? "border-brand-700 bg-brand-50 dark:border-brand-300/60 dark:bg-brand-800" : "border-border bg-brand-25 dark:bg-slate-800/50"}`}>
-            <p className="text-sm font-semibold text-primary">{v.name}</p>
+            <p className="text-sm font-semibold text-primary"><bdi>{v.name}</bdi></p>
             <div className="mt-3 space-y-2.5">
               {v.kind === "month" ? (
                 <>

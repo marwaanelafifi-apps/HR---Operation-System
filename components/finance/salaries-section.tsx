@@ -59,7 +59,7 @@ export function SalariesSection() {
             {rows.map(r => (
               <li key={r.id} className="rounded-lg border bg-surface-card p-4">
                 <div className="flex items-start justify-between gap-3">
-                  <p className="min-w-0"><span className="block font-medium text-primary">{r.name}</span><span className="block text-xs text-muted">{r.role} · {r.department}</span></p>
+                  <p className="min-w-0"><span className="block font-medium text-primary"><bdi>{r.name}</bdi></span><span className="block text-xs text-muted">{r.role} · {r.department}</span></p>
                   <div className="shrink-0">{amount(r)}</div>
                 </div>
                 <p className="mt-2 text-xs text-muted">Last changed: {changed(r)}</p>

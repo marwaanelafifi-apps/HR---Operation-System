@@ -167,7 +167,7 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerId, viewerN
                       <div className="flex items-start gap-3">
                         <div className="min-w-0 flex-1">
                           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                            <span className="font-medium text-primary">{d.name}</span>
+                            <span className="font-medium text-primary"><bdi>{d.name}</bdi></span>
                             {d.required && <Badge tone="brand" className="py-0.5">Required</Badge>}
                             {d.nameAr && <span className="text-sm text-secondary" dir="rtl" lang="ar">{d.nameAr}</span>}
                           </p>

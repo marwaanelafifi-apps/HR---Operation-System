@@ -29,7 +29,7 @@ export function GroupInfoSheet({ conv, myId, open, onOpenChange, canManage, canL
         {conv && (
           <>
             <SheetHeader>
-              <SheetTitle>{conv.name}</SheetTitle>
+              <SheetTitle dir="auto" className="text-left"><bdi>{conv.name}</bdi></SheetTitle>
               <SheetDescription>Group · {conv.members.length} members · created {fmtDateGB(conv.createdAt)}</SheetDescription>
             </SheetHeader>
             <section aria-labelledby="group-members" className="min-h-0 flex-1 overflow-y-auto">
@@ -38,7 +38,7 @@ export function GroupInfoSheet({ conv, myId, open, onOpenChange, canManage, canL
                 {members.map(m => (
                   <li key={m.id} className="flex items-center gap-3 px-3 py-2.5">
                     <MiniAvatar name={m.name} size="xs" />
-                    <span className="min-w-0 flex-1 truncate text-sm text-primary">{m.name}{m.id === myId && <span className="text-secondary"> (you)</span>}</span>
+                    <span className="min-w-0 flex-1 truncate text-sm text-primary"><bdi><bdi>{m.name}</bdi></bdi>{m.id === myId && <span className="text-secondary"> (you)</span>}</span>
                     {m.id === conv.createdById && <span className="rounded-full bg-brand-50 px-2 py-0.5 text-xs font-medium text-brand-700 dark:bg-brand-900 dark:text-brand-200">Admin</span>}
                   </li>
                 ))}

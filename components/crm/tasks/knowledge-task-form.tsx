@@ -287,7 +287,7 @@ export function KnowledgeTaskForm({ date, onDone, fieldCfg, projectType }: { dat
         return (
           <div key={section.title} className="space-y-3">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-widest text-muted">{section.title}</span>
+              <span className="text-[11px] font-bold uppercase tracking-widest text-muted"><bdi>{section.title}</bdi></span>
               <div className="flex-1 border-t border-border" />
             </div>
             <div className="grid items-start gap-3 sm:grid-cols-2">{cells}</div>

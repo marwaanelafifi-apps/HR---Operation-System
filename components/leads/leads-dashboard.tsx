@@ -159,7 +159,7 @@ export function LeadsDashboard({ leads, allActions, filterRep, onOpenDetail }: O
                 <div key={i} className={cn("flex items-center gap-3 rounded-lg px-3 py-2", i === 0 && "bg-warning-50 dark:bg-warning-500/10")}>
                   <span className={cn("w-5 text-center text-sm font-bold", i === 0 ? "text-warning-700 dark:text-warning-500" : "text-muted")}>{i + 1}</span>
                   <div className={cn("flex h-8 w-8 items-center justify-center rounded-full text-[10px] font-bold text-white", avatarColor(entry.name))}>{nameInitials(entry.name)}</div>
-                  <span className="flex-1 text-sm font-medium text-primary">{entry.name}</span>
+                  <span className="flex-1 text-sm font-medium text-primary"><bdi>{entry.name}</bdi></span>
                   {i === 0 && <Star className="h-4 w-4 fill-warning-500 text-warning-500" />}
                 </div>
               ))}

@@ -95,7 +95,7 @@ export function CallsTaskForm({ date, onDone }: { date: string; onDone: () => vo
             {detectedCalls.map((c, i) => (
               <li key={i} className="flex items-center gap-2 rounded-md bg-white/60 px-2 py-1 dark:bg-slate-900/40">
                 <span className="font-mono text-[10px] text-slate-400">{c.time}</span>
-                <span className="font-medium text-slate-800 dark:text-slate-100">{c.clientName}</span>
+                <span className="font-medium text-slate-800 dark:text-slate-100"><bdi>{c.clientName}</bdi></span>
                 <span className="text-slate-400">·</span>
                 <span className="text-slate-600 dark:text-slate-300">{c.actionType}</span>
                 <span className={cn("ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-semibold capitalize", catStyles[c.category])}>{c.category}</span>

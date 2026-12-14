@@ -104,7 +104,7 @@ export function DepartmentsTab() {
                   <button type="button" onClick={() => { setOpen(isOpen ? null : d.id); setMemberQ(""); }} aria-expanded={isOpen} aria-controls={panelId}
                     className="flex min-w-0 flex-1 items-center gap-2 rounded-sm text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:ring-offset-2">
                     <ChevronDown className={cn("h-4 w-4 shrink-0 text-muted transition-transform duration-fast", isOpen && "rotate-180")} aria-hidden />
-                    <span className="truncate text-sm font-semibold text-primary">{d.name}</span>
+                    <span className="truncate text-sm font-semibold text-primary"><bdi>{d.name}</bdi></span>
                     <span className="shrink-0 text-xs text-muted">{d.memberIds.length} {d.memberIds.length === 1 ? "member" : "members"}</span>
                   </button>
                   <Button variant="ghost" size="icon" className="h-9 w-9" onClick={() => setRenaming({ dept: d, name: d.name, error: "" })} aria-label={`Rename ${d.name}`}>
@@ -126,7 +126,7 @@ export function DepartmentsTab() {
                             <label key={p.id} htmlFor={id} className="flex items-center gap-2.5 rounded-md border border-border bg-surface-card px-3 py-2">
                               <Checkbox id={id} checked={d.memberIds.includes(p.id)} onCheckedChange={v => toggleMember(d, p.id, v === true)} />
                               <span className="min-w-0">
-                                <span className="block truncate text-sm font-medium text-primary">{p.name}</span>
+                                <span className="block truncate text-sm font-medium text-primary"><bdi>{p.name}</bdi></span>
                                 <span className="block truncate text-xs text-muted">{p.role}</span>
                               </span>
                             </label>

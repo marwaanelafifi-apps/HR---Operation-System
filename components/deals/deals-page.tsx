@@ -197,7 +197,7 @@ export function DealsWorkspace({ embedded = false }: { embedded?: boolean } = {}
                         <p className="text-xs text-muted">{deal.clientNumber}</p>
                       </TableCell>
                       <TableCell>
-                        <p className="font-medium text-primary">{deal.projectName}</p>
+                        <p className="font-medium text-primary"><bdi>{deal.projectName}</bdi></p>
                         <p className="text-xs text-muted">{deal.developerName}</p>
                       </TableCell>
                       <TableCell><StatusPill status={deal.dealStatus} /></TableCell>

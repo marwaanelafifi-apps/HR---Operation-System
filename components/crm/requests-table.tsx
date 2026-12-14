@@ -64,7 +64,7 @@ export function RequestsTable({
                 <p className="font-medium tabular-nums text-primary">{fmtDatePadded(r.date)}</p>
                 <p className="text-xs tabular-nums text-muted">{fmtTimeShort(r.submittedAt)}</p>
               </TableCell>
-              {showAgent && <TableCell className="whitespace-nowrap text-primary">{r.employeeName}</TableCell>}
+              {showAgent && <TableCell className="whitespace-nowrap text-primary"><bdi>{r.employeeName}</bdi></TableCell>}
               <TableCell className="max-w-[16rem]" onClick={e => e.stopPropagation()}>
                 <ClientContact name={r.clientName} number={r.clientNumber} size="sm" />
               </TableCell>

@@ -82,6 +82,11 @@ Single card surface (neutral-900 with brand accents). Override variables in `.da
 ### Contrast guarantees (`lib/contrast.test.ts`)
 26 tests verify WCAG AA compliance: text-primary/secondary/muted on white/brand-25/brand-50 (light) and slate-800/brand-950 (dark); brand-700 on light surfaces ≥ 4.5:1; white on brand-700 ≥ 4.5:1; focus ring ≥ 3:1; semantic pill text (700 on 50) ≥ 4.5:1. Checkbox / Switch: unchecked border, off outline + thumb, checked fill and check mark ≥ 3:1 in light and dark (`--control-off/on/mark`, Tailwind `control-off/on/mark`).
 
+## Language and text direction (Phase 8)
+
+- **The UI is English only**: no translations, no language switch, no RTL layouts (decision 2026-12-14).
+- **Typed Arabic still displays correctly** (A6, `lib/text-direction.ts`, tested): `Textarea` always and `Input` for free-text types (`autoDirType`: text / search) carry `dir="auto"`; emails, phones, numbers and passwords stay LTR. Prose that people typed (notes, reasons, feedback, messages, announcement bodies, every `whitespace-pre-*` block) is `dir="auto"` + `text-start`. Single-line names and labels stay in the UI's alignment: `<bdi>{name}</bdi>`, or `dir="auto"` + `text-left` on truncated spans (chat list, thread header). New screens follow the same rule; the frozen Home dashboard is untouched.
+
 ## Typography
 
 - **Inter** (Latin): `var(--font-inter)`, loaded via `next/font/google` in `app/layout.tsx`.

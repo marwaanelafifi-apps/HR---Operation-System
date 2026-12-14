@@ -64,7 +64,7 @@ export function ResetLinkDialog({ employee, onClose }: { employee: Employee; onC
         <div className="mb-4 flex items-start justify-between gap-3">
           <div>
             <h3 id={titleId} className="text-base font-bold text-slate-900 dark:text-white">Password reset link</h3>
-            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400">{employee.name}</p>
+            <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400"><bdi>{employee.name}</bdi></p>
           </div>
           <button onClick={onClose} aria-label="Close" className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800">
             <X className="h-4 w-4" />

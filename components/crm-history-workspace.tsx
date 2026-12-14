@@ -280,7 +280,7 @@ function LeadActionDetail({ action, clientName }: { action: LeadAction; clientNa
       {action.comment && (
         <div className="mt-1 rounded-xl bg-brand-25 p-3 dark:bg-slate-800">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Comment</p>
-          <p className="mt-1 text-slate-700 dark:text-slate-200">{action.comment}</p>
+          <p className="mt-1 text-slate-700 dark:text-slate-200"><bdi>{action.comment}</bdi></p>
         </div>
       )}
       {action.replies.length > 0 && (
@@ -296,7 +296,7 @@ function RequestDetail({ req }: { req: CRMRequest }) {
       {req.clientName && (
         <div className="flex gap-2">
           <span className="shrink-0 font-semibold text-slate-500">Client:</span>
-          <span className="text-slate-700 dark:text-slate-200">{req.clientName}</span>
+          <span className="text-slate-700 dark:text-slate-200"><bdi>{req.clientName}</bdi></span>
         </div>
       )}
       {req.clientNumber && (
@@ -314,13 +314,13 @@ function RequestDetail({ req }: { req: CRMRequest }) {
       {req.budget && (
         <div className="flex gap-2">
           <span className="shrink-0 font-semibold text-slate-500">Budget:</span>
-          <span className="text-slate-700 dark:text-slate-200">{req.budget}</span>
+          <span className="text-slate-700 dark:text-slate-200"><bdi>{req.budget}</bdi></span>
         </div>
       )}
       {req.feedback && (
         <div className="col-span-2 mt-1 rounded-xl bg-brand-25 p-3 dark:bg-slate-800">
           <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">Feedback / Notes</p>
-          <p className="mt-1 text-slate-700 dark:text-slate-200">{req.feedback}</p>
+          <p className="mt-1 text-slate-700 dark:text-slate-200"><bdi>{req.feedback}</bdi></p>
         </div>
       )}
     </div>
@@ -367,7 +367,7 @@ function buildEntries(ME_ID: string): HistoryEntry[] {
       submittedAt: c.completedAt,
       durationSeconds: c.durationSeconds,
       wasBlocked: c.wasBlocked,
-      detail: c.note ? <p className="text-slate-700 dark:text-slate-200">{c.note}</p> : null,
+      detail: c.note ? <p className="text-slate-700 dark:text-slate-200"><bdi>{c.note}</bdi></p> : null,
     });
   }
 

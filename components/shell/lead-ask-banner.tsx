@@ -95,7 +95,7 @@ export function LeadAskBanner({ hideBanner = false }: { hideBanner?: boolean }) 
         <DialogContent className="max-w-md gap-0 overflow-hidden p-0 [&>button]:text-white [&>button]:opacity-80">
           <div className="bg-brand-800 px-5 py-4 pr-12">
             <DialogTitle className="text-xs font-semibold uppercase tracking-[0.12em] text-brand-300">Lead Ask · Assign</DialogTitle>
-            <DialogDescription className="mt-0.5 truncate text-sm font-semibold text-white">{readyAsk.message}</DialogDescription>
+            <DialogDescription className="mt-0.5 truncate text-sm font-semibold text-white"><bdi>{readyAsk.message}</bdi></DialogDescription>
           </div>
 
           <div className="border-b px-5 py-3">
@@ -157,10 +157,10 @@ export function LeadAskBanner({ hideBanner = false }: { hideBanner?: boolean }) 
                           <input type="checkbox" className="h-4 w-4 rounded accent-brand-700" checked={selected.has(l.id)}
                             onChange={e => { const next = new Set(selected); if (e.target.checked) next.add(l.id); else next.delete(l.id); setSelected(next); }} />
                           <span className="min-w-0 flex-1">
-                            <span dir="auto" className="block truncate text-sm font-medium text-primary">{l.clientName}</span>
+                            <span dir="auto" className="block truncate text-sm font-medium text-primary"><bdi>{l.clientName}</bdi></span>
                             <span className="block truncate text-xs text-muted">
                               {l.clientNumber} · {l.interestType} ·{" "}
-                              {l.assignedToName ? <span className="text-warning-700 dark:text-amber-300">{l.assignedToName}</span> : <span className="text-success-700 dark:text-emerald-300">Unassigned</span>}
+                              {l.assignedToName ? <span className="text-warning-700 dark:text-amber-300"><bdi>{l.assignedToName}</bdi></span> : <span className="text-success-700 dark:text-emerald-300">Unassigned</span>}
                             </span>
                           </span>
                         </label>

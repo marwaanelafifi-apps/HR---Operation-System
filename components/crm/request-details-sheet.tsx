@@ -27,7 +27,7 @@ export function RequestDetailsSheet({
         {req && (
           <>
             <header className="border-b border-border px-5 py-4 pr-12 sm:px-6">
-              <SheetTitle className="text-lg font-semibold leading-snug text-primary">{req.clientName}</SheetTitle>
+              <SheetTitle className="text-lg font-semibold leading-snug text-primary"><bdi>{req.clientName}</bdi></SheetTitle>
               <SheetDescription className="mt-1 text-sm text-secondary">Client request · {fmtWeekdayDateYear(req.date)}</SheetDescription>
             </header>
 
@@ -72,7 +72,7 @@ export function RequestDetailsSheet({
               <section className="space-y-2">
                 <h3 className="text-sm font-semibold text-primary">Feedback</h3>
                 {req.feedback
-                  ? <p className="whitespace-pre-line rounded-md bg-brand-25 px-3 py-2.5 text-sm leading-6 text-primary dark:bg-slate-800" dir="auto">{req.feedback}</p>
+                  ? <p dir="auto" className="whitespace-pre-line rounded-md bg-brand-25 px-3 py-2.5 text-sm leading-6 text-primary dark:bg-slate-800 text-start">{req.feedback}</p>
                   : <p className="text-sm text-muted">No feedback recorded</p>}
               </section>
             </div>

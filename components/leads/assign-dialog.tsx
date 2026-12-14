@@ -82,7 +82,7 @@ export function AssignModal({ lead, identity, onDone, onClose }: { lead: Lead; i
                 {nameInitials(emp.name)}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{emp.name}</p>
+                <p className="text-sm font-medium text-slate-800 dark:text-slate-100"><bdi>{emp.name}</bdi></p>
                 <p className="text-xs font-medium text-brand-700 dark:text-brand-300">{emp.role}</p>
               </div>
               <div className={cn("h-4 w-4 shrink-0 rounded-full border-2 transition-all",

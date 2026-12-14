@@ -34,7 +34,7 @@ export function RequestsDetail({ requests, target }: { requests: CRMRequest[]; t
             <div key={r.id} className={`px-3 py-2.5 text-xs ${i < requests.length - 1 ? "border-b border-border" : ""}`}>
               <div className="mb-1 flex items-center gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700 dark:bg-brand-800 dark:text-brand-300">{i + 1}</span>
-                <span className="font-semibold text-primary">{r.clientName}</span>
+                <span className="font-semibold text-primary"><bdi>{r.clientName}</bdi></span>
                 <span className="text-muted">·</span>
                 <span className="text-secondary">{r.clientNumber}</span>
               </div>
@@ -85,7 +85,7 @@ export function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; d
               <div key={m.id} className={`p-4 text-xs ${i < meetings.length - 1 ? "border-b border-border" : ""}`}>
                 <div className="flex items-center gap-2">
                   <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-bold text-brand-700 dark:bg-brand-800 dark:text-brand-300">{i + 1}</span>
-                  <span className="font-semibold text-primary">{m.clientName}</span>
+                  <span className="font-semibold text-primary"><bdi>{m.clientName}</bdi></span>
                   {m.startedAt && !m.closed && (
                     <a href={`/tracking/${m.id}`} target="_blank" rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2 py-0.5 text-[10px] font-semibold text-white hover:bg-emerald-700">
@@ -105,7 +105,7 @@ export function MeetingsDetail({ meetings, done }: { meetings: VisitRequest[]; d
                   </div>
                 </div>
                 <dl className="ml-7 mt-2 grid grid-cols-2 gap-x-4 gap-y-1.5">
-                  {m.projectName && <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Project</dt><dd className="font-medium text-primary">{m.projectName}</dd></div>}
+                  {m.projectName && <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Project</dt><dd className="font-medium text-primary"><bdi>{m.projectName}</bdi></dd></div>}
                   {m.zone && <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Zone</dt><dd className="font-medium text-primary">{m.zone}</dd></div>}
                   {m.time && <div className="flex gap-1.5"><dt className="shrink-0 text-muted">Time</dt><dd className="font-medium text-primary">{m.time}</dd></div>}
                   {m.meetingLocation && (

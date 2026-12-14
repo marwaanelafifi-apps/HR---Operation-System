@@ -159,7 +159,7 @@ export function SalesTargetWorkspace({ embedded = false }: { embedded?: boolean 
                 {visible.map(r => (
                   <TableRow key={r.employeeId}>
                     <TableCell className="tabular-nums text-muted">{r.achieved > 0 ? r.rank : <span aria-label="Not ranked yet">—</span>}</TableCell>
-                    <TableCell className="font-medium text-primary">{r.employeeName}</TableCell>
+                    <TableCell className="font-medium text-primary"><bdi>{r.employeeName}</bdi></TableCell>
                     <TableCell>
                       <div className="flex items-center gap-3">
                         <ProgressBar pct={r.pct} label={`${r.employeeName}, ${title}`} />

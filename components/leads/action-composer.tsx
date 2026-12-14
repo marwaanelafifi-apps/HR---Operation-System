@@ -273,7 +273,7 @@ export function AddActionModal({ lead, identity, onDone, onClose, onFirstAction 
                   placeholder={isMeeting ? "e.g. client interested, showed unit A3, follow-up call scheduled…" : (selectedMeta ? `e.g. ${selectedMeta.desc.toLowerCase()}…` : "Write your comment…")}
                   className={cn("w-full resize-none rounded-xl border px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-700/30 dark:bg-slate-800 dark:text-slate-100 dark:placeholder-slate-500",
                     errors.comment ? "border-rose-400" : "border-slate-200 dark:border-slate-700")} />
-                {errors.comment && <p className="mt-1 text-xs text-rose-500">{errors.comment}</p>}
+                {errors.comment && <p className="mt-1 text-xs text-rose-500"><bdi>{errors.comment}</bdi></p>}
               </div>
             )}
           </div>

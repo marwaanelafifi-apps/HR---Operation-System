@@ -16,6 +16,8 @@ export const Textarea = forwardRef<HTMLTextAreaElement, TextareaHTMLAttributes<H
         className,
       )}
       ref={ref}
+      // Typed Arabic (notes, reasons, messages) reads right-to-left on its own; the UI stays English.
+      dir="auto"
       {...props}
     />
   ),

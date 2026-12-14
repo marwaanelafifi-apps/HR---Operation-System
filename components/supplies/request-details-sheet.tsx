@@ -67,7 +67,7 @@ export function RequestDetailsSheet({ req, onOpenChange, canManage, canViewCost,
               <SheetDescription>{itemsSummary(req.items, 3)}</SheetDescription>
             </SheetHeader>
             <dl className="mt-5 grid grid-cols-2 gap-4">
-              {showRequester && <Fact label="Requested by">{req.employeeName}<span className="block text-xs text-muted">{req.employeeRole}</span></Fact>}
+              {showRequester && <Fact label="Requested by"><bdi>{req.employeeName}</bdi><span className="block text-xs text-muted">{req.employeeRole}</span></Fact>}
               <Fact label="Sent">{fmtDateGB(req.createdAt)}<span className="block text-xs tabular-nums text-muted">{fmtTimeShort(req.createdAt)}</span></Fact>
               <Fact label="Urgency"><UrgencyChip urgency={req.urgency} /></Fact>
               <Fact label="Status">
@@ -91,7 +91,7 @@ export function RequestDetailsSheet({ req, onOpenChange, canManage, canViewCost,
               {req.items.map((it, i) => (
                 <li key={i} className="flex items-start justify-between gap-3 px-3 py-2.5">
                   <div className="min-w-0">
-                    <p className="text-sm font-medium text-primary" dir="auto">{it.name}</p>
+                    <p className="text-sm font-medium text-primary" dir="auto"><bdi>{it.name}</bdi></p>
                     {it.notes && <p className="mt-0.5 text-xs text-secondary" dir="auto">{it.notes}</p>}
                   </div>
                   <span className="shrink-0 text-sm tabular-nums text-secondary">× {it.quantity || "1"}</span>

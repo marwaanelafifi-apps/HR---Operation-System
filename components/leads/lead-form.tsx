@@ -130,7 +130,7 @@ export function LeadForm({ identity, editLead, onSave, onClose }: { identity: Le
         {!isEdit && (
           <div className="border-t border-slate-100 px-5 py-3 dark:border-slate-700">
             <p className="text-xs text-slate-400">
-              Submitting as <span className="font-medium text-slate-600 dark:text-slate-300">{identity.employeeName}</span>
+              Submitting as <span className="font-medium text-slate-600 dark:text-slate-300"><bdi>{identity.employeeName}</bdi></span>
               {" · "}<span className="font-medium text-brand-700 dark:text-brand-300">{identity.team}</span>
             </p>
           </div>

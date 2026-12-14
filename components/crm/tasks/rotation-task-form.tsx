@@ -135,7 +135,7 @@ export function RotationTaskForm({ date, onDone }: { date: string; onDone: () =>
                 <label key={emp.id} className={`flex cursor-pointer items-center gap-3 rounded-xl border p-3 transition ${selected.includes(emp.id) ? "border-brand-700 bg-brand-50 dark:border-brand-600 dark:bg-brand-900" : "border-brand-100 bg-white hover:border-brand-200 dark:border-slate-700 dark:bg-slate-900"}`}>
                   <input type="checkbox" checked={selected.includes(emp.id)} onChange={() => toggle(emp.id)} className="h-4 w-4 rounded accent-brand-700" />
                   <div>
-                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{emp.name}</p>
+                    <p className="text-sm font-medium text-slate-900 dark:text-slate-100"><bdi>{emp.name}</bdi></p>
                     <p className="text-xs text-slate-400">{emp.role}</p>
                   </div>
                 </label>

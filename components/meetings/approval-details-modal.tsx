@@ -18,7 +18,7 @@ export function ApprovalDetailsDialog({ req, onClose }: { req: VisitRequest; onC
             <KindTag kind={requestKind(req)} />
             <StatusPill status={pill.label} tone={pill.tone} />
           </div>
-          <DialogTitle className="mt-2 text-lg leading-snug">{req.projectName}</DialogTitle>
+          <DialogTitle className="mt-2 text-lg leading-snug"><bdi>{req.projectName}</bdi></DialogTitle>
           <DialogDescription className="mt-1">{req.employeeName} · {req.employeeRole}</DialogDescription>
         </header>
         <div className="flex-1 space-y-4 overflow-y-auto px-5 py-5 sm:px-6">

@@ -21,7 +21,7 @@ function MessagePreview({ text }: { text: string }) {
   return (
     <div className="rounded-md border border-border bg-brand-25 p-3 dark:bg-slate-900">
       <p className="mb-1.5 text-xs font-medium text-muted">WhatsApp message preview</p>
-      <p className="max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-secondary">{text}</p>
+      <p dir="auto" className="max-h-48 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-secondary text-start">{text}</p>
     </div>
   );
 }

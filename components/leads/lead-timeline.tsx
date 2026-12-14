@@ -161,7 +161,7 @@ export function LeadTimeline({ lead, identity, actions, notes, stageChanges, onA
                             className="rounded p-0.5 text-muted hover:text-danger-500"><Trash2 className="h-3 w-3" /></button>
                         )}
                       </div>
-                      <p className="text-sm text-secondary">{note.comment}</p>
+                      <p className="text-sm text-secondary"><bdi>{note.comment}</bdi></p>
                     </div>
                   </div>
                 );
@@ -183,7 +183,7 @@ export function LeadTimeline({ lead, identity, actions, notes, stageChanges, onA
                         </span>
                         <span className="ml-auto text-[10px] text-muted">{fmtDateTime(a.createdAt)}</span>
                       </div>
-                      {a.comment && <p className="mb-2 text-sm text-secondary">{a.comment}</p>}
+                      {a.comment && <p className="mb-2 text-sm text-secondary"><bdi>{a.comment}</bdi></p>}
                       <p className="text-[10px] text-muted">Next action: {fmtDateGB(a.stageDate)}</p>
 
                       {a.replies.length > 0 && (
@@ -198,7 +198,7 @@ export function LeadTimeline({ lead, identity, actions, notes, stageChanges, onA
                                   <span className="text-xs font-medium text-primary">{r.createdByName}</span>
                                   <span className="ml-auto text-[10px] text-muted">{fmtDateTime(r.createdAt)}</span>
                                 </div>
-                                <p className="text-xs text-secondary">{r.comment}</p>
+                                <p className="text-xs text-secondary"><bdi>{r.comment}</bdi></p>
                               </div>
                             </div>
                           ))}

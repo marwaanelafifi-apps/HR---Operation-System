@@ -48,7 +48,7 @@ export function SubmitDealFromLead({
             <Info className="h-5 w-5 text-amber-500" />
             <h3 className="font-semibold text-slate-900 dark:text-white">Deal already submitted</h3>
           </div>
-          <p className="text-sm text-slate-500">A deal for <strong>{lead.clientName}</strong> was already submitted ({existing.projectName}). Status: <span className="font-medium">{existing.dealStatus}</span>.</p>
+          <p className="text-sm text-slate-500">A deal for <strong><bdi>{lead.clientName}</bdi></strong> was already submitted ({existing.projectName}). Status: <span className="font-medium">{existing.dealStatus}</span>.</p>
           <div className="mt-4 flex justify-end">
             <Button variant="outline" onClick={onClose}>Close</Button>
           </div>
@@ -92,7 +92,7 @@ export function SubmitDealFromLead({
             <h2 className="text-lg font-semibold text-slate-900 dark:text-white">
               {isResubmit ? "Resubmit Deal" : "Submit Deal for Approval"}
             </h2>
-            <p className="mt-0.5 text-sm text-slate-500">{lead.clientName}</p>
+            <p className="mt-0.5 text-sm text-slate-500"><bdi>{lead.clientName}</bdi></p>
           </div>
           <button onClick={onClose} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800"><X className="h-5 w-5" /></button>
         </div>
@@ -172,7 +172,7 @@ export function CreateDealFromLead({ lead, onSave, onClose }: { lead: Lead; onSa
             <Info className="h-5 w-5 text-amber-500" />
             <h3 className="font-semibold text-slate-900 dark:text-white">Deal already exists</h3>
           </div>
-          <p className="text-sm text-slate-500">A deal for <strong>{lead.clientName}</strong> was already created ({existing.projectName}).</p>
+          <p className="text-sm text-slate-500">A deal for <strong><bdi>{lead.clientName}</bdi></strong> was already created ({existing.projectName}).</p>
           <div className="mt-4 flex justify-end gap-2">
             <Button variant="outline" onClick={onClose}>Close</Button>
           </div>

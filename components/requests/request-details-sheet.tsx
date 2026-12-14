@@ -66,7 +66,7 @@ export function RequestDetailsSheet({ item, onOpenChange, actions, context, show
               {rowsFor(item).filter(([, v]) => v).map(([k, v]) => (
                 <div key={k} className={k === "Reason" || k === "Purpose" || k === "Note" ? "sm:col-span-2" : undefined}>
                   <dt className="text-xs font-medium text-muted">{k}</dt>
-                  <dd className="mt-0.5 whitespace-pre-wrap text-sm text-primary" dir="auto">{v}</dd>
+                  <dd dir="auto" className="mt-0.5 whitespace-pre-wrap text-sm text-primary text-start">{v}</dd>
                 </div>
               ))}
               {item.data.decisionNote && (

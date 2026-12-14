@@ -53,8 +53,8 @@ export function FailedMessage({ msg, error, onDismiss }: { msg: ChatMessage; err
     <div className="flex justify-end">
       <div className="flex max-w-[85%] flex-col items-end gap-1 sm:max-w-[70%]">
         <div className="rounded-xl border border-dashed border-rose-300 bg-surface-card px-3 py-2 text-sm leading-relaxed text-primary dark:border-rose-800">
-          {msg.text && <p className="whitespace-pre-wrap break-words">{msg.text}</p>}
-          {msg.attachment && <p className="text-xs text-secondary">Attachment: {msg.attachment.name}</p>}
+          {msg.text && <p dir="auto" className="whitespace-pre-wrap break-words text-start">{msg.text}</p>}
+          {msg.attachment && <p className="text-xs text-secondary">Attachment: <bdi>{msg.attachment.name}</bdi></p>}
         </div>
         <div role="alert" className="flex items-start gap-1.5 px-1 text-xs text-danger-700 dark:text-rose-300">
           <AlertCircle aria-hidden className="mt-0.5 h-3.5 w-3.5 shrink-0" />

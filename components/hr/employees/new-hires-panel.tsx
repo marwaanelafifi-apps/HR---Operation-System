@@ -49,7 +49,7 @@ export function NewHiresPanel() {
               <span className="flex min-w-0 flex-1 items-center gap-3">
                 <EmployeeAvatar emp={emp} className="h-8 w-8 text-xs" />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-semibold text-primary">{emp.name}</span>
+                  <span className="block truncate text-sm font-semibold text-primary"><bdi>{emp.name}</bdi></span>
                   <span className="block truncate text-xs text-muted">{emp.role}{emp.department ? ` · ${emp.department}` : ""}</span>
                 </span>
               </span>

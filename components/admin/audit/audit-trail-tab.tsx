@@ -91,7 +91,7 @@ export function AuditTrailTab() {
                     <TableRow key={e.id}>
                       <TableCell className="whitespace-nowrap text-secondary">{auditWhen(e.at)}</TableCell>
                       <TableCell><CategoryPill c={e.category} /></TableCell>
-                      <TableCell className={cn("font-medium", TONE[auditTone(e.action)])}>{e.description}</TableCell>
+                      <TableCell className={cn("font-medium", TONE[auditTone(e.action)])}><bdi>{e.description}</bdi></TableCell>
                       <TableCell className="text-secondary">{e.actorName ?? "—"}</TableCell>
                       <TableCell>
                         {e.subjectName && <span className="block text-primary">{e.subjectName}</span>}
@@ -110,7 +110,7 @@ export function AuditTrailTab() {
                     <CategoryPill c={e.category} />
                     <span className="text-xs text-muted">{auditWhen(e.at)}</span>
                   </div>
-                  <p className={cn("mt-1.5 text-sm font-medium", TONE[auditTone(e.action)])}>{e.description}</p>
+                  <p className={cn("mt-1.5 text-sm font-medium", TONE[auditTone(e.action)])}><bdi>{e.description}</bdi></p>
                   <p className="mt-0.5 text-xs text-secondary">
                     {[e.actorName && `By ${e.actorName}`, e.subjectName, e.details].filter(Boolean).join(" · ") || "—"}
                   </p>

@@ -63,11 +63,11 @@ export function ConversationList({ loading, conversations, hasAny, myId, activeI
                     {c.kind === "group" ? <GroupAvatar size="md" /> : <MiniAvatar name={name} size="md" />}
                     <span className="min-w-0 flex-1">
                       <span className="flex items-baseline justify-between gap-2">
-                        <span className={cn("truncate text-sm", unread > 0 ? "font-semibold text-primary" : "font-medium text-primary")}>{name}</span>
+                        <span className={cn("truncate text-left text-sm", unread > 0 ? "font-semibold text-primary" : "font-medium text-primary")} dir="auto">{name}</span>
                         {time && <span className={cn("shrink-0 text-xs tabular-nums", unread > 0 ? "font-semibold text-brand-700 dark:text-brand-300" : "text-muted")}>{time}</span>}
                       </span>
                       <span className="mt-0.5 flex items-center justify-between gap-2">
-                        <span className={cn("truncate text-sm", unread > 0 ? "text-primary" : "text-secondary", !c.lastMessageAt && "italic")}>{conversationPreview(c, myId)}</span>
+                        <span className={cn("truncate text-left text-sm", unread > 0 ? "text-primary" : "text-secondary", !c.lastMessageAt && "italic")} dir="auto">{conversationPreview(c, myId)}</span>
                         {unread > 0 && (
                           <span aria-hidden className="min-w-[1.25rem] shrink-0 rounded-full bg-brand-700 px-1.5 py-0.5 text-center text-xs font-semibold tabular-nums text-white">
                             {unreadLabel(unread)}

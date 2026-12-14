@@ -49,7 +49,7 @@ export function SuppliesTable({ rows, showRequester, canManage, canViewCost, onO
               </TableCell>
               {showRequester && (
                 <TableCell className="whitespace-nowrap">
-                  <p className="font-medium text-primary">{r.employeeName}</p>
+                  <p className="font-medium text-primary"><bdi>{r.employeeName}</bdi></p>
                   <p className="text-xs text-muted">{r.employeeRole}</p>
                 </TableCell>
               )}

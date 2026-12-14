@@ -58,7 +58,7 @@ export function Lightbox({ preview, onClose }: { preview: PreviewItem | null; on
         {preview && (
           <>
             <DialogHeader className="pr-8">
-              <DialogTitle className="truncate text-base">{preview.title}</DialogTitle>
+              <DialogTitle className="truncate text-base"><bdi>{preview.title}</bdi></DialogTitle>
               <DialogDescription className="sr-only">Full-size preview with a download button.</DialogDescription>
             </DialogHeader>
             <div className="min-h-0 flex-1 overflow-auto rounded-md bg-slate-100 p-2 dark:bg-slate-900">

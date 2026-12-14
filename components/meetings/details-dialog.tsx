@@ -114,7 +114,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch, readOnly = false }:
       <DialogContent className="flex max-h-[90vh] w-[calc(100%-2rem)] max-w-lg flex-col gap-0 overflow-hidden p-0">
         <header className="border-b border-border px-5 py-4 pr-12 sm:px-6">
           <StatusPill status={status.label} tone={status.tone} />
-          <DialogTitle className="mt-2 text-lg leading-snug">{visit.projectName}</DialogTitle>
+          <DialogTitle className="mt-2 text-lg leading-snug"><bdi>{visit.projectName}</bdi></DialogTitle>
           <DialogDescription className="mt-1">{friendlyDate(visit.date)} · {timeLabel(visit.time)} · {visit.zone}</DialogDescription>
         </header>
 
@@ -134,7 +134,7 @@ export function DetailsDialog({ visit, onClose, onStopWatch, readOnly = false }:
 
           {readOnly && (
             <Group title="Sales agent">
-              <p className="text-sm text-primary">{visit.employeeName}</p>
+              <p className="text-sm text-primary"><bdi>{visit.employeeName}</bdi></p>
             </Group>
           )}
 
@@ -170,9 +170,9 @@ export function DetailsDialog({ visit, onClose, onStopWatch, readOnly = false }:
             ]} />
           </Group>
 
-          {visit.notes && <Group title="Request notes"><Note>{visit.notes}</Note></Group>}
+          {visit.notes && <Group title="Request notes"><Note><bdi>{visit.notes}</bdi></Note></Group>}
           {visit.decisionNote && <Group title="Decision note"><Note>{visit.decisionNote}</Note></Group>}
-          {visit.outcomeNotes && <Group title="Outcome"><Note tone="success">{visit.outcomeNotes}</Note></Group>}
+          {visit.outcomeNotes && <Group title="Outcome"><Note tone="success"><bdi>{visit.outcomeNotes}</bdi></Note></Group>}
 
           {closeMode === "choose" && (
             <Group title="How are you checking out?">

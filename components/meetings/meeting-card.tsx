@@ -92,7 +92,7 @@ export function MeetingCard({ v, actions, device }: { v: VisitRequest; actions: 
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="text-xs font-semibold tabular-nums text-secondary sm:hidden">{timeLabel(v.time)}</p>
-            <h3 className="truncate text-base font-semibold text-primary">{v.projectName}</h3>
+            <h3 className="truncate text-base font-semibold text-primary"><bdi>{v.projectName}</bdi></h3>
           </div>
           <StatusPill status={status.label} tone={status.tone} className="shrink-0" />
         </div>

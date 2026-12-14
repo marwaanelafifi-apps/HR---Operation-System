@@ -43,7 +43,7 @@ export function UserMenu({ collapsed, onSignOut }: { collapsed: boolean; onSignO
       {!collapsed && (
         <>
           <span className="min-w-0 flex-1 leading-tight">
-            <span className="block truncate text-sm font-semibold text-white">{identity.employeeName}</span>
+            <span className="block truncate text-sm font-semibold text-white"><bdi>{identity.employeeName}</bdi></span>
             <span className="block truncate text-xs text-brand-300">{identity.employeeRole}</span>
           </span>
           <ChevronsUpDown aria-hidden className="h-4 w-4 shrink-0 text-brand-300" />
@@ -63,7 +63,7 @@ export function UserMenu({ collapsed, onSignOut }: { collapsed: boolean; onSignO
 
       <DropdownMenuContent side={collapsed ? "right" : "top"} align={collapsed ? "end" : "start"} className="w-64">
         <DropdownMenuLabel className="font-normal">
-          <span className="block truncate text-sm font-semibold text-primary">{identity.employeeName}</span>
+          <span className="block truncate text-sm font-semibold text-primary"><bdi>{identity.employeeName}</bdi></span>
           <span className="block truncate text-xs text-muted">{identity.employeeRole} · {identity.department}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
@@ -82,7 +82,7 @@ export function UserMenu({ collapsed, onSignOut }: { collapsed: boolean; onSignO
                 <DropdownMenuItem key={emp.id} onSelect={() => saveIdentity(emp.id)} className="gap-2.5">
                   <Avatar name={emp.name} className="h-6 w-6 text-[10px]" />
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate">{emp.name}</span>
+                    <span className="block truncate"><bdi>{emp.name}</bdi></span>
                     <span className="block truncate text-xs text-muted">{emp.role}</span>
                   </span>
                   {emp.id === identity.employeeId && <Check aria-label="Current" className="h-4 w-4 text-brand-700 dark:text-brand-300" />}

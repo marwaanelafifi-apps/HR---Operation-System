@@ -59,7 +59,7 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
             <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-semibold text-primary">{ex.title}</h3>
+                  <h3 className="text-base font-semibold text-primary"><bdi>{ex.title}</bdi></h3>
                   <StatusPill status={STATE_PILL[state].label} tone={STATE_PILL[state].tone} />
                 </div>
                 <p className="mt-1 flex items-center gap-1.5 text-sm text-secondary">
@@ -138,7 +138,7 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
                   {ex.questions.map((q, qi) => (
                     <li key={qi} className="p-3">
                       <p className="text-sm font-medium text-primary"><span className="tabular-nums text-muted">{qi + 1}.</span> {q.question}</p>
-                      <p className="mt-1 whitespace-pre-wrap text-sm text-secondary">{q.answer || <span className="italic text-muted">No answer provided</span>}</p>
+                      <p dir="auto" className="mt-1 whitespace-pre-wrap text-sm text-secondary text-start">{q.answer || <span className="italic text-muted">No answer provided</span>}</p>
                     </li>
                   ))}
                 </ol>
@@ -148,7 +148,7 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
             {ex.completedAt && ex.score && (
               <div className="mt-3 rounded-md bg-success-50 p-3 dark:bg-emerald-950">
                 <p className="text-sm font-semibold text-success-700 dark:text-emerald-300">Score: {ex.score}</p>
-                {ex.notes && <p className="mt-1 text-sm text-primary">{ex.notes}</p>}
+                {ex.notes && <p className="mt-1 text-sm text-primary"><bdi>{ex.notes}</bdi></p>}
               </div>
             )}
           </article>

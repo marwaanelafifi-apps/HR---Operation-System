@@ -157,7 +157,7 @@ export function AllMonthView({
               {sortedRows.map(({ emp, reqTotal, reqTarget, meetingsDone, workdays, knowledgeTotal, knowledgeTarget, tasksDone, tasksTotal, adj, target, dealsCount, callsTotal }) => (
                 <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-brand-25 dark:hover:bg-slate-800/50">
                   <td className="px-5 py-3">
-                    <p className="font-semibold text-primary">{emp.name}</p>
+                    <p className="font-semibold text-primary"><bdi>{emp.name}</bdi></p>
                     <p className="text-xs text-muted">{emp.role}</p>
                   </td>
                   <td className="px-5 py-3">
@@ -263,7 +263,7 @@ export function AllDayView({ date, onEmpClick }: { date: string; onEmpClick: (em
               return (
                 <tr key={emp.id} onClick={() => onEmpClick(emp.id)} className="cursor-pointer transition hover:bg-brand-25 dark:hover:bg-slate-800/50">
                   <td className="px-3 py-2.5">
-                    <p className="text-sm font-semibold text-primary">{emp.name}</p>
+                    <p className="text-sm font-semibold text-primary"><bdi>{emp.name}</bdi></p>
                     <p className="text-[11px] text-muted">{emp.role}</p>
                   </td>
                   <td className="px-3 py-2.5">

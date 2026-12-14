@@ -88,7 +88,7 @@ export function AdminPanel() {
 
         {tabs.map(t => (
           <TabsContent key={t.key} value={t.key} className="mt-0">
-            <p className="mb-5 text-sm text-secondary">{t.description}</p>
+            <p className="mb-5 text-sm text-secondary"><bdi>{t.description}</bdi></p>
             {PANELS[t.key]()}
           </TabsContent>
         ))}

@@ -75,7 +75,7 @@ export function ProfileHeader({ emp, hrView, isSelf, canManageLogins, showCode, 
             </button>
           ) : <EmployeeAvatar emp={emp} className="h-16 w-16 rounded-xl text-xl sm:h-20 sm:w-20" />}
           <div className="min-w-0">
-            <Heading className="text-xl font-semibold tracking-tight text-primary sm:text-2xl" dir="auto">{emp.name}</Heading>
+            <Heading className="text-xl font-semibold tracking-tight text-primary sm:text-2xl" dir="auto"><bdi>{emp.name}</bdi></Heading>
             <p className="mt-0.5 text-sm text-secondary">
               {[emp.title, emp.department, showCode ? emp.employeeCode : undefined].filter(Boolean).join(" · ") || "No job title yet"}
             </p>

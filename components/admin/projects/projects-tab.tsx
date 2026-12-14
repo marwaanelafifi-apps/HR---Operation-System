@@ -86,7 +86,7 @@ export function KnowledgeSubmissionsTab() {
                           {assessmentFields(a).map(f => (
                             <div key={f.label} className="min-w-0">
                               <dt className="text-xs font-semibold text-secondary">{f.label}</dt>
-                              <dd className="whitespace-pre-line break-words text-primary">{f.value}</dd>
+                              <dd dir="auto" className="whitespace-pre-line break-words text-primary text-start">{f.value}</dd>
                             </div>
                           ))}
                         </dl>

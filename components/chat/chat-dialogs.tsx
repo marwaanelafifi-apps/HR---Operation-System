@@ -56,7 +56,7 @@ export function NewChatDialog({ open, onOpenChange, onSelect }: {
                 className="flex min-h-12 w-full items-center gap-3 rounded-md px-2 py-2 text-left hover:bg-brand-25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-600 dark:hover:bg-slate-800">
                 <MiniAvatar name={e.name} />
                 <span className="min-w-0">
-                  <span className="block truncate text-sm font-medium text-primary">{e.name}</span>
+                  <span className="block truncate text-sm font-medium text-primary"><bdi>{e.name}</bdi></span>
                   <span className="block truncate text-xs text-secondary">{e.role} · {e.department}</span>
                 </span>
               </button>
@@ -125,7 +125,7 @@ export function GroupDialog({ open, onOpenChange, initial, onConfirm }: {
                     <label htmlFor={id} className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
                       <MiniAvatar name={e.name} size="xs" />
                       <span className="min-w-0">
-                        <span className="block truncate text-sm text-primary">{e.name}</span>
+                        <span className="block truncate text-sm text-primary"><bdi>{e.name}</bdi></span>
                         <span className="block truncate text-xs text-secondary">{e.role}</span>
                       </span>
                     </label>

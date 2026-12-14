@@ -123,7 +123,7 @@ export function LeadInfoPanel({
         {lead.assignedToName && (
           <div className="flex items-center gap-2 rounded-lg border border-warning-200 bg-warning-50 px-3 py-2 text-xs dark:border-warning-700/40 dark:bg-warning-500/5">
             <UserCircle2 className="h-3.5 w-3.5 shrink-0 text-warning-700 dark:text-warning-500" />
-            <span className="text-warning-700 dark:text-warning-500 font-medium">{lead.assignedToName}</span>
+            <span className="text-warning-700 dark:text-warning-500 font-medium"><bdi>{lead.assignedToName}</bdi></span>
             {lead.assignedByName && <span className="text-warning-700/60 dark:text-warning-500/60">by {lead.assignedByName}</span>}
             {lead.assignedAt && <span className="ml-auto text-warning-700/60 dark:text-warning-500/60">{fmtDateTime(lead.assignedAt)}</span>}
           </div>
@@ -144,7 +144,7 @@ export function LeadInfoPanel({
         {lead.notes && (
           <div className="mt-4 border-t border-border pt-3">
             <dt className="text-[10px] font-semibold uppercase tracking-wide text-muted">Notes</dt>
-            <dd className="mt-0.5 text-sm text-secondary">{lead.notes}</dd>
+            <dd className="mt-0.5 text-sm text-secondary"><bdi>{lead.notes}</bdi></dd>
           </div>
         )}
       </div>

@@ -94,7 +94,7 @@ export function RequestFormDialog({ open, onOpenChange, onSubmitted }: {
                       <Input id={`supply-item-${i}-name`} value={it.name} onChange={ev => update(i, "name", ev.target.value)}
                         placeholder="e.g. A4 paper" aria-invalid={!!e.name} aria-describedby={e.name ? `supply-item-${i}-name-err` : undefined}
                         className="mt-1" />
-                      {e.name && <p id={`supply-item-${i}-name-err`} className="mt-1 text-xs text-danger-700 dark:text-rose-300">{e.name}</p>}
+                      {e.name && <p id={`supply-item-${i}-name-err`} className="mt-1 text-xs text-danger-700 dark:text-rose-300"><bdi>{e.name}</bdi></p>}
                     </div>
                     <div className="w-24 shrink-0">
                       <label htmlFor={`supply-item-${i}-qty`} className="text-xs font-medium text-secondary">Quantity</label>

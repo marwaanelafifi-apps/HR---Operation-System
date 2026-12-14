@@ -122,7 +122,7 @@ export function Composer({ placeholder, recipient, onSend, hideHint = false }: {
               ? <Mic aria-hidden className="h-5 w-5 shrink-0 text-brand-700 dark:text-brand-300" />
               : <FileText aria-hidden className="h-5 w-5 shrink-0 text-brand-700 dark:text-brand-300" />}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-primary">{pending.name}</p>
+            <p className="truncate text-sm font-medium text-primary"><bdi>{pending.name}</bdi></p>
             <p className="text-xs text-secondary">{fmtBytes(pending.size)} · sent with your next message</p>
           </div>
           <Button variant="ghost" size="icon" className={iconBtn} aria-label={`Remove ${pending.name}`} onClick={() => setPending(null)}>

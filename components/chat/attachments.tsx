@@ -63,7 +63,7 @@ export function AttachmentBubble({ att, mine, onOpenImage }: { att: ChatAttachme
         mine ? "bg-brand-800 hover:bg-brand-900" : "bg-surface-card hover:bg-brand-25 dark:hover:bg-slate-800")}>
       <FileText aria-hidden className={cn("h-5 w-5 shrink-0", mine ? "text-white" : "text-brand-700 dark:text-brand-300")} />
       <span className="min-w-0">
-        <span className={cn("block truncate text-sm font-medium", mine ? "text-white" : "text-primary")}>{att.name}</span>
+        <span className={cn("block truncate text-sm font-medium", mine ? "text-white" : "text-primary")}><bdi>{att.name}</bdi></span>
         <span className={cn("block text-xs", mine ? "text-white" : "text-secondary")}>{fmtBytes(att.size)} · Download</span>
       </span>
     </a>

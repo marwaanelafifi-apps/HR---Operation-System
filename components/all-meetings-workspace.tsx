@@ -136,7 +136,7 @@ export function AllMeetingsWorkspace() {
                         <p className="font-medium tabular-nums text-primary">{fmtDatePadded(m.date)}</p>
                         <p className="text-xs tabular-nums text-muted">{m.time ? timeLabel(m.time) : "—"}</p>
                       </TableCell>
-                      <TableCell className="whitespace-nowrap text-primary">{m.employeeName}</TableCell>
+                      <TableCell className="whitespace-nowrap text-primary"><bdi>{m.employeeName}</bdi></TableCell>
                       <TableCell className="max-w-[16rem]">
                         <ClientContact name={m.clientName} number={m.clientNumber} size="sm" />
                       </TableCell>
@@ -172,7 +172,7 @@ export function AllMeetingsWorkspace() {
                     <span className="text-xs tabular-nums text-muted">{fmtDatePadded(m.date)}{m.time ? ` · ${timeLabel(m.time)}` : ""}</span>
                   </div>
                   <h3 className="mt-2 text-base font-semibold text-primary">{m.projectName || "—"}</h3>
-                  <p className="text-sm text-secondary">{m.employeeName}</p>
+                  <p className="text-sm text-secondary"><bdi>{m.employeeName}</bdi></p>
                   <div className="mt-3 space-y-1.5">
                     <ClientContact name={m.clientName} number={m.clientNumber} size="sm" />
                     <MeetingPlace zone={m.zone || "—"} location={m.meetingLocation} />

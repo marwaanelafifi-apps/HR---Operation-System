@@ -45,7 +45,7 @@ export function EquipmentSection({ employeeId, employeeName, hrView, viewerName 
           {items.map(item => (
             <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
               <div className="min-w-0">
-                <p className="font-medium text-primary">{item.name}</p>
+                <p className="font-medium text-primary"><bdi>{item.name}</bdi></p>
                 <p className="text-sm text-secondary">{item.serialOrCode && <span className="tabular-nums">{item.serialOrCode} · </span>}Assigned {fmtDateGB(item.assignedAt)} by {item.assignedBy}</p>
               </div>
               {hrView && <Button variant="outline" size="sm" onClick={() => setReturning(item)}><Undo2 aria-hidden className="h-4 w-4" /> Mark returned</Button>}

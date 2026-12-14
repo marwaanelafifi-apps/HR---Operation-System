@@ -78,7 +78,7 @@ function BestBoard({
                 <div className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[9px] font-bold text-white ${avatarBg(e.name)}`}>
                   {nameInitials(e.name)}
                 </div>
-                <span className={`flex-1 truncate text-xs font-medium ${isFirst ? "text-primary" : "text-secondary"}`}>{e.name}</span>
+                <span className={`flex-1 truncate text-xs font-medium ${isFirst ? "text-primary" : "text-secondary"}`}><bdi>{e.name}</bdi></span>
                 {maxScore > 0 && (
                   <div className="hidden w-10 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800 sm:block" style={{ height: "4px" }}>
                     <div className={`h-full rounded-full ${isFirst ? "bg-amber-400" : "bg-slate-300 dark:bg-slate-600"}`}

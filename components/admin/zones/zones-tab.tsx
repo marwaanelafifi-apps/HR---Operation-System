@@ -52,7 +52,7 @@ export function ZonesTab() {
           {zones.map(z => (
             <li key={z.id} className="flex items-center gap-3 px-4 py-2.5">
               <MapPin className="h-4 w-4 shrink-0 text-muted" aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium text-primary">{z.name}</span>
+              <span className="min-w-0 flex-1 truncate text-sm font-medium text-primary"><bdi>{z.name}</bdi></span>
               <span className="text-xs text-muted">{z.active ? "Offered" : "Hidden"}</span>
               <Switch checked={z.active} onCheckedChange={v => setZones(zones.map(x => x.id === z.id ? { ...x, active: v } : x))} aria-label={`Offer ${z.name}`} />
               <Button variant="ghost" size="icon" className="h-9 w-9 text-muted hover:text-danger-700" onClick={() => setDeleting(z)} aria-label={`Delete ${z.name}`}>

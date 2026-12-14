@@ -216,7 +216,7 @@ export function CRMTasksWorkspace() {
                         <span className={`absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full text-[8px] font-bold ${task.done ? "bg-success-500 text-white" : task.priority ? "bg-warning-500 text-white" : "bg-slate-200 text-slate-500 dark:bg-slate-700 dark:text-slate-300"}`}>{task.num}</span>
                       </div>
                       <div className="min-w-0">
-                        <p className={`text-sm font-semibold leading-tight ${task.done ? "text-muted line-through" : "text-primary"}`}>{task.title}</p>
+                        <p className={`text-sm font-semibold leading-tight ${task.done ? "text-muted line-through" : "text-primary"}`}><bdi>{task.title}</bdi></p>
                         {task.priority && !task.done && <span className="text-[10px] font-bold uppercase tracking-wide text-warning-600 dark:text-warning-400">Priority</span>}
                         {task.dueTime && !task.done && <span className="text-[10px] font-medium text-danger-500 dark:text-danger-400"> · Due {task.dueTime}</span>}
                       </div>
@@ -286,7 +286,7 @@ export function CRMTasksWorkspace() {
                   return (
                     <div key={a.id} className={`flex min-w-0 items-center gap-2 rounded-xl px-3 py-2 text-xs ${isBonus ? "bg-success-50 dark:bg-success-950/30" : "bg-danger-50 dark:bg-danger-950/40"}`}>
                       <span className={`shrink-0 text-sm font-black leading-none ${isBonus ? "text-success-500" : "text-danger-400"}`}>{isBonus ? "★" : "▼"}</span>
-                      <span className="font-medium text-primary" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}>{a.note}</span>
+                      <span className="font-medium text-primary" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}><bdi>{a.note}</bdi></span>
                       <span className="shrink-0 text-[10px] text-muted">{fmtTimeShort(a.createdAt)}</span>
                       <span className={`ml-1 shrink-0 rounded-full px-2 py-0.5 font-semibold ${isBonus ? "bg-success-100 text-success-700 dark:bg-success-900 dark:text-success-300" : "bg-danger-100 text-danger-600 dark:bg-danger-900 dark:text-danger-300"}`}>
                         {isBonus ? "+" : "−"}{a.days}d
@@ -325,12 +325,12 @@ export function CRMTasksWorkspace() {
                           <div className="min-w-0">
                             <div className="flex items-center gap-1.5">
                               <span className="rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-semibold text-brand-700 dark:bg-brand-900 dark:text-brand-300">#{idx + 1}</span>
-                              <p className="truncate font-semibold text-primary">{req.clientName}</p>
+                              <p className="truncate font-semibold text-primary"><bdi>{req.clientName}</bdi></p>
                             </div>
                             <div className="mt-1 flex items-center gap-1.5 text-xs text-muted"><Phone className="h-3 w-3" /><span className="truncate">{req.clientNumber}</span></div>
                           </div>
                           <div className="shrink-0 text-right">
-                            <div className="flex items-center justify-end gap-1 text-xs font-bold text-brand-700 dark:text-brand-300"><Wallet className="h-3 w-3" />{req.budget}</div>
+                            <div className="flex items-center justify-end gap-1 text-xs font-bold text-brand-700 dark:text-brand-300"><Wallet className="h-3 w-3" /><bdi>{req.budget}</bdi></div>
                             <div className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-muted"><Clock className="h-2.5 w-2.5" />{fmtTimeShort(req.submittedAt)}</div>
                           </div>
                         </div>
@@ -367,9 +367,9 @@ export function CRMTasksWorkspace() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
                           <span className="rounded-full bg-info-50 px-1.5 py-0.5 text-[10px] font-semibold text-info-700 dark:bg-info-950 dark:text-info-300">#{idx + 1}</span>
-                          <p className="truncate font-semibold text-primary">{v.clientName}</p>
+                          <p className="truncate font-semibold text-primary"><bdi>{v.clientName}</bdi></p>
                         </div>
-                        <p className="mt-0.5 text-xs text-secondary">{v.projectName}</p>
+                        <p className="mt-0.5 text-xs text-secondary"><bdi>{v.projectName}</bdi></p>
                         <div className="mt-1 flex items-center gap-1.5 text-[10px] text-muted"><Clock className="h-3 w-3" />{v.time || "—"}</div>
                       </div>
                       <Badge tone={v.status === "approved" ? "success" : v.status === "rejected" ? "danger" : "default"}>{v.status ? v.status.charAt(0).toUpperCase() + v.status.slice(1) : "Pending"}</Badge>

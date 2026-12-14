@@ -45,7 +45,7 @@ export function EmployeesSummary({ rows, selectedId, onSelect }: { rows: Summary
             {sorted.map(r => (
               <TableRow key={r.id} aria-current={r.id === selectedId ? "true" : undefined} className={r.id === selectedId ? "bg-brand-50 dark:bg-brand-900" : undefined}>
                 <TableCell>
-                  <span className="font-medium text-primary">{r.name}</span>
+                  <span className="font-medium text-primary"><bdi>{r.name}</bdi></span>
                   <span className="block text-xs text-muted">{r.role}</span>
                 </TableCell>
                 <TableCell className="text-right tabular-nums">{r.present}</TableCell>
@@ -99,7 +99,7 @@ export function EmployeesSummary({ rows, selectedId, onSelect }: { rows: Summary
                   r.id === selectedId ? "border-brand-700 bg-brand-50 dark:border-brand-300 dark:bg-brand-900" : "bg-surface-card")}>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-3">
-                    <span className="min-w-0 truncate font-medium text-primary">{r.name}</span>
+                    <span className="min-w-0 truncate font-medium text-primary"><bdi>{r.name}</bdi></span>
                     <span className="shrink-0 tabular-nums">{net(r.net)}</span>
                   </div>
                   <p className="mt-0.5 text-sm tabular-nums text-secondary">
