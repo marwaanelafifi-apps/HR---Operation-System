@@ -103,7 +103,7 @@ function MeetingRow({ m, onClose }: { m: VisitRequest; onClose: () => void }) {
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{m.projectName}</p>
-            <p className="mt-0.5 truncate text-xs text-slate-500">
+            <p className="mt-0.5 truncate text-xs text-muted">
               {statusLabel}{timeStr ? ` · ${timeStr}` : ""}{dayLabel ? ` · ${dayLabel}` : ""}{m.zone ? ` · ${m.zone}` : ""}
             </p>
           </div>
@@ -112,13 +112,15 @@ function MeetingRow({ m, onClose }: { m: VisitRequest; onClose: () => void }) {
           <div className="flex shrink-0 items-center gap-1 flex pr-2">
             <a
               href={`tel:${phone}`}
+              aria-label={`Call ${m.clientName || phone}`}
               onClick={e => e.stopPropagation()}
               className="grid h-8 w-8 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6] dark:hover:bg-[#1a4f4c]"
             >
-              <Phone className="h-3.5 w-3.5" />
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
             <a
               href={`https://wa.me/${phone.replace(/\D/g, "")}`}
+              aria-label={`WhatsApp ${m.clientName || phone} (opens in a new tab)`}
               target="_blank"
               rel="noreferrer"
               onClick={e => e.stopPropagation()}
@@ -142,27 +144,27 @@ function MeetingRow({ m, onClose }: { m: VisitRequest; onClose: () => void }) {
         <div className="border-t border-[#DCE9E6] bg-[#F5F8F7] px-5 pb-4 pt-3 dark:border-slate-700 dark:bg-slate-800/40">
           <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Client</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Client</p>
               <p className="mt-0.5 text-slate-700 dark:text-slate-200">{m.clientName}</p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Phone</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Phone</p>
               <p className="mt-0.5 flex items-center gap-1 text-slate-700 dark:text-slate-200">
                 <Phone className="h-3 w-3" />{m.clientNumber || "—"}
               </p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Zone</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Zone</p>
               <p className="mt-0.5 text-slate-700 dark:text-slate-200">{m.zone || "—"}</p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Date / Time</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Date / Time</p>
               <p className="mt-0.5 text-slate-700 dark:text-slate-200">{dayLabel}{timeStr ? ` · ${timeStr}` : ""}</p>
             </div>
           </div>
           {m.notes && (
             <div className="mt-3 rounded-lg border border-[#DCE9E6] bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Notes</p>
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Notes</p>
               <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">{m.notes}</p>
             </div>
           )}
@@ -215,7 +217,7 @@ function LeadRow({ lead, urgent }: { lead: Lead; urgent?: boolean }) {
               <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{lead.clientName}</p>
               {urgent && <span className="shrink-0 rounded-full bg-amber-500 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">NEW</span>}
             </div>
-            <p className="mt-0.5 truncate text-xs text-slate-500">
+            <p className="mt-0.5 truncate text-xs text-muted">
               {lead.status}{lead.budget ? ` · ${lead.budget}` : ""}{lead.interestType !== "Not Specified" ? ` · ${lead.interestType}` : ""}
             </p>
           </div>
@@ -227,13 +229,15 @@ function LeadRow({ lead, urgent }: { lead: Lead; urgent?: boolean }) {
           <div className="flex shrink-0 items-center gap-1 flex pr-2">
             <a
               href={`tel:${phone}`}
+              aria-label={`Call ${lead.clientName || phone}`}
               onClick={e => e.stopPropagation()}
               className="grid h-8 w-8 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6] dark:hover:bg-[#1a4f4c]"
             >
-              <Phone className="h-3.5 w-3.5" />
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
             <a
               href={`https://wa.me/${phone.replace(/\D/g, "")}`}
+              aria-label={`WhatsApp ${lead.clientName || phone} (opens in a new tab)`}
               target="_blank"
               rel="noreferrer"
               onClick={e => e.stopPropagation()}
@@ -257,30 +261,30 @@ function LeadRow({ lead, urgent }: { lead: Lead; urgent?: boolean }) {
         <div className="border-t border-[#DCE9E6] bg-[#F5F8F7] px-5 pb-4 pt-3 dark:border-slate-700 dark:bg-slate-800/40">
           <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Phone</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Phone</p>
               <p className="mt-0.5 flex items-center gap-1 text-slate-700 dark:text-slate-200">
                 <Phone className="h-3 w-3" />{lead.clientNumber || "—"}
               </p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Status</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Status</p>
               <p className="mt-0.5 flex items-center gap-1.5 text-slate-700 dark:text-slate-200">
                 <span className={`h-2 w-2 rounded-full ${STATUS_DOT[lead.status] ?? "bg-slate-300"}`} />
                 {lead.status}
               </p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Source</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Source</p>
               <p className="mt-0.5 text-slate-700 dark:text-slate-200">{lead.source || "—"}</p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Budget</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Budget</p>
               <p className="mt-0.5 font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{lead.budget || "—"}</p>
             </div>
           </div>
           {lead.notes && (
             <div className="mt-3 rounded-lg border border-[#DCE9E6] bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Notes</p>
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Notes</p>
               <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">{lead.notes}</p>
             </div>
           )}
@@ -313,12 +317,12 @@ function CRMRequestRow({ r, isToday }: { r: CRMRequest; isToday: boolean }) {
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold text-slate-900 dark:text-white">{r.clientName}</p>
-            <p className="mt-0.5 flex items-center gap-1.5 text-xs text-slate-500">
-              <span className="truncate">{r.leadSource}</span>
+            <p className="mt-0.5 flex min-w-0 items-center gap-1.5 text-xs text-muted">
+              <span className="min-w-0 truncate">{r.leadSource}</span>
               <span className="text-slate-300">·</span>
-              <span>{r.budget}</span>
+              <span className="shrink-0 whitespace-nowrap">{r.budget}</span>
               <span className="text-slate-300">·</span>
-              <span>{new Date(r.date).toLocaleDateString("en", { month: "short", day: "numeric" })}</span>
+              <span className="shrink-0 whitespace-nowrap">{new Date(r.date).toLocaleDateString("en", { month: "short", day: "numeric" })}</span>
             </p>
           </div>
           {isToday && (
@@ -329,13 +333,15 @@ function CRMRequestRow({ r, isToday }: { r: CRMRequest; isToday: boolean }) {
           <div className="flex shrink-0 items-center gap-1 flex pr-2">
             <a
               href={`tel:${phone}`}
+              aria-label={`Call ${r.clientName || phone}`}
               onClick={e => e.stopPropagation()}
               className="grid h-8 w-8 place-items-center rounded-full bg-[#E8F3F1] text-[#0B4F4B] transition hover:bg-[#DCE9E6] dark:bg-[#133E3C] dark:text-[#8FD4C6] dark:hover:bg-[#1a4f4c]"
             >
-              <Phone className="h-3.5 w-3.5" />
+              <Phone className="h-3.5 w-3.5" aria-hidden="true" />
             </a>
             <a
               href={`https://wa.me/${phone.replace(/\D/g, "")}`}
+              aria-label={`WhatsApp ${r.clientName || phone} (opens in a new tab)`}
               target="_blank"
               rel="noreferrer"
               onClick={e => e.stopPropagation()}
@@ -361,21 +367,21 @@ function CRMRequestRow({ r, isToday }: { r: CRMRequest; isToday: boolean }) {
         <div className="border-t border-[#DCE9E6] bg-[#F5F8F7] px-5 pb-4 pt-3 dark:border-slate-700 dark:bg-slate-800/40">
           <div className="grid grid-cols-2 gap-x-6 gap-y-3 text-xs">
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Phone</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Phone</p>
               <p className="mt-0.5 flex items-center gap-1 text-slate-700 dark:text-slate-200">
                 <Phone className="h-3 w-3" />{r.clientNumber || "—"}
               </p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Budget</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Budget</p>
               <p className="mt-0.5 font-semibold text-[#0B4F4B] dark:text-[#8FD4C6]">{r.budget || "—"}</p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Lead Source</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Lead Source</p>
               <p className="mt-0.5 text-slate-700 dark:text-slate-200">{r.leadSource || "—"}</p>
             </div>
             <div>
-              <p className="font-semibold uppercase tracking-wide text-slate-400">Submitted</p>
+              <p className="font-semibold uppercase tracking-wide text-muted">Submitted</p>
               <p className="mt-0.5 text-slate-700 dark:text-slate-200">
                 {new Date(r.submittedAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}
               </p>
@@ -383,7 +389,7 @@ function CRMRequestRow({ r, isToday }: { r: CRMRequest; isToday: boolean }) {
           </div>
           {r.feedback && (
             <div className="mt-3 rounded-lg border border-[#DCE9E6] bg-white p-3 dark:border-slate-700 dark:bg-slate-900">
-              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Feedback / Notes</p>
+              <p className="mb-1 text-[10px] font-semibold uppercase tracking-wide text-muted">Feedback / Notes</p>
               <p className="text-xs leading-5 text-slate-600 dark:text-slate-300">{r.feedback}</p>
             </div>
           )}
@@ -898,7 +904,7 @@ export function HomeDashboard() {
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">
                   {attendStatus === "out" ? "Check In" : attendStatus === "in" ? "Check Out" : "Shift Complete"}
                 </p>
-                <p className="text-[11px] text-slate-400 truncate">
+                <p className="text-[11px] text-muted truncate">
                   {attendStatus === "out" ? `Shift: ${shiftLabel}` : attendStatus === "in" ? `In at ${fmtTime(attend.checkIn!.at)}` : `${fmtTime(attend.checkIn!.at)} → ${fmtTime(attend.checkOut!.at)}`}
                 </p>
               </div>
@@ -912,15 +918,15 @@ export function HomeDashboard() {
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-semibold text-slate-900 dark:text-white">Excuse Hours</p>
-                  <span className="text-[11px] tabular-nums text-slate-500">
+                  <span className="text-[11px] tabular-nums text-muted">
                     <span className="font-bold text-amber-600 dark:text-amber-400">{usedHours}</span>
-                    <span className="text-slate-400"> / 4 hrs used</span>
+                    <span className="text-muted"> / 4 hrs used</span>
                   </span>
                 </div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800">
                   <div className="h-full rounded-full bg-amber-400 transition-all" style={{ width: `${Math.min((usedHours / 4) * 100, 100)}%` }} />
                 </div>
-                <p className="mt-0.5 text-[10px] text-slate-400">{4 - usedHours} hrs remaining this month</p>
+                <p className="mt-0.5 text-[10px] text-muted">{4 - usedHours} hrs remaining this month</p>
               </div>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
             </Link>
@@ -946,7 +952,7 @@ export function HomeDashboard() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">Vacation Request</p>
-                <p className="text-[11px] text-slate-400">Annual leave or time-off</p>
+                <p className="text-[11px] text-muted">Annual leave or time-off</p>
               </div>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
             </Link>
@@ -957,7 +963,7 @@ export function HomeDashboard() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-semibold text-slate-900 dark:text-white">HR Letter</p>
-                <p className="text-[11px] text-slate-400">Employment certificates & documents</p>
+                <p className="text-[11px] text-muted">Employment certificates & documents</p>
               </div>
               <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-300 dark:text-slate-600" />
             </Link>
@@ -967,14 +973,14 @@ export function HomeDashboard() {
       </div>
 
       {/* ── Cards: Leads, Client Requests, Client Meetings — 3-col row ── */}
-      <div className="grid items-stretch gap-4 lg:grid-cols-3">
+      <div className="grid grid-cols-1 items-stretch gap-4 lg:grid-cols-3">
 
           {/* Leads */}
           {(() => {
             const urgentLeads = myLeadsData.filter(l => !!l.assignmentUrgent);
             const dueCount    = myLeadsData.filter(l => l.nextActionDate?.startsWith(TODAY) && !l.assignmentUrgent).length;
             return (
-              <section className="h-full rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+              <section className="h-full min-w-0 rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
@@ -1000,7 +1006,7 @@ export function HomeDashboard() {
                     <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F8F7] dark:bg-slate-800">
                       <Users className="h-5 w-5 text-slate-300 dark:text-slate-600" />
                     </div>
-                    <p className="text-sm font-medium text-slate-400">No active leads assigned</p>
+                    <p className="text-sm font-medium text-muted">No active leads assigned</p>
                   </div>
                 ) : (
                   <ul className="divide-y divide-[#DCE9E6] dark:divide-slate-800">
@@ -1012,7 +1018,7 @@ export function HomeDashboard() {
           })()}
 
           {/* Client Meetings */}
-          <section className="h-full rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+          <section className="h-full min-w-0 rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
             <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <CalendarDays className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
@@ -1028,7 +1034,7 @@ export function HomeDashboard() {
                 <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F8F7] dark:bg-slate-800">
                   <CalendarDays className="h-5 w-5 text-[#0B4F4B]/40 dark:text-[#8FD4C6]/40" />
                 </div>
-                <p className="text-sm font-medium text-slate-500">No meetings scheduled</p>
+                <p className="text-sm font-medium text-muted">No meetings scheduled</p>
                 <Link href="/meetings/request"
                   className="rounded-lg bg-[#0B4F4B] px-4 py-1.5 text-xs font-semibold text-white shadow-sm transition hover:bg-[#093E3B]">
                   Schedule a Meeting
@@ -1047,7 +1053,7 @@ export function HomeDashboard() {
             const recent  = [...allReqs].sort((a, b) => b.submittedAt.localeCompare(a.submittedAt)).slice(0, 5);
             const todayCount = allReqs.filter(r => r.date === TODAY).length;
             return (
-              <section className="h-full rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
+              <section className="h-full min-w-0 rounded-2xl border border-[#DCE9E6] bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="flex items-center justify-between border-b border-[#DCE9E6] px-5 py-4 dark:border-slate-800">
                   <div className="flex items-center gap-2">
                     <Users className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
@@ -1063,7 +1069,7 @@ export function HomeDashboard() {
                     <div className="grid h-12 w-12 place-items-center rounded-2xl bg-[#F5F8F7] dark:bg-slate-800">
                       <Users className="h-5 w-5 text-slate-300 dark:text-slate-600" />
                     </div>
-                    <p className="text-sm font-medium text-slate-400">No client requests yet</p>
+                    <p className="text-sm font-medium text-muted">No client requests yet</p>
                   </div>
                 ) : (
                   <ul>
@@ -1096,7 +1102,7 @@ export function HomeDashboard() {
                   {viewingAnn.priority === "urgent" && <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-rose-600 dark:bg-rose-900/40 dark:text-rose-400">Urgent</span>}
                   {viewingAnn.pinned && viewingAnn.priority !== "urgent" && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-600 dark:bg-amber-900/40 dark:text-amber-400">Pinned</span>}
                 </div>
-                <p className="mt-1 text-xs text-slate-400">{new Date(viewingAnn.postedAt).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} · {new Date(viewingAnn.postedAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}</p>
+                <p className="mt-1 text-xs text-muted">{new Date(viewingAnn.postedAt).toLocaleDateString("en", { weekday: "long", month: "long", day: "numeric", year: "numeric" })} · {new Date(viewingAnn.postedAt).toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })}</p>
               </div>
               <button type="button" onClick={() => setViewingAnn(null)} className="ml-2 rounded-full p-1.5 text-slate-400 transition hover:bg-black/5 hover:text-slate-600 dark:hover:bg-white/10">
                 <ChevronDown className="h-5 w-5 rotate-[-90deg]" />
@@ -1125,7 +1131,7 @@ export function HomeDashboard() {
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-amber-600">Close meeting</p>
                 <p className="mt-0.5 text-sm font-bold text-slate-900 dark:text-white">{closingMeeting.projectName}</p>
-                <p className="text-xs text-slate-500">{closingMeeting.clientName} · {closingMeeting.zone}</p>
+                <p className="text-xs text-muted">{closingMeeting.clientName} · {closingMeeting.zone}</p>
               </div>
               <button type="button" onClick={() => { setClosingMeeting(null); setCloseMode("choose"); setCloseNotes(""); }}
                 className="ml-4 rounded-full p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600 dark:hover:bg-slate-800">
@@ -1145,14 +1151,14 @@ export function HomeDashboard() {
                       <span className="flex items-center gap-1.5 text-sm font-semibold text-emerald-700 dark:text-emerald-400">
                         <MapPin className="h-4 w-4" />Close &amp; Check Out Now
                       </span>
-                      <span className="text-xs text-slate-500">Your GPS location is captured as today&apos;s checkout. Meeting notes required.</span>
+                      <span className="text-xs text-muted">Your GPS location is captured as today&apos;s checkout. Meeting notes required.</span>
                     </button>
                     <button type="button" onClick={() => setCloseMode("office")}
                       className="flex flex-col gap-1 rounded-xl border-2 border-slate-200 bg-white p-3 text-left transition hover:border-[#0B4F4B] dark:border-slate-700 dark:bg-slate-800">
                       <span className="flex items-center gap-1.5 text-sm font-semibold text-slate-700 dark:text-slate-200">
                         <Building2 className="h-4 w-4" />Close meeting only
                       </span>
-                      <span className="text-xs text-slate-500">You will check out from the office later. Meeting notes required.</span>
+                      <span className="text-xs text-muted">You will check out from the office later. Meeting notes required.</span>
                     </button>
                   </div>
                 </div>
@@ -1168,7 +1174,7 @@ export function HomeDashboard() {
                     </div>
                   )}
                   <label className="block">
-                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">Outcome notes <span className="text-rose-500">*</span></span>
+                    <span className="text-xs font-semibold uppercase tracking-wide text-muted">Outcome notes <span className="text-rose-500">*</span></span>
                     <textarea
                       value={closeNotes}
                       onChange={e => setCloseNotes(e.target.value)}
@@ -1178,7 +1184,7 @@ export function HomeDashboard() {
                     />
                   </label>
                   <button type="button" onClick={() => setCloseMode("choose")}
-                    className="text-xs text-slate-400 underline hover:text-slate-600">← Change checkout method</button>
+                    className="text-xs text-muted underline hover:text-slate-600">← Change checkout method</button>
                 </div>
               )}
             </div>

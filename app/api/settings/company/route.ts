@@ -35,7 +35,7 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   if (!settingsKeyConfigured()) {
-    return NextResponse.json({ error: "Saving is turned off on this server. Whoever runs it must set OPSHUB_SETTINGS_KEY (12 characters or more) and restart." }, { status: 503 });
+    return NextResponse.json({ error: "Saving is turned off on this server. Whoever runs it must set OPSHUB_SETTINGS_KEY to a long random key (32 characters or more) and restart." }, { status: 503 });
   }
   if (!settingsKeyMatches(req.headers.get("x-opshub-settings-key"))) {
     return NextResponse.json({ error: "The settings key is not right. Ask whoever runs the server for it." }, { status: 401 });

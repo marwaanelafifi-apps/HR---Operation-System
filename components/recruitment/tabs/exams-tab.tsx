@@ -10,7 +10,7 @@ import { WAIcon } from "@/components/ui/wa-icon";
 import { fmtWeekdayDateYear, timeLabel } from "@/lib/format";
 import { examState, type ExamState } from "@/lib/recruitment";
 import { cn } from "@/lib/utils";
-import { timeLimitLabel } from "@/lib/exam-view";
+import { examTimerPaused, fmtCountdown, secondsLeft, timeLimitLabel } from "@/lib/exam-view";
 import { EXAM_VIOLATION_LABELS, examAllowedExits, examLockEnabled, unlockExam, type Exam, type JobApplication } from "@/lib/job-applications-store";
 import { WA_BUTTON, examInviteUrl, fmtStamp, openWhatsApp, useCopy } from "../shared";
 import { ExamSettingsDialog, RecordScoreDialog } from "../dialogs/exam-dialogs";
@@ -127,6 +127,9 @@ export function ExamsTab({ app, onSchedule }: { app: JobApplication; onSchedule?
                     </li>
                   ))}
                 </ol>
+                {examTimerPaused(ex) && (
+                  <p className="mt-2 text-xs text-secondary">Timer paused while locked: after an unlock the candidate continues with the <span className="tabular-nums">{fmtCountdown(secondsLeft(ex) ?? 0)}</span> they had left.</p>
+                )}
                 {ex.unlockedAt && <p className="mt-2 text-xs text-secondary">Unlocked by the hiring team on {fmtStamp(ex.unlockedAt)}.</p>}
               </div>
             )}

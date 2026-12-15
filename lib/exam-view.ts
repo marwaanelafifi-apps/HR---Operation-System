@@ -21,6 +21,9 @@ export function listQuestions(nums: number[]): string {
 // ── Time limit (Phase 8 A3) ──────────────────────────────────────────────────
 // HR may set a limit in whole minutes. The clock runs from `candidateStartedAt` (Start exam);
 // when it reaches zero the answers so far are submitted. No limit = no clock. Proctoring is separate.
+// Paused while locked (decision 2026-12-15): from `lockedAt` until a manager unlocks the clock stands
+// still; the unlock adds the locked time to `pausedMs`, so the candidate resumes with exactly the time
+// they had left when the exam locked.
 
 export const TIME_LIMIT_MIN = 5;
 export const TIME_LIMIT_MAX = 240;
@@ -56,18 +59,39 @@ export function timeLimitLabel(exam: { timeLimitMinutes?: number }): string {
   return m ? `Time limit: ${minutesText(m)}` : "No time limit";
 }
 
-/** When the time runs out (ms since epoch), or null without a limit or before Start. */
-export function examDeadline(exam: { timeLimitMinutes?: number; candidateStartedAt?: string }): number | null {
+type TimedExam = { timeLimitMinutes?: number; candidateStartedAt?: string; lockedAt?: string; pausedMs?: number };
+
+function pausedSoFar(exam: TimedExam): number {
+  const p = exam.pausedMs;
+  return typeof p === "number" && Number.isFinite(p) && p > 0 ? p : 0;
+}
+
+/** When the time runs out (ms since epoch), or null without a limit or before Start. Locked time already paused is added. */
+export function examDeadline(exam: TimedExam): number | null {
   const m = examTimeLimit(exam);
   if (!m || !exam.candidateStartedAt) return null;
   const start = new Date(exam.candidateStartedAt).getTime();
-  return Number.isNaN(start) ? null : start + m * 60_000;
+  return Number.isNaN(start) ? null : start + m * 60_000 + pausedSoFar(exam);
 }
 
-/** Whole seconds left (never below 0), or null without a deadline. */
-export function secondsLeft(exam: { timeLimitMinutes?: number; candidateStartedAt?: string }, now = Date.now()): number | null {
+/** A timed exam that is locked right now: its clock stands still until a manager unlocks it. */
+export function examTimerPaused(exam: TimedExam): boolean {
+  return examDeadline(exam) !== null && !!exam.lockedAt && !Number.isNaN(new Date(exam.lockedAt).getTime());
+}
+
+/** Whole seconds left (never below 0), or null without a deadline. While locked, frozen at the moment of locking. */
+export function secondsLeft(exam: TimedExam, now = Date.now()): number | null {
   const d = examDeadline(exam);
-  return d === null ? null : Math.max(0, Math.ceil((d - now) / 1000));
+  if (d === null) return null;
+  const at = examTimerPaused(exam) ? new Date(exam.lockedAt as string).getTime() : now;
+  return Math.max(0, Math.ceil((d - at) / 1000));
+}
+
+/** The exam's `pausedMs` after a manager unlocks at `unlockAt`: the time it stood locked is added. */
+export function pausedMsAfterUnlock(exam: TimedExam, unlockAt = Date.now()): number {
+  const locked = exam.lockedAt ? new Date(exam.lockedAt).getTime() : NaN;
+  const extra = Number.isNaN(locked) ? 0 : Math.max(0, unlockAt - locked);
+  return pausedSoFar(exam) + extra;
 }
 
 /** Countdown text: "44:59", "1:05:00", "0:09". */

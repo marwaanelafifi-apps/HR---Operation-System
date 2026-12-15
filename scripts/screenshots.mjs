@@ -1435,7 +1435,7 @@ const APP_ROUTES = [
  * Phase 8: every changed page, desktop + 390 px, light + dark, overflow logged by captureBoth.
  * Keys: exam (A3 time limit), apply (A4 draft + A5 month/year selects), contact (A1 footer + Settings › Company),
  * arabic (A6 typed Arabic in chat and a lead note), pages (Deals, Notifications, Leads, Settings › Users after B1/B2).
- * The contact step POSTs to the running server with SETTINGS_KEY (default "phase8-screenshot-key").
+ * The contact step POSTs to the running server with SETTINGS_KEY (the server's OPSHUB_SETTINGS_KEY); skipped without it.
  */
 async function runPhase8Screenshots(browser) {
   const { recruitmentFixture } = await import(new URL("scripts/fixtures/recruitment-fixture.mjs", rootUrl).href);
@@ -1453,8 +1453,8 @@ async function runPhase8Screenshots(browser) {
   };
 
   if (want("contact")) {
-    const key = process.env.SETTINGS_KEY ?? "phase8-screenshot-key";
-    const res = await fetch(`${BASE}/api/settings/company`, {
+    const key = process.env.SETTINGS_KEY ?? "";
+    const res = !key ? { ok: false, status: "SETTINGS_KEY not given, skipped" } : await fetch(`${BASE}/api/settings/company`, {
       method: "POST", headers: { "content-type": "application/json", "x-opshub-settings-key": key },
       body: JSON.stringify({ supportPhone: "01000000000", supportEmail: "hr@example.com", updatedBy: "Screenshots" }),
     }).catch(e => ({ ok: false, status: String(e.message) }));
@@ -1484,6 +1484,13 @@ async function runPhase8Screenshots(browser) {
         await seed(page);
         await nav(page, `${BASE}/exam/${fx.exams.timeup}`);
         await captureBoth(page, kind, "p8-exam-time-up");
+      });
+      await step(`${kind} exam locked, timer paused`, async () => {
+        await seed(page);
+        await nav(page, `${BASE}/exam/${fx.exams.lockedTimed}`);
+        const paused = await page.getByTestId("exam-timer-paused").textContent().catch(() => null);
+        console.log(`  ${kind} locked exam: ${paused ? `"${paused.trim()}"` : "NO PAUSED LINE  <-- CHECK"}`);
+        await captureBoth(page, kind, "p8-exam-locked-timer-paused");
       });
     }
 
@@ -1662,6 +1669,26 @@ async function runA11yAudit(browser) {
   console.log(`  pages with h1 != 1: ${report.filter(r => r.h1 !== undefined && r.h1 !== 1).map(r => `${r.label} (${r.h1})`).join(" | ") || "none"}`);
 }
 
+/**
+ * Phase 8 Home accessibility exception: Home for CEO / Owner and Broker, desktop + 390 px, light + dark,
+ * with the overflow check. HOME_SHOT=before|after (default after) names the files, so one run before the
+ * change and one after give a side-by-side set: <kind>-p8-home-<role>-<stage>-<mode>.png.
+ */
+async function runHomeScreenshots(browser) {
+  const stage = process.env.HOME_SHOT === "before" ? "before" : "after";
+  for (const [role, who] of [["ceo", "karim-mansour"], ["broker", "ahmed-khalil"]]) {
+    for (const [kind, opts] of VIEWPORTS_6C) {
+      const { ctx, page } = await newPage6c(browser, opts, kind, who);
+      try {
+        await nav(page, `${BASE}/`);
+        await page.waitForTimeout(800);
+        await captureBoth(page, kind, `p8-home-${role}-${stage}`);
+      } catch (e) { console.log(`  home ${role} ${kind}: FAILED ${String(e.message).split("\n")[0].slice(0, 160)}`); }
+      await ctx.close();
+    }
+  }
+}
+
 // ── Runner ────────────────────────────────────────────────────────────────────
 async function run() {
   const browser = await chromium.launch({ headless: true, ...(CHANNEL ? { channel: CHANNEL } : {}) });
@@ -1698,6 +1725,7 @@ async function run() {
   } else if (PHASE === "8") {
     if (PAGES === null || PAGES.has("public")) await runPublicScreenshots(browser);
     if (PAGES === null || ["exam", "apply", "contact", "pages", "arabic"].some(k => PAGES.has(k))) await runPhase8Screenshots(browser);
+    if (PAGES === null || PAGES.has("home")) await runHomeScreenshots(browser);
     if (PAGES === null || PAGES.has("a11y")) await runA11yAudit(browser);
   } else {
     console.error(`Unknown phase: ${PHASE}. Known: 5a, 5b, 6, 7, 8`);

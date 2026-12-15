@@ -40,15 +40,52 @@ export async function writeSettingsFile(next: SettingsFile): Promise<void> {
 /**
  * The prototype has no server-side session (sign-in lives in the browser), so the server cannot
  * tell who is signed in. Writes therefore also need the server's settings key, OPSHUB_SETTINGS_KEY,
- * which the admin types once per browser session. No key configured = saving is turned off.
+ * which the admin types once per browser session. No usable key configured = saving is turned off.
+ *
+ * Temporary until the backend phase (decision 2026-12-15), then retired for a server session check.
+ * The key is server-only: it is read here at run time and must never be a NEXT_PUBLIC_ variable
+ * (those are inlined into the browser bundle). If a NEXT_PUBLIC_ copy exists, saving is turned off.
+ * It must be long and random: at least SETTINGS_KEY_MIN_LENGTH characters, at least
+ * SETTINGS_KEY_MIN_DISTINCT different characters, and no placeholder words. Generate one with:
+ *   node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
  */
+export const SETTINGS_KEY_MIN_LENGTH = 32;
+export const SETTINGS_KEY_MIN_DISTINCT = 10;
+const PLACEHOLDER_WORDS = ["changeme", "change-me", "change_me", "password", "example", "placeholder", "your-key", "yourkey"];
+export const SETTINGS_KEY_GENERATE = `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`;
+
+/** Why a configured key is not usable, or null when it is. Never returns the key itself. */
+export function settingsKeyProblem(key: string, env: Record<string, string | undefined> = process.env): string | null {
+  if (Object.keys(env).some(k => k.startsWith("NEXT_PUBLIC_") && k.includes("SETTINGS_KEY") && (env[k] ?? "").trim())) {
+    return "a NEXT_PUBLIC_ copy of the settings key is set; it would be sent to every browser. Remove it.";
+  }
+  const k = key.trim();
+  if (!k) return "OPSHUB_SETTINGS_KEY is not set.";
+  if (k.length < SETTINGS_KEY_MIN_LENGTH) return `OPSHUB_SETTINGS_KEY is shorter than ${SETTINGS_KEY_MIN_LENGTH} characters.`;
+  if (new Set(k).size < SETTINGS_KEY_MIN_DISTINCT) return "OPSHUB_SETTINGS_KEY is not random enough (too few different characters).";
+  const lower = k.toLowerCase();
+  if (PLACEHOLDER_WORDS.some(w => lower.includes(w))) return "OPSHUB_SETTINGS_KEY looks like a placeholder, not a random key.";
+  return null;
+}
+
+let warned = "";
+function configuredKey(): string | null {
+  const key = process.env.OPSHUB_SETTINGS_KEY ?? "";
+  const problem = settingsKeyProblem(key);
+  if (problem && key.trim() && warned !== problem) {
+    warned = problem;
+    console.warn(`[opshub] Saving settings is off: ${problem} Generate one with: ${SETTINGS_KEY_GENERATE}`);
+  }
+  return problem ? null : key.trim();
+}
+
 export function settingsKeyConfigured(): boolean {
-  return (process.env.OPSHUB_SETTINGS_KEY ?? "").trim().length >= 12;
+  return configuredKey() !== null;
 }
 
 export function settingsKeyMatches(given: string | null | undefined): boolean {
-  const expected = (process.env.OPSHUB_SETTINGS_KEY ?? "").trim();
-  if (expected.length < 12 || !given) return false;
+  const expected = configuredKey();
+  if (!expected || !given) return false;
   const a = createHash("sha256").update(given).digest();
   const b = createHash("sha256").update(expected).digest();
   return timingSafeEqual(a, b);

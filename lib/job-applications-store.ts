@@ -3,6 +3,7 @@
 
 import { secureToken, uid } from "@/lib/ids";
 import { fmtDateGB, timeLabel } from "@/lib/format";
+import { pausedMsAfterUnlock } from "@/lib/exam-view";
 
 const APPS_KEY = "opshub_job_applications_v1";
 const LINKS_KEY = "opshub_job_app_links_v1";
@@ -84,6 +85,7 @@ export type Exam = {
   // Phase 8 A3: optional limit in whole minutes from Start; the answers so far are submitted at zero.
   timeLimitMinutes?: number;
   timedOutAt?: string;       // set when the time ran out and the answers were submitted
+  pausedMs?: number;         // time the exam stood locked; the clock is paused while locked (added at unlock)
 };
 
 export type ExamViolationType = "left_page" | "window_blur" | "fullscreen_exit" | "reload";
@@ -726,14 +728,17 @@ export function updateExamSettings(appId: string, examId: string, patch: { lockE
   }));
 }
 
+/** Reopens a locked exam. A timed exam's clock was paused while locked: the locked time is added back. */
 export function unlockExam(appId: string, examId: string) {
+  const now = Date.now();
   save(loadApplications().map(a => a.id !== appId ? a : {
     ...a,
     exams: a.exams.map(ex => ex.id !== examId ? ex : {
       ...ex,
+      ...(ex.lockedAt ? { pausedMs: pausedMsAfterUnlock(ex, now) } : {}),
       lockedAt: undefined,
       candidateSubmittedAt: undefined,
-      unlockedAt: new Date().toISOString(),
+      unlockedAt: new Date(now).toISOString(),
     }),
     updatedAt: new Date().toISOString(),
   }));

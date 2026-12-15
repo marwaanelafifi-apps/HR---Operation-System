@@ -1,6 +1,6 @@
 # B Investment OpsHub: redesign release notes
 
-Release of the UI redesign (Phases 2 to 8), closed 2026-12-14 on branch `phase-8-final`.
+Release of the UI redesign (Phases 2 to 8), closed 2026-12-14 on branch `phase-8-final`; final decisions (settings key, exam timer pause, Home accessibility) added 2026-12-15.
 OpsHub is still a **prototype**: every screen works, but data lives in each person's browser (see *Prototype limits*). This document is for the people who approve the release, the managers who brief their teams, and the developers who build the backend phase.
 
 ---
@@ -44,14 +44,14 @@ Phase 8 B2: none of the pages scored under 28 at the start of Phase 8, so the th
 - Chats: on touch screens every bubble shows its "…" menu; at 390 px the composer's four icon buttons leave a narrow text box.
 - Deals: on phones the first deal starts about two screens down; the four stat cards use four border colours; at 1440 px the table wraps money and dates.
 
-The Home dashboard was frozen throughout and was not redesigned.
+The Home dashboard was frozen throughout and was not redesigned (one accessibility-only exception on 2026-12-15, see below).
 
 ### Phase 8 accessibility pass (B1)
 
 Checked on every signed-in page (CEO / Owner and Broker) and every public page, light and dark: axe WCAG 2.1 A/AA, one h1 per page, visible focus on the first 30 Tab stops, no animation with reduced motion, no sideways scroll at 390 px (`npm run screenshots -- --phase 8 --pages a11y`, report in `docs/screenshots/phase-8/a11y-report.json`).
 
-Result: every page has exactly one h1, focus is visible on every stop, nothing animates with reduced motion, and no page scrolls sideways at 390 px apart from Home. axe is clean everywhere except:
-- **Home** (frozen): low-contrast small grey text, WhatsApp / phone icon links without a name, 106 px sideways scroll for Brokers at 390 px. These need approval to touch Home.
+Result: every page has exactly one h1, focus is visible on every stop, nothing animates with reduced motion, and no page scrolls sideways at 390 px. axe is clean everywhere except:
+- ~~**Home**: low-contrast small grey text, WhatsApp / phone icon links without a name, 106 px sideways scroll for Brokers at 390 px.~~ **Fixed 2026-12-15** under an approved accessibility-only exception to the Home freeze (recorded in `docs/RULES.md` rule 1): grey text uses the AA `text-muted` token, the 18 call / WhatsApp links are named ("Call <client>", "WhatsApp <client> (opens in a new tab)"), and the Broker view fits 390 px (0 px sideways scroll; the call / WhatsApp buttons and "See all" links that were off-screen now show). Re-audit: axe clean in light and dark for CEO / Owner and Broker, focus visible on all 30 stops. No content, widgets, data, order or logic changed. Before / after screenshots: `docs/screenshots/phase-8/*-p8-home-{ceo,broker}-{before,after}-*.png`.
 - **Finance › calendar days**: each day button is named "Tue, Dec 1: No record" while it shows only "1". The name is deliberately richer than the visible number; axe flags it as label-in-name. Kept.
 
 ---
@@ -92,7 +92,8 @@ Result: every page has exactly one h1, focus is visible on every stop, nothing a
 - Application links expire on the exact date HR picks.
 - **GPA and hobbies are optional** (Phase 8).
 - **Apply drafts** are kept on the candidate's device for 7 days; uploads are never kept and must be attached again (Phase 8).
-- **Exam time limit** (optional, 5–240 minutes, set by HR): countdown from Start, warning at 5 minutes, answers so far sent automatically at zero. A manager unlock does **not** add time (Phase 8).
+- **Exam time limit** (optional, 5–240 minutes, set by HR): countdown from Start, warning at 5 minutes, answers so far sent automatically at zero (Phase 8).
+- **Exam timer paused while locked** (decision 2026-12-15, replaces "an unlock does not add time"): when an exam locks, its clock stops. After a manager unlocks it, the candidate continues with exactly the time they had left at the moment of locking, however long it stayed locked; a second lock pauses again. The locked screen says "Timer paused while locked" with the time left, and HR sees the same on the Exams tab. Stored as the exam's locked time (`pausedMs`, added at unlock); tested in `lib/exam-pause.test.ts`.
 - A welcome link works once and expires after 7 days.
 - The support WhatsApp number and email are set in **Settings › Company** and saved on the server; if nothing is set, no contact line is shown (Phase 8).
 
@@ -115,13 +116,13 @@ Result: every page has exactly one h1, focus is visible on every stop, nothing a
 | Audience | What to tell them |
 |---|---|
 | **All employees** | Data is kept in the browser of the device they use: use one device and one browser until the backend phase. Excuses: 4 h a month, book at least a day ahead; late arrivals ask for a decision the same day. Leave counts working days. Pending requests can be withdrawn. |
-| **HR** | Approvals queue in HR; declining needs a reason. Uploaded documents now need review (approve / reject with reason). Salaries are edited in the profile. Exams can have a time limit; a manager unlock does not add time. Office & Schedule holds the deduction table. |
+| **HR** | Approvals queue in HR; declining needs a reason. Uploaded documents now need review (approve / reject with reason). Salaries are edited in the profile. Exams can have a time limit; the timer is paused while an exam is locked, so after an unlock the candidate gets back exactly the time they had left. Office & Schedule holds the deduction table. |
 | **Finance** | Month end and payroll close live in Finance; close locks the month, only CEO / Owner reopens. Check-ins are per device, so "No record" means "not on this device", not "absent". |
 | **Sales Managers** | Deals from Brokers arrive as Pending approval; complete the commission split. Sales Managers no longer create sign-ins (`users_manage`). They see only their own team's profiles. |
 | **Brokers / Marketeers** | Urgent leads must be opened first. Deals show only your own commission line. |
 | **CEO / Owner, Operations Admin** | Set the support contact in Settings › Company (needs the server settings key, see below). Only you can reopen a closed payroll month (CEO / Owner). |
-| **IT / whoever runs the server** | Set `OPSHUB_SETTINGS_KEY` (12+ characters) and keep the `opshub_data` volume; rebuild the image when a `NEXT_PUBLIC_*` value changes. |
-| **Candidates** (via HR) | Their application progress is saved on their own device for 7 days; files must be attached again. Timed exams send answers automatically when the time runs out. |
+| **IT / whoever runs the server** | Set `OPSHUB_SETTINGS_KEY` to a long random key (see *Settings key* in section 4) and give it only to the people who save Settings › Company; keep the `opshub_data` volume; rebuild the image when a `NEXT_PUBLIC_*` value changes. |
+| **Candidates** (via HR) | Their application progress is saved on their own device for 7 days; files must be attached again. Timed exams send answers automatically when the time runs out; if an exam locks, its timer stops until HR reopens it. |
 
 ---
 
@@ -130,10 +131,14 @@ Result: every page has exactly one h1, focus is visible on every stop, nothing a
 - **Browser storage:** everything except the support contact lives in `localStorage` of one browser. Nothing is shared between devices or people; clearing the browser loses it. Approvals, chats and leads only "reach" another person when they use the same browser profile.
 - **Sign-in is client-side:** the server cannot verify who is signed in. Route rules, permissions and redaction run in the browser and can be bypassed by a technical user.
 - **Settings › Company** is written by the server, but because the server cannot verify the user, writes are protected by a shared settings key (`OPSHUB_SETTINGS_KEY`), not by the signed-in role.
+- **Settings key: a temporary measure** (accepted 2026-12-15 until the backend phase, then retired for a server sign-in check of `users_manage`). Rules the server enforces (`lib/server/settings-file.ts`, tested in `lib/company-settings.test.ts`):
+  - **Server-only.** It is read at run time by the settings route and never sent to the browser. It must never be a `NEXT_PUBLIC_` variable (those are built into the page code everyone downloads); if a `NEXT_PUBLIC_…SETTINGS_KEY` is set, saving turns off. It is not a Docker build arg; a container restart applies a change.
+  - **Long and random.** At least 32 characters, at least 10 different characters, no placeholder words (`change-me`, `password`, `example` …). Otherwise saving stays off and the server log says why (never the key itself). Generate one with `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`.
+  - **Listed without a value** in `.env.example`. Never commit a real key. Anyone holding it can change the public support contact, so share it only with the people who save Settings › Company, and replace it if it leaks or one of them leaves.
 - **Links** (apply, exam, welcome, reset) only open on the device that created them, except where the candidate's own device holds the data. WhatsApp messages are opened for a person to send; nothing is sent automatically.
 - **Location:** read once per tap, never tracked; the live-location relay keeps readings in server memory only (lost on restart).
 - **Zones** are preview only; ads post dates are not verified; there are no e-mail or push notifications.
-- **Home dashboard** is frozen and still reads the static demo employee list; it has open accessibility issues (see section 1).
+- **Home dashboard** is frozen and still reads the static demo employee list; its accessibility issues were fixed on 2026-12-15 (see section 1).
 - **Storage size:** browsers allow about 5 MB; attachments fill it quickly (chat shows "Not sent: storage full").
 
 ---

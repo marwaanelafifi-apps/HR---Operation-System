@@ -54,6 +54,9 @@ export function publicFixture(seedEmployees, recruitment, now = new Date()) {
     timed("timed", {}),
     timed("warning", { candidateStartedAt: ago(41 * 60e3), questions: freshExam.questions.map((q, i) => ({ ...q, answer: i === 0 ? "I ask what they are comparing it with, then show the payment plan." : "" })) }),
     timed("timeup", { candidateStartedAt: ago(50 * 60e3), questions: freshExam.questions.map((q, i) => ({ ...q, answer: i === 0 ? "I ask what they are comparing it with." : "" })) }),
+    // Locked 18 min after Start, an hour ago: the timer is paused with 27:00 left.
+    timed("lockedtimed", { lockEnabled: true, candidateStartedAt: ago(78 * 60e3), lockedAt: ago(60 * 60e3), candidateSubmittedAt: ago(60 * 60e3),
+      violations: [{ at: ago(62 * 60e3), type: "left_page" }, { at: ago(61 * 60e3), type: "window_blur" }, { at: ago(60 * 60e3), type: "fullscreen_exit" }] }),
   ];
   const appsOut = apps.map((a, i) => (i === 0 ? { ...a, exams: [...a.exams, freshExam, lockedExam, ...timedExams] } : a));
 
@@ -89,7 +92,7 @@ export function publicFixture(seedEmployees, recruitment, now = new Date()) {
     welcomeEmail: employees.find(e => e.id === welcome.valid.id)?.email ?? "",
     mustChange,
     candidateEmail: base.email,
-    exams: { fresh: freshExam.token, locked: lockedExam.token, submitted: base.exams[0]?.token, timed: "exam_fixture_timed", warning: "exam_fixture_warning", timeup: "exam_fixture_timeup" },
+    exams: { fresh: freshExam.token, locked: lockedExam.token, submitted: base.exams[0]?.token, timed: "exam_fixture_timed", warning: "exam_fixture_warning", timeup: "exam_fixture_timeup", lockedTimed: "exam_fixture_lockedtimed" },
     refs: { interview: base.id.slice(-8).toUpperCase(), accepted: apps[1].id.slice(-8).toUpperCase() },
     applyLinks: { open: "app_fixture_sales_open", expired: "app_fixture_ops_expired" },
     visits: { live: "omr_fixture_live", stale: "omr_fixture_stale", none: "omr_fixture_none" },

@@ -1,40 +1,40 @@
 [
   {
-    "label": "karim-mansour /leads light",
+    "label": "karim-mansour / light",
     "h1": 1,
     "violations": []
   },
   {
-    "label": "karim-mansour /leads dark",
+    "label": "karim-mansour / dark",
     "h1": 1,
     "violations": []
   },
   {
-    "label": "karim-mansour /leads keyboard",
+    "label": "karim-mansour / keyboard",
     "stops": 30,
     "missing": []
   },
   {
-    "label": "karim-mansour /leads motion",
+    "label": "karim-mansour / motion",
     "animated": 0
   },
   {
-    "label": "ahmed-khalil /leads light",
+    "label": "ahmed-khalil / light",
     "h1": 1,
     "violations": []
   },
   {
-    "label": "ahmed-khalil /leads dark",
+    "label": "ahmed-khalil / dark",
     "h1": 1,
     "violations": []
   },
   {
-    "label": "ahmed-khalil /leads keyboard",
+    "label": "ahmed-khalil / keyboard",
     "stops": 30,
     "missing": []
   },
   {
-    "label": "ahmed-khalil /leads motion",
+    "label": "ahmed-khalil / motion",
     "animated": 0
   }
 ]

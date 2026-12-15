@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { PublicCard, PUBLIC_INPUT, StatePanel } from "@/components/public/public-ui";
 import { fmtDateGB, fmtTimeShort } from "@/lib/format";
 import type { Exam } from "@/lib/job-applications-store";
-import { examTimeLimit, minutesText, timeLimitLabel } from "@/lib/exam-view";
+import { examTimeLimit, examTimerPaused, fmtCountdown, minutesText, secondsLeft, timeLimitLabel } from "@/lib/exam-view";
 import { HRContactLinks } from "@/components/public/support-contact";
 
 const when = (iso?: string) => (iso ? `${fmtDateGB(iso)}, ${fmtTimeShort(iso)}` : "");
@@ -159,6 +159,7 @@ export function ExamEndState({ stage, allowed, exam }: { stage: "invalid" | "alr
     );
   }
   if (stage === "locked") {
+    const pausedLeft = exam && examTimerPaused(exam) ? secondsLeft(exam) : null;
     return (
       <StatePanel tone="neutral" icon={<Lock className="h-5 w-5" />} title="Your exam was closed and sent">
         <p>
@@ -166,6 +167,12 @@ export function ExamEndState({ stage, allowed, exam }: { stage: "invalid" | "alr
           {exam?.lockedAt ? ` (closed ${fmtDateGB(exam.lockedAt)}, ${fmtTimeShort(exam.lockedAt)})` : ""}, so the exam closed and the answers you had written were sent to the hiring team.
         </p>
         <p>If a call, a notification or a technical problem caused this, tell the hiring team. They can review it and reopen the exam.</p>
+        {pausedLeft !== null && (
+          <p className="flex items-start gap-2 font-medium" data-testid="exam-timer-paused">
+            <Timer className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>Timer paused while locked. If the exam is reopened, you continue with the <span className="tabular-nums">{fmtCountdown(pausedLeft)}</span> you had left.</span>
+          </p>
+        )}
         {help}
       </StatePanel>
     );

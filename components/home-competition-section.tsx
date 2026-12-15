@@ -58,7 +58,7 @@ function HomeBoard({ title, entries, meId }: { title: string; entries: { id: str
       </div>
 
       {empty ? (
-        <p className="py-4 text-center text-xs text-slate-400">No activity yet</p>
+        <p className="py-4 text-center text-xs text-muted">No activity yet</p>
       ) : (
         <div className="flex flex-col gap-1.5">
           {sorted.map((e, i) => {
@@ -74,7 +74,7 @@ function HomeBoard({ title, entries, meId }: { title: string; entries: { id: str
                       : ""
                 }`}
               >
-                <span className={`w-4 text-center text-xs font-bold ${isWinner ? "text-amber-600" : isMe ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-slate-400"}`}>
+                <span className={`w-4 text-center text-xs font-bold ${isWinner ? "text-amber-600" : isMe ? "text-[#0B4F4B] dark:text-[#8FD4C6]" : "text-muted"}`}>
                   {i + 1}
                 </span>
                 <div className={`flex h-7 w-7 items-center justify-center rounded-full text-[10px] font-bold text-white ${avatarColorForName(e.name)}`}>
@@ -92,7 +92,7 @@ function HomeBoard({ title, entries, meId }: { title: string; entries: { id: str
 
       {/* Gap-to-leader call-to-action */}
       {me && !empty && myIdx > 0 && me.score < topScore && (
-        <p className="mt-3 border-t border-[#DCE9E6] pt-2.5 text-center text-[11px] text-slate-500 dark:border-slate-700">
+        <p className="mt-3 border-t border-[#DCE9E6] pt-2.5 text-center text-[11px] text-muted dark:border-slate-700">
           {topScore - me.score === 1 ? "One more to tie the leader!" : `${topScore - me.score} away from the leader`}
         </p>
       )}
@@ -187,8 +187,8 @@ export function HomeCompetitionSection() {
     <section>
       <div className="mb-3 flex items-center gap-2">
         <Trophy className="h-4 w-4 text-[#0B4F4B] dark:text-[#8FD4C6]" />
-        <p className="text-xs font-semibold uppercase tracking-widest text-slate-400 dark:text-slate-500">Competition</p>
-        <span className="text-xs text-slate-400">· This month</span>
+        <p className="text-xs font-semibold uppercase tracking-widest text-muted">Competition</p>
+        <span className="text-xs text-muted">· This month</span>
       </div>
       <div className={`grid gap-3 ${gridClass}`}>
         {visible.map(c => (
