@@ -100,7 +100,6 @@ export default function DevUIPage() {
               <p className="text-xl font-semibold text-primary">text-xl (20px) — card titles</p>
               <p className="text-2xl font-semibold text-primary">text-2xl (24px) — page headings</p>
               <p className="text-3xl font-bold tabular-nums text-primary">1,500,000 EGP</p>
-              <p className="font-arabic text-base text-primary" dir="rtl" lang="ar">مشروع استثماري — IBM Plex Sans Arabic</p>
             </div>
           </ShowcaseSection>
 

@@ -24,7 +24,7 @@ function sendWelcomeWhatsApp(emp: Employee): boolean {
   if (!emp.welcomeToken) return true;
   const phone = toWhatsAppNumber(emp.phone);
   if (!phone) return false;
-  const msg = buildWelcomeMessage({ firstName: emp.name, jobTitle: emp.title || emp.role, welcomeLink: `${getAppBaseUrl()}/welcome/${emp.welcomeToken}`, lang: "en" });
+  const msg = buildWelcomeMessage({ firstName: emp.name, jobTitle: emp.title || emp.role, welcomeLink: `${getAppBaseUrl()}/welcome/${emp.welcomeToken}` });
   // api.whatsapp.com/send handles 4-byte UTF-8 (emoji) more reliably than wa.me on WhatsApp Desktop.
   window.open(`https://api.whatsapp.com/send?phone=${phone}&text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
   return true;

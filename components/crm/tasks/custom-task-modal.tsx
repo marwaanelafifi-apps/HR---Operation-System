@@ -218,7 +218,6 @@ export function PriorityAssessmentModal({ task, date, onDone }: { task: CustomTa
             <div>
               <p className="text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">Priority Assessment</p>
               <h1 className="mt-0.5 text-2xl font-semibold text-slate-900 dark:text-white">{task.labelEn}</h1>
-              {task.labelAr && <p className="mt-0.5 text-sm text-slate-500 dark:text-slate-400" dir="rtl">{task.labelAr}</p>}
             </div>
           </div>
 

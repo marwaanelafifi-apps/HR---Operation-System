@@ -25,7 +25,6 @@ export type LeaveType = "Annual" | "Casual";
 export interface LeaveTypeInfo {
   key: LeaveType;
   labelEn: string;
-  labelAr: string;
   description: string;
   /** Maximum calendar days allowed per single request for this type. */
   maxDays: number;
@@ -36,7 +35,6 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
   {
     key: "Annual",
     labelEn: "Annual Leave",
-    labelAr: "إجازة سنوية",
     description: "Deducted from your annual balance · 2 days advance notice required.",
     maxDays: 4,
     fromBalance: true,
@@ -44,7 +42,6 @@ export const LEAVE_TYPE_INFO: LeaveTypeInfo[] = [
   {
     key: "Casual",
     labelEn: "Emergency (casual)",
-    labelAr: "إجازة عارضة",
     description: "For something urgent · today or up to 3 days back · a reason is required · HR still approves it.",
     maxDays: 4,
     fromBalance: true,

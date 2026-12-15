@@ -25,7 +25,8 @@ export interface EmployeeDocument {
   id: string;
   employeeId: string;
   name: string;
-  nameAr: string;
+  /** Legacy: older saved documents may hold an Arabic name. The UI is English only and never shows it. */
+  nameAr?: string;
   required: boolean;
   status: DocStatus;
   requestedAt?: string;
@@ -45,13 +46,13 @@ export interface EmployeeDocument {
 }
 
 export const DEFAULT_DOCS: Omit<EmployeeDocument, "id" | "employeeId" | "status">[] = [
-  { name: "National ID Copy",             nameAr: "نسخة البطاقة الشخصية",          required: true  },
-  { name: "Personal Photo",              nameAr: "صورة شخصية",                    required: true  },
-  { name: "CV / Resume",                 nameAr: "السيرة الذاتية",                required: true  },
-  { name: "Educational Certificates",    nameAr: "المؤهلات الدراسية",            required: true  },
-  { name: "Military Status Certificate", nameAr: "شهادة الموقف من التجنيد",       required: false },
-  { name: "Employment Contract",         nameAr: "عقد العمل",                     required: false },
-  { name: "Social Insurance Form 1",     nameAr: "استمارة 1 تأمينات اجتماعية",    required: false },
+  { name: "National ID Copy",               required: true  },
+  { name: "Personal Photo",                 required: true  },
+  { name: "CV / Resume",                    required: true  },
+  { name: "Educational Certificates",       required: true  },
+  { name: "Military Status Certificate",    required: false },
+  { name: "Employment Contract",            required: false },
+  { name: "Social Insurance Form 1",        required: false },
 ];
 
 const KEY = "opshub_employee_docs_v1";
@@ -81,7 +82,6 @@ function collapseSplitNationalIdRows(all: EmployeeDocument[]): EmployeeDocument[
       ...base,
       id: f?.id ?? `${base.id}-collapsed`,
       name: "National ID Copy",
-      nameAr: "نسخة البطاقة الشخصية",
       required: true,
     });
   }

@@ -265,7 +265,7 @@ export function KnowledgeTaskForm({ date, onDone, fieldCfg, projectType }: { dat
               <input type="radio" name="voiceLang" value={l} checked={voiceLang === l}
                 onChange={() => { if (!recordingField) setVoiceLang(l); }}
                 className="accent-brand-700" />
-              {l === "ar" ? "العربية" : "English"}
+              {l === "ar" ? "Arabic" : "English"}
             </label>
           ))}
           {recordingField && (

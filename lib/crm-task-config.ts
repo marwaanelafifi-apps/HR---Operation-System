@@ -14,7 +14,8 @@ export type AssessmentFieldKey =
 export interface KnowledgeFieldConfig {
   key: AssessmentFieldKey;
   labelEn: string;
-  labelAr: string;
+  /** Legacy: older saved data may hold an Arabic label. The UI is English only and never shows it. */
+  labelAr?: string;
   enabled: boolean;
   required?: boolean;
   fieldType?: "text" | "date" | "dropdown" | "textarea" | "unitTable";
@@ -41,7 +42,8 @@ export interface TaskAttachment {
 export interface CustomTask {
   id: string;
   labelEn: string;
-  labelAr: string;
+  /** Legacy: older saved data may hold an Arabic label. The UI is English only and never shows it. */
+  labelAr?: string;
   description: string;
   enabled: boolean;
   startDate: string;    // ISO YYYY-MM-DD — the first (or only) day this task applies
@@ -77,27 +79,27 @@ export interface CRMTasksConfig {
 }
 
 const DEFAULT_FIELDS: KnowledgeFieldConfig[] = [
-  { key: "projectName",            labelEn: "Project Name",                       labelAr: "اسم المشروع",               enabled: true,  required: true },
-  { key: "companyName",            labelEn: "Company Name",                       labelAr: "اسم الشركة",                enabled: true,  required: true },
-  { key: "previousWork",           labelEn: "Previous Projects or Owner History", labelAr: "سابقة الأعمال أو تاريخ المالك", enabled: true, required: true,  fieldType: "textarea" },
-  { key: "location",               labelEn: "Location",                           labelAr: "الموقع",                    enabled: true,  required: true,  fieldType: "textarea" },
-  { key: "projectArea",            labelEn: "Project Acres",                      labelAr: "مساحة المشروع",             enabled: true,  required: true,  fieldType: "textarea" },
-  { key: "projectDetails",         labelEn: "Project Details & Facilities",       labelAr: "تفاصيل المشروع والمرافق",   enabled: true,  required: true,  fieldType: "textarea" },
-  { key: "unitTable",              labelEn: "Unit Types, Built up Areas & Prices", labelAr: "أنواع الوحدات والمساحات والأسعار", enabled: true, required: true, fieldType: "unitTable", layout: "full" },
-  { key: "paymentPlan",            labelEn: "Payment Plan",                       labelAr: "خطة السداد",                enabled: true,  required: true,  fieldType: "textarea", layout: "full" },
-  { key: "finishingType",          labelEn: "Finishing Type",                     labelAr: "نوع التشطيب",               enabled: true,  required: true,  fieldType: "dropdown",
+  { key: "projectName",            labelEn: "Project Name",                         enabled: true,  required: true },
+  { key: "companyName",            labelEn: "Company Name",                         enabled: true,  required: true },
+  { key: "previousWork",           labelEn: "Previous Projects or Owner History",   enabled: true, required: true,  fieldType: "textarea" },
+  { key: "location",               labelEn: "Location",                             enabled: true,  required: true,  fieldType: "textarea" },
+  { key: "projectArea",            labelEn: "Project Acres",                        enabled: true,  required: true,  fieldType: "textarea" },
+  { key: "projectDetails",         labelEn: "Project Details & Facilities",         enabled: true,  required: true,  fieldType: "textarea" },
+  { key: "unitTable",              labelEn: "Unit Types, Built up Areas & Prices",  enabled: true, required: true, fieldType: "unitTable", layout: "full" },
+  { key: "paymentPlan",            labelEn: "Payment Plan",                         enabled: true,  required: true,  fieldType: "textarea", layout: "full" },
+  { key: "finishingType",          labelEn: "Finishing Type",                       enabled: true,  required: true,  fieldType: "dropdown",
     options: ["Fully Finished Furnished", "Fully Finished", "Semi Finished", "Flexi Finished", "Core, Shell"] },
-  { key: "construction",           labelEn: "Construction",                       labelAr: "مرحلة الإنشاء",             enabled: true,  required: true,  fieldType: "dropdown",
+  { key: "construction",           labelEn: "Construction",                         enabled: true,  required: true,  fieldType: "dropdown",
     options: ["Ready", "Off Plan", "Construction in Progress"] },
-  { key: "deliveryDate",           labelEn: "Delivery Date",                      labelAr: "تاريخ التسليم",             enabled: true,  required: true,  fieldType: "date",    layout: "full" },
-  { key: "maintenance",            labelEn: "Maintenance",                        labelAr: "الصيانة",                   enabled: true,  required: false, fieldType: "textarea" },
-  { key: "investorType",           labelEn: "Engineering Consultant",             labelAr: "الاستشاري الهندسي",         enabled: true,  required: false, fieldType: "textarea" },
-  { key: "managementAndOperations",labelEn: "Management & Operations",            labelAr: "الإدارة والتشغيل",          enabled: true,  required: false, fieldType: "textarea" },
-  { key: "termsOfContract",        labelEn: "Terms of the Operating Contract",    labelAr: "شروط عقد التشغيل",          enabled: true,  required: false, fieldType: "textarea" },
-  { key: "sellingPoints",          labelEn: "Selling Points",                     labelAr: "نقاط البيع",                enabled: true,  required: true,  fieldType: "textarea" },
-  { key: "weaknessPoints",         labelEn: "Weakness Points",                    labelAr: "نقاط الضعف",                enabled: true,  required: true,  fieldType: "textarea" },
-  { key: "additionalNotes",        labelEn: "Additional Notes",                   labelAr: "ملاحظات إضافية",            enabled: true,  required: false, fieldType: "textarea", layout: "full" },
-  { key: "owner",                  labelEn: "Owner",                              labelAr: "المالك",                    enabled: false },
+  { key: "deliveryDate",           labelEn: "Delivery Date",                        enabled: true,  required: true,  fieldType: "date",    layout: "full" },
+  { key: "maintenance",            labelEn: "Maintenance",                          enabled: true,  required: false, fieldType: "textarea" },
+  { key: "investorType",           labelEn: "Engineering Consultant",               enabled: true,  required: false, fieldType: "textarea" },
+  { key: "managementAndOperations",labelEn: "Management & Operations",              enabled: true,  required: false, fieldType: "textarea" },
+  { key: "termsOfContract",        labelEn: "Terms of the Operating Contract",      enabled: true,  required: false, fieldType: "textarea" },
+  { key: "sellingPoints",          labelEn: "Selling Points",                       enabled: true,  required: true,  fieldType: "textarea" },
+  { key: "weaknessPoints",         labelEn: "Weakness Points",                      enabled: true,  required: true,  fieldType: "textarea" },
+  { key: "additionalNotes",        labelEn: "Additional Notes",                     enabled: true,  required: false, fieldType: "textarea", layout: "full" },
+  { key: "owner",                  labelEn: "Owner",                                enabled: false },
 ];
 
 export const DEFAULT_CONFIG: CRMTasksConfig = {

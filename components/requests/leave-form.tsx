@@ -114,7 +114,7 @@ export function LeaveForm({ onHistory }: { onHistory: () => void }) {
               {LEAVE_TYPE_INFO.map(t => (
                 <ChoiceCard key={t.key} name="leaveType" value={t.key} checked={form.leaveType === t.key}
                   onChange={() => chooseType(t.key, t.maxDays)}
-                  title={<>{t.labelEn} <span className="font-normal text-secondary" lang="ar" dir="rtl">{t.labelAr}</span></>}>
+                  title={t.labelEn}>
                   {isEmergencyLeave(t.key)
                     ? <>Today or up to {EMERGENCY_BACKDATE_DAYS} days back, reason required. Up to {t.maxDays} days.</>
                     : <>Plan ahead: {ADVANCE_NOTICE_DAYS} days&apos; notice. Up to {t.maxDays} days per request.</>}

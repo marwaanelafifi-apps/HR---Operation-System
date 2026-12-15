@@ -1,43 +1,18 @@
 // WhatsApp welcome-invite message for newly-onboarded employees.
 // Keep WhatsApp formatting: *bold*, _italic_.
 
-export type WelcomeLang = "en" | "ar";
-
 const COMPANY = "B Investment";
 
 export interface WelcomeMessageInput {
   firstName: string;
   jobTitle?: string;
   welcomeLink: string;
-  lang?: WelcomeLang;
 }
 
 /** Builds the WhatsApp welcome message. When jobTitle is empty, the "as {jobTitle}" phrase is dropped cleanly. */
-export function buildWelcomeMessage({ firstName, jobTitle, welcomeLink, lang = "en" }: WelcomeMessageInput): string {
+export function buildWelcomeMessage({ firstName, jobTitle, welcomeLink }: WelcomeMessageInput): string {
   const first = (firstName || "").trim().split(/\s+/)[0] || firstName || "there";
   const title = (jobTitle || "").trim();
-
-  if (lang === "ar") {
-    const roleClause = title ? ` في وظيفة *${title}*` : "";
-    return [
-      `🎉 أهلاً بك في فريق ${COMPANY} يا *${first}*!`,
-      "",
-      `يسعدنا انضمامك إلينا${roleClause}. تم إنشاء ملفك الوظيفي، والخطوة التالية هي تفعيل حسابك.`,
-      "",
-      "*خطوات البدء:*",
-      "١. افتح الرابط الشخصي أدناه",
-      "٢. سجّل الدخول باستخدام البريد الإلكتروني أو رقم الهاتف الموجودين في طلبك",
-      "٣. ستظهر بيانات الدخول على الشاشة، احتفظ بها في مكان آمن",
-      "",
-      "👇 رابطك الشخصي:",
-      welcomeLink,
-      "",
-      "🔒 _من أجل حمايتك، يعمل هذا الرابط لمرة واحدة فقط._ إذا لم يفتح، ردّ على هذه الرسالة وسيرسل لك فريق الموارد البشرية رابطًا جديدًا.",
-      "",
-      "نتطلع للعمل معك!",
-      `*فريق الموارد البشرية — ${COMPANY}*`,
-    ].join("\n");
-  }
 
   const roleClause = title ? ` as *${title}*` : "";
   return [
@@ -65,25 +40,11 @@ export interface ResetMessageInput {
   resetLink: string;
   /** Human-readable expiry, e.g. "Friday, 12 December". */
   expiresOn: string;
-  lang?: WelcomeLang;
 }
 
 /** WhatsApp message for an admin-issued password reset link. Never includes a password. */
-export function buildResetMessage({ firstName, resetLink, expiresOn, lang = "en" }: ResetMessageInput): string {
+export function buildResetMessage({ firstName, resetLink, expiresOn }: ResetMessageInput): string {
   const first = (firstName || "").trim().split(/\s+/)[0] || "there";
-  if (lang === "ar") {
-    return [
-      `مرحبًا *${first}*،`,
-      "",
-      `هذا رابط إعادة تعيين كلمة المرور لحسابك على OpsHub في ${COMPANY}:`,
-      resetLink,
-      "",
-      `يعمل الرابط مرة واحدة فقط وينتهي يوم ${expiresOn}.`,
-      "🔒 _لا تشارك هذا الرابط مع أي شخص._ إذا لم تطلب إعادة التعيين، ردّ على هذه الرسالة.",
-      "",
-      `*فريق الموارد البشرية — ${COMPANY}*`,
-    ].join("\n");
-  }
   return [
     `Hi *${first}*,`,
     "",

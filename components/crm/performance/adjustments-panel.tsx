@@ -64,7 +64,7 @@ export function AdjustmentsPanel({
                     </span>
                     <span className="text-xs text-muted">{fmtWeekdayDate(a.date)}</span>
                   </div>
-                  <p className="mt-0.5 text-sm leading-6 text-primary" dir={/[؀-ۿ]/.test(a.note) ? "rtl" : "ltr"}><bdi>{a.note}</bdi></p>
+                  <p className="mt-0.5 text-sm leading-6 text-primary" dir={/[\u0600-\u06FF]/.test(a.note) ? "rtl" : "ltr"}><bdi>{a.note}</bdi></p>
                   <p className="mt-0.5 text-xs text-muted">By {a.createdBy} · {fmtDateGB(a.createdAt)}</p>
                 </div>
                 {closedReason(a.date) ? (

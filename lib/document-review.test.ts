@@ -6,7 +6,7 @@ import {
 import { DOC_STATUS_LABEL, docProgress } from "./employee-profile";
 
 const doc = (p: Partial<EmployeeDocument> = {}): EmployeeDocument => ({
-  id: "d1", employeeId: "ahmed-khalil", name: "National ID Copy", nameAr: "", required: true, status: "requested", ...p,
+  id: "d1", employeeId: "ahmed-khalil", name: "National ID Copy", required: true, status: "requested", ...p,
 });
 const file: DocAttachment = { fileName: "id.pdf", fileType: "application/pdf", fileSizeBytes: 1000, dataUrl: "data:,", attachedAt: "2026-12-12T09:00:00.000Z", attachedBy: "Ahmed Khalil" };
 const hr = { id: "youssef-tarek", name: "Youssef Tarek" };

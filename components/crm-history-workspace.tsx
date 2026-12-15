@@ -204,7 +204,7 @@ function KnowledgeDetail({ data }: { data: KnowledgeTaskData }) {
     },
   ];
 
-  function isArabic(text: string) { return /[؀-ۿ]/.test(text); }
+  function isArabic(text: string) { return /[\u0600-\u06FF]/.test(text); }
 
   const unitRows = (a.unitTable ?? []).filter(unitRowHasContent);
 

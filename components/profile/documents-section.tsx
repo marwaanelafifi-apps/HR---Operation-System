@@ -169,7 +169,6 @@ export function DocumentsSection({ emp, docs: allDocs, hrView, viewerId, viewerN
                           <p className="flex flex-wrap items-center gap-x-2 gap-y-1">
                             <span className="font-medium text-primary"><bdi>{d.name}</bdi></span>
                             {d.required && <Badge tone="brand" className="py-0.5">Required</Badge>}
-                            {d.nameAr && <span className="text-sm text-secondary" dir="rtl" lang="ar">{d.nameAr}</span>}
                           </p>
                           <p className="mt-0.5 text-sm text-secondary">{subLine(d)}</p>
                           {d.status === "rejected" && d.rejectedReason && (

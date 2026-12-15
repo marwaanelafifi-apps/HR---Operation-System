@@ -7,7 +7,7 @@ export type GeoFailure = "denied" | "unavailable" | "timeout" | "unsupported";
 
 export const officeKey = "opshub-demo-company-location";
 export const unlockKey = "opshub-demo-attendance-unlocks";
-export const defaultOffice: OfficeLocation = { name: "B Investment For Real Estate, المجاورة ٢, عمارة ٢٨١, First 6th of October, 6th of October City (2), Giza 3225715", radius: "150" };
+export const defaultOffice: OfficeLocation = { name: "B Investment For Real Estate, Neighbourhood 2, Building 281, First 6th of October, 6th of October City (2), Giza 3225715", radius: "150" };
 
 export function loadOffice(): OfficeLocation {
   try {

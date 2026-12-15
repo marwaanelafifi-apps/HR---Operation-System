@@ -93,7 +93,7 @@ export function TaskRulesTab() {
   }
   function addTask() {
     const id = uid("custom");
-    update({ customTasks: [...config.customTasks, { id, labelEn: "New task", labelAr: "مهمة جديدة", description: "", enabled: true, startDate: todayISO(), dueTime: "", recurrence: "once" }] });
+    update({ customTasks: [...config.customTasks, { id, labelEn: "New task", description: "", enabled: true, startDate: todayISO(), dueTime: "", recurrence: "once" }] });
     setOpen(prev => new Set(prev).add(id));
   }
   function addFile(taskId: string, file: File) {
@@ -135,7 +135,7 @@ export function TaskRulesTab() {
       </Section>
 
       {config.knowledge.enabled && (
-        <AssessmentFields fields={config.knowledge.fields} onToggle={(k, enabled) => setField(k, { enabled })} onLabel={(k, lang, v) => setField(k, lang === "En" ? { labelEn: v } : { labelAr: v })} />
+        <AssessmentFields fields={config.knowledge.fields} onToggle={(k, enabled) => setField(k, { enabled })} onLabel={(k, v) => setField(k, { labelEn: v })} />
       )}
 
       <Section

@@ -130,7 +130,7 @@ export function DayPerfCard({ emp, date, onAddAdjustment }: { emp: Employee; dat
                           ] as [string, string][]).filter(([, v]) => v).map(([k, v]) => (
                             <div key={k} className="rounded-lg bg-surface-card px-2.5 py-1.5">
                               <p className="mb-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">{k}</p>
-                              <p className="leading-5 text-primary" dir={/[؀-ۿ]/.test(v) ? "rtl" : "ltr"}>{v}</p>
+                              <p className="leading-5 text-primary" dir={/[\u0600-\u06FF]/.test(v) ? "rtl" : "ltr"}>{v}</p>
                             </div>
                           ))}
                         </div>

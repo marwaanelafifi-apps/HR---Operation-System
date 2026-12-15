@@ -9,7 +9,7 @@ import {
 
 const now = new Date("2026-12-11T12:00:00");
 const emp = (over: Partial<Employee> = {}): Employee => ({ id: "ahmed", name: "Ahmed Khalil", role: "Broker", department: "Sales", status: "Active", email: "a@b.c", location: "", joined: "2023-01-01", ...over });
-const doc = (over: Partial<EmployeeDocument> = {}): EmployeeDocument => ({ id: "d", employeeId: "ahmed", name: "CV", nameAr: "", required: true, status: "pending", ...over });
+const doc = (over: Partial<EmployeeDocument> = {}): EmployeeDocument => ({ id: "d", employeeId: "ahmed", name: "CV", required: true, status: "pending", ...over });
 
 describe("employee profile", () => {
   it("hides probation and activity from the person themselves", () => {

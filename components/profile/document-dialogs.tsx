@@ -117,16 +117,16 @@ export function ReviewDocumentDialog({ doc, employee, reviewer, onOpenChange, on
 export function AddDocumentDialog({ open, onOpenChange, employeeId, onAdded }: {
   open: boolean; onOpenChange: (o: boolean) => void; employeeId: string; onAdded: () => void;
 }) {
-  const [doc, setDoc] = useState({ name: "", nameAr: "", required: false });
+  const [doc, setDoc] = useState({ name: "", required: false });
   const [tried, setTried] = useState(false);
-  useEffect(() => { if (open) { setDoc({ name: "", nameAr: "", required: false }); setTried(false); } }, [open]);
+  useEffect(() => { if (open) { setDoc({ name: "", required: false }); setTried(false); } }, [open]);
   const error = tried && !doc.name.trim() ? "Name the document." : undefined;
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
     setTried(true);
     if (!doc.name.trim()) return;
-    addCustomDoc({ employeeId, name: doc.name.trim(), nameAr: doc.nameAr.trim(), required: doc.required, status: "pending" });
+    addCustomDoc({ employeeId, name: doc.name.trim(), required: doc.required, status: "pending" });
     onOpenChange(false);
     onAdded();
   }
@@ -138,9 +138,6 @@ export function AddDocumentDialog({ open, onOpenChange, employeeId, onAdded }: {
           <DialogHeader><DialogTitle>Add document</DialogTitle><DialogDescription>It is added as Not requested; request it when you need it.</DialogDescription></DialogHeader>
           <FormField label="Document name" htmlFor="doc-name" required error={error}>
             <Input id="doc-name" value={doc.name} onChange={e => setDoc(d => ({ ...d, name: e.target.value }))} placeholder="e.g. Work permit" />
-          </FormField>
-          <FormField label="Arabic name" htmlFor="doc-name-ar">
-            <Input id="doc-name-ar" value={doc.nameAr} onChange={e => setDoc(d => ({ ...d, nameAr: e.target.value }))} dir="rtl" lang="ar" />
           </FormField>
           <label className="flex cursor-pointer items-center gap-2.5 text-sm text-primary">
             <Checkbox checked={doc.required} onCheckedChange={c => setDoc(d => ({ ...d, required: c === true }))} /> Required for this employee

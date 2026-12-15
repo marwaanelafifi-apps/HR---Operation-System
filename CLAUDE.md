@@ -84,7 +84,7 @@ Single card surface (neutral-900 with brand accents). Override variables in `.da
 
 ## Language and text direction (Phase 8)
 
-- **The UI is English only**: no translations, no language switch, no RTL layouts (decision 2026-12-14).
+- **The UI is English only**: no translations, no language switch, no RTL layouts (decision 2026-12-14). **No Arabic text in the app (2026-12-15)**, with one exception: the CRM custom-task voice recorder (`components/crm/tasks/voice-recorder.tsx`) keeps its Arabic instructions and buttons when the voice language is Arabic. Removed: Arabic leave-type, document and custom-task labels (`labelAr` / `nameAr` are optional legacy fields, never shown or written), the Arabic label column in Settings › CRM Task Rules, the Arabic WhatsApp welcome / reset messages, the Arabic office address default. Arabic detection uses `\u0600-\u06FF` escapes; Arabic samples remain only in tests and the screenshot script (they check typed Arabic).
 - **Typed Arabic still displays correctly** (A6, `lib/text-direction.ts`, tested): `Textarea` always and `Input` for free-text types (`autoDirType`: text / search) carry `dir="auto"`; emails, phones, numbers and passwords stay LTR. Prose that people typed (notes, reasons, feedback, messages, announcement bodies, every `whitespace-pre-*` block) is `dir="auto"` + `text-start`. Single-line names and labels stay in the UI's alignment: `<bdi>{name}</bdi>`, or `dir="auto"` + `text-left` on truncated spans (chat list, thread header). New screens follow the same rule; the frozen Home dashboard is untouched.
 
 ## Typography
@@ -294,7 +294,7 @@ Code: `lib/excuse-payroll.ts` (pure engine, tested in `excuse-payroll.test.ts`),
 - `Owner` field is disabled in DEFAULT_FIELDS (not shown).
 
 ### Field config system (`lib/crm-task-config.ts`)
-- `KnowledgeFieldConfig` has: `key`, `labelEn`, `labelAr`, `enabled`, `required`, `fieldType` (`"text" | "date" | "dropdown" | "textarea"`), `options`, `layout` (`"full" | "right"`).
+- `KnowledgeFieldConfig` has: `key`, `labelEn`, `enabled`, `required`, `fieldType` (`"text" | "date" | "dropdown" | "textarea"`), `options`, `layout` (`"full" | "right"`).
 - `layout: "full"` → spans both grid columns. `layout: "right"` → groups consecutive right-layout fields into one flex column paired with the preceding left field.
 
 ## Deductions & Bonuses
